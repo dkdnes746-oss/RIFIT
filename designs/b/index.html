@@ -469,6 +469,13 @@ input::placeholder { color: #64728a; opacity: 1; }
   .primary-nav .about-nav { display: none; }
 }
 
+.initial{min-height:40vh;display:grid;place-content:center;justify-items:center;gap:8px}
+.initial strong{font-size:40px;letter-spacing:-.08em;color:var(--blue-dark)}
+.provider-actions{gap:9px}
+.feature-form .check-control{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.check-control input{width:17px;height:17px;accent-color:var(--blue)}
+.feature-form summary,.state-panel summary,.panel details.page-actions summary{cursor:pointer;min-height:44px;padding-block:10px;color:var(--blue-dark);font-size:14px}
+
 :root{--blue:#294be6;--blue-dark:#2540c2;--canvas:#f2f5ff;--line:#dce4fa;--ink:#17264d}
 .landing{background:linear-gradient(110deg,#eaf0ff,#dfe9ff);border-color:#d4e0fb}
 .landing-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;gap:23px 50px;padding-block:56px 51px}
@@ -509,7 +516,7 @@ input::placeholder { color: #64728a; opacity: 1; }
         <a href="/companies" data-nav="companies">BPO 업체</a>
         <a href="/resources" data-nav="resources">자료실</a>
         <a href="/community" data-nav="community">커뮤니티</a>
-        <a href="/apply?source=header" data-nav="apply">사전 신청</a>
+        <a href="/login" data-nav="login">로그인</a>
       </nav>
       <div class="header-actions">
         <details class="role-picker">
@@ -523,13 +530,15 @@ input::placeholder { color: #64728a; opacity: 1; }
       </div>
     </div>
   </header>
-  <main id="main" tabindex="-1"><div class="shell initial" role="status">페이지를 불러오는 중입니다.</div></main>
+  <main id="main" tabindex="-1"><div class="shell initial" role="status"><strong>RIFIT</strong><span>서비스를 불러오는 중입니다.</span></div></main>
   <footer class="site-footer">
     <div class="shell footer-inner">
       <span><strong>RIFIT</strong> <span class="footer-description">BPO 입찰정보 플랫폼</span></span>
       <div class="footer-links">
         <a href="/#company-intro">회사 소개</a>
         <a href="/apply?source=header">사전 신청</a>
+        <a href="/welcome">시작 안내</a>
+        <a href="/notices">고객센터</a>
         <a href="/privacy">개인정보 안내</a>
       </div>
     </div>
@@ -634,16 +643,17 @@ function createPilot({ main, icon, escape, options, sampleBadge }, catalog, para
     rating: { title: "운영사 등급", role: "buyer", description: "구독한 원청기업은 운영사 상세에서 예시 등급과 기준을 확인할 수 있습니다." },
     summary: { title: "제안서 AI 요약", role: "buyer", description: "샘플 제안서의 업무 범위, 인력 운영 계획, 견적을 요약한 예시를 확인합니다." },
   };
-  const baseState = {
+  const freshState = () => ({
     role: "", subscribed: { buyer: false, supplier: false }, favorites: [],
     posts: [], comments: {}, proposals: [], alerts: null,
-  };
+    account: null, signedIn: false, receipts: [], muted: false,
+  });
 
   function readState() {
     try {
-      return { ...baseState, ...JSON.parse(localStorage.getItem(key) || "{}") };
+      return { ...freshState(), ...JSON.parse(localStorage.getItem(key) || "{}") };
     } catch {
-      return { ...baseState };
+      return { ...freshState() };
     }
   }
 
@@ -923,7 +933,7 @@ function createPilot({ main, icon, escape, options, sampleBadge }, catalog, para
     } else if (!allowed(feature)) {
       body = `<div class="panel state-panel">
         <h2>${roles[plan.role]} 데모 구독</h2><p>데모 구독을 시작하면 해당 기업 유형의 유료 기능 예시를 모두 열어볼 수 있습니다. 실제 결제는 진행되지 않습니다.</p>
-        <button type="button" class="button primary" id="activate-plan">데모 구독 시작 ${icon("arrow", 17)}</button>
+        <a class="button primary" id="activate-plan" href="/billing?${new URLSearchParams({ feature, ...(company ? { item: company.id } : {}) })}">데모 구독 시작 ${icon("arrow", 17)}</a>
       </div>`;
     } else if (feature === "rating") {
       body = company ? companyRating(company) : '<div class="panel state-panel"><h2>BPO 운영사 상세에서 확인하세요</h2><a class="button primary" href="/companies">BPO 운영사 탐색</a></div>';
@@ -952,14 +962,6 @@ function createPilot({ main, icon, escape, options, sampleBadge }, catalog, para
       next.setAttribute("tabindex", "-1");
       next.focus();
     });
-    main.querySelector("#activate-plan")?.addEventListener("click", () => {
-      state.subscribed[plan.role] = true;
-      store();
-      premium();
-      const heading = main.querySelector("h1");
-      heading.setAttribute("tabindex", "-1");
-      heading.focus();
-    });
     const form = main.querySelector("#preference-form");
     if (!form) return;
     if (feature === "alerts" && state.alerts) {
@@ -987,6 +989,9 @@ function createPilot({ main, icon, escape, options, sampleBadge }, catalog, para
     const active = role && state.subscribed[role];
     main.innerHTML = `<section class="shell feature-page profile-page">
       ${header("마이페이지", "찜한 공고, 제출 기록과 데모 구독을 확인하세요.")}
+      <nav class="subnav" aria-label="계정과 알림">
+        <a href="/settings">내 정보 · 설정</a><a href="/billing">구독 · 결제 내역</a><a href="/notices">알림 · 고객센터</a>
+      </nav>
       <div class="feature-stack">
         <section class="panel resource-panel">
           <div><h2>데모 구독 상태</h2><p>${role ? `${roles[role]} · ${active ? "구독 중" : "구독하지 않음"}` : "기업 유형을 선택하면 역할별 구독을 확인할 수 있습니다."}</p></div>
@@ -1027,7 +1032,172 @@ function createPilot({ main, icon, escape, options, sampleBadge }, catalog, para
     });
   }
 
-  return { bookmark, useBookmarks, companyRating, premiumLink, resources, community, proposals, premium, profile, status };
+  const providers = { kakao: "카카오", naver: "네이버", google: "Google", apple: "Apple" };
+  const account = () => state.signedIn ? state.account : null;
+
+  function informationPage(title, description, body) {
+    main.innerHTML = `<section class="shell feature-page">${header(title, description)}${body}</section>`;
+  }
+
+  function welcome() {
+    const steps = [
+      ["BPO 업무의 시작, RIFIT", "민간 입찰공고와 BPO 운영업체 정보를 한곳에서 살펴보세요."],
+      ["기업에 맞는 경로로 시작하세요", "원청기업은 운영업체를 찾고, 하청기업은 입찰공고와 제안서 제출을 체험할 수 있습니다."],
+      ["관심 공고를 모아보세요", "찜한 입찰은 마이페이지에서 확인하고, 역할별 데모 구독으로 추천과 알림도 체험할 수 있습니다."],
+    ];
+    function step(index) {
+      const [title, description] = steps[index];
+      informationPage("RIFIT 시작 안내", `${index + 1} / ${steps.length}`, `<article class="panel state-panel">
+        <h2 tabindex="-1">${title}</h2><p>${description}</p>
+        <div class="page-actions">
+          ${index ? '<button type="button" class="button outline" id="previous-step">이전</button>' : ""}
+          ${index < steps.length - 1 ? '<button type="button" class="button primary" id="next-step">다음</button>' : '<a class="button primary" href="/">기업 유형 선택하기</a>'}
+          <a class="button outline" href="/">홈으로</a>
+        </div></article>`);
+      main.querySelector("#previous-step")?.addEventListener("click", () => step(index - 1));
+      main.querySelector("#next-step")?.addEventListener("click", () => step(index + 1));
+      main.querySelector("h2").focus();
+    }
+    step(0);
+  }
+
+  function login() {
+    informationPage("로그인", "소셜 로그인 화면을 체험합니다. 실제 소셜 계정에 연결하지 않습니다.", `<div class="panel state-panel">
+      <div class="page-actions provider-actions">${Object.entries(providers).map(([id, name]) =>
+        `<a class="button outline" href="/terms?provider=${id}">${name}로 시작하기</a>`
+      ).join("")}</div><div class="page-actions">
+        <a class="button outline" href="/recover">비밀번호 찾기</a><a class="button outline" href="/welcome">서비스 둘러보기</a>
+      </div></div>`);
+  }
+
+  function terms() {
+    const provider = params.get("provider");
+    if (!Object.hasOwn(providers, provider)) { login(); return; }
+    informationPage("가입 약관 동의", `${providers[provider]} 로그인 체험 · RIFIT에서 사용할 기업 유형과 동의 항목을 확인하세요.`, `
+      <form class="panel feature-form" id="terms-form">
+        <label for="signup-role">기업 유형</label><select id="signup-role" name="role" required>
+          <option value="">선택해 주세요</option><option value="buyer">원청기업 · 발주사</option><option value="supplier">하청기업 · 운영사</option>
+        </select>
+        <details><summary>서비스 이용약관 예시</summary><p>가상 공고·운영사·제안서로 기능을 체험합니다. 체험 화면의 공고는 실제 모집을 의미하지 않습니다.</p></details>
+        <label class="check-control"><input type="checkbox" name="terms" required> 서비스 이용약관 동의 (필수)</label>
+        <details><summary>개인정보 안내 예시</summary><p>체험에 필요한 기업 유형, 선택한 제공자 이름, 동의 상태를 현재 브라우저에 저장합니다.</p></details>
+        <label class="check-control"><input type="checkbox" name="privacy" required> 개인정보 수집·이용 안내 동의 (필수)</label>
+        <label class="check-control"><input type="checkbox" name="marketing"> 서비스 소식 수신 동의 (선택)</label>
+        <button class="button primary" type="submit">체험 계정 시작하기 ${icon("arrow", 17)}</button>
+      </form>`);
+    const form = main.querySelector("#terms-form");
+    form.elements.role.value = state.role;
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      const role = form.elements.role.value;
+      setRole(role);
+      state.account = { provider, marketing: form.elements.marketing.checked };
+      state.signedIn = true;
+      store();
+      main.innerHTML = `<section class="shell feature-page">${header("가입 체험을 완료했습니다", "선택한 기업 유형의 기능을 바로 둘러보세요.")}
+        <a class="button primary" href="${roleRoutes[role]}">${roles[role]} 기능 살펴보기 ${icon("arrow", 17)}</a>
+      </section>`;
+    };
+  }
+
+  function recover() {
+    informationPage("비밀번호 찾기", "이메일 기반 계정의 재설정 화면을 체험합니다. 안내 메일은 발송되지 않습니다.", `<form class="panel feature-form" id="recover-form">
+      <label for="recover-email">체험용 이메일</label><input id="recover-email" type="email" placeholder="demo@example.com" required>
+      <button class="button primary" type="submit">재설정 요청 체험</button>${status}
+      <a href="/login" class="back-link">로그인으로 돌아가기</a></form>`);
+    main.querySelector("#recover-form").onsubmit = (event) => {
+      event.preventDefault();
+      event.currentTarget.reset();
+      main.querySelector("#feature-status").textContent = "재설정 요청을 체험했습니다. 입력한 이메일은 저장되지 않습니다.";
+    };
+  }
+
+  function settings() {
+    const current = account();
+    informationPage("내 정보와 설정", "현재 브라우저에 있는 체험 계정과 알림 설정을 관리합니다.", `<div class="feature-stack">
+      <section class="panel"><h2>내 정보</h2><p>${current ? `${roles[state.role]} · ${providers[current.provider]} 체험 계정` : "현재 로그인한 체험 계정이 없습니다."}</p>
+      <div class="page-actions">${current ? '<button class="button outline" type="button" id="sign-out">로그아웃</button>' : '<a class="button primary" href="/login">로그인 · 가입</a>'}</div></section>
+      <section class="panel"><h2>알림 설정</h2><p>${state.muted ? "체험 알림 꺼짐" : "체험 알림 켜짐"}</p>
+      <div class="page-actions"><button class="button outline" type="button" id="mute-notices">${state.muted ? "알림 켜기" : "알림 끄기"}</button>
+      <a class="button outline" href="/notices">알림 목록</a></div></section>
+      ${current ? `<section class="panel"><h2>회원 탈퇴</h2><p>체험 계정과 이 브라우저에 저장된 찜·구독·작성 기록을 모두 삭제합니다.</p>
+        <details class="page-actions"><summary>탈퇴 확인</summary><button class="button outline" type="button" id="remove-account">체험 기록 삭제 및 탈퇴</button></details></section>` : ""}
+      ${status}</div>`);
+    main.querySelector("#mute-notices").onclick = () => {
+      state.muted = !state.muted;
+      store();
+      settings();
+      main.querySelector("#mute-notices").focus();
+    };
+    main.querySelector("#sign-out")?.addEventListener("click", () => {
+      state.signedIn = false;
+      store();
+      settings();
+      main.querySelector("#feature-status").textContent = "로그아웃했습니다.";
+    });
+    main.querySelector("#remove-account")?.addEventListener("click", () => {
+      Object.assign(state, freshState());
+      store();
+      document.querySelector("#current-role").textContent = "기업 선택";
+      settings();
+      main.querySelector("#feature-status").textContent = "체험 계정과 기록을 삭제했습니다.";
+    });
+  }
+
+  function billing(stage = "select") {
+    const from = Object.hasOwn(features, params.get("feature")) ? params.get("feature") : "";
+    const role = from ? features[from].role : state.role;
+    const ticket = params.get("item");
+    const history = (state.receipts || []).filter((entry) => entry.role === state.role);
+    let body;
+    if (!role || role !== state.role) {
+      body = '<div class="panel state-panel"><h2>기업 유형을 선택해 주세요</h2><div class="page-actions"><a class="button outline" href="/companies?role=buyer">원청기업</a><a class="button outline" href="/bids?role=supplier">하청기업</a></div></div>';
+    } else if (stage === "done") {
+      body = `<div class="panel state-panel"><h2>데모 결제를 완료했습니다</h2><p>실제 청구 없이 ${roles[role]} 데모 구독이 활성화되었습니다.</p><div class="page-actions">
+        <a class="button primary" href="${from ? premiumHref(from, ticket) : "/my"}">${from ? "유료 기능 체험하기" : "마이페이지"}</a>
+        <a class="button outline" href="/billing">결제 내역</a></div></div>`;
+    } else if (stage === "pay") {
+      body = `<div class="panel state-panel"><h2>결제 확인</h2><p>${roles[role]} PRO 데모 · 결제 체험 금액 0원</p>
+        <button type="button" class="button primary" id="complete-payment">데모 결제 완료하기</button></div>`;
+    } else {
+      body = `<div class="feature-stack"><section class="panel state-panel"><h2>상품 선택</h2>
+        <p>${roles[role]} PRO 데모 · 샘플 기능 제공</p>
+        ${state.subscribed[role] ? "<p>현재 데모 구독 중입니다.</p>" : '<button type="button" class="button primary" id="choose-plan">PRO 데모 선택</button>'}</section>
+        <section class="panel"><h2>결제 내역</h2>${history.length ? `<ul>${history.map((entry) => `<li>${roles[entry.role]} PRO 데모 · 0원 · ${localDate(entry.at)}</li>`).join("")}</ul>` : empty("결제 체험 내역이 없습니다.")}</section></div>`;
+    }
+    informationPage("구독과 결제", "상품 선택부터 결제 확인과 내역까지 체험합니다.", body);
+    main.querySelector("#choose-plan")?.addEventListener("click", () => billing("pay"));
+    main.querySelector("#complete-payment")?.addEventListener("click", () => {
+      if (!state.subscribed[role]) {
+        state.subscribed[role] = true;
+        state.receipts.push({ role, at: Date.now() });
+        store();
+      }
+      billing("done");
+    });
+  }
+
+  function notices() {
+    informationPage("알림과 고객센터", "알림, 공지와 문의하기를 한곳에서 확인하세요.", `<div class="feature-stack">
+      <section class="panel"><h2>푸시 알림 목록</h2><p>${state.muted ? "설정에서 알림 체험이 꺼져 있습니다." : "샘플 수신 목록을 확인하세요. 기기 푸시는 발송되지 않습니다."}</p>
+        ${state.muted ? empty("표시할 알림이 없습니다.") : `<ul><li>RIFIT 체험판에 오신 것을 환영합니다.</li>${allowed("alerts") && state.alerts ? "<li>관심 분야와 지역에 맞는 입찰 예시가 있습니다.</li>" : ""}</ul>`}
+        <div class="page-actions"><a class="button outline" href="/settings">알림 설정</a></div>
+      </section>
+      <section class="panel"><h2>공지</h2><p>샘플 공고에서 찜과 제안서 제출을 체험할 수 있습니다.</p></section>
+      <form class="panel feature-form" id="support-form"><h2>문의하기</h2>
+        <label for="support-message">문의 내용</label><textarea id="support-message" maxlength="600" required></textarea>
+        <button class="button primary" type="submit">문의 제출 체험</button>${status}
+      </form></div>`);
+    main.querySelector("#support-form").onsubmit = (event) => {
+      event.preventDefault();
+      if (!validatedText(main.querySelector("#support-message"))) return;
+      event.currentTarget.reset();
+      main.querySelector("#feature-status").textContent = "문의 제출을 체험했습니다. 문의 내용은 서버로 전송되지 않습니다.";
+    };
+  }
+
+  return { bookmark, useBookmarks, companyRating, premiumLink, resources, community, proposals,
+    premium, profile, status, welcome, login, terms, recover, settings, billing, notices };
 }
 </script>
 <script>
@@ -1530,6 +1700,13 @@ async function start() {
     "/my": pilot.profile,
     "/proposals": pilot.proposals,
     "/premium": pilot.premium,
+    "/welcome": pilot.welcome,
+    "/login": pilot.login,
+    "/terms": pilot.terms,
+    "/recover": pilot.recover,
+    "/settings": pilot.settings,
+    "/billing": pilot.billing,
+    "/notices": pilot.notices,
   };
   if (Object.hasOwn(routes, path)) {
     routes[path]();
@@ -1557,7 +1734,8 @@ async function loadCatalog() {
 }
 
 start().catch(() => {
-  main.innerHTML = '<div class="shell narrow confirmation"><div class="panel empty" role="alert"><h1>페이지를 불러올 수 없습니다</h1><p>잠시 후 페이지를 새로고침해 주세요.</p></div></div>';
+  main.innerHTML = '<div class="shell narrow confirmation"><div class="panel empty" role="alert"><h1>페이지를 불러올 수 없습니다</h1><p>연결 상태를 확인한 뒤 다시 시도해 주세요.</p><button type="button" class="button primary" id="retry-load">다시 불러오기</button></div></div>';
+  document.querySelector("#retry-load").onclick = () => location.reload();
 });
 </script>
 </body>
