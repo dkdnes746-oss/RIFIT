@@ -95,46 +95,73 @@ function home(data) {
   main.innerHTML = `<section class="landing" id="company-intro" aria-labelledby="hero-title">
     <div class="shell landing-grid">
       <div class="landing-intro">
-        <p class="company-kicker"><span class="kicker-line"></span> RIFIT 회사 소개</p>
-        <h1 id="hero-title">좋은 BPO 파트너를<br>만나는 <em>첫 단계.</em></h1>
-        <p class="landing-description">RIFIT은 원청기업의 업체 탐색과 하청기업의 입찰정보 탐색을 연결하는 BPO 정보 플랫폼입니다.</p>
-      </div>
-      <div class="product-preview" aria-label="RIFIT 제품 미리보기">
-        <div class="preview-header"><strong>RIFIT <span>제품 미리보기</span></strong>${sampleBadge}</div>
-        <div class="preview-canvas">
-          <div class="preview-card preview-bid">
-            <div class="preview-card-top"><span class="preview-symbol">${icon("briefcase", 19)}</span><span>민간 입찰공고</span>${deadlineBadge(bid.deadlineOffset)}</div>
-            <strong>${escape(bid.title)}</strong>
-            <p>${icon("pin", 14)} ${escape(bid.location)} <span>·</span> ${bid.headcount}명 규모</p>
-          </div>
-          <div class="preview-card preview-company">
-            <div class="preview-card-top"><span class="preview-symbol">${icon("building", 19)}</span><span>BPO 운영사</span>${categoryBadge(company.category)}</div>
-            <strong>${escape(company.name)}</strong>
-            <p>주력 분야 <span>·</span> ${company.jobs.slice(0, 2).map(escape).join(" / ")}</p>
-          </div>
-        </div>
+        <p class="company-kicker"><span class="kicker-line"></span> 민간 BPO 입찰정보 플랫폼</p>
+        <h1 id="hero-title">아웃소싱 발주와 입찰을 <em>한곳에서 시작하세요.</em></h1>
+        <p class="landing-description">발주사는 현장에 맞는 운영사를 찾고, 운영사는 참여할 공고와 제안 요건을 확인할 수 있습니다.</p>
       </div>
       <div class="role-grid" aria-label="기업 유형별 접속">
         <a class="role-card buyer-card" href="/companies?role=buyer" data-home-cta="companies">
           <span class="role-icon">${icon("building", 23)}</span>
-          <div><span class="role-caption">원청기업 · 발주사</span><h2>BPO 업체 찾기</h2><p>필요한 분야의 운영사를 찾고 전문성을 살펴보세요.</p></div>
+          <div><span class="role-caption">원청기업 · 발주사</span><h2>BPO 업체 찾기</h2><p>운영 분야와 지역을 좁히고 업체별 직군과 운영 사례를 확인하세요.</p></div>
           <span class="role-arrow">${icon("arrow", 20)}</span>
         </a>
         <a class="role-card supplier-card" href="/bids?role=supplier" data-home-cta="bids">
           <span class="role-icon">${icon("briefcase", 23)}</span>
-          <div><span class="role-caption">하청기업 · 운영사</span><h2>입찰공고 찾기</h2><p>우리 회사에 맞는 공고를 찾고 제안서를 준비하세요.</p></div>
+          <div><span class="role-caption">하청기업 · 운영사</span><h2>입찰공고 찾기</h2><p>업무 범위, 운영 규모, 마감일을 확인하고 맞는 공고를 찜하세요.</p></div>
           <span class="role-arrow">${icon("arrow", 20)}</span>
         </a>
       </div>
     </div>
   </section>
-  <section class="shell landing-secondary" aria-labelledby="landing-tools">
-    <h2 id="landing-tools">입찰 준비에 필요한 도구</h2>
+  <section class="shell landing-section" aria-labelledby="landing-process">
+    <h2 id="landing-process">탐색부터 제안 준비까지</h2>
+    <p class="landing-section-description">기업 유형에 맞는 목록에서 시작해, 상세 정보를 확인하고 제안 준비로 이어갈 수 있습니다.</p>
+    <ol class="landing-steps">
+      <li><h3>조건에 맞는 목록 찾기</h3><p>운영 분야와 지역으로 업체나 공고를 좁혀 살펴보세요.</p></li>
+      <li><h3>상세 정보 확인하기</h3><p>업체의 운영 사례나 공고의 참가 자격을 확인해 진행 여부를 판단하세요.</p></li>
+      <li><h3>제안 자료 준비하기</h3><p>체크리스트와 제안서 양식으로 제출 전에 필요한 내용을 정리하세요.</p></li>
+    </ol>
+  </section>
+  <section class="shell landing-section" aria-labelledby="landing-preview">
+    <div class="landing-section-title"><h2 id="landing-preview">공고와 업체를 미리 살펴보세요</h2>${sampleBadge}</div>
+    <div class="product-preview">
+      <div class="preview-canvas">
+        <a class="preview-card" href="${detailUrl("bids", bid.id)}">
+          <div class="preview-card-top"><span class="preview-symbol">${icon("briefcase", 19)}</span><span>민간 입찰공고</span>${deadlineBadge(bid.deadlineOffset)}</div>
+          <h3>${escape(bid.title)}</h3>
+          <p>${icon("pin", 14)} ${escape(bid.location)} <span>·</span> ${bid.headcount}명 규모</p>
+        </a>
+        <a class="preview-card" href="${detailUrl("companies", company.id)}">
+          <div class="preview-card-top"><span class="preview-symbol">${icon("building", 19)}</span><span>BPO 운영사</span>${categoryBadge(company.category)}</div>
+          <h3>${escape(company.name)}</h3>
+          <p>주력 분야 <span>·</span> ${company.jobs.slice(0, 2).map(escape).join(" / ")}</p>
+        </a>
+      </div>
+    </div>
+  </section>
+  <section class="shell landing-section" aria-labelledby="landing-tools">
+    <h2 id="landing-tools">입찰 실무 자료와 도구</h2>
     <div class="tool-links">
-      <a href="/resources"><span class="preview-symbol">${icon("download", 20)}</span><span><strong>아웃소싱 자료실</strong><small>이슈·정책과 실무 양식</small></span>${icon("chevron", 17)}</a>
+      <a href="/resources?tab=forms"><span class="preview-symbol">${icon("download", 20)}</span><span><strong>아웃소싱 자료실</strong><small>체크리스트와 제안서 양식</small></span>${icon("chevron", 17)}</a>
       <a href="/community"><span class="preview-symbol">${icon("people", 20)}</span><span><strong>커뮤니티</strong><small>질문과 경험 공유</small></span>${icon("chevron", 17)}</a>
       <a href="/proposals"><span class="preview-symbol">${icon("briefcase", 20)}</span><span><strong>제안서</strong><small>제출과 검토 체험</small></span>${icon("chevron", 17)}</a>
     </div>
+  </section>
+  <section class="shell landing-section" aria-labelledby="landing-faq">
+    <h2 id="landing-faq">자주 묻는 질문</h2>
+    <div class="landing-faq">
+      <details><summary>어떤 분야의 업체와 공고를 볼 수 있나요?</summary><p>물류센터, 제조공장, F&amp;B, 인력파견 분야의 예시를 볼 수 있습니다. 목록에서 분야와 지역으로 검색 범위를 좁힐 수 있습니다.</p></details>
+      <details><summary>지금 보이는 공고에 실제로 지원할 수 있나요?</summary><p>현재 공고와 업체 정보는 가상 데이터입니다. 제안서 화면에서는 제출 절차를 체험할 수 있습니다.</p></details>
+      <details><summary>찜한 공고는 어디서 볼 수 있나요?</summary><p>마이페이지에서 확인하거나 해제할 수 있습니다. 찜한 공고는 사용 중인 브라우저에 저장됩니다.</p></details>
+      <details><summary>사전 신청하면 어떤 안내를 받나요?</summary><p>선택한 기능의 서비스가 준비되면 신청한 이메일로 출시 소식을 안내합니다.</p></details>
+    </div>
+  </section>
+  <section class="shell landing-section landing-signup" aria-labelledby="landing-signup">
+    <div>
+      <h2 id="landing-signup">RIFIT 출시 소식을 받아보세요</h2>
+      <p class="landing-section-description">입찰공고와 BPO 업체 탐색 중 관심 있는 기능을 선택해 사전 신청할 수 있습니다.</p>
+    </div>
+    <a class="button primary" href="${applicationLink("header")}">사전 신청하기 ${icon("arrow", 18)}</a>
   </section>`;
   main.addEventListener("click", (event) => {
     const cta = event.target.closest("[data-home-cta]");
