@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="민간 BPO 입찰공고와 아웃소싱 전문 업체를 탐색하는 RIFIT 샘플 서비스">
+  <meta name="theme-color" content="#f7f9fc">
+  <title>RIFIT | BPO 입찰정보 플랫폼</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/pilot.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문 바로가기</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="/" aria-label="RIFIT 홈">
+        <img class="brand-mark" src="/mark.svg" width="35" height="35" alt="">
+        <span>RIFIT</span>
+      </a>
+      <nav class="primary-nav" aria-label="주 메뉴">
+        <a class="about-nav" href="/#company-intro">회사 소개</a>
+        <a href="/bids" data-nav="bids">입찰공고</a>
+        <a href="/companies" data-nav="companies">BPO 업체</a>
+        <a href="/resources" data-nav="resources">자료실</a>
+        <a href="/community" data-nav="community">커뮤니티</a>
+        <a href="/login" data-nav="login">로그인</a>
+      </nav>
+      <div class="header-actions">
+        <details class="role-picker">
+          <summary id="current-role">기업 선택</summary>
+          <div class="role-menu">
+            <a href="/companies?role=buyer">원청기업 · 발주사</a>
+            <a href="/bids?role=supplier">하청기업 · 운영사</a>
+          </div>
+        </details>
+        <a class="account-link" href="/my" data-nav="my">마이페이지</a>
+      </div>
+    </div>
+  </header>
+  <main id="main" tabindex="-1"><div class="shell initial" role="status"><strong>RIFIT</strong><span>서비스를 불러오는 중입니다.</span></div></main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <span><strong>RIFIT</strong> <span class="footer-description">BPO 입찰정보 플랫폼</span></span>
+      <div class="footer-links">
+        <a href="/#company-intro">회사 소개</a>
+        <a href="/apply?source=header">사전 신청</a>
+        <a href="/welcome">시작 안내</a>
+        <a href="/notices">고객센터</a>
+        <a href="/privacy">개인정보 안내</a>
+      </div>
+    </div>
+  </footer>
+  <noscript>공고 검색과 사전 신청 기능을 사용하려면 JavaScript를 활성화해 주세요.</noscript>
+</body>
+</html>
