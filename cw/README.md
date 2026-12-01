@@ -2,6 +2,12 @@
 
 민간 입찰공고와 BPO 운영업체를 가상 데이터로 탐색하고, 두 기능의 사전 신청 수요를 비교하는 웹 앱입니다.
 
+## 공개 웹사이트
+
+[CW HTML 체험판 열기](https://dkdnes746-oss.github.io/RIFIT/)
+
+이 주소에서 현재 [rifit-demo.html](rifit-demo.html)과 동일한 A안 체험판을 브라우저로 바로 열 수 있습니다.
+
 ## 실행
 
 Python 3.10 이상이 필요합니다. RIFIT 저장소 루트에서 실행합니다.
