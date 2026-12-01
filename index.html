@@ -475,6 +475,28 @@ input::placeholder { color: #64728a; opacity: 1; }
 .feature-form .check-control{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
 .check-control input{width:17px;height:17px;accent-color:var(--blue)}
 .feature-form summary,.state-panel summary,.panel details.page-actions summary{cursor:pointer;min-height:44px;padding-block:10px;color:var(--blue-dark);font-size:14px}
+
+:root{--blue:#14745e;--blue-dark:#0e5d4a;--focus:#14745e;--canvas:#fcfbf8;--line:#e2e6de;--ink:#162b25}
+.brand-mark{filter:hue-rotate(291deg)}
+.landing{background:radial-gradient(ellipse at 50% 16%,#f0f5e8 0,transparent 51%),#fcfbf8;border-color:#e4e9df}
+.landing-grid{max-width:1120px;display:grid;grid-template-columns:1fr;gap:24px;padding-block:70px 44px}
+.landing-intro{text-align:center}
+.company-kicker{justify-content:center;color:#3c6655}
+.landing h1{font-size:clamp(43px,6.4vw,91px);margin:16px 0 17px}
+.landing-description{margin-inline:auto;max-width:490px;color:#43574d}
+.role-grid{grid-column:auto;grid-row:2;max-width:860px;width:100%;margin-inline:auto;gap:12px}
+.role-card{border-radius:13px;border-color:#d4e1d9;padding:17px;background:#fff;box-shadow:0 7px 15px #1c54400d}
+.role-arrow{background:#14745e}
+.role-icon,.supplier-card .role-icon{background:#e9f4ec;color:#11644f}
+.role-caption{color:#3d6656}
+.product-preview{max-width:860px;width:100%;margin-inline:auto;border-radius:15px;padding:13px 15px;background:#eef3eb;border-color:#dbe7dc}
+.preview-canvas{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}
+.preview-card{margin:0;box-shadow:none;background:#ffffffd9}
+.preview-header strong span,.preview-card-top{color:#455d52}
+.landing-secondary{max-width:1120px}
+.tool-links a{background:#ffffffa0}
+@media(max-width:790px){.landing-grid{padding-block:40px 29px;gap:14px}.role-grid{grid-row:auto}.product-preview{width:100%}.landing h1{margin:10px 0 14px}}
+@media(max-width:540px){.preview-canvas{grid-template-columns:1fr}.role-card{padding:12px}.landing h1{font-size:clamp(35px,9.5vw,50px)}}
 </style>
 </head>
 <body>
@@ -1274,7 +1296,7 @@ function home(data) {
     <div class="shell landing-grid">
       <div class="landing-intro">
         <p class="company-kicker"><span class="kicker-line"></span> RIFIT 회사 소개</p>
-        <h1 id="hero-title">BPO 파트너와<br>입찰 기회를 <em>한곳에서.</em></h1>
+        <h1 id="hero-title">좋은 BPO 파트너를<br>만나는 <em>첫 단계.</em></h1>
         <p class="landing-description">RIFIT은 원청기업의 업체 탐색과 하청기업의 입찰정보 탐색을 연결하는 BPO 정보 플랫폼입니다.</p>
       </div>
       <div class="product-preview" aria-label="RIFIT 제품 미리보기">
