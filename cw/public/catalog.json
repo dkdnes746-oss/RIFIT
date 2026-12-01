@@ -1,0 +1,84 @@
+{
+  "categories": ["물류센터", "제조공장", "F&B", "인력파견"],
+  "regions": ["서울", "경기", "인천", "충청", "부산"],
+  "bids": [
+    {
+      "id": "yongin-fulfillment", "category": "물류센터", "region": "경기",
+      "title": "용인 이커머스 물류센터 운영 위탁",
+      "issuer": "넥서스커머스", "location": "경기 용인시 처인구", "headcount": 45, "deadlineOffset": 3,
+      "contract": "운영 개시일로부터 12개월",
+      "scope": "이커머스 상품의 입고·검수, 재고 관리, 피킹 및 포장, 택배 출고를 포함한 물류센터 운영 전반입니다.",
+      "eligibility": ["최근 3년 이내 이커머스 풀필먼트 운영 실적이 있는 법인", "현장 관리자 포함 45명 규모의 교대 운영 체계 제시", "안전관리 및 성수기 인력 운영 계획 제출"]
+    },
+    {
+      "id": "asan-production", "category": "제조공장", "region": "충청",
+      "title": "아산 생산공장 조립·포장 도급 운영",
+      "issuer": "세림모빌리티", "location": "충남 아산시 음봉면", "headcount": 32, "deadlineOffset": 6,
+      "contract": "운영 개시일로부터 12개월",
+      "scope": "자동차 부품 조립, 제품 외관 검수, 완제품 포장과 생산 현장 인력 관리를 위탁합니다.",
+      "eligibility": ["제조업 도급 운영 사례 1건 이상 보유", "교대조별 현장 책임자 배치 가능", "품질 및 산업안전 관리 계획 제출"]
+    },
+    {
+      "id": "yeouido-dining", "category": "F&B", "region": "서울",
+      "title": "여의도 사내식당 위탁 운영",
+      "issuer": "브릿지캐피탈", "location": "서울 영등포구 여의도동", "headcount": 18, "deadlineOffset": 9,
+      "contract": "운영 개시일로부터 24개월",
+      "scope": "사내식당의 중식·석식 운영, 메뉴 기획, 식자재 조달과 위생 관리를 위탁합니다.",
+      "eligibility": ["기업 구내식당 운영 경험 보유", "현장 영양사 및 조리 책임자 배치 가능", "식품 위생관리 계획 제출"]
+    },
+    {
+      "id": "songdo-support", "category": "인력파견", "region": "인천",
+      "title": "송도 고객지원센터 상담 인력 파견",
+      "issuer": "온웨이서비스", "location": "인천 연수구 송도동", "headcount": 24, "deadlineOffset": 13,
+      "contract": "운영 개시일로부터 6개월",
+      "scope": "제품 이용 문의와 예약 접수를 담당하는 상담 인력을 배치하고, 교육과 근태 관리를 지원합니다.",
+      "eligibility": ["근로자파견사업 허가 보유", "콜센터 상담 인력 운영 경험 보유"]
+    },
+    {
+      "id": "busan-distribution", "category": "물류센터", "region": "부산",
+      "title": "부산 신항 물류센터 입출고 운영",
+      "issuer": "블루포트트레이딩", "location": "부산 강서구", "headcount": 58, "deadlineOffset": 17,
+      "contract": "운영 개시일로부터 18개월",
+      "scope": "수출 상품의 상하차와 입출고 검수, 재고 관리 및 현장 인력 운영을 맡깁니다.",
+      "eligibility": ["50명 이상 규모 물류 현장 운영 경험", "장비 운용과 안전사고 대응 계획 제출"]
+    },
+    {
+      "id": "gimpo-inspection", "category": "제조공장", "region": "경기",
+      "title": "김포 식품공장 검수·포장 인력 운영",
+      "issuer": "그린테이블푸드", "location": "경기 김포시 양촌읍", "headcount": 14, "deadlineOffset": -4,
+      "contract": "운영 개시일로부터 12개월",
+      "scope": "식품 제조라인에서 완제품의 품질을 점검하고 개별 포장과 출고 준비를 진행합니다.",
+      "eligibility": ["식품 제조 현장 도급 운영 경험", "현장 위생 교육 및 안전관리 가능"]
+    }
+  ],
+  "companies": [
+    {
+      "id": "logisbridge", "name": "로지스브릿지", "initial": "LB", "category": "물류센터",
+      "regions": ["경기", "인천", "부산"], "headcount": 180,
+      "description": "상온 물류센터와 이커머스 풀필먼트의 입출고·피킹·재고 관리를 운영합니다.",
+      "jobs": ["입출고 검수", "재고관리", "피킹·포장"], "cases": ["이커머스 풀필먼트 센터 2교대 운영", "수도권 상온 물류센터 재고관리 위탁"],
+      "revenue": [{"label": "물류 현장 운영", "share": 72}, {"label": "검수·포장", "share": 18}, {"label": "기타", "share": 10}]
+    },
+    {
+      "id": "onworks", "name": "온워크파트너스", "initial": "OW", "category": "제조공장",
+      "regions": ["경기", "충청"], "headcount": 125,
+      "description": "제조라인 조립과 검수·포장 공정의 도급 운영 및 교대 인력 배치를 지원합니다.",
+      "jobs": ["부품 조립", "품질 검수", "완제품 포장"], "cases": ["충청권 자동차 부품 조립라인 운영", "경기권 식품공장 검수·포장 도급"],
+      "revenue": [{"label": "제조라인 조립", "share": 58}, {"label": "품질 검수", "share": 27}, {"label": "기타", "share": 15}]
+    },
+    {
+      "id": "tableline", "name": "테이블라인", "initial": "TL", "category": "F&B",
+      "regions": ["서울", "경기", "충청"], "headcount": 90,
+      "description": "기업 사내식당과 교육시설의 급식 운영, 식자재 조달, 메뉴 관리를 제공합니다.",
+      "jobs": ["영양 관리", "조리", "배식·위생 관리"], "cases": ["수도권 기업 사내식당 중식·석식 운영"],
+      "revenue": [{"label": "기업 위탁급식", "share": 68}, {"label": "교육시설 급식", "share": 22}, {"label": "기타", "share": 10}]
+    },
+    {
+      "id": "crewlink", "name": "크루링크", "initial": "CL", "category": "인력파견",
+      "regions": ["서울", "인천"], "headcount": null,
+      "description": "고객 상담, 접수, 사무지원 직군을 중심으로 인력 배치와 교육을 지원합니다.",
+      "jobs": ["고객 상담", "예약 접수", "사무지원"], "cases": ["수도권 온라인 서비스 문의 상담 인력 운영"],
+      "revenue": null
+    }
+  ]
+}
