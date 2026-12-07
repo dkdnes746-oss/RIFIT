@@ -48,3 +48,21 @@
 .company-chips button { background: transparent; border: 0; color: #1949ad; min-width: 2rem; min-height: 2rem; font-size: 1.15rem; }
 .comparison-add summary { width: fit-content; cursor: pointer; color: #1949ad; font-weight: 700; }
 .comparison-add form { margin-top: .75rem; }
+.market-card { display: flex; flex-direction: column; gap: .35rem; margin-block: .55rem; overflow-wrap: anywhere; }
+.market-card h3, .market-card p { margin: 0; }
+.market-card a { align-self: flex-start; margin-top: .35rem; }
+.market-focus { font-weight: 700; }
+.market-label { color: #2849a4; font-size: .83rem; font-weight: 700; }
+.marketing-image { width: 100%; max-height: 12rem; object-fit: cover; border-radius: 8px; }
+.score-table td { min-width: 6.5rem; }
+.score-table progress, .metric-table progress { display: block; height: .55rem; margin: .45rem 0 0; }
+.metric-table th, .metric-table td { padding: .55rem .45rem; }
+.rating-total strong { font-size: 1.6rem; }
+.revenue-composition { display: flex; overflow: hidden; border-radius: 8px; margin-block: .8rem; min-height: 2rem; background: #e7edf9; }
+.revenue-composition span { width: var(--slice); display: grid; place-items: center; background: #1644bd; color: #fff; font-size: .78rem; font-weight: 700; }
+.revenue-composition span:nth-child(2n) { background: #12647d; }
+.revenue-composition span:nth-child(3n) { background: #6942a8; }
+.step-list { display: flex; gap: .45rem 1.2rem; flex-wrap: wrap; padding-left: 1.2rem; }
+.step-list [aria-current] { color: #1742cd; font-weight: 750; }
+.requirement-alert { color: #8a301a; font-weight: 700; }
+.work-shell details + details { margin-top: .7rem; }
