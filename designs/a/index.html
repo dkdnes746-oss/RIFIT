@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="민간 BPO 입찰공고와 아웃소싱 전문 업체를 탐색하는 RIFIT 샘플 서비스">
+  <meta name="description" content="민간 입찰공고 탐색, 복수 업체 제안서 비교와 심사, 운영업체 리포트를 체험하는 RIFIT">
   <meta name="theme-color" content="#f7f9fc">
   <title>RIFIT | 미니멀 기업 소개</title>
   <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNiAzNiI+CiAgPHJlY3Qgd2lkdGg9IjM2IiBoZWlnaHQ9IjM2IiByeD0iOSIgZmlsbD0iIzI0NTRlZCIvPgogIDxwYXRoIGQ9Ik0xMCAyNlYxMmw4LTQgOCA0djZsLTUgMi41IDYgNS41aC02bC02LTUuNVYyNnoiIGZpbGw9IiNmZmYiLz4KICA8cGF0aCBkPSJNMTUgMTQuNXY0bDYtM1YxMnoiIGZpbGw9IiNhOGJlZmYiLz4KPC9zdmc+Cg==" type="image/svg+xml">
@@ -499,6 +499,7 @@ input::placeholder { color: #64728a; opacity: 1; }
 @media(max-width:540px){.preview-canvas{grid-template-columns:1fr}.role-card{padding:12px}.landing h1{font-size:clamp(35px,9.5vw,50px)}}
 
 </style>
+  <link rel="stylesheet" href="../../demo/proposals/workspace.css?v=2">
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -509,9 +510,10 @@ input::placeholder { color: #64728a; opacity: 1; }
         <span>RIFIT</span>
       </a>
       <nav class="primary-nav" aria-label="주 메뉴">
-        <a class="about-nav" href="/#company-intro">회사 소개</a>
         <a href="/bids" data-nav="bids">입찰공고</a>
         <a href="/companies" data-nav="companies">BPO 업체</a>
+        <a href="#/work?tab=exchange" data-nav="work">제안·심사</a>
+        <a href="#/work?tab=plans">요금·체험</a>
         <a href="/resources" data-nav="resources">자료실</a>
         <a href="/community" data-nav="community">커뮤니티</a>
         <a href="/login" data-nav="login">로그인</a>
@@ -674,7 +676,7 @@ function createPilot({ main, icon, escape, options, sampleBadge }, catalog, para
 
   setRole(params.get("role") || state.role);
 
-  const allowed = (feature) => state.role === features[feature].role && Boolean(state.subscribed[state.role]);
+  const allowed = (feature) => state.role === features[feature].role && localStorage.getItem("rifit-pro-trial") === "active";
   const premiumHref = (feature, item) => `/premium?${new URLSearchParams({ feature, ...(item ? { item } : {}) })}`;
   const premiumLink = (feature, item, label = features[feature].title) =>
     `<a class="button outline premium-link" href="${premiumHref(feature, item)}">${escape(label)} <span class="pro-label" aria-label="유료">PRO</span></a>`;
@@ -931,7 +933,7 @@ function createPilot({ main, icon, escape, options, sampleBadge }, catalog, para
     } else if (!allowed(feature)) {
       body = `<div class="panel state-panel">
         <h2>${roles[plan.role]} 데모 구독</h2><p>데모 구독을 시작하면 해당 기업 유형의 유료 기능 예시를 모두 열어볼 수 있습니다. 실제 결제는 진행되지 않습니다.</p>
-        <a class="button primary" id="activate-plan" href="/billing?${new URLSearchParams({ feature, ...(company ? { item: company.id } : {}) })}">데모 구독 시작 ${icon("arrow", 17)}</a>
+        <a class="button primary" id="activate-plan" href="#/work?tab=plans">PRO 무료 체험 시작 ${icon("arrow", 17)}</a>
       </div>`;
     } else if (feature === "rating") {
       body = company ? companyRating(company) : '<div class="panel state-panel"><h2>BPO 운영사 상세에서 확인하세요</h2><a class="button primary" href="/companies">BPO 운영사 탐색</a></div>';
@@ -984,16 +986,16 @@ function createPilot({ main, icon, escape, options, sampleBadge }, catalog, para
 
   function profile() {
     const role = state.role;
-    const active = role && state.subscribed[role];
+    const active = localStorage.getItem("rifit-pro-trial") === "active";
     main.innerHTML = `<section class="shell feature-page profile-page">
       ${header("마이페이지", "찜한 공고, 제출 기록과 데모 구독을 확인하세요.")}
       <nav class="subnav" aria-label="계정과 알림">
-        <a href="/settings">내 정보 · 설정</a><a href="/billing">구독 · 결제 내역</a><a href="/notices">알림 · 고객센터</a>
+        <a href="/settings">내 정보 · 설정</a><a href="#/work?tab=plans">무료·PRO 기능</a><a href="/notices">알림 · 고객센터</a>
       </nav>
       <div class="feature-stack">
         <section class="panel resource-panel">
-          <div><h2>데모 구독 상태</h2><p>${role ? `${roles[role]} · ${active ? "구독 중" : "구독하지 않음"}` : "기업 유형을 선택하면 역할별 구독을 확인할 수 있습니다."}</p></div>
-          ${active ? '<button type="button" class="button outline" id="stop-plan">데모 구독 종료</button>' : premiumLink(role === "buyer" ? "companies" : "bids", "", "데모 구독 보기")}
+          <div><h2>데모 구독 상태</h2><p>${active ? "PRO 체험 이용 중" : "무료 기능 이용 중"}</p></div>
+          <a class="button outline" href="#/work?tab=plans">체험 상태 관리</a>
         </section>
         <section class="panel"><h2>찜한 입찰공고</h2><div id="saved-bids" class="profile-list"></div></section>
         <section class="panel" id="submission-history"><h2>제안서 제출 기록</h2>
@@ -1298,7 +1300,11 @@ function home(data) {
       <div class="landing-intro">
         <p class="company-kicker"><span class="kicker-line"></span> RIFIT 회사 소개</p>
         <h1 id="hero-title">좋은 BPO 파트너를<br>만나는 <em>첫 단계.</em></h1>
-        <p class="landing-description">RIFIT은 원청기업의 업체 탐색과 하청기업의 입찰정보 탐색을 연결하는 BPO 정보 플랫폼입니다.</p>
+        <p class="landing-description">운영업체를 찾고, 여러 업체의 제안서를 한 곳에서 받아 비교하세요. 협력사는 민간 입찰공고를 찾고 제안을 준비할 수 있습니다.</p>
+        <div class="a-entry-actions">
+          <a class="button primary" href="#/work?tab=create">제안서 요청하기</a>
+          <a class="button outline" href="#/work?tab=plans">유료 기능 체험</a>
+        </div>
       </div>
       <div class="product-preview" aria-label="RIFIT 제품 미리보기">
         <div class="preview-header"><strong>RIFIT <span>제품 미리보기</span></strong>${sampleBadge}</div>
@@ -1330,11 +1336,18 @@ function home(data) {
     </div>
   </section>
   <section class="shell landing-secondary" aria-labelledby="landing-tools">
-    <h2 id="landing-tools">입찰 준비에 필요한 도구</h2>
+    <h2 id="landing-tools">제안부터 심사까지</h2>
     <div class="tool-links">
       <a href="/resources"><span class="preview-symbol">${icon("download", 20)}</span><span><strong>아웃소싱 자료실</strong><small>이슈·정책과 실무 양식</small></span>${icon("chevron", 17)}</a>
       <a href="/community"><span class="preview-symbol">${icon("people", 20)}</span><span><strong>커뮤니티</strong><small>질문과 경험 공유</small></span>${icon("chevron", 17)}</a>
-      <a href="/proposals"><span class="preview-symbol">${icon("briefcase", 20)}</span><span><strong>제안서</strong><small>제출과 검토 체험</small></span>${icon("chevron", 17)}</a>
+      <a href="#/work?tab=exchange"><span class="preview-symbol">${icon("briefcase", 20)}</span><span><strong>제안서 비교·심사</strong><small>무료 · 예시 제안서 두 건 비교</small></span>${icon("chevron", 17)}</a>
+    </div>
+    <h2 class="a-services-title">PRO 기능과 입찰 지원</h2>
+    <div class="tool-links">
+      <a href="#/work?tab=reports"><span class="preview-symbol">${icon("building", 20)}</span><span><strong>운영업체 리포트</strong><small>PRO · 매출 구성, 등급, 업체 요약</small></span>${icon("chevron", 17)}</a>
+      <a href="#/work?tab=criteria"><span class="preview-symbol">${icon("check", 20)}</span><span><strong>원청 평가 기준 분석</strong><small>PRO · 제안 준비 체크리스트</small></span>${icon("chevron", 17)}</a>
+      <a href="#/work?tab=review"><span class="preview-symbol">${icon("calendar", 20)}</span><span><strong>원청 심사·현장 지원</strong><small>별도 신청 · 발표 심사와 현장실사</small></span>${icon("chevron", 17)}</a>
+      <a href="#/work?tab=support"><span class="preview-symbol">${icon("briefcase", 20)}</span><span><strong>운영업체 입찰 지원</strong><small>별도 신청 · 제안서와 발표 준비</small></span>${icon("chevron", 17)}</a>
     </div>
   </section>`;
   main.addEventListener("click", (event) => {
@@ -1527,6 +1540,7 @@ function bidDetail(bid) {
           ${pilot.premiumLink("alerts", "", "알림 서비스")}
         </div>
         ${bid.deadlineOffset >= 0 ? `<a class="button primary block-button" href="/proposals?bid=${bid.id}">제안서 제출 ${icon("arrow", 18)}</a>` : ""}
+        <a class="button outline block-button" href="#/work?tab=criteria&bid=${encodeURIComponent(bid.title)}">원청 평가 기준 분석</a>
         <a class="button outline block-button" href="${applicationLink("bids-detail", bid.category, bid.region)}">이런 공고 받아보기 ${icon("arrow", 18)}</a>
         ${pilot.status}
       </aside>
@@ -1544,13 +1558,11 @@ function companyDetail(company) {
       <div class="detail-blocks">
         <section class="panel"><h2>주력 분야와 운영 직군</h2><p>${company.jobs.map(escape).join(" · ")}</p>${source}</section>
         <section class="panel"><h2>유사 운영 사례</h2><ul>${company.cases.map((item) => `<li>${escape(item)}</li>`).join("")}</ul>${source}</section>
-        <section class="panel"><h2>직종별 매출 비중</h2>
-          ${company.revenue ? `<div class="revenue">${company.revenue.map(({ label, share }) => `<div>
-            <label><span>${escape(label)}</span><strong>${share}%</strong>
-            <progress max="100" value="${share}" aria-label="${escape(label)} 매출 비중"></progress></label>
-          </div>`).join("")}</div>` : "<p>미공개</p>"}${source}
+        <section class="panel">
+          <div class="section-title"><h2>업체 심층 리포트</h2><span class="pro-label">PRO</span></div>
+          <p>분야별 매출 비중, 운영 역량 등급과 업체 요약을 확인하세요.</p>
+          <a href="#/work?tab=reports&company=${encodeURIComponent(company.name)}">이 업체 리포트 열기</a>
         </section>
-        ${pilot.companyRating(company)}
       </div>
       <aside class="panel summary">
         <h2>업체 주요 정보</h2>
@@ -1559,7 +1571,8 @@ function companyDetail(company) {
           ["운영인력 규모", company.headcount === null ? null : `${company.headcount}명`],
         ])}</dl>
         ${source}
-        <a class="button primary block-button" href="${applicationLink("companies-detail", company.category)}">이런 업체 정보 받아보기 ${icon("arrow", 18)}</a>
+        <a class="button primary block-button" href="#/work?tab=create&company=${encodeURIComponent(company.name)}">제안 요청 후보에 추가 ${icon("arrow", 18)}</a>
+        <a class="button outline block-button" href="#/work?tab=reports&company=${encodeURIComponent(company.name)}">운영업체 리포트 체험</a>
       </aside>
     </div>
   </article>`;
@@ -1683,6 +1696,31 @@ function notFound(type) {
   </div></div>`;
 }
 
+async function proposalWorkspace() {
+  const tabs = [
+    ["exchange", "제안 비교"], ["create", "새 제안 요청"], ["mine", "내 체험 요청"],
+    ["reports", "업체 리포트"], ["criteria", "원청 기준 분석"],
+    ["review", "현장 심사 지원"], ["support", "입찰 준비 지원"], ["plans", "요금·PRO 체험"],
+  ];
+  main.innerHTML = `<section class="shell work-shell">
+    <nav class="work-tabs" aria-label="제안 서비스">
+    ${tabs.map(([id, label]) => `<a href="#/work?tab=${id}">${label}</a>`).join("")}
+    </nav>
+    <p class="demo-notice"><strong>체험판</strong> · 예시 데이터로 둘러볼 수 있습니다. 입력은 이 브라우저에만 저장됩니다.</p>
+    <p id="feedback" aria-live="polite"></p>
+    <section id="workspace" aria-label="작업 영역"></section>
+  </section>`;
+  for (const script of ["demo-api.js", "demo.js"]) {
+    await new Promise((resolve, reject) => {
+      const element = document.createElement("script");
+      element.src = `../../demo/proposals/${script}?v=2`;
+      element.onload = resolve;
+      element.onerror = reject;
+      document.head.append(element);
+    });
+  }
+}
+
 async function start() {
   const data = demo ? JSON.parse(embeddedCatalog.textContent) : await loadCatalog();
   pilot = createPilot({ main, icon, escape, options, sampleBadge }, data, params);
@@ -1697,6 +1735,7 @@ async function start() {
     "/community": pilot.community,
     "/my": pilot.profile,
     "/proposals": pilot.proposals,
+    "/work": proposalWorkspace,
     "/premium": pilot.premium,
     "/welcome": pilot.welcome,
     "/login": pilot.login,
@@ -1707,7 +1746,7 @@ async function start() {
     "/notices": pilot.notices,
   };
   if (Object.hasOwn(routes, path)) {
-    routes[path]();
+    await routes[path]();
     const section = pageUrl.hash.slice(1);
     if (section) document.getElementById(section)?.scrollIntoView();
     return;

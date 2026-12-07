@@ -1,0 +1,29 @@
+.work-shell { padding-block: 2rem 4rem; max-width: 1120px; }
+.work-nav, .work-tabs, .work-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
+.work-tabs { border-bottom: 1px solid #dce4ef; padding-bottom: 1rem; }
+.work-tabs a[aria-current] { color: #1949ad; font-weight: 750; }
+.work-shell h1 { font-size: clamp(2rem, 4vw, 3.15rem); line-height: 1.15; letter-spacing: -.045em; margin: .3em 0; }
+.work-shell h2 { margin: 0 0 .6rem; font-size: 1.2rem; }
+.work-panel { background: #fff; border: 1px solid #dce4ef; border-radius: 16px; padding: clamp(1rem, 3vw, 1.6rem); margin-block: 1rem; min-width: 0; }
+.work-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr)); gap: .85rem 1rem; align-items: start; }
+.work-stack { display: grid; gap: .85rem; }
+.work-shell label { display: grid; gap: .35rem; font-weight: 650; }
+.work-shell label:has(input[type=checkbox]) { display: flex; align-items: center; }
+.work-shell input:not([type=checkbox]), .work-shell select, .work-shell textarea {
+  width: 100%; border: 1px solid #b6c4d7; border-radius: 8px; padding: .58rem .7rem;
+  background: #fff; color: #152940; font: inherit; min-width: 0;
+}
+.work-shell textarea { min-height: 5.5rem; resize: vertical; }
+.work-shell fieldset { border: 1px solid #dce4ef; border-radius: 8px; padding: .75rem; margin: 0; min-width: 0; }
+.work-shell input:focus-visible, .work-shell select:focus-visible, .work-shell textarea:focus-visible { outline: 2px solid #305bec; outline-offset: 2px; }
+.work-scroll { overflow-x: auto; }
+.work-shell table { border-collapse: collapse; width: 100%; }
+.work-shell th, .work-shell td { padding: .65rem; border-bottom: 1px solid #dce4ef; text-align: left; vertical-align: top; }
+.work-muted { color: #52647b; }
+.work-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+#feedback:not(:empty) { border-inline-start: 3px solid #305bec; padding: .55rem .8rem; background: #eef3fc; }
+.work-actions.trial-links { margin-top: 1rem; }
+.demo-notice { padding: .75rem .95rem; background: #eef3fc; border-radius: 10px; color: #173968; margin-block: .9rem; }
+.work-shell progress { width: 100%; accent-color: #2454ed; }
+.a-entry-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.15rem; }
+.a-services-title { margin-top: 2rem; }

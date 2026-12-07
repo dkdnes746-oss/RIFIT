@@ -1,8 +1,16 @@
+(() => {
 "use strict";
+
+const {demoApi, demoCompanies, demoOwner} = window.rifitProposalDemo;
+const integrated = Boolean(document.querySelector("#embedded-catalog"));
+const route = integrated ? new URL(location.hash.slice(1), "https://rifit.invalid") : new URL(location.href);
+const href = (query = "") => integrated ? `#/work${query}` : query || "./";
+const proKey = "rifit-pro-trial";
+const hasPro = () => !integrated || localStorage.getItem(proKey) === "active";
 
 const output = document.querySelector("#workspace");
 const feedback = document.querySelector("#feedback");
-const params = new URLSearchParams(location.search);
+const params = route.searchParams;
 const tab = params.get("tab") || "exchange";
 const storeKey = "rifit-demo-work-requests";
 const esc = value => String(value ?? "").replace(/[&<>"']/g, char => (
@@ -13,7 +21,14 @@ const area = (label, name, options = "") => `<label>${label}<textarea name="${na
 const button = label => `<button class="button primary" type="submit">${label}</button>`;
 const message = text => { feedback.textContent = text; };
 const panel = contents => `<div class="work-panel">${contents}</div>`;
-const link = (id, key) => `?tab=exchange&id=${encodeURIComponent(id)}#${key}`;
+const link = id => href(`?tab=exchange&id=${encodeURIComponent(id)}`);
+const savedRequestLink = record => {
+  if (record.id) return link(record.id);
+  const previous = new URL(record.link, "https://rifit.invalid");
+  const query = previous.hash.startsWith("#/work") ? previous.hash.split("?")[1] : previous.search;
+  const id = new URLSearchParams(query).get("id");
+  return id ? link(id) : href("?tab=mine");
+};
 const records = () => JSON.parse(localStorage.getItem(storeKey) || "[]");
 const companyLines = value => value.split("\n").map(name => name.trim()).filter(Boolean);
 
@@ -82,7 +97,7 @@ async function createScreen() {
     const ownerLink = link(result.id, result.key);
     const saved = records();
     const {title, scope, region, headcount, start, budget, rubric, sealed} = data;
-    saved.unshift({title, link: ownerLink, template: {title, scope, region, headcount, start, budget, rubric, sealed}});
+    saved.unshift({id: result.id, title, template: {title, scope, region, headcount, start, budget, rubric, sealed}});
     localStorage.setItem(storeKey, JSON.stringify(saved));
     document.querySelector("#created").innerHTML = panel(`<h2>제안 요청이 생성되었습니다</h2>
       <p>아래 링크를 같은 브라우저에서 열면 업체 역할로 참여하거나 제안할 수 있습니다.</p>
@@ -103,7 +118,7 @@ async function createScreen() {
 
 function mine() {
   output.innerHTML = `<h1>내 요청</h1><p>이 브라우저에서 생성한 요청의 관리 링크입니다.</p>` +
-    panel(records().map((item, index) => `<p><a href="${esc(item.link)}">${esc(item.title)}</a> ${item.template ? `· <a href="?tab=create&copy=${index}">요청서 복제</a>` : ""}</p>`).join("") || "<p>저장된 요청이 없습니다.</p>");
+    panel(records().map((item, index) => `<p><a href="${esc(savedRequestLink(item))}">${esc(item.title)}</a> ${item.template ? `· <a href="${href(`?tab=create&copy=${index}`)}">요청서 복제</a>` : ""}</p>`).join("") || "<p>저장된 요청이 없습니다.</p>");
 }
 
 const labels = {staff: "투입 인원", hours: "운영 시간", start: "시작 가능일", monthly: "월 운영비", extras: "초기비·별도 비용", alternative: "대안"};
@@ -140,10 +155,10 @@ function buyer(result, required) {
         ${item.versions.map(version => `<button class="button outline" data-action="download" data-version="${version}" data-id="${item.id}">이전 제안서 v${version}</button>`).join("")}
         ${result.selected !== null ? "" : `<button class="button outline" data-action="select" data-id="${item.id}">우선 협의 업체 선정</button>`}
       </div>
-      <form id="ai-${item.id}" class="work-stack">
+      ${hasPro() ? `<form id="ai-${item.id}" class="work-stack">
         <input type="hidden" name="consent" value="demo">
-        <div>${button("예시 분석 결과 보기")}</div>
-      </form><div class="work-text" id="analysis-${item.id}"></div>
+        <div>${button("AI 요약·예비 점수 체험")}</div>
+      </form><div class="work-text" id="analysis-${item.id}"></div>` : `<p><a href="${href("?tab=plans")}">PRO 체험으로 AI 요약과 예비 점수 보기</a></p>`}
       <form id="review-${item.id}" class="work-stack">
         <div class="work-grid">${result.details.criteria.map((criterion, index) => input(`${esc(criterion.name)} · ${criterion.points}점`, "score", `type="number" min="0" max="${criterion.points}" value="${item.review?.scores[index] ?? ""}" required`)).join("")}</div>
         <label>심사 근거<textarea name="reason" required>${esc(item.review?.reason)}</textarea></label>
@@ -153,13 +168,7 @@ function buyer(result, required) {
 
 async function exchange() {
   const id = params.get("id") || demoOwner;
-  const secret = location.hash.slice(1);
-  if (secret) {
-    sessionStorage.setItem(`rifit-exchange-${id}`, secret);
-    history.replaceState(null, "", location.pathname + location.search);
-  }
-  const key = sessionStorage.getItem(`rifit-exchange-${id}`) || "";
-  const request = (action, data) => api(action, {id, ...data}, key);
+  const request = (action, data) => api(action, {id, ...data});
   const result = await request("view");
   const details = result.details;
   const required = details.criteria.filter(item => item.required);
@@ -195,7 +204,7 @@ async function exchange() {
     }
   }
   if (result.owner) result.invitations.filter(item => item.filename).forEach(item => {
-    form(`ai-${item.id}`, async data => {
+    if (hasPro()) form(`ai-${item.id}`, async data => {
       const target = document.getElementById(`analysis-${item.id}`);
       target.textContent = "분석 중입니다.";
       try {
@@ -222,8 +231,139 @@ async function exchange() {
   }));
 }
 
-const screens = {create: createScreen, mine, exchange};
+const planGroups = [
+  {name: "무료", items: ["민간 입찰공고와 운영업체 검색·상세 보기", "여러 업체에 제안서 요청, 참여 회신과 제출", "인력·비용·필수 요건 비교, 수동 점수 입력", "찜, 자료실과 문의 안내"]},
+  {name: "PRO 구독", items: ["원청 기준을 적용한 AI 제안서 요약과 예비 점수", "운영업체 매출 비중과 주력 분야, RIFIT 등급, 요약 리포트", "운영업체용 원청 평가 기준 분석과 입찰 준비 체크리스트", "관심 조건에 맞는 공고 알림과 업체·입찰 추천 예시"]},
+  {name: "지원 서비스 · 별도 유료 신청", items: ["원청 심사 운영, 발표 평가, 현장실사와 결과 보고 지원", "운영업체 제안서 피드백, 발표 준비와 현장 대응 지원"]},
+];
+
+function plans() {
+  output.innerHTML = `<h1>무료·유료 기능 안내</h1>
+    <p class="work-muted">공고 탐색과 제안 비교는 무료로, 평가와 준비에 필요한 정보는 PRO로 이용합니다.</p>
+    <div class="work-grid">${planGroups.map(group => panel(`<h2>${group.name}</h2><ul>${group.items.map(item => `<li>${item}</li>`).join("")}</ul>`)).join("")}</div>
+    ${panel(`<h2>${hasPro() ? "PRO 체험 이용 중" : "PRO 기능을 먼저 체험하세요"}</h2>
+      <p>결제나 카드 등록 없이 이 브라우저에서 예시 기능을 열어볼 수 있습니다.</p>
+      <button class="button primary" id="trial-toggle">${hasPro() ? "무료 상태로 돌아가기" : "PRO 무료 체험 시작"}</button>
+      ${hasPro() ? `<div class="work-actions trial-links">
+        <a href="${href("?tab=exchange")}">AI 제안서 평가</a>
+        <a href="${href("?tab=reports")}">유료 업체 리포트</a>
+        <a href="${href("?tab=criteria")}">원청 평가 기준 분석</a>
+      </div>` : ""}`)}`;
+  document.querySelector("#trial-toggle").onclick = () => {
+    localStorage.setItem(proKey, hasPro() ? "inactive" : "active");
+    plans();
+    message(hasPro() ? "PRO 체험을 시작했습니다. 아래 기능을 골라보세요." : "무료 상태로 돌아왔습니다.");
+  };
+}
+
+function gate(title, description) {
+  output.innerHTML = `<h1>${title}</h1><p>${description}</p>` + panel(`
+    <h2>PRO 기능</h2><p>무료 체험을 켜면 이 화면의 전체 예시를 볼 수 있습니다.</p>
+    <a href="${href("?tab=plans")}" class="button primary">PRO 무료 체험 시작</a>`);
+}
+
+const reportsSeed = [
+  {name: "한빛 운영", category: "물류센터", primary: "물류 현장 운영", shares: [["물류 현장 운영", 72], ["검수·포장", 18], ["기타", 10]],
+    score: [18, 19, 17, 18, 18], summary: "수도권 물류 현장 운영이 주력입니다. 성수기 인원 증원 계획과 초기 교육이 강점이며, 주말 근무 조건은 추가 확인이 필요합니다."},
+  {name: "다온 물류", category: "물류센터", primary: "물류센터 위탁 운영", shares: [["물류센터 위탁 운영", 58], ["품질 검수", 27], ["기타", 15]],
+    score: [17, 16, 15, 17, 15], summary: "저녁까지 운영 가능한 인력 계획이 강점입니다. 시스템 연동 범위와 초기 도입 비용을 먼저 확인하세요."},
+  {name: "새길 파트너스", category: "인력파견", primary: null, shares: [],
+    score: null, summary: "인력 운영 분야 등록 예시입니다. 매출 자료와 실적 증빙이 제출되면 평가할 수 있습니다."},
+];
+const scoreLabels = ["유사 운영 실적", "인력 수급·교육", "다현장 운영", "품질·안전", "증빙 신뢰도"];
+
+function reports() {
+  if (!hasPro()) return gate("운영업체 리포트", "분야별 매출 비중, RIFIT 역량 등급과 업체 요약을 확인합니다.");
+  const catalog = integrated ? JSON.parse(document.querySelector("#embedded-catalog").textContent).companies : [];
+  const reportExamples = [...reportsSeed, ...catalog.map((item, index) => ({
+    name: item.name,
+    primary: item.revenue ? item.revenue.reduce((highest, part) => part.share > highest.share ? part : highest).label : null,
+    shares: (item.revenue || []).map(part => [part.label, part.share]),
+    score: item.revenue ? [[18, 18, 17, 18, 17], [17, 16, 16, 16, 15], [19, 18, 17, 18, 17]][index % 3] : null,
+    summary: [item.description, item.cases?.[0]].filter(Boolean).join(" "),
+  }))];
+  output.innerHTML = `<h1>운영업체 리포트</h1><p class="work-muted">PRO 체험 자료 · 2025년 예시 · 금액 결제 없이 열람할 수 있습니다.</p>
+    <label>업체 선택<select id="report-company">${reportExamples.map(item => `<option>${esc(item.name)}</option>`).join("")}</select></label>
+    <div id="report-content"></div>`;
+  const select = document.querySelector("#report-company");
+  const company = params.get("company");
+  if (reportExamples.some(item => item.name === company)) select.value = company;
+  function render() {
+    const item = reportExamples.find(row => row.name === select.value);
+    const total = item.score?.reduce((sum, score) => sum + score, 0);
+    const grade = total == null ? "평가 보류" : total >= 85 ? "A" : total >= 70 ? "B" : "C";
+    document.querySelector("#report-content").innerHTML = `<div class="work-grid">
+      ${panel(`<h2>매출 구성과 주력 분야</h2><p>주력 분야 · ${esc(item.primary || "자료 미제출")}</p>
+      ${item.shares.map(([label, value]) => `<label>${esc(label)} · ${value}%<progress value="${value}" max="100"></progress></label>`).join("")}
+      <p class="work-muted">전체 매출 대비 분야별 비중 · 기업 제출자료 예시</p>`)}
+      ${panel(`<h2>RIFIT 등급 · ${grade}</h2>
+      ${total == null ? "<p>증빙 확인 후 평가합니다.</p>" : `<p><strong>${total}점</strong> / 100점</p><ul>${scoreLabels.map((label, index) => `<li>${label} · ${item.score[index]}/20점</li>`).join("")}</ul>`}
+      <p class="work-muted">업체 역량 등급 예시 · 개별 입찰 제안 점수와 별도 표시</p>`)}
+      ${panel(`<h2>업체 요약</h2><p>${esc(item.summary)}</p>`)}
+    </div>`;
+  }
+  select.addEventListener("change", render);
+  render();
+}
+
+const bidExamples = {
+  "용인 이커머스 물류센터 운영 위탁": {
+    evidence: "예시 평가표 2쪽 · 풀필먼트 운영 실적, 교대 운영 체계, 성수기 인력 계획",
+    guidance: "유사 현장 규모와 운영 기간을 명시하고, 교대조별 인원과 성수기 대체 인력을 제시하세요.",
+    checklist: ["최근 유사 현장 운영 실적", "교대조별 인원과 역할", "성수기 증원 계획", "현장 안전관리 절차"],
+  },
+  "아산 생산공장 조립·포장 도급 운영": {
+    evidence: "예시 평가표 3쪽 · 제조업 도급, 현장 책임자, 품질·산업안전",
+    guidance: "공정별 책임자를 표시하고, 품질 이탈과 산업안전 사고 시 대응 순서를 제시하세요.",
+    checklist: ["제조 도급 실적", "현장 책임자 배치표", "품질 검수 계획", "산업안전 교육 계획"],
+  },
+};
+
+function criteria() {
+  if (!hasPro()) return gate("원청 평가 기준 분석", "예시 발주의 중요 평가 항목과 제안 준비 방향을 살펴봅니다.");
+  output.innerHTML = `<h1>원청 평가 기준 분석</h1><p class="work-muted">PRO 체험 · 예시 평가표를 바탕으로 만든 결과입니다.</p>
+    <form id="criteria" class="work-panel work-stack"><label>분석할 공고
+      <select name="bid">${Object.keys(bidExamples).map(item => `<option>${esc(item)}</option>`).join("")}</select></label>
+    <div>${button("평가 기준 및 준비 항목 보기")}</div></form><div id="criteria-result"></div>`;
+  const match = params.get("bid");
+  if (match && Object.hasOwn(bidExamples, match)) document.querySelector("#criteria select").value = match;
+  function show(name) {
+    const item = bidExamples[name];
+    document.querySelector("#criteria-result").innerHTML = panel(`<h2>평가에서 중요하게 본 항목</h2>
+      <p>${esc(item.evidence)}</p><h2>제안서 준비 방향</h2><p>${esc(item.guidance)}</p>
+      <form class="work-stack" id="checklist"><fieldset><legend>제출 준비 체크리스트</legend>
+      ${item.checklist.map(task => `<label><input type="checkbox"> ${esc(task)}</label>`).join("")}
+      </fieldset></form><p><a href="${href("?tab=support")}">제안서·발표 준비 지원 보기</a></p>`);
+  }
+  form("criteria", data => show(data.bid));
+  show(document.querySelector("#criteria select").value);
+}
+
+function support(kind) {
+  const buyerSide = kind === "review";
+  const title = buyerSide ? "원청 입찰 심사·현장 지원" : "운영업체 입찰 준비 지원";
+  const steps = buyerSide ? ["평가 기준 수립", "서류·발표 심사", "현장실사", "선정 보고"] :
+    ["참가 자격 확인", "제안서 피드백", "발표 리허설", "현장 대응 준비"];
+  output.innerHTML = `<h1>${title}</h1><p class="work-muted">별도 신청 서비스 · 이 화면은 신청과 진행 단계를 체험합니다.</p>
+    ${panel(`<h2>지원 범위</h2><ol>${steps.map(step => `<li>${step}</li>`).join("")}</ol>`)}
+    <form id="service-request" class="work-panel work-stack">
+      <h2>지원 신청 체험</h2><label>지원이 필요한 단계
+        <select name="stage">${steps.map(step => `<option>${step}</option>`).join("")}</select></label>
+      <div>${button("예시 지원 신청")}</div>
+    </form><div id="service-status"></div>`;
+  form("service-request", data => {
+    document.querySelector("#service-status").innerHTML = panel(`<h2>예시 신청 완료</h2>
+      <p>${esc(data.stage)} · 접수 → 담당자 검토 → ${buyerSide ? "심사·현장 일정 조율" : "입찰 준비 일정 조율"} → 완료</p>
+      <p class="work-muted">이 신청은 시뮬레이션이며 실제로 접수되지 않습니다.</p>`);
+  });
+}
+
+const screens = {create: createScreen, mine, exchange, plans, reports, criteria,
+  review: () => support("review"), support: () => support("support")};
 document.querySelectorAll(".work-tabs a").forEach(anchor => {
-  if ((new URL(anchor.href).searchParams.get("tab") || "create") === tab) anchor.setAttribute("aria-current", "page");
+  const url = new URL(anchor.href);
+  const search = integrated ? new URL(url.hash.slice(1), "https://rifit.invalid").searchParams : url.searchParams;
+  if ((search.get("tab") || "exchange") === tab) anchor.setAttribute("aria-current", "page");
 });
 Promise.resolve((screens[tab] || createScreen)()).catch(error => message(error.message));
+})();

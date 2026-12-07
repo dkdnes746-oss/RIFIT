@@ -1,3 +1,4 @@
+(() => {
 "use strict";
 
 const demoStateKey = "rifit-example-exchange-v1";
@@ -80,7 +81,12 @@ async function demoApi(action, data = {}) {
   }
   if (action === "evaluate" && owner && target?.submitted) {
     const proposal = target.proposal;
-    return {analysis: `예시 분석 결과\n투입 인원 ${proposal.staff}\n운영 시간 ${proposal.hours}\n월 운영비 ${proposal.monthly}\n확인 사항: ${proposal.extras}\n심사자는 아래 평가표에 점수와 근거를 직접 입력할 수 있습니다.`};
+    const sampleScores = {"example-supplier-0": [33, 24, 32], "example-supplier-1": [35, 25, 27]};
+    const scores = sampleScores[target.id];
+    const detail = scores ? found.details.criteria.map((criterion, index) =>
+      `${criterion.name} · ${scores[index]}/${criterion.points}점`
+    ).join("\n") : "직접 입력한 제안은 예비 점수 없이 입력한 항목만 보여줍니다.";
+    return {analysis: `AI 요약·예비 평가 예시${scores ? ` · ${scores.reduce((sum, points) => sum + points, 0)}점` : ""}\n${detail}\n\n투입 인원 ${proposal.staff} · 운영 시간 ${proposal.hours}\n월 운영비 ${proposal.monthly}\n확인 사항: ${proposal.extras || "별도 조건을 확인하세요."}`};
   }
   if (action === "review" && owner && target?.submitted) {
     target.review = {scores: data.scores, reason: data.reason, total: data.scores.reduce((sum, score) => sum + score, 0)};
@@ -116,3 +122,6 @@ async function demoApi(action, data = {}) {
   save();
   return {ok: true};
 }
+
+window.rifitProposalDemo = {demoApi, demoCompanies, demoOwner};
+})();
