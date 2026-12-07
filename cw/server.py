@@ -14,6 +14,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import workflow
+
 PUBLIC = Path(__file__).resolve().parent / "public"
 CATALOG = json.loads((PUBLIC / "catalog.json").read_text(encoding="utf-8"))
 DATABASE = Path(os.environ.get("RIFIT_DB", PUBLIC.parent / ".runtime" / "rifit.sqlite3"))
@@ -91,7 +93,7 @@ def remove_expired_leads(database):
 def initialize():
     DATABASE.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with connect() as database:
-        database.executescript(SCHEMA)
+        database.executescript(SCHEMA + workflow.SCHEMA)
         remove_expired_leads(database)
 
 
@@ -223,6 +225,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def page(self, send_body):
         path = urlsplit(self.path).path.rstrip("/") or "/"
+        workflow_assets = {
+            "/work": ("workflow.html", "text/html; charset=utf-8"),
+            "/workflow.js": ("workflow.js", "text/javascript; charset=utf-8"),
+            "/workflow.css": ("workflow.css", "text/css; charset=utf-8"),
+        }
+        if path in workflow_assets:
+            filename, content_type = workflow_assets[path]
+            self.reply(HTTPStatus.OK, (PUBLIC / filename).read_bytes(), content_type, send_body)
+            return
         if path in ASSETS:
             filename, content_type = ASSETS[path]
             asset = PUBLIC / filename
@@ -243,6 +254,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
+        if path.startswith("/api/work/"):
+            self.workflow(path.removeprefix("/api/work/"))
+            return
         action = {"/api/events": track, "/api/signups": signup}.get(path)
         if action is None:
             self.json_reply(HTTPStatus.NOT_FOUND, {"error": "요청한 경로가 없습니다."})
@@ -270,6 +284,31 @@ class Handler(BaseHTTPRequestHandler):
             self.json_reply(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "잠시 후 다시 시도해 주세요."})
         else:
             self.json_reply(HTTPStatus.OK, response)
+
+    def workflow(self, action):
+        if self.headers.get("Sec-Fetch-Site") == "cross-site" or self.headers.get_content_type() != "application/json":
+            self.json_reply(403, {"error": "이 페이지에서 다시 시도해 주세요."})
+            return
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= workflow.MAX_BODY:
+                raise workflow.WorkflowError("요청 크기를 확인해 주세요.", 413)
+            data = json.loads(self.rfile.read(size))
+            if not isinstance(data, dict):
+                raise ValueError("Expected an object")
+            key = self.headers.get("Authorization", "").removeprefix("Bearer ")
+            with connect() as database:
+                if action not in {"view", "reports", "download", "brief-download", "evaluate", "bid-assist", "admin-list"}:
+                    database.execute("BEGIN IMMEDIATE")
+                result = workflow.handle(database, action, data, key)
+            self.json_reply(200, result)
+        except workflow.WorkflowError as error:
+            self.json_reply(error.status, {"error": str(error)})
+        except (ValueError, RecursionError):
+            self.json_reply(400, {"error": "요청 내용을 확인해 주세요."})
+        except sqlite3.Error:
+            self.log_error("Could not complete workflow operation")
+            self.json_reply(503, {"error": "잠시 후 다시 시도해 주세요."})
 
     def log_request(self, code="-", size="-"):
         self.log_message("%s %s %s", self.command, urlsplit(self.path).path, code)

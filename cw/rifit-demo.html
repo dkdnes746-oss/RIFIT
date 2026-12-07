@@ -511,6 +511,7 @@ input::placeholder { color: #64728a; opacity: 1; }
         <a class="about-nav" href="/#company-intro">회사 소개</a>
         <a href="/bids" data-nav="bids">입찰공고</a>
         <a href="/companies" data-nav="companies">BPO 업체</a>
+        <a href="/work" data-server-only>제안 요청·심사</a>
         <a href="/resources" data-nav="resources">자료실</a>
         <a href="/community" data-nav="community">커뮤니티</a>
         <a href="/login" data-nav="login">로그인</a>
@@ -1208,6 +1209,7 @@ const flow = path.startsWith("/companies") ? "companies" : "bids";
 let pilot;
 
 if (demo) {
+  document.querySelectorAll("[data-server-only]").forEach(link => link.remove());
   document.addEventListener("click", (event) => {
     const href = event.target.closest("a")?.getAttribute("href");
     if (href === "#main") {
@@ -1297,7 +1299,8 @@ function home(data) {
       <div class="landing-intro">
         <p class="company-kicker"><span class="kicker-line"></span> RIFIT 회사 소개</p>
         <h1 id="hero-title">좋은 BPO 파트너를<br>만나는 <em>첫 단계.</em></h1>
-        <p class="landing-description">RIFIT은 원청기업의 업체 탐색과 하청기업의 입찰정보 탐색을 연결하는 BPO 정보 플랫폼입니다.</p>
+        <p class="landing-description">${demo ? "RIFIT은 원청기업의 업체 탐색과 하청기업의 입찰정보 탐색을 연결하는 BPO 정보 플랫폼입니다." : "여러 운영업체의 제안서를 한 곳에서 받아 비교하고, 서류 심사부터 현장실사까지 지원받으세요."}</p>
+        ${demo ? "" : '<a class="button primary" href="/work">제안서 요청하기</a>'}
       </div>
       <div class="product-preview" aria-label="RIFIT 제품 미리보기">
         <div class="preview-header"><strong>RIFIT <span>제품 미리보기</span></strong>${sampleBadge}</div>
@@ -1333,7 +1336,10 @@ function home(data) {
     <div class="tool-links">
       <a href="/resources"><span class="preview-symbol">${icon("download", 20)}</span><span><strong>아웃소싱 자료실</strong><small>이슈·정책과 실무 양식</small></span>${icon("chevron", 17)}</a>
       <a href="/community"><span class="preview-symbol">${icon("people", 20)}</span><span><strong>커뮤니티</strong><small>질문과 경험 공유</small></span>${icon("chevron", 17)}</a>
-      <a href="/proposals"><span class="preview-symbol">${icon("briefcase", 20)}</span><span><strong>제안서</strong><small>제출과 검토 체험</small></span>${icon("chevron", 17)}</a>
+      ${demo ? `<a href="/proposals"><span class="preview-symbol">${icon("briefcase", 20)}</span><span><strong>제안서</strong><small>제출과 검토 체험</small></span>${icon("chevron", 17)}</a>` : `
+      <a href="/work?tab=review"><span class="preview-symbol">${icon("briefcase", 20)}</span><span><strong>입찰 심사·현장 지원</strong><small>평가 준비부터 현장실사까지</small></span>${icon("chevron", 17)}</a>
+      <a href="/work?tab=support"><span class="preview-symbol">${icon("check", 20)}</span><span><strong>입찰 준비 지원</strong><small>참가 요건, 제안서, 발표 준비</small></span>${icon("chevron", 17)}</a>
+      <a href="/work?tab=reports"><span class="preview-symbol">${icon("building", 20)}</span><span><strong>운영업체 리포트</strong><small>매출 구성, 업체 등급, 요약</small></span>${icon("chevron", 17)}</a>` }
     </div>
   </section>`;
   main.addEventListener("click", (event) => {
@@ -1558,7 +1564,8 @@ function companyDetail(company) {
           ["운영인력 규모", company.headcount === null ? null : `${company.headcount}명`],
         ])}</dl>
         ${source}
-        <a class="button primary block-button" href="${applicationLink("companies-detail", company.category)}">이런 업체 정보 받아보기 ${icon("arrow", 18)}</a>
+        ${demo ? `<a class="button primary block-button" href="${applicationLink("companies-detail", company.category)}">이런 업체 정보 받아보기 ${icon("arrow", 18)}</a>` :
+          `<a class="button primary block-button" href="/work?company=${encodeURIComponent(company.name)}">제안 요청 후보에 추가 ${icon("arrow", 18)}</a>`}
       </aside>
     </div>
   </article>`;

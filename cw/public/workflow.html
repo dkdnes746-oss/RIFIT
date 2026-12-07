@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>제안 요청·심사 | RIFIT</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/workflow.css">
+  <script defer src="/workflow.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="/"><img class="brand-mark" src="/mark.svg" width="35" height="35" alt="">RIFIT</a>
+      <nav class="work-nav" aria-label="주 메뉴">
+        <a href="/bids">입찰공고</a><a href="/companies">BPO 업체</a><a href="/resources">자료실</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell work-shell">
+    <nav class="work-tabs" aria-label="제안 서비스">
+      <a href="/work">제안서 요청</a><a href="/work?tab=mine">내 요청</a>
+      <a href="/work?tab=review">입찰 심사·현장 지원</a><a href="/work?tab=support">입찰 준비 지원</a>
+      <a href="/work?tab=reports">업체 리포트</a><a href="/work?tab=register">업체 등록</a>
+    </nav>
+    <p id="feedback" aria-live="polite"></p>
+    <section id="workspace" aria-label="작업 영역"></section>
+  </main>
+</body>
+</html>
