@@ -28,3 +28,23 @@
 .a-entry-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.15rem; }
 .a-services-title { margin-top: 2rem; }
 .work-shell .work-section-title { margin-top: 2rem; }
+.company-result { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.company-result .result-card { flex: 1; }
+.company-result .company-favorite { align-self: start; }
+.company-favorite[aria-pressed="true"] { border-color: #8fa6f1; background: #eef3fc; color: #1949ad; }
+.criterion-row { display: grid; grid-template-columns: minmax(0, 1fr) 5rem auto; align-items: end; gap: .5rem; }
+.criterion-name { align-self: center; font-weight: 650; }
+.criterion-name small { display: block; color: #52647b; font-weight: 400; }
+.criterion-score { font-size: .875rem; }
+.work-control-footer { margin-top: .75rem; }
+#points-total { font-weight: 700; font-variant-numeric: tabular-nums; }
+#points-total[data-valid="false"] { color: #9c3328; }
+.work-shell .compact-button { min-height: 2.5rem; padding: .35rem .65rem; font-size: .875rem; }
+.work-shell .compact-company { width: min(12rem, 100%); font-size: .875rem; }
+.work-shell .work-actions:has(.compact-company) { align-items: end; }
+.company-chips { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; padding: 0; }
+.company-chips[hidden], #favorites-feedback:empty { display: none; }
+.company-chips li { display: inline-flex; align-items: center; gap: .35rem; background: #eef3fc; padding: .15rem .35rem .15rem .6rem; border-radius: .5rem; }
+.company-chips button { background: transparent; border: 0; color: #1949ad; min-width: 2rem; min-height: 2rem; font-size: 1.15rem; }
+.comparison-add summary { width: fit-content; cursor: pointer; color: #1949ad; font-weight: 700; }
+.comparison-add form { margin-top: .75rem; }

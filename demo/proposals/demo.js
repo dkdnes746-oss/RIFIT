@@ -66,6 +66,117 @@ function showLinks(invitations) {
   ).join("");
 }
 
+const fixedCriteria = [
+  {name: "운영 인력 계획", points: 35, required: true},
+  {name: "유사 운영 실적", points: 30, required: false},
+  {name: "비용과 별도 조건", points: 35, required: false},
+];
+
+function criteriaControls(initial) {
+  const rows = document.querySelector("#criteria-rows");
+  const add = document.querySelector("#add-criterion");
+  const total = document.querySelector("#points-total");
+  let sequence = 0;
+  const read = () => [...rows.children].map(row => ({
+    name: row.querySelector("[data-criterion-name]").value.trim(),
+    points: Number(row.querySelector("[data-points]").value),
+    required: row.dataset.required === "true",
+  }));
+  function update() {
+    const sum = read().reduce((amount, item) => amount + item.points, 0);
+    total.textContent = `합계 ${sum} / 100점`;
+    total.dataset.valid = sum === 100;
+    add.disabled = rows.children.length >= 12;
+  }
+
+  function append(item, fixed) {
+    const index = ++sequence;
+    const row = document.createElement("div");
+    row.className = "criterion-row";
+    row.dataset.required = item.required === true;
+    const label = fixed ? item.name : `자율 항목 ${index - fixedCriteria.length}`;
+    row.innerHTML = fixed
+      ? `<div class="criterion-name">${esc(item.name)}${item.required ? ' <small>필수 요건</small>' : ""}
+        <input type="hidden" data-criterion-name value="${esc(item.name)}"></div>`
+      : `<label>자율 평가 항목<input data-criterion-name required maxlength="120" value="${esc(item.name)}"></label>`;
+    row.insertAdjacentHTML("beforeend", `<label class="criterion-score">배점<input data-points
+      aria-label="${esc(label)} 배점" type="number" min="1" max="100" required value="${esc(item.points)}"></label>
+      ${fixed ? "" : '<button type="button" class="button outline compact-button" data-remove>삭제</button>'}`);
+    rows.append(row);
+    update();
+    return row;
+  }
+
+  for (const item of fixedCriteria) {
+    const stored = initial.find(criterion => criterion.name === item.name);
+    append(stored || (initial.length ? {...item, points: ""} : item), true);
+  }
+  initial.filter(item => !fixedCriteria.some(fixed => fixed.name === item.name)).forEach(item => append(item, false));
+  add.onclick = () => append({name: "", points: "", required: false}, false).querySelector("input").focus();
+  rows.addEventListener("input", update);
+  rows.addEventListener("click", event => {
+    if (!event.target.closest("[data-remove]")) return;
+    event.target.closest(".criterion-row").remove();
+    update();
+    add.focus();
+  });
+  return read;
+}
+
+function legacyCriteria(value) {
+  return companyLines(value || "").map(line => {
+    const [name, points, required] = line.split("|").map(part => part.trim());
+    return {name, points: Number(points), required: required === "필수"};
+  }).filter(item => item.name && Number.isInteger(item.points) && item.points > 0);
+}
+
+function invitationControls(firstCompany) {
+  const list = document.querySelector("#company-chips");
+  const direct = document.querySelector("#direct-company");
+  const load = document.querySelector("#load-favorites");
+  const feedback = document.querySelector("#favorites-feedback");
+  const selected = new Set(firstCompany ? [firstCompany] : []);
+
+  function render() {
+    list.innerHTML = [...selected].map(name => `<li><span>${esc(name)}</span>
+      <button type="button" data-remove-company="${esc(name)}" aria-label="${esc(name)} 초대에서 제외">×</button></li>`).join("");
+    list.hidden = selected.size === 0;
+  }
+
+  function appendDirect() {
+    const name = direct.value.trim();
+    if (!name) return;
+    selected.add(name);
+    direct.value = "";
+    render();
+  }
+
+  load.onclick = () => {
+    const favorites = window.rifitCompanyFavorites.read();
+    const before = selected.size;
+    favorites.forEach(name => selected.add(name));
+    render();
+    feedback.textContent = !favorites.length
+      ? "찜한 운영업체가 없습니다. 업체 찾기에서 먼저 찜해 주세요."
+      : selected.size > before ? `찜한 업체 ${selected.size - before}곳을 불러왔습니다.` : "찜한 업체가 이미 초대 목록에 있습니다.";
+  };
+  document.querySelector("#add-company").onclick = appendDirect;
+  direct.addEventListener("keydown", event => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    appendDirect();
+  });
+  list.addEventListener("click", event => {
+    const control = event.target.closest("[data-remove-company]");
+    if (!control) return;
+    selected.delete(control.dataset.removeCompany);
+    render();
+    load.focus();
+  });
+  render();
+  return () => [...new Set([...selected, direct.value.trim()].filter(Boolean))];
+}
+
 async function createScreen() {
   output.innerHTML = `<h1>제안서 요청하기</h1><p class="work-muted">업무 요청서 한 건을 여러 업체에 보내고, 받은 제안서를 한 곳에서 비교합니다.</p>
     <form id="create" class="work-panel work-stack">
@@ -77,36 +188,45 @@ async function createScreen() {
         ${input("제안 마감 · 한국시간", "deadline", 'type="datetime-local" required')}
       </div>
       <fieldset><legend>평가 기준과 배점</legend>
-        ${area("한 줄에 기준 | 배점 | 필수 여부를 입력하세요. 총 100점입니다.", "rubric", 'required')}
+        <div id="criteria-rows" class="work-stack"></div>
+        <div class="work-actions work-control-footer">
+          <button type="button" id="add-criterion" class="button outline compact-button">+ 자율 항목 추가</button>
+          <output id="points-total" aria-live="polite"></output>
+        </div>
       </fieldset>
       <fieldset><legend>초대할 운영업체</legend>
-        <div id="catalog" class="work-grid"></div>
-        ${area("직접 추가할 업체명 · 한 줄에 하나", "companies")}
+        <div class="work-actions">
+          <button type="button" id="load-favorites" class="button outline compact-button">찜 운영업체 불러오기</button>
+          ${integrated ? '<a href="#/companies">업체 찾기</a>' : ""}
+        </div>
+        <p id="favorites-feedback" class="work-muted" aria-live="polite"></p>
+        <ul class="company-chips" id="company-chips" aria-label="초대할 업체"></ul>
+        <div class="work-actions">
+          <label class="compact-company">업체명 직접 입력<input id="direct-company" maxlength="100" placeholder="업체명"></label>
+          <button type="button" id="add-company" class="button outline compact-button">업체 추가</button>
+        </div>
       </fieldset>
       <div>${button("요청 생성 및 초대 링크 받기")}</div>
     </form><div id="created"></div>`;
-  document.querySelector("[name=rubric]").value = "운영 인력 계획 | 35 | 필수\n유사 운영 실적 | 30\n비용과 별도 조건 | 35";
-  document.querySelector("[name=companies]").value = params.get("company") || "";
-  if (params.get("copy")) {
-    const previous = records()[Number(params.get("copy"))]?.template;
-    if (previous) {
-      const node = document.querySelector("#create");
-      for (const name of ["title", "scope", "region", "headcount", "start", "budget", "rubric"]) {
-        node.elements.namedItem(name).value = previous[name] || "";
-      }
+  const previous = params.has("copy") ? records()[Number(params.get("copy"))]?.template : null;
+  if (previous) {
+    const node = document.querySelector("#create");
+    for (const name of ["title", "scope", "region", "headcount", "start", "budget"]) {
+      node.elements.namedItem(name).value = previous[name] || "";
     }
   }
-  form("create", async (data, node) => {
-    const companies = [...companyLines(data.companies), ...new FormData(node).getAll("catalog")];
-    const criteria = companyLines(data.rubric).map(line => {
-      const [name, points, required] = line.split("|").map(value => value.trim());
-      return {name, points: Number(points), required: required === "필수"};
-    });
-    const result = await api("create", {...data, companies: [...new Set(companies)], criteria});
+  const criteria = criteriaControls(previous?.criteria || legacyCriteria(previous?.rubric));
+  const companies = invitationControls(params.get("company")?.trim());
+  form("create", async data => {
+    const evaluation = criteria();
+    if (new Set(evaluation.map(item => item.name)).size !== evaluation.length) {
+      throw new Error("같은 이름의 평가 항목은 한 번만 입력해 주세요.");
+    }
+    const result = await api("create", {...data, companies: companies(), criteria: evaluation});
     const ownerLink = link(result.id);
     const saved = records();
-    const {title, scope, region, headcount, start, budget, rubric, sealed} = data;
-    saved.unshift({id: result.id, title, template: {title, scope, region, headcount, start, budget, rubric, sealed}});
+    const {title, scope, region, headcount, start, budget} = data;
+    saved.unshift({id: result.id, title, template: {title, scope, region, headcount, start, budget, criteria: evaluation}});
     localStorage.setItem(storeKey, JSON.stringify(saved));
     document.querySelector("#created").innerHTML = panel(`<h2>제안 요청이 생성되었습니다</h2>
       <p>아래 링크를 같은 브라우저에서 열면 업체 역할로 참여하거나 제안할 수 있습니다.</p>
@@ -115,14 +235,7 @@ async function createScreen() {
     node.hidden = true;
     message("요청을 저장했습니다.");
   });
-  try {
-    const catalog = {companies: demoCompanies.map(name => ({name}))};
-    document.querySelector("#catalog").innerHTML = catalog.companies.map(company =>
-      `<label><input type="checkbox" name="catalog" value="${esc(company.name)}"> ${esc(company.name)} · 예시</label>`
-    ).join("");
-  } catch {
-    message("업체 목록을 불러오지 못했습니다. 업체명을 직접 입력할 수 있습니다.");
-  }
+
 }
 
 function mine() {
@@ -177,8 +290,17 @@ function buyer(result, required) {
       ${button("마감 변경 공유")}
       <button class="button outline" type="button" data-action="close">요청 종료</button>
     </form>`}
-    <div class="work-scroll"><table><thead><tr><th>업체</th><th>응답</th>${Object.values(labels).map(label => `<th>${label}</th>`).join("")}<th>필수 요건</th><th>확정 점수</th></tr></thead><tbody>${rows}</tbody></table></div>
-    ${result.closed ? "" : `<form id="invite" class="work-stack">${area("추가 초대 업체명 · 한 줄에 하나", "companies", "required")}<div>${button("초대 링크 생성")}</div></form><div id="links" class="work-stack"></div>`}`) +
+    <div class="work-scroll"><table><thead><tr><th>업체</th><th>응답</th>${Object.values(labels).map(label => `<th>${label}</th>`).join("")}<th>필수 요건</th><th>확정 점수</th></tr></thead>
+    <tbody>${rows}${result.closed ? "" : `<tr><td colspan="${Object.keys(labels).length + 4}">
+      <details class="comparison-add">
+        <summary>+ 개인 초대 업체 추가</summary>
+        <form id="invite" class="work-actions">
+          <label class="compact-company">개인 초대 업체명<input name="company" maxlength="100" required></label>
+          ${button("비교표에 추가")}
+        </form>
+      </details>
+    </td></tr>`}</tbody></table></div>
+    <div id="links" class="work-stack"></div>`) +
     result.invitations.filter(item => item.filename).map(item => panel(`
       <h2>${esc(item.name)} 제안서</h2><div class="work-actions">
         ${item.versions.map(version => `<button class="button outline" data-action="download" data-version="${version}" data-id="${item.id}">이전 제안서 v${version}</button>`).join("")}
@@ -195,7 +317,7 @@ function buyer(result, required) {
       </form>`)).join("");
 }
 
-async function exchange() {
+async function exchange(newInvitations = []) {
   const id = params.get("id") || (buyerSide ? demoOwner : sampleInvite);
   const request = (action, data) => api(action, {id, ...data});
   const result = await request("view");
@@ -224,7 +346,12 @@ async function exchange() {
   if (!result.closed) {
     form("message", data => refresh("message", data));
     if (result.owner) {
-      form("invite", async data => showLinks((await request("invite", {companies: companyLines(data.companies)})).invitations));
+      form("invite", async data => {
+        const added = await request("invite", {companies: [data.company.trim()]});
+        await exchange(added.invitations);
+        message("업체를 비교표에 추가했습니다.");
+        document.querySelector("#links a")?.focus();
+      });
       form("reschedule", data => refresh("reschedule", data));
     } else {
       form("participation", data => refresh("participation", data));
@@ -233,6 +360,7 @@ async function exchange() {
       }));
     }
   }
+  if (newInvitations.length) showLinks(newInvitations);
   if (result.owner) result.invitations.filter(item => item.filename).forEach(item => {
     if (hasPro()) form(`ai-${item.id}`, async data => {
       const target = document.getElementById(`analysis-${item.id}`);

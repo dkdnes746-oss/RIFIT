@@ -52,6 +52,7 @@ async function demoApi(action, data = {}) {
   if (action === "create") {
     if (data.role === "supplier") throw new Error("원청기업만 제안을 요청할 수 있습니다.");
     if (data.companies.length < 2) throw new Error("예시로 두 곳 이상을 초대해 주세요.");
+    if (data.companies.some(name => !name.trim() || name.length > 100)) throw new Error("업체명을 100자 이내로 입력해 주세요.");
     if (data.criteria.some(item => !item.name || !Number.isInteger(item.points) || item.points < 1) ||
         data.criteria.reduce((sum, item) => sum + item.points, 0) !== 100) {
       throw new Error("평가 기준과 배점 합계 100점을 확인해 주세요.");
@@ -107,7 +108,9 @@ async function demoApi(action, data = {}) {
     found.closed = true;
   } else if (action === "invite" && owner && !found.closed) {
     const existingNames = new Set(found.invitations.map(row => row.name));
-    if (!data.companies.length || data.companies.some(name => existingNames.has(name))) throw new Error("새 업체명을 입력해 주세요.");
+    if (!data.companies.length || data.companies.some(name => !name.trim() || existingNames.has(name))) {
+      throw new Error("아직 초대하지 않은 업체명을 입력해 주세요.");
+    }
     const added = demoInvites([...new Set(data.companies)]);
     found.invitations.push(...added);
     save();

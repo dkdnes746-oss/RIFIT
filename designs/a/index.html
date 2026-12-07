@@ -499,7 +499,7 @@ input::placeholder { color: #64728a; opacity: 1; }
 @media(max-width:540px){.preview-canvas{grid-template-columns:1fr}.role-card{padding:12px}.landing h1{font-size:clamp(35px,9.5vw,50px)}}
 
 </style>
-  <link rel="stylesheet" href="../../demo/proposals/workspace.css?v=3">
+  <link rel="stylesheet" href="../../demo/proposals/workspace.css?v=4">
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -1192,6 +1192,7 @@ function createPilot({ main, icon, escape, options, sampleBadge }, catalog, para
     premium, profile, status, welcome, login, terms, recover, settings, billing, notices };
 }
 </script>
+<script src="../../demo/proposals/company-favorites.js?v=4"></script>
 <script>
 const main = document.querySelector("#main");
 const embeddedCatalog = document.querySelector("#embedded-catalog");
@@ -1405,8 +1406,25 @@ function bidCard(bid, query) {
   </a>${pilot.bookmark(bid.id, true)}</article>`;
 }
 
+function companyFavoriteButton(company) {
+  const saved = window.rifitCompanyFavorites.read().includes(company.name);
+  return `<button type="button" class="button outline company-favorite" data-company-favorite="${escape(company.name)}"
+    aria-label="${escape(company.name)} 찜${saved ? " 해제" : "하기"}" aria-pressed="${saved}">
+    <span aria-hidden="true">${saved ? "찜 해제" : "업체 찜하기"}</span></button>`;
+}
+
+main.addEventListener("click", event => {
+  const button = event.target.closest("[data-company-favorite]");
+  if (!button) return;
+  const name = button.dataset.companyFavorite;
+  const saved = window.rifitCompanyFavorites.toggle(name);
+  button.setAttribute("aria-pressed", String(saved));
+  button.setAttribute("aria-label", `${name} 찜${saved ? " 해제" : "하기"}`);
+  button.querySelector("span").textContent = saved ? "찜 해제" : "업체 찜하기";
+});
+
 function companyCard(company, query) {
-  return `<a class="result-card company-card" href="${detailUrl("companies", company.id, query)}">
+  return `<article class="company-result"><a class="result-card company-card" href="${detailUrl("companies", company.id, query)}">
     <div class="card-top">${categoryBadge(company.category)}<span class="company-mark ${categoryClass[company.category]}">${escape(company.initial)}</span></div>
     <div class="card-main">
       <h3>${escape(company.name)}</h3>
@@ -1417,7 +1435,7 @@ function companyCard(company, query) {
       </div>
     </div>
     <div class="card-bottom"><span>업체 상세 보기</span>${icon("arrow", 18)}</div>
-  </a>`;
+  </a>${companyFavoriteButton(company)}</article>`;
 }
 
 function listing(data, type) {
@@ -1578,6 +1596,7 @@ function companyDetail(company) {
           ["운영인력 규모", company.headcount === null ? null : `${company.headcount}명`],
         ])}</dl>
         ${source}
+        ${companyFavoriteButton(company)}
         <a class="button primary block-button" href="#/work?tab=create&company=${encodeURIComponent(company.name)}">제안 요청 후보에 추가 ${icon("arrow", 18)}</a>
         <a class="button outline block-button" href="#/work?tab=reports&company=${encodeURIComponent(company.name)}">운영업체 리포트 체험</a>
       </aside>
@@ -1766,7 +1785,7 @@ async function proposalWorkspace() {
   for (const script of ["demo-api.js", "demo.js"]) {
     await new Promise((resolve, reject) => {
       const element = document.createElement("script");
-      element.src = `../../demo/proposals/${script}?v=3`;
+      element.src = `../../demo/proposals/${script}?v=4`;
       element.onload = resolve;
       element.onerror = reject;
       document.head.append(element);
