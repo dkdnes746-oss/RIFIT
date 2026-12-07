@@ -27,3 +27,4 @@
 .work-shell progress { width: 100%; accent-color: #2454ed; }
 .a-entry-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.15rem; }
 .a-services-title { margin-top: 2rem; }
+.work-shell .work-section-title { margin-top: 2rem; }

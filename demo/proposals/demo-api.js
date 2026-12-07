@@ -50,6 +50,7 @@ async function demoApi(action, data = {}) {
   const state = readDemo();
   const save = () => localStorage.setItem(demoStateKey, JSON.stringify(state));
   if (action === "create") {
+    if (data.role === "supplier") throw new Error("원청기업만 제안을 요청할 수 있습니다.");
     if (data.companies.length < 2) throw new Error("예시로 두 곳 이상을 초대해 주세요.");
     if (data.criteria.some(item => !item.name || !Number.isInteger(item.points) || item.points < 1) ||
         data.criteria.reduce((sum, item) => sum + item.points, 0) !== 100) {
@@ -68,13 +69,21 @@ async function demoApi(action, data = {}) {
   const found = state.find(item => item.id === data.id || item.invitations.some(row => row.id === data.id));
   if (!found) throw new Error("이 브라우저에서 만든 체험 요청을 찾을 수 없습니다.");
   const owner = found.id === data.id;
+  const expectedRole = owner ? "buyer" : "supplier";
+  if (data.role && data.role !== expectedRole) {
+    throw new Error(owner ? "원청기업만 요청 관리와 업체별 제안 비교를 할 수 있습니다." : "하청기업 화면에서 받은 요청을 열어주세요.");
+  }
   const member = found.invitations.find(row => row.id === data.id);
   const target = found.invitations.find(row => row.id === data.invitation);
   if (action === "view") {
     const result = structuredClone(found);
     result.owner = owner;
     result.visible = true;
-    if (!owner) result.invitations = result.invitations.filter(row => row.id === data.id);
+    if (!owner) {
+      result.invitations = result.invitations.filter(row => row.id === data.id);
+      result.invitations[0].review = null;
+      result.selected = null;
+    }
     // The mock stores comparable fields only. The comparison UI can still open score forms.
     if (owner) result.invitations.forEach(row => { if (row.submitted) row.filename = "예시 제안"; });
     return result;
