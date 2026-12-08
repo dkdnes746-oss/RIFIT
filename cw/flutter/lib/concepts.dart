@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'board_style.dart';
+
 enum Concept {
   desk(
     'desk',
@@ -57,13 +59,7 @@ enum Concept {
     Color(0xff5047a5),
     Color(0xfff7f6ff),
   ),
-  board(
-    'board',
-    '업무 공간',
-    Color(0xff231b3f),
-    Color(0xff5740bc),
-    Color(0xfff4efff),
-  );
+  board('board', '업무 공간', BoardStyle.ink, BoardStyle.ink, BoardStyle.paper);
 
   const Concept(this.path, this.title, this.ink, this.primary, this.paper);
   final String path, title;
@@ -73,6 +69,7 @@ enum Concept {
       Concept.desk;
 
   ThemeData get theme {
+    if (this == Concept.board) return BoardStyle.theme;
     final radius = switch (this) {
       Concept.desk => 8.0,
       Concept.atlas => 3.0,
@@ -81,7 +78,7 @@ enum Concept {
       Concept.flow => 20.0,
       Concept.exchange => 10.0,
       Concept.studio => 16.0,
-      Concept.board => 18.0,
+      Concept.board => 0.0,
     };
     final base = ThemeData(
       useMaterial3: true,

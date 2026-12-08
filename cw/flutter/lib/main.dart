@@ -23,6 +23,7 @@ import 'flow_landing.dart';
 import 'exchange_landing.dart';
 import 'studio_landing.dart';
 import 'board_landing.dart';
+import 'board_style.dart';
 import 'concept_workspaces.dart';
 import 'preview_workspace.dart';
 import 'paid_preview.dart';
@@ -298,6 +299,7 @@ class _SessionGateState extends State<_SessionGate> {
       return RoleOnboarding(
         key: ValueKey(role),
         buyer: buyer,
+        board: widget.concept == Concept.board,
         preview: _publicPreview,
         onBack: _goHome,
         onSwitchRole: () =>
@@ -679,6 +681,7 @@ class _ShellState extends State<_Shell> {
     final ws = widget.workspace;
     final buyer = ws.role == 'buyer';
     final c = widget.concept;
+    final board = c == Concept.board;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final nav = <_Destination>[
@@ -790,7 +793,7 @@ class _ShellState extends State<_Shell> {
         Concept.desk || Concept.board => WorkHome(
           workspace: ws,
           navigate: widget.navigate,
-          board: c == Concept.board,
+          board: board,
         ),
         Concept.atlas => AtlasHome(workspace: ws, navigate: widget.navigate),
         Concept.ledger => LedgerHome(workspace: ws, navigate: widget.navigate),
@@ -928,6 +931,7 @@ class _ShellState extends State<_Shell> {
                       Navigator.pop(sheet);
                       widget.navigate(id);
                     },
+                    board: board,
                   ),
               ],
               if (widget.togglePaid != null)
@@ -971,9 +975,7 @@ class _ShellState extends State<_Shell> {
         child: Column(
           children: [
             Container(
-              color: c == Concept.board
-                  ? colors.surfaceContainerLow
-                  : colors.surface,
+              color: board ? BoardStyle.white : colors.surface,
               height: 62,
               padding: EdgeInsets.symmetric(horizontal: wide ? 32 : 16),
               child: Row(
@@ -995,16 +997,23 @@ class _ShellState extends State<_Shell> {
                         message: _publicPreview ? '체험 기업 역할 전환' : company,
                         child: InkWell(
                           onTap: widget.switchRole,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(board ? 0 : 8),
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: colors.surfaceContainer,
-                              borderRadius: BorderRadius.circular(8),
+                              color: board
+                                  ? BoardStyle.mint
+                                  : colors.surfaceContainer,
+                              borderRadius: BorderRadius.circular(
+                                board ? 0 : 8,
+                              ),
+                              border: board
+                                  ? const Border.fromBorderSide(BoardStyle.line)
+                                  : null,
                             ),
                             child: Padding(
                               padding: EdgeInsets.symmetric(
                                 horizontal: wide ? 10 : 5,
-                                vertical: 8,
+                                vertical: board ? 6 : 8,
                               ),
                               child: Text(
                                 wide && company.isNotEmpty
@@ -1214,7 +1223,9 @@ class _ShellState extends State<_Shell> {
                       decoration: BoxDecoration(
                         color: navSurface,
                         border: Border(
-                          right: BorderSide(color: colors.outlineVariant),
+                          right: board
+                              ? BoardStyle.line
+                              : BorderSide(color: colors.outlineVariant),
                         ),
                       ),
                       width: 222,
@@ -1226,6 +1237,7 @@ class _ShellState extends State<_Shell> {
                               d: d,
                               active: current == d.id,
                               select: widget.navigate,
+                              board: board,
                             ),
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 14),
@@ -1246,6 +1258,7 @@ class _ShellState extends State<_Shell> {
                               d: link,
                               active: current == link.id,
                               select: widget.navigate,
+                              board: board,
                             ),
                         ],
                       ),
@@ -1327,7 +1340,14 @@ class _ShellState extends State<_Shell> {
                                                   ? colors.primaryContainer
                                                   : Colors.transparent,
                                               borderRadius:
-                                                  BorderRadius.circular(8),
+                                                  BorderRadius.circular(
+                                                    board ? 0 : 8,
+                                                  ),
+                                              border: board && selected
+                                                  ? const Border.fromBorderSide(
+                                                      BoardStyle.line,
+                                                    )
+                                                  : null,
                                             ),
                                             child: Padding(
                                               padding:
@@ -1381,9 +1401,10 @@ class _NavItem extends StatelessWidget {
     required this.active,
     required this.select,
     this.dark = false,
+    this.board = false,
   });
   final _Destination d;
-  final bool active, dark;
+  final bool active, dark, board;
   final ValueChanged<String> select;
   @override
   Widget build(BuildContext context) {
@@ -1400,7 +1421,9 @@ class _NavItem extends StatelessWidget {
           minLeadingWidth: 20,
           horizontalTitleGap: 10,
           contentPadding: const EdgeInsets.symmetric(horizontal: 10),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape: board
+              ? (active ? BoardStyle.outline : const RoundedRectangleBorder())
+              : RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           selected: active,
           textColor: foreground,
           iconColor: foreground,

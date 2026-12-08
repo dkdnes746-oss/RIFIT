@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'board_style.dart';
 import 'workspace.dart';
 
 typedef _Record = Map<String, dynamic>;
@@ -110,6 +111,7 @@ class WorkHome extends StatelessWidget {
                   : '입찰 업무 홈',
               style: theme.textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.w700,
+                fontSize: board ? 32 : null,
               ),
             ),
           ),
@@ -136,16 +138,24 @@ class WorkHome extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          summary,
-          const SizedBox(height: 14),
-          actions,
-          const SizedBox(height: 23),
+          DecoratedBox(
+            decoration: BoardStyle.panel(BoardStyle.lavender),
+            child: Padding(
+              padding: const EdgeInsets.all(17),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [summary, const SizedBox(height: 15), actions],
+              ),
+            ),
+          ),
+          const SizedBox(height: 25),
           LayoutBuilder(
             builder: (context, box) {
               final inbound = _lane(
                 context,
                 title: buyer ? '접수 중인 발주' : '참여할 입찰',
                 entries: open,
+                headingColor: BoardStyle.yellow,
                 destination: 'bids',
                 empty: buyer ? '현재 제안을 받고 있는 발주가 없습니다.' : '현재 접수 중인 공고가 없습니다.',
               );
@@ -153,6 +163,7 @@ class WorkHome extends StatelessWidget {
                 context,
                 title: buyer ? '심사 중인 발주' : '우리 회사 제출본',
                 entries: buyer ? review : folder,
+                headingColor: BoardStyle.lavender,
                 destination: 'review',
                 empty: buyer ? '현재 심사 중인 발주가 없습니다.' : '아직 제출 내역이 없습니다.',
                 proposals: !buyer,
@@ -161,6 +172,7 @@ class WorkHome extends StatelessWidget {
                 context,
                 title: buyer ? '저장한 운영기업' : '입찰 알림',
                 entries: savedOrAlerts,
+                headingColor: BoardStyle.mint,
                 destination: buyer ? 'directory' : 'bids',
                 destinationLabel: buyer ? '홍보관 열기' : '입찰공고 열기',
                 empty: buyer
@@ -174,9 +186,9 @@ class WorkHome extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     inbound,
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 16),
                     followup,
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 16),
                     shortcuts,
                   ],
                 );
@@ -185,9 +197,9 @@ class WorkHome extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(child: inbound),
-                  const SizedBox(width: 13),
+                  const SizedBox(width: 17),
                   Expanded(child: followup),
-                  const SizedBox(width: 13),
+                  const SizedBox(width: 17),
                   Expanded(child: shortcuts),
                 ],
               );
@@ -368,6 +380,7 @@ class WorkHome extends StatelessWidget {
     required List<_Record> entries,
     required String destination,
     required String empty,
+    required Color headingColor,
     bool proposals = false,
     bool more = false,
     String destinationLabel = '목록 열기',
@@ -376,58 +389,70 @@ class WorkHome extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border.all(color: colors.outlineVariant),
-        borderRadius: BorderRadius.circular(14),
-      ),
+      decoration: BoardStyle.panel(colors.surface),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(13, 12, 13, 7),
+        padding: const EdgeInsets.all(BoardStyle.lineWidth),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      style: theme.textTheme.titleMedium?.copyWith(
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: headingColor,
+                border: const Border(bottom: BoardStyle.line),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          title,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${entries.length}${more ? '+' : ''}건',
+                      style: theme.textTheme.labelLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  '${entries.length}${more ? '+' : ''}건',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: colors.primary,
-                  ),
-                ),
-              ],
+              ),
             ),
-            const SizedBox(height: 7),
-            if (entries.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 9),
-                child: Text(
-                  empty,
-                  style: TextStyle(color: colors.onSurfaceVariant),
-                ),
-              )
-            else
-              for (final row in entries.take(3))
-                rowBuilder?.call(row) ??
-                    _entry(context, row, proposals: proposals),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () => navigate(destination),
-                label: Text(destinationLabel),
-                icon: const Icon(Icons.arrow_forward_rounded, size: 17),
-                iconAlignment: IconAlignment.end,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 4, 10, 5),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (entries.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      child: Text(
+                        empty,
+                        style: TextStyle(color: colors.onSurfaceVariant),
+                      ),
+                    )
+                  else
+                    for (final row in entries.take(3))
+                      rowBuilder?.call(row) ??
+                          _entry(context, row, proposals: proposals),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => navigate(destination),
+                      label: Text(destinationLabel),
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 17),
+                      iconAlignment: IconAlignment.end,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
