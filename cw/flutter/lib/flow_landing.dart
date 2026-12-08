@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'guide_video.dart';
+
 const _ink = Color(0xff15312b);
 const _green = Color(0xff00684f);
 const _muted = Color(0xff4c665f);
@@ -44,8 +46,62 @@ class FlowLanding extends StatefulWidget {
   State<FlowLanding> createState() => _FlowLandingState();
 }
 
-class _FlowLandingState extends State<FlowLanding> {
+class _FlowLandingState extends State<FlowLanding>
+    with SingleTickerProviderStateMixin {
   int phase = 0;
+  bool playing = false;
+  late final AnimationController clock = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 6),
+  )..addStatusListener(_tick);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (playing && MediaQuery.disableAnimationsOf(context)) {
+      playing = false;
+      clock.stop();
+    }
+  }
+
+  void _tick(AnimationStatus status) {
+    if (status != AnimationStatus.completed || !playing || !mounted) return;
+    if (phase == _steps.length - 1) {
+      setState(() => playing = false);
+    } else {
+      setState(() => phase++);
+      clock.forward(from: 0);
+    }
+  }
+
+  void _showPhase(int value) {
+    clock.stop();
+    setState(() {
+      playing = false;
+      phase = value;
+    });
+  }
+
+  void _playOrStop() {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _showPhase((phase + 1) % _steps.length);
+    } else if (playing) {
+      _showPhase(phase);
+    } else {
+      setState(() {
+        phase = 0;
+        playing = true;
+      });
+      clock.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    clock.dispose();
+    super.dispose();
+  }
+
   void _review() => widget.open(
     'buyer',
     widget.preview ? 'bidOpen:preview-rfp-review' : 'review',
@@ -199,7 +255,7 @@ class _FlowLandingState extends State<FlowLanding> {
                                   child: _Stages(
                                     phase: phase,
                                     wide: true,
-                                    change: (i) => setState(() => phase = i),
+                                    change: _showPhase,
                                   ),
                                 ),
                                 const SizedBox(width: 30),
@@ -210,30 +266,75 @@ class _FlowLandingState extends State<FlowLanding> {
                             _Stages(
                               phase: phase,
                               wide: false,
-                              change: (i) => setState(() => phase = i),
+                              change: _showPhase,
                             ),
                             const SizedBox(height: 17),
                             _stageBody(context),
                           ],
                           const SizedBox(height: 18),
-                          const Divider(height: 1, color: _line),
+                          _WalkthroughTrack(
+                            clock: clock,
+                            phase: phase,
+                            playing: playing,
+                          ),
                           const SizedBox(height: 8),
-                          Align(
-                            alignment: AlignmentDirectional.centerEnd,
-                            child: TextButton.icon(
-                              onPressed: _review,
-                              style: TextButton.styleFrom(
-                                foregroundColor: _green,
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 2,
+                            children: [
+                              TextButton.icon(
+                                onPressed: _playOrStop,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: _green,
+                                ),
+                                icon: Icon(
+                                  MediaQuery.disableAnimationsOf(context)
+                                      ? Icons.skip_next_outlined
+                                      : playing
+                                      ? Icons.stop_circle_outlined
+                                      : Icons.play_circle_outline,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  MediaQuery.disableAnimationsOf(context)
+                                      ? phase == _steps.length - 1
+                                            ? '처음 단계'
+                                            : '다음 단계'
+                                      : playing
+                                      ? '흐름 정지'
+                                      : '흐름 재생',
+                                ),
                               ),
-                              iconAlignment: IconAlignment.end,
-                              icon: const Icon(Icons.arrow_forward, size: 17),
-                              label: Text(
-                                widget.preview ? '예시 심사 열기' : '내 제안서 심사 열기',
+                              TextButton.icon(
+                                onPressed: _review,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: _green,
+                                ),
+                                iconAlignment: IconAlignment.end,
+                                icon: const Icon(Icons.arrow_forward, size: 17),
+                                label: Text(
+                                  widget.preview ? '예시 심사 열기' : '내 제안서 심사 열기',
+                                ),
                               ),
-                            ),
+                            ],
                           ),
                         ],
                       ),
+                    ),
+                  ),
+                  SizedBox(height: wide ? 54 : 32),
+                  Listener(
+                    onPointerDown: (_) {
+                      if (playing) _showPhase(phase);
+                    },
+                    child: Focus(
+                      canRequestFocus: false,
+                      onFocusChange: (focused) {
+                        if (focused && playing) _showPhase(phase);
+                      },
+                      child: const GuideVideo(topic: GuideTopic.flow),
                     ),
                   ),
                 ],
@@ -252,17 +353,91 @@ class _FlowLandingState extends State<FlowLanding> {
       _ => const _Review(),
     };
     final reduced = MediaQuery.disableAnimationsOf(context);
-    return AnimatedSwitcher(
-      duration: reduced ? Duration.zero : const Duration(milliseconds: 180),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeIn,
-      layoutBuilder: (current, previous) => Stack(
-        alignment: AlignmentDirectional.topStart,
-        children: [...previous, ?current],
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 192),
+      child: Focus(
+        canRequestFocus: false,
+        onFocusChange: (active) {
+          if (active && playing) _showPhase(phase);
+        },
+        child: reduced
+            ? body
+            : ClipRect(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 260),
+                  reverseDuration: const Duration(milliseconds: 130),
+                  switchInCurve: Curves.easeOutCubic,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(.025, 0),
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: child,
+                    ),
+                  ),
+                  layoutBuilder: (current, previous) => Stack(
+                    alignment: AlignmentDirectional.topStart,
+                    children: [
+                      for (final child in previous)
+                        ExcludeSemantics(
+                          child: ExcludeFocus(
+                            child: IgnorePointer(child: child),
+                          ),
+                        ),
+                      ?current,
+                    ],
+                  ),
+                  child: KeyedSubtree(key: ValueKey(phase), child: body),
+                ),
+              ),
       ),
-      child: KeyedSubtree(key: ValueKey(phase), child: body),
     );
   }
+}
+
+class _WalkthroughTrack extends StatelessWidget {
+  const _WalkthroughTrack({
+    required this.clock,
+    required this.phase,
+    required this.playing,
+  });
+  final Animation<double> clock;
+  final int phase;
+  final bool playing;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '심사 흐름',
+    value: '${phase + 1}/${_steps.length} · ${_steps[phase]}',
+    liveRegion: playing,
+    child: ExcludeSemantics(
+      child: AnimatedBuilder(
+        animation: clock,
+        builder: (context, _) => Row(
+          children: [
+            for (var i = 0; i < _steps.length; i++) ...[
+              if (i > 0) const SizedBox(width: 4),
+              Expanded(
+                child: LinearProgressIndicator(
+                  value: i < phase
+                      ? 1
+                      : i == phase
+                      ? (playing ? clock.value : 1)
+                      : 0,
+                  minHeight: 3,
+                  color: _green,
+                  backgroundColor: _line,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _BriefHeader extends StatelessWidget {

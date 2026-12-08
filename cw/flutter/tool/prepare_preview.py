@@ -30,6 +30,11 @@ def prepare_preview(directory: Path) -> str:
     release_hash = sha256()
     for data in [main, bootstrap.encode(), entry_template.encode()]:
         release_hash.update(sha256(data).digest())
+    # Guide videos, captions, and posters share the preview's cache version.
+    for media in sorted((directory / "guides").glob("*")):
+        if media.is_file():
+            release_hash.update(sha256(media.name.encode()).digest())
+            release_hash.update(sha256(media.read_bytes()).digest())
     release = release_hash.hexdigest()[:12]
 
     main_name = f"main.{release}.dart.js"

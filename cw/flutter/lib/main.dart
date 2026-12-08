@@ -15,6 +15,8 @@ import 'concept_atlas.dart';
 import 'concept_ledger.dart';
 import 'market_landing.dart';
 import 'market_home.dart';
+import 'motion_preference_stub.dart'
+    if (dart.library.js_interop) 'motion_preference_web.dart';
 import 'partner_landing.dart';
 import 'flow_landing.dart';
 import 'concept_workspaces.dart';
@@ -52,6 +54,7 @@ class _RifitAppState extends State<RifitApp> {
       debugShowCheckedModeBanner: false,
       title: 'RIFIT',
       theme: Concept.desk.theme,
+      builder: withBrowserMotionPreference,
       routerDelegate: router,
       routeInformationParser: const _SectionParser(),
     );

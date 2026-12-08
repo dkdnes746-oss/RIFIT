@@ -67,16 +67,22 @@ class _ReviewWorkspace extends Workspace {
     };
   }
   final calls = <String>[];
+  Map<String, dynamic>? evaluation;
   @override
   Future<dynamic> act(
     String action, [
     Map<String, dynamic> input = const {},
   ]) async {
     calls.add(action);
+    if (action == 'ai.evaluate') {
+      return evaluation = {'summary': '새 분석 결과입니다.', 'total': 84};
+    }
     if (action == 'bids.detail') {
       return {
         'rfp': rfp,
-        'proposals': [proposal],
+        'proposals': [
+          {...proposal, if (evaluation != null) 'aiEvaluation': evaluation},
+        ],
         'history': [
           {'summary': '제안서 제출', 'at': '2026-01-03T02:00:00Z'},
         ],
@@ -166,6 +172,20 @@ void main() {
       await tester.tap(panel);
       await tester.pumpAndSettle();
       expect(find.text('실적.pdf 2쪽 · 운영 계획 제시'), findsOneWidget);
+      final evaluate = find.widgetWithText(OutlinedButton, 'AI 예비 평가');
+      await tester.ensureVisible(evaluate);
+      await tester.tap(evaluate);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('분석 실행'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(DataTable),
+          matching: find.text('84 / 100'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('새 분석 결과입니다.'), findsOneWidget);
       final score = find.text('심사 점수 입력');
       await tester.ensureVisible(score);
       await tester.tap(score);

@@ -555,7 +555,7 @@ class _BidsPageState extends State<BidsPage> {
     await _run(
       'ai.$type',
       {'rfpId': id, 'operatorId': ?operatorId},
-      refresh: false,
+      refresh: type == 'evaluate',
       result: (response) {
         ai = response;
         aiKind = type;

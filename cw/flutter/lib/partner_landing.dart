@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'guide_video.dart';
+
 const _partnerCyan = Color(0xff086687);
+const _partnerCyanHover = Color(0xff075875);
 const _partnerInk = Color(0xff122336);
 const _partnerIce = Color(0xffecf7fb);
+const _partnerIcePressed = Color(0xffd6ecf5);
 const _partnerQuiet = Color(0xff425c6b);
 const _partnerLine = Color(0xffb9d2dd);
 
@@ -31,6 +35,59 @@ class PartnerLanding extends StatefulWidget {
 
 class _PartnerLandingState extends State<PartnerLanding> {
   String _category = '';
+  bool _photoEntered = false;
+
+  Duration get _controlDuration => MediaQuery.disableAnimationsOf(context)
+      ? Duration.zero
+      : const Duration(milliseconds: 140);
+
+  ButtonStyle get _primaryStyle => _primaryButton.copyWith(
+    animationDuration: _controlDuration,
+    backgroundColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.pressed)) return _partnerInk;
+      return states.contains(WidgetState.hovered)
+          ? _partnerCyanHover
+          : _partnerCyan;
+    }),
+    side: WidgetStateProperty.resolveWith((states) {
+      return states.contains(WidgetState.focused)
+          ? const BorderSide(color: _partnerInk, width: 2)
+          : null;
+    }),
+  );
+
+  ButtonStyle get _outlineStyle => _outlineButton.copyWith(
+    animationDuration: _controlDuration,
+    backgroundColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.pressed)) return _partnerIcePressed;
+      if (states.contains(WidgetState.hovered)) return _partnerIce;
+      return Colors.white;
+    }),
+    side: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.focused)) {
+        return const BorderSide(color: _partnerCyan, width: 2);
+      }
+      return BorderSide(
+        color: states.contains(WidgetState.hovered)
+            ? _partnerCyan
+            : _partnerLine,
+      );
+    }),
+  );
+
+  ButtonStyle get _textStyle =>
+      TextButton.styleFrom(
+        foregroundColor: _partnerCyan,
+        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 10),
+        minimumSize: const Size(44, 44),
+        animationDuration: _controlDuration,
+      ).copyWith(
+        side: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.focused)
+              ? const BorderSide(color: _partnerCyan, width: 2)
+              : null;
+        }),
+      );
 
   void _find([String category = '']) {
     widget.open(
@@ -66,7 +123,13 @@ class _PartnerLandingState extends State<PartnerLanding> {
               ),
               _width(
                 wide: wide,
-                top: wide ? 31 : 22,
+                top: wide ? 39 : 29,
+                bottom: wide ? 11 : 8,
+                child: const GuideVideo(topic: GuideTopic.partners),
+              ),
+              _width(
+                wide: wide,
+                top: wide ? 24 : 16,
                 bottom: wide ? 37 : 27,
                 child: _paid(wide),
               ),
@@ -160,11 +223,7 @@ class _PartnerLandingState extends State<PartnerLanding> {
         const SizedBox(height: 7),
         TextButton.icon(
           onPressed: () => widget.open('operator', 'bids'),
-          style: TextButton.styleFrom(
-            foregroundColor: _partnerCyan,
-            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 10),
-            minimumSize: const Size(44, 44),
-          ),
+          style: _textStyle,
           label: const Text('입찰공고 보기'),
           icon: const Icon(Icons.chevron_right_rounded, size: 19),
           iconAlignment: IconAlignment.end,
@@ -184,6 +243,24 @@ class _PartnerLandingState extends State<PartnerLanding> {
             alignment: const Alignment(0, -.05),
             semanticLabel: '고객센터에서 운영 업무를 논의하는 동료들',
             errorBuilder: (_, _, _) => const SizedBox.expand(),
+            frameBuilder: (context, child, frame, _) {
+              if (frame == null || _photoEntered) return child;
+              final reduced = MediaQuery.disableAnimationsOf(context);
+              return TweenAnimationBuilder<double>(
+                tween: Tween(begin: reduced ? 1 : 1.10, end: 1),
+                duration: reduced
+                    ? Duration.zero
+                    : const Duration(milliseconds: 620),
+                curve: const Cubic(.16, 1, .30, 1),
+                onEnd: () => _photoEntered = true,
+                builder: (context, scale, image) => Transform.scale(
+                  scale: reduced ? 1 : scale,
+                  alignment: const Alignment(.23, -.12),
+                  child: image,
+                ),
+                child: child,
+              );
+            },
           ),
         ),
       ),
@@ -220,6 +297,10 @@ class _PartnerLandingState extends State<PartnerLanding> {
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(9),
               borderSide: const BorderSide(color: _partnerLine),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(9),
+              borderSide: const BorderSide(color: _partnerCyan, width: 2),
             ),
           ),
           items: [
@@ -352,7 +433,7 @@ class _PartnerLandingState extends State<PartnerLanding> {
   }
 }
 
-final _primaryStyle = FilledButton.styleFrom(
+final _primaryButton = FilledButton.styleFrom(
   backgroundColor: _partnerCyan,
   foregroundColor: Colors.white,
   minimumSize: const Size(44, 48),
@@ -360,7 +441,7 @@ final _primaryStyle = FilledButton.styleFrom(
   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
 );
 
-final _outlineStyle = OutlinedButton.styleFrom(
+final _outlineButton = OutlinedButton.styleFrom(
   backgroundColor: Colors.white,
   foregroundColor: _partnerCyan,
   side: const BorderSide(color: _partnerLine),

@@ -21,7 +21,7 @@ python3 tool/prepare_preview.py build/web
 
 GitHub Pages 체험판 배포 시 마지막 명령이 출력한 버전을 링크에 넣습니다. 예를 들어 `/RIFIT/concepts/?r=<버전>#/flow`는 해당 빌드의 화면으로 이동합니다. 해시만 바꾸는 이동에서는 열린 탭의 Flutter 앱이 계속 실행될 수 있습니다.
 
-시안의 그림은 RIFIT용으로 생성한 이미지입니다. Flutter Material 아이콘과 사용 허가가 명시된 글꼴을 사용하며, 글꼴 고지는 `assets/fonts/`에 포함합니다.
+시안의 그림은 RIFIT용으로 생성한 이미지입니다. Flutter Material 아이콘과 사용 허가가 명시된 글꼴을 사용하며, 글꼴 고지는 `assets/fonts/`에 포함합니다. 5·6안의 이용 안내 영상은 RIFIT 예시 화면으로 직접 녹화했으며 한국어 자막과 함께 `web/guides/`에 보관합니다.
 
 ## Firebase 운영용 빌드
 
