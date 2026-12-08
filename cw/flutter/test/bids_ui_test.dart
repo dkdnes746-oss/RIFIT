@@ -1,0 +1,218 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rifit/bids.dart';
+import 'package:rifit/concept_ledger.dart';
+import 'package:rifit/workspace.dart';
+
+const rfp = <String, dynamic>{
+  'id': 'bid1',
+  'title': '채용 운영',
+  'description': '채용 업무를 위탁합니다.',
+  'buyerId': 'buyer1',
+  'buyerName': '발주 주식회사',
+  'status': 'review',
+  'effectiveStatus': 'review',
+  'due': '2030-01-01T14:59:00Z',
+  'sector': 'private',
+  'visibility': 'invite',
+  'version': 4,
+  'invited': ['op1'],
+  'rubric': [
+    {'id': 'staff', 'label': '운영 인력 계획', 'weight': 100},
+  ],
+  'requirements': [],
+};
+const proposal = <String, dynamic>{
+  'operatorId': 'op1',
+  'operatorName': '운영 주식회사',
+  'version': 2,
+  'revision': 1,
+  'status': 'submitted',
+  'submittedAt': '2026-01-03T02:00:00Z',
+  'notes': '2개조 운영',
+  'price': 100000,
+  'files': [],
+  'aiEvaluation': {
+    'summary': '예상 운영 계획입니다.',
+    'total': 75,
+    'criteria': [
+      {
+        'label': '인력',
+        'weight': 100,
+        'score': 75,
+        'page': 2,
+        'fileName': '실적.pdf',
+        'reason': '운영 계획 제시',
+      },
+    ],
+  },
+};
+
+class _ReviewWorkspace extends Workspace {
+  _ReviewWorkspace(String role) : super(token: () async => 'test') {
+    data = {
+      'role': role,
+      'orgId': role == 'buyer' ? 'buyer1' : 'op1',
+      'workPro': true,
+      'rfps': [rfp],
+      'bidFolder': [
+        {'rfpId': 'bid1', 'status': 'submitted'},
+      ],
+      'directory': {
+        'operators': [
+          {'id': 'op1', 'name': '운영 주식회사'},
+        ],
+        'favoriteIds': ['op1'],
+      },
+    };
+  }
+  final calls = <String>[];
+  @override
+  Future<dynamic> act(
+    String action, [
+    Map<String, dynamic> input = const {},
+  ]) async {
+    calls.add(action);
+    if (action == 'bids.detail') {
+      return {
+        'rfp': rfp,
+        'proposals': [proposal],
+        'history': [
+          {'summary': '제안서 제출', 'at': '2026-01-03T02:00:00Z'},
+        ],
+      };
+    }
+    throw UnsupportedError('Unexpected action: $action');
+  }
+}
+
+Future<void> _showBidsPage(
+  WidgetTester tester,
+  _ReviewWorkspace workspace,
+  String section,
+  Size size,
+) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(workspace.dispose);
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: SafeArea(
+          child: SingleChildScrollView(
+            child: BidsPage(
+              workspace: workspace,
+              section: section,
+              navigate: (_) {},
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets(
+    'interactive ledger compares evidence with a tap on 320px and desktop',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      for (final width in [320.0, 1180.0]) {
+        tester.view.physicalSize = Size(width, 800);
+        var entered = false;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: LedgerLanding(login: () => entered = true),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final target = find.text('32');
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+        expect(find.text('12쪽'), findsOneWidget);
+        expect(find.text('이음오퍼레이션 제안서.pdf'), findsOneWidget);
+        const enterLabel = bool.fromEnvironment('PUBLIC_PREVIEW')
+            ? '기업 역할로 체험하기'
+            : '회사 이메일로 입장';
+        final login = find.text(enterLabel);
+        await tester.ensureVisible(login);
+        await tester.tap(login);
+        expect(entered, isTrue);
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
+  testWidgets(
+    'mobile buyer opens review, checks AI source and reviewer inputs',
+    (tester) async {
+      final workspace = _ReviewWorkspace('buyer');
+      await _showBidsPage(tester, workspace, 'review', const Size(360, 680));
+      await tester.tap(find.text('채용 운영'));
+      await tester.pumpAndSettle();
+      expect(workspace.calls, contains('bids.detail'));
+      final panel = find.widgetWithText(ExpansionTile, '운영 주식회사');
+      await tester.ensureVisible(panel);
+      await tester.tap(panel);
+      await tester.pumpAndSettle();
+      expect(find.text('실적.pdf 2쪽 · 운영 계획 제시'), findsOneWidget);
+      final score = find.text('심사 점수 입력');
+      await tester.ensureVisible(score);
+      await tester.tap(score);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('평가 저장'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('사이로 입력'), findsOneWidget);
+      expect(workspace.calls, isNot(contains('bids.review')));
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'deep link private RFP draft uses selected operator and fixed rubric',
+    (tester) async {
+      final workspace = _ReviewWorkspace('buyer');
+      await _showBidsPage(
+        tester,
+        workspace,
+        'bidNew:op1',
+        const Size(320, 600),
+      );
+      expect(find.widgetWithText(Dialog, '입찰 작성'), findsOneWidget);
+      expect(find.widgetWithText(InputChip, '운영 주식회사'), findsOneWidget);
+      final staff = tester
+          .widgetList<TextField>(find.byType(TextField))
+          .firstWhere((field) => field.controller?.text == '운영 인력 계획');
+      expect(staff.readOnly, isTrue);
+      await tester.tap(find.text('초안 저장'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('마감일을 입력'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets('supplier cannot score and sees own submitted file history', (
+    tester,
+  ) async {
+    final workspace = _ReviewWorkspace('operator');
+    await _showBidsPage(
+      tester,
+      workspace,
+      'bidOpen:bid1',
+      const Size(740, 350),
+    );
+    expect(find.text('우리 회사 제안서'), findsOneWidget);
+    expect(find.text('제출본 기록'), findsOneWidget);
+    expect(find.text('심사 점수 입력'), findsNothing);
+    expect(find.text('업체 추가 초대'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+}

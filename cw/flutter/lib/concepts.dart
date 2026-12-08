@@ -1,0 +1,119 @@
+import 'package:flutter/material.dart';
+
+enum Concept {
+  desk(
+    'desk',
+    '업무 보드',
+    Color(0xff182b40),
+    Color(0xff006b60),
+    Color(0xfff8f8f4),
+  ),
+  atlas(
+    'atlas',
+    '기업 도감',
+    Color(0xff183b2c),
+    Color(0xff285d36),
+    Color(0xfff8f3e7),
+  ),
+  ledger(
+    'ledger',
+    '심사 데스크',
+    Color(0xff28213a),
+    Color(0xff65439b),
+    Color(0xfff3f0f6),
+  );
+
+  const Concept(this.path, this.title, this.ink, this.primary, this.paper);
+  final String path, title;
+  final Color ink, primary, paper;
+  static Concept fromPath(String path) =>
+      values.where((c) => c.path == path.split('/').first).firstOrNull ??
+      Concept.desk;
+
+  ThemeData get theme {
+    final radius = switch (this) {
+      Concept.desk => 8.0,
+      Concept.atlas => 3.0,
+      Concept.ledger => 2.0,
+    };
+    final base = ThemeData(
+      useMaterial3: true,
+      fontFamily: 'NotoKR',
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: primary,
+        primary: primary,
+        secondary: ink,
+        surface: Colors.white,
+        onSurface: ink,
+        outline: const Color(0xff76827b),
+      ),
+    );
+    final border = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+    );
+    return base.copyWith(
+      scaffoldBackgroundColor: paper,
+      textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: ink,
+          disabledForegroundColor: ink.withValues(alpha: .38),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(radius)),
+        filled: true,
+        fillColor: Colors.white,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          shape: border,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(48, 46),
+          shape: border,
+        ),
+      ),
+      dividerTheme: DividerThemeData(
+        color: ink.withValues(alpha: .19),
+        space: 1,
+      ),
+    );
+  }
+}
+
+class ConceptMenu extends StatelessWidget {
+  const ConceptMenu({required this.concept, required this.select, super.key});
+  final Concept concept;
+  final ValueChanged<Concept> select;
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<Concept>(
+    tooltip: '디자인 선택',
+    initialValue: concept,
+    onSelected: select,
+    itemBuilder: (context) => [
+      for (final c in Concept.values)
+        PopupMenuItem(value: c, child: Text('${c.index + 1}안 · ${c.title}')),
+    ],
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '${concept.index + 1}안 · ${concept.title}',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: concept.ink,
+            ),
+          ),
+          const Icon(Icons.expand_more, size: 18),
+        ],
+      ),
+    ),
+  );
+}
