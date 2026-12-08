@@ -25,6 +25,7 @@ flutter:
   assets:
     - assets/images/atlas.webp
     - assets/images/market.webp
+    - assets/images/partner.webp
     - assets/fonts/LICENSE.txt
     - assets/fonts/ROBOTO-LICENSE.txt
   fonts:

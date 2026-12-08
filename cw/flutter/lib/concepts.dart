@@ -28,6 +28,20 @@ enum Concept {
     Color(0xff142447),
     Color(0xff244ade),
     Color(0xfff7f9fd),
+  ),
+  partners(
+    'partners',
+    '파트너 탐색',
+    Color(0xff122336),
+    Color(0xff086687),
+    Color(0xfffbfdfe),
+  ),
+  flow(
+    'flow',
+    'AI 심사 흐름',
+    Color(0xff15312b),
+    Color(0xff00684f),
+    Color(0xfff5f9f7),
   );
 
   const Concept(this.path, this.title, this.ink, this.primary, this.paper);
@@ -42,7 +56,8 @@ enum Concept {
       Concept.desk => 8.0,
       Concept.atlas => 3.0,
       Concept.ledger => 2.0,
-      Concept.market => 12.0,
+      Concept.market || Concept.partners => 12.0,
+      Concept.flow => 20.0,
     };
     final base = ThemeData(
       useMaterial3: true,

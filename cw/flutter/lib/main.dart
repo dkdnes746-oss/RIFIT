@@ -15,6 +15,9 @@ import 'concept_atlas.dart';
 import 'concept_ledger.dart';
 import 'market_landing.dart';
 import 'market_home.dart';
+import 'partner_landing.dart';
+import 'flow_landing.dart';
+import 'concept_workspaces.dart';
 import 'preview_workspace.dart';
 import 'paid_preview.dart';
 import 'directory.dart';
@@ -349,7 +352,7 @@ class _SessionGateState extends State<_SessionGate> {
                           color: c.ink,
                         ),
                       ),
-                      if (c == Concept.market &&
+                      if ((c == Concept.market || c == Concept.partners) &&
                           MediaQuery.sizeOf(context).width >= 850) ...[
                         const SizedBox(width: 24),
                         TextButton(
@@ -385,6 +388,16 @@ class _SessionGateState extends State<_SessionGate> {
                   child: switch (c) {
                     Concept.desk => DeskLanding(login: enter, paid: tryPaid),
                     Concept.atlas => AtlasLanding(login: enter, paid: tryPaid),
+                    Concept.partners => PartnerLanding(
+                      open: widget.openWorkspace,
+                      paid: tryPaid,
+                      preview: _publicPreview,
+                    ),
+                    Concept.flow => FlowLanding(
+                      open: widget.openWorkspace,
+                      paid: tryPaid,
+                      preview: _publicPreview,
+                    ),
                     Concept.market => MarketLanding(
                       open: widget.openWorkspace,
                       paid: tryPaid,
@@ -670,11 +683,18 @@ class _ShellState extends State<_Shell> {
         Concept.atlas => AtlasHome(workspace: ws, navigate: widget.navigate),
         Concept.ledger => LedgerHome(workspace: ws, navigate: widget.navigate),
         Concept.market => MarketHome(workspace: ws, navigate: widget.navigate),
+        Concept.partners => PartnerHome(
+          workspace: ws,
+          navigate: widget.navigate,
+        ),
+        Concept.flow => FlowHome(workspace: ws, navigate: widget.navigate),
       },
     };
     final wide = MediaQuery.sizeOf(context).width >= 920;
     final c = widget.concept;
-    final horizontal = (c == Concept.atlas || c == Concept.market) && wide;
+    final horizontal =
+        (c == Concept.atlas || c == Concept.market || c == Concept.partners) &&
+        wide;
     final rail = c == Concept.ledger && wide;
     final operations = <_Destination>[
       if (!buyer)
