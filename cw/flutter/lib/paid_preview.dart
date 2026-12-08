@@ -77,11 +77,14 @@ class PaidPreviewPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            const Text('예시 데이터로 바로 이용할 수 있습니다. 이용료는 0원입니다.'),
+            const Text('준비된 예시 자료로 기능을 바로 이용할 수 있습니다.'),
             const SizedBox(height: 24),
             DecoratedBox(
               decoration: BoxDecoration(
-                color: colors.primaryContainer,
+                color: Color.alphaBlend(
+                  colors.primary.withValues(alpha: .09),
+                  colors.surface,
+                ),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Padding(
@@ -93,15 +96,15 @@ class PaidPreviewPage extends StatelessWidget {
                       primaryTitle,
                       style: theme.textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: colors.onPrimaryContainer,
+                        color: colors.onSurface,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       buyer
-                          ? '예시 제안서를 열고 AI 요약, 항목별 예비 점수와 근거 페이지를 확인하세요.'
+                          ? '제안서 비교에서 업체 이름을 펼치고 ‘AI 예비 평가’를 실행하면 요약, 항목별 점수와 근거가 표시됩니다.'
                           : '예시 공고를 열어 배점이 높은 항목과 제출 준비에 필요한 자료를 살펴보세요.',
-                      style: TextStyle(color: colors.onPrimaryContainer),
+                      style: TextStyle(color: colors.onSurface),
                     ),
                     const SizedBox(height: 16),
                     FilledButton.icon(
