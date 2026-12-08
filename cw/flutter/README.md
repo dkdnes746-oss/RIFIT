@@ -1,6 +1,6 @@
 # RIFIT Flutter Web
 
-세 디자인은 기업, 권한, 발주, 제안서, 홍보, 구독 데이터를 공유합니다. 각 주소의 해시 경로로 바로 열 수 있습니다.
+모든 디자인은 기업, 권한, 발주, 제안서, 홍보, 구독 데이터를 공유합니다. 각 주소의 해시 경로로 바로 열 수 있습니다.
 
 | 경로 | 사용기업 홈 | 운영기업 홈 |
 | --- | --- | --- |
@@ -16,7 +16,12 @@
 flutter pub get
 flutter build web --no-web-resources-cdn --pwa-strategy=none \
   --base-href=/RIFIT/concepts/ --dart-define=PUBLIC_PREVIEW=true
+python3 tool/prepare_preview.py build/web
 ```
+
+GitHub Pages 체험판 배포 시 마지막 명령이 출력한 버전을 링크에 넣습니다. 예를 들어 `/RIFIT/concepts/?r=<버전>#/flow`는 해당 빌드의 화면으로 이동합니다. 해시만 바꾸는 이동에서는 열린 탭의 Flutter 앱이 계속 실행될 수 있습니다.
+
+시안의 그림은 RIFIT용으로 생성한 이미지입니다. Flutter Material 아이콘과 사용 허가가 명시된 글꼴을 사용하며, 글꼴 고지는 `assets/fonts/`에 포함합니다.
 
 ## Firebase 운영용 빌드
 
