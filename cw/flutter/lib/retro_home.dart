@@ -494,12 +494,17 @@ class _FolderTab extends StatelessWidget {
         backgroundColor: selected ? _ink : Colors.transparent,
         minimumSize: const Size(40, 40),
         padding: const EdgeInsets.symmetric(horizontal: 10),
+        animationDuration: Duration.zero,
         tapTargetSize: MaterialTapTargetSize.padded,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
       ),
       child: Text(
         label,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        style: TextStyle(
+          color: selected ? Colors.white : _ink,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ),
   );
