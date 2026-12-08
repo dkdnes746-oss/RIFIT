@@ -5,8 +5,9 @@ import 'workspace.dart';
 const _ink = Color(0xff29233a);
 const _muted = Color(0xff5d556a);
 const _accent = Color(0xff533492);
-const _lavender = Color(0xffe9e1f6);
-const _rule = Color(0xffbdb4c8);
+const _lavender = Color(0xfff1ebfa);
+const _selected = Color(0xffdfd2f3);
+const _rule = Color(0xffe2dbe9);
 const _numeric = [FontFeature.tabularFigures()];
 const _companies = ['다온파트너스', '이음오퍼레이션'];
 const _criteria = ['운영 인력 계획', '유사 운영 실적', '비용과 별도 조건'];
@@ -62,82 +63,132 @@ class _LedgerLandingState extends State<LedgerLanding> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Title(
-            title: '제안서 심사실',
-            subtitle: '운영 경험, 인력 계획, 제안 비용을 같은 기준으로 비교하세요.',
-            action: const bool.fromEnvironment('PUBLIC_PREVIEW')
-                ? '기업 역할로 체험하기'
-                : '회사 이메일로 입장',
-            onAction: widget.login,
-            wide: wide,
-          ),
-          const SizedBox(height: 32),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 16,
-            runSpacing: 6,
-            children: [
-              const Text(
-                '채용 운영 대행사 선정',
-                style: TextStyle(
-                  fontSize: 23,
-                  height: 1.3,
-                  color: _ink,
-                  fontWeight: FontWeight.w700,
-                ),
+          SizedBox(height: wide ? 33 : 16),
+          Semantics(
+            header: true,
+            child: Text(
+              '제안서 심사실',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: _ink,
+                fontSize: wide ? 64 : 42,
+                fontWeight: FontWeight.w700,
+                height: 1.16,
+                letterSpacing: wide ? -2 : -1.2,
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                color: _lavender,
-                child: const Text(
-                  '예시 심사 · 가상 제안서',
-                  style: TextStyle(
-                    color: _accent,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          const Divider(height: 1, thickness: 2, color: _ink),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 11),
-            child: Wrap(
-              spacing: 18,
-              runSpacing: 4,
-              children: const [
-                Text('운영기업 2곳', style: TextStyle(color: _muted)),
-                Text('평가 항목 3개', style: TextStyle(color: _muted)),
-                Text('총 배점 100점', style: TextStyle(color: _muted)),
-              ],
             ),
           ),
-          const SizedBox(height: 8),
-          if (wide)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(flex: 6, child: scoreTable),
-                const SizedBox(width: 24),
-                Expanded(flex: 4, child: extract),
-              ],
-            )
-          else ...[
-            scoreTable,
-            const SizedBox(height: 18),
-            extract,
-          ],
-          const SizedBox(height: 18),
-          const Text(
-            'AI 예비 점수는 제출 자료를 바탕으로 산출합니다. 최종 점수와 업체 선정은 심사위원이 확정합니다.',
-            style: TextStyle(color: _muted, height: 1.55),
+          const SizedBox(height: 14),
+          Text(
+            wide
+                ? '같은 기준으로 제안서를 비교하고, AI 예비 점수의 근거를 확인하세요.'
+                : '같은 기준으로 제안서를 비교하고,\nAI 예비 점수의 근거를 확인하세요.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: _muted, fontSize: 17, height: 1.6),
           ),
+          const SizedBox(height: 22),
+          Center(
+            child: FilledButton.icon(
+              onPressed: widget.login,
+              style: FilledButton.styleFrom(
+                backgroundColor: _accent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 14,
+                ),
+              ),
+              icon: const Icon(Icons.arrow_forward, size: 18),
+              iconAlignment: IconAlignment.end,
+              label: const Text(
+                bool.fromEnvironment('PUBLIC_PREVIEW')
+                    ? '기업 역할로 체험하기'
+                    : '회사 이메일로 입장',
+              ),
+            ),
+          ),
+          SizedBox(height: wide ? 52 : 34),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: const Color(0xfffdfbff),
+              border: Border.all(color: _rule),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Padding(
+              padding: EdgeInsets.all(wide ? 28 : 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 5,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          '채용 운영 대행사 선정',
+                          style: TextStyle(
+                            fontSize: wide ? 29 : 21,
+                            height: 1.3,
+                            color: _ink,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _lavender,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          wide ? '예시 심사 · 가상 제안서' : '가상 예시',
+                          style: const TextStyle(
+                            color: _accent,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    '운영기업 2곳 · 평가 항목 3개 · 총 배점 100점',
+                    style: TextStyle(color: _muted, height: 1.45),
+                  ),
+                  const SizedBox(height: 22),
+                  if (wide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 11, child: scoreTable),
+                        const SizedBox(width: 24),
+                        Expanded(flex: 8, child: extract),
+                      ],
+                    )
+                  else ...[
+                    scoreTable,
+                    const SizedBox(height: 18),
+                    extract,
+                  ],
+                  const SizedBox(height: 16),
+                  const Text(
+                    '최종 점수와 업체 선정은 심사위원이 확정합니다.',
+                    style: TextStyle(color: _muted, height: 1.55, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          SizedBox(height: wide ? 32 : 20),
         ],
       );
     },
@@ -231,7 +282,7 @@ class _ScoreTable extends StatelessWidget {
     ),
   );
   Widget _pad(Widget w) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
     child: w,
   );
   @override
@@ -255,20 +306,34 @@ class _ScoreTable extends StatelessWidget {
       _row([
         _pad(
           const Text(
-            '평가 항목',
+            '총점 / 100점',
             style: TextStyle(color: _muted, fontWeight: FontWeight.w600),
           ),
         ),
-        for (final name in _companies)
+        for (var i = 0; i < _companies.length; i++)
           _pad(
-            Text(
-              name,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: _ink,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
+            Column(
+              children: [
+                Text(
+                  _companies[i],
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: _ink,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  '${_scores[i].reduce((a, b) => a + b)}',
+                  style: const TextStyle(
+                    color: _accent,
+                    height: 1.12,
+                    fontSize: 38,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: _numeric,
+                  ),
+                ),
+              ],
             ),
           ),
       ]),
@@ -298,30 +363,40 @@ class _ScoreTable extends StatelessWidget {
             ),
           ),
           for (var c = 0; c < 2; c++)
-            Semantics(
-              button: true,
-              selected: c == company && r == criterion,
-              label: '${_companies[c]} ${_criteria[r]} ${_scores[c][r]}점 근거 열기',
-              child: Material(
-                color: c == company && r == criterion
-                    ? _lavender
-                    : Colors.transparent,
-                child: InkWell(
-                  onTap: () => select(c, r),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 54),
-                    child: Center(
-                      child: Text(
-                        '${_scores[c][r]}',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontFeatures: _numeric,
-                          color: c == company && r == criterion
-                              ? _accent
-                              : _ink,
-                          fontWeight: c == company && r == criterion
-                              ? FontWeight.w700
-                              : FontWeight.w400,
+            Padding(
+              padding: const EdgeInsets.all(3),
+              child: Semantics(
+                button: true,
+                selected: c == company && r == criterion,
+                label:
+                    '${_companies[c]} ${_criteria[r]} ${_scores[c][r]}점 근거 열기',
+                child: Material(
+                  color: c == company && r == criterion
+                      ? _selected
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    hoverColor: _lavender,
+                    focusColor: _selected,
+                    onTap: () => select(c, r),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Center(
+                        child: ExcludeSemantics(
+                          child: Text(
+                            '${_scores[c][r]}',
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontFeatures: _numeric,
+                              color: c == company && r == criterion
+                                  ? _accent
+                                  : _ink,
+                              fontWeight: c == company && r == criterion
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -330,27 +405,6 @@ class _ScoreTable extends StatelessWidget {
               ),
             ),
         ]),
-      _row([
-        _pad(
-          const Text(
-            '합계',
-            style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
-          ),
-        ),
-        for (final values in _scores)
-          _pad(
-            Text(
-              '${values.fold<int>(0, (a, b) => a + b)}',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                fontFeatures: _numeric,
-                fontSize: 23,
-                color: Colors.white,
-              ),
-            ),
-          ),
-      ], color: _ink),
     ],
   );
 }
@@ -359,8 +413,11 @@ class _Evidence extends StatelessWidget {
   const _Evidence({required this.company, required this.criterion});
   final int company, criterion;
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: _lavender,
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: _lavender,
+      borderRadius: BorderRadius.circular(12),
+    ),
     child: Padding(
       padding: const EdgeInsets.all(20),
       child: Column(

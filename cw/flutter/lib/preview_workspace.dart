@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'preview_directory.dart';
 import 'preview_services.dart';
 import 'preview_resources.dart';
+import 'preview_specialty.dart';
+import 'preview_account.dart';
 import 'workspace.dart';
 
 typedef _Data = Map<String, dynamic>;
@@ -225,6 +227,33 @@ class PreviewWorkspace extends Workspace {
   final PreviewDirectory _directory;
   final PreviewServices _services;
   late final _resources = PreviewResources(_role);
+  late final _specialty = PreviewSpecialty(_role);
+  late final _reviewer = PreviewSpecialty('reviewer');
+  late final _account = PreviewAccount(_role);
+
+  void resetAccount() => _account.resetAfterWithdrawal();
+
+  _Data _directoryProfile(_Data item) {
+    final summary = _specialty.publicSummary(
+      item['id']?.toString() ?? _company,
+    );
+    return {
+      ...item,
+      'specialtyVerification': summary,
+      'specialties': summary?['rows'] ?? [],
+    };
+  }
+
+  _Data _directoryData(_Data data) => {
+    ...data,
+    for (final key in ['operators', 'sponsors', 'favorites'])
+      if (data[key] is List)
+        key: _rows(data[key]).map(_directoryProfile).toList(),
+    if (data['profile'] is Map<String, dynamic>)
+      'profile': _directoryProfile(data['profile']),
+    if (data['promotion'] is Map<String, dynamic>)
+      'promotion': _directoryProfile(data['promotion']),
+  };
   bool _disposed = false;
   bool get _isBuyer => _role == 'buyer';
   String get _company => _isBuyer ? _buyer : _operator;
@@ -345,7 +374,7 @@ class PreviewWorkspace extends Workspace {
       'platformAdmin': false,
       'workPro': _services.workPro,
       'promoPro': _services.promoPro,
-      'directory': _directory.snapshot,
+      'directory': _directoryData(_directory.snapshot),
       'commerce': _services.commerceSnapshot,
       'rfps': visible.map(_rfpView).toList(),
       'tenderFavorites': _shared.favorites.toList(),
@@ -405,6 +434,20 @@ class PreviewWorkspace extends Workspace {
     Map<String, dynamic> input = const {},
   ]) async {
     if (_disposed) throw const WorkspaceError('체험 세션을 다시 열어 주세요.');
+    if (action.startsWith('account.')) return _account.execute(action, input);
+    if (action.startsWith('specialty.')) {
+      const ownerActions = {
+        'specialty.mine',
+        'specialty.submit',
+        'specialty.exampleFile',
+      };
+      final service = ownerActions.contains(action) || !_isBuyer
+          ? _specialty
+          : _reviewer;
+      final result = await service.execute(action, input);
+      if (action == 'specialty.review') _sync();
+      return result;
+    }
     if (action.startsWith('resources.')) {
       return _resources.execute(action, input);
     }
@@ -418,14 +461,14 @@ class PreviewWorkspace extends Workspace {
       if (!{'directory.search', 'directory.favoritesList'}.contains(action)) {
         _sync();
       }
-      return result;
+      return result is Map<String, dynamic> ? _directoryData(result) : result;
     }
     if (action.startsWith('ai.') || action.startsWith('commerce.')) {
       final result = await _services.act(
         action,
         input,
         _detail,
-        operators: _directory.operators.toList(),
+        operators: _directory.operators.map(_directoryProfile).toList(),
       );
       if (action == 'ai.evaluate') {
         final bid = _shared.bids[_id(input['rfpId'])];

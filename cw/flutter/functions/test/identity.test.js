@@ -50,13 +50,21 @@ test('new domain, employee approvals, cross-company rejection, and idempotency',
   const first=actor('chief-'+prefix,'chief@'+domain);
   const coworker=actor('ops-'+prefix,'ops@'+domain);
   const foreign=actor('other-'+prefix,'employee@other-'+prefix+'.co.kr');
+  const consents = {version:'2026-12',terms:true,privacy:true,evidence:true};
   try {
     assert.equal((await id.status(db,first)).state,'new');
-    let status=await id.apply(db,first,{name:'예시 사용기업',role:'buyer',admin:true});
+    await assert.rejects(id.apply(db,first,{name:'회사',role:'buyer'}),{status:400});
+    await assert.rejects(id.apply(db,first,{name:'회사',role:'buyer',consents:{...consents,evidence:false}}),{status:400});
+    let status=await id.apply(db,first,{consents,name:'예시 사용기업',role:'buyer',admin:true});
     assert.equal(status.state,'pending');
     assert.equal(status.registered,false);
-    await id.apply(db,first,{name:'덮어쓰기',role:'operator'});
-    await id.apply(db,coworker,{name:'경합 신청',role:'operator'});
+    const signUp=db.collection('membershipRequests').doc(first.uid);
+    assert.ok((await signUp.get()).get('consents.acceptedAtMs')>0);
+    await signUp.update({consents:null});
+    assert.equal((await id.status(db,first)).state,'consent');
+    await assert.rejects(id.decide(db,platform,{uid:first.uid,decision:'approve'}),{status:409});
+    await id.apply(db,first,{consents,name:'덮어쓰기',role:'operator'});
+    await id.apply(db,coworker,{consents,name:'경합 신청',role:'operator'});
     await assert.rejects(id.decide(db,first,{uid:first.uid,decision:'approve'}),{status:403});
     await assert.rejects(id.decide(db,foreign,{uid:first.uid,decision:'approve'}),{status:403});
     await id.decide(db,platform,{uid:first.uid,decision:'approve'});
@@ -77,12 +85,12 @@ test('new domain, employee approvals, cross-company rejection, and idempotency',
     assert.equal((await id.status(db,coworker)).state,'inactive');
     await assert.rejects(id.decide(db,first,{uid:coworker.uid,decision:'approve'}),{status:409});
     await assert.rejects(id.queue(db,coworker,'company'),{status:403});
-    await id.apply(db,foreign,{name:'타사',role:'operator'});
+    await id.apply(db,foreign,{consents,name:'타사',role:'operator'});
     await assert.rejects(id.decide(db,first,{uid:foreign.uid,decision:'approve'}),{status:403});
     await id.decide(db,platform,{uid:foreign.uid,decision:'reject'});
     status=await id.status(db,foreign);
     assert.equal(status.state,'rejected');
-    await id.apply(db,foreign,{name:'수정한 회사명',role:'operator'});
+    await id.apply(db,foreign,{consents,name:'수정한 회사명',role:'operator'});
     assert.equal((await id.status(db,foreign)).state,'pending');
   } finally {
     await db.terminate();

@@ -36,9 +36,18 @@ flutter analyze
 flutter test
 flutter build web --no-web-resources-cdn --pwa-strategy=none \
   --dart-define-from-file=firebase.web.local.json
-firebase deploy --project rifit-76e04 --only firestore,storage,functions:api,hosting
+firebase deploy --project rifit-76e04 --only firestore,storage,functions:api,functions:finalizeAccountWithdrawal,hosting
 ```
 
 사용기업·운영기업은 콘솔의 실제 승인 상태를 따릅니다. 첫 승인 후 재로그인하면 새 커스텀 클레임이 토큰에 포함됩니다. 입찰 알림에는 RIFIT에 등록된 발주를 표시합니다. 실제 기관 공고 원천을 도입할 때는 해당 기관의 승인된 피드가 필요합니다.
 
 로컬 Firebase 인증 에뮬레이터로 로그인 화면을 검증할 때는 Flutter 빌드에 `--dart-define=FIREBASE_AUTH_EMULATOR_PORT=9099`를 지정할 수 있습니다. 이 설정은 loopback 주소에서만 작동합니다. 함수에 표준 Auth·Firestore·Storage 에뮬레이터 환경 변수를 설정하고, 프런트와 같은 출처의 `/api/**`로 연결합니다. Firestore 트랜잭션을 포함한 멤버십 통합 테스트는 로컬 에뮬레이터 주소를 `RIFIT_TEST_FIRESTORE_HOST`에 지정하면 실행됩니다.
+
+
+## 주력분야 검증과 운영 준비
+
+기업 승인 후 운영기업의 회사 관리자가 검증 연도, 프로젝트별 매출과 증빙 PDF를 제출합니다. RIFIT 담당자는 계약·정산 근거를 대조하고, DART 별도 매출이나 재무 증명 자료를 기준으로 공개 비중을 확정합니다. 금융감독원 OpenDART 키는 운영 서버의 `OPENDART_API_KEY` 환경 변수에 Secret Manager로 연결합니다. DART 고유번호가 검토 대상 법인과 실제로 일치하는지는 담당자가 공시 원문에서 확인합니다.
+
+홍보관에는 기준연도, 증빙 대조 비중, 미분류 비중만 표시합니다. 미분류 금액 때문에 1위가 바뀔 수 있으면 주력분야를 확인 중으로 표시합니다. 채용 자료 교차 확인은 공개 매출률과 별개인 담당자 검토 메모로 보관합니다.
+
+약관·개인정보 문서의 운영 법인명, 문의처, 시행일과 보유 기간을 확정한 뒤 운영 도메인에서 이용 승인을 받습니다. 계정 탈퇴는 담당 회사의 업무 기록을 유지하고 해당 계정을 비활성화합니다. 마지막 관리자는 권한 인계를 마친 뒤 탈퇴할 수 있습니다.

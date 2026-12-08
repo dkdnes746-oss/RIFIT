@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import 'workspace.dart';
 
 const _preview = bool.fromEnvironment('PUBLIC_PREVIEW');
-const _paper = Color(0xfff8f3e7);
+const _paper = Color(0xfffbfaf4);
+const _wash = Color(0xffeaf0e4);
 const _ink = Color(0xff183c2f);
-const _tomato = Color(0xffac391f);
+const _green = Color(0xff30634b);
 const _muted = Color(0xff526753);
-const _rule = Color(0xffbdc1a9);
+const _rule = Color(0xffd4d9ca);
 
 const _examples = [
   (
@@ -52,13 +53,23 @@ class _AtlasLandingState extends State<AtlasLanding> {
         final introduction = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Title('현장으로 읽는\n운영기업 도감', size: wide ? 58 : 42),
-            const SizedBox(height: 18),
-            const Text(
-              '고객센터부터 물류 현장까지. 운영사의 주력 분야와 수행 사례를 읽고, 우리 회사의 입찰에 초대하세요.',
-              style: TextStyle(fontSize: 17, height: 1.65, color: _ink),
+            LayoutBuilder(
+              builder: (context, slot) => _Title(
+                '현장으로 읽는\n운영기업 도감',
+                size: (slot.maxWidth / 7.5)
+                    .clamp(34, wide ? 65 : 44)
+                    .toDouble(),
+              ),
             ),
-            const SizedBox(height: 23),
+            const SizedBox(height: 18),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 430),
+              child: const Text(
+                '고객센터부터 물류까지, 운영기업의 주력 분야와 수행 사례를 살펴보고 입찰에 초대하세요.',
+                style: TextStyle(fontSize: 17, height: 1.65, color: _muted),
+              ),
+            ),
+            const SizedBox(height: 25),
             _AtlasButton(
               label: _preview ? '기업 역할로 체험하기' : '회사 이메일로 로그인',
               onPressed: widget.login,
@@ -66,103 +77,137 @@ class _AtlasLandingState extends State<AtlasLanding> {
           ],
         );
         final heroImage = AspectRatio(
-          aspectRatio: wide ? 1.38 : 1.55,
-          child: const _CoverPhoto(),
-        );
-        final cases = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              header: true,
-              child: Text('분야별 운영 사례', style: _heading(29)),
-            ),
-            const SizedBox(height: 12),
-            for (var i = 0; i < _examples.length; i++)
-              _IndexChoice(
-                label: _examples[i].category,
-                selected: i == selected,
-                onTap: () => setState(() => selected = i),
-              ),
-          ],
-        );
-        final story = Semantics(
-          liveRegion: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                '예시 사례 · 가상 기업',
-                style: TextStyle(color: _tomato, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 9),
-              Text(example.title, style: _heading(wide ? 31 : 27)),
-              const SizedBox(height: 10),
-              Text(
-                example.body,
-                style: const TextStyle(color: _ink, height: 1.65, fontSize: 15),
-              ),
-              const SizedBox(height: 18),
-              const Text(
-                '분야별 매출 비중',
-                style: TextStyle(color: _ink, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 6),
-              _Shares(labels: example.fields, values: example.shares),
-            ],
+          aspectRatio: wide ? 1.13 : 1.55,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: const _CoverPhoto(),
           ),
         );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Split(
-              wide: wide,
-              leading: introduction,
-              trailing: heroImage,
-              firstFlex: 9,
-              secondFlex: 12,
+            if (wide)
+              Row(
+                children: [
+                  Expanded(flex: 10, child: introduction),
+                  const SizedBox(width: 40),
+                  Expanded(flex: 11, child: heroImage),
+                ],
+              )
+            else ...[
+              introduction,
+              const SizedBox(height: 26),
+              heroImage,
+            ],
+            SizedBox(height: wide ? 64 : 42),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 16,
+              runSpacing: 6,
+              children: [
+                _Title('분야별 운영 사례', size: wide ? 34 : 28),
+                const Text(
+                  '가상 기업 사례',
+                  style: TextStyle(color: _muted, fontSize: 13),
+                ),
+              ],
             ),
-            SizedBox(height: wide ? 42 : 28),
-            const Divider(color: _ink, thickness: 1.4),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (var i = 0; i < _examples.length; i++)
+                  ChoiceChip(
+                    showCheckmark: false,
+                    label: Text(_examples[i].category),
+                    selected: i == selected,
+                    selectedColor: _ink,
+                    backgroundColor: _paper,
+                    side: BorderSide(color: i == selected ? _ink : _rule),
+                    labelStyle: TextStyle(
+                      color: i == selected ? _paper : _ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    onSelected: (_) => setState(() => selected = i),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Semantics(
+              liveRegion: true,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                child: _Split(
+                  key: ValueKey(selected),
+                  wide: wide,
+                  leading: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _Title(
+                        example.title.replaceAll('\n', ' '),
+                        size: wide ? 32 : 25,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        example.body,
+                        style: const TextStyle(
+                          color: _ink,
+                          height: 1.65,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ],
+                  ),
+                  trailing: Container(
+                    decoration: BoxDecoration(
+                      color: _wash,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    padding: EdgeInsets.all(wide ? 24 : 17),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          '분야별 매출 비중',
+                          style: TextStyle(
+                            color: _ink,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 9),
+                        _Shares(labels: example.fields, values: example.shares),
+                      ],
+                    ),
+                  ),
+                  firstFlex: 11,
+                  secondFlex: 9,
+                ),
+              ),
+            ),
+            SizedBox(height: wide ? 56 : 38),
+            const Divider(color: _rule),
             const SizedBox(height: 20),
             _Split(
               wide: wide,
-              leading: cases,
-              trailing: story,
-              firstFlex: 7,
-              secondFlex: 11,
-            ),
-            SizedBox(height: wide ? 40 : 26),
-            Container(
-              color: _ink,
-              padding: EdgeInsets.all(wide ? 28 : 20),
-              child: _Split(
-                wide: wide,
-                leading: const Text(
-                  '운영 경험을 알리고 싶으세요?',
-                  style: TextStyle(
-                    color: _paper,
-                    fontSize: 23,
-                    fontWeight: FontWeight.bold,
-                    height: 1.35,
+              leading: _Title('우리 회사의 운영 경험 소개', size: wide ? 28 : 23),
+              trailing: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '프로필과 대표 사례를 무료로 게시할 수 있습니다. 상단 광고는 홍보 구독에서 신청하세요.',
+                    style: TextStyle(color: _muted, height: 1.6),
                   ),
-                ),
-                trailing: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      '운영기업은 기본 프로필과 대표 사례를 무료로 게시할 수 있습니다. 상단 광고는 홍보 구독에서 신청하세요.',
-                      style: TextStyle(color: _paper, height: 1.65),
+                  TextButton.icon(
+                    onPressed: widget.login,
+                    style: TextButton.styleFrom(foregroundColor: _ink),
+                    icon: const Icon(Icons.arrow_forward),
+                    label: const Text(
+                      _preview ? '기업 홍보 화면 체험' : '우리 회사 프로필 등록',
                     ),
-                    TextButton.icon(
-                      onPressed: widget.login,
-                      style: TextButton.styleFrom(foregroundColor: _paper),
-                      icon: const Icon(Icons.arrow_forward),
-                      label: const Text(
-                        _preview ? '기업 홍보 화면 체험' : '우리 회사 프로필 등록',
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -329,6 +374,7 @@ class _PaperSheet extends StatelessWidget {
 
 class _Split extends StatelessWidget {
   const _Split({
+    super.key,
     required this.wide,
     required this.leading,
     required this.trailing,
@@ -358,8 +404,8 @@ TextStyle _heading(double size) => TextStyle(
   fontSize: size,
   fontWeight: FontWeight.w700,
   color: _ink,
-  height: 1.18,
-  letterSpacing: -0.6,
+  height: 1.14,
+  letterSpacing: -size * .032,
 );
 
 class _Title extends StatelessWidget {
@@ -381,7 +427,7 @@ class _AtlasButton extends StatelessWidget {
     style: FilledButton.styleFrom(
       backgroundColor: _ink,
       foregroundColor: _paper,
-      shape: const RoundedRectangleBorder(),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
     ),
     label: Text(label),
@@ -397,55 +443,8 @@ class _CoverPhoto extends StatelessWidget {
     'assets/images/atlas.webp',
     fit: BoxFit.cover,
     width: double.infinity,
-    alignment: const Alignment(0, 0),
+    alignment: const Alignment(-.12, 0),
     semanticLabel: '고객센터에서 헤드셋을 착용한 상담사와 업무를 논의하는 동료',
-  );
-}
-
-class _IndexChoice extends StatelessWidget {
-  const _IndexChoice({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    selected: selected,
-    button: true,
-    child: Material(
-      color: selected ? _ink : Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: _rule)),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: selected ? _paper : _ink,
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              Icon(
-                selected ? Icons.arrow_forward : Icons.arrow_outward,
-                color: selected ? _paper : _muted,
-                size: 19,
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
   );
 }
 
@@ -479,9 +478,10 @@ class _Shares extends StatelessWidget {
               ExcludeSemantics(
                 child: LinearProgressIndicator(
                   value: (values[i] / 100).clamp(0, 1),
-                  color: i == 0 ? _tomato : _muted,
-                  backgroundColor: const Color(0xffe2e4d0),
-                  minHeight: 4,
+                  color: i == 0 ? _green : _muted,
+                  backgroundColor: const Color(0xffd9e2d3),
+                  borderRadius: BorderRadius.circular(4),
+                  minHeight: 5,
                 ),
               ),
             ],

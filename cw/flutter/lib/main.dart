@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'auth.dart';
+import 'account_pages.dart';
+import 'specialty.dart';
 import 'bids.dart';
 import 'commerce.dart';
 import 'dashboard.dart';
@@ -172,6 +174,7 @@ class _SessionGateState extends State<_SessionGate> {
       widget.previewRole,
       () => PreviewWorkspace(widget.previewRole),
     );
+    ws.resetAccount();
     workspace = ws;
     ws.addListener(_refreshView);
     unawaited(ws.refresh());
@@ -238,10 +241,18 @@ class _SessionGateState extends State<_SessionGate> {
   Widget build(BuildContext context) {
     final ws = workspace;
     if (!ready) return const _Waiting();
+    if (widget.section == 'legal' && (ws == null || ws.data.isEmpty)) {
+      return LegalPage(
+        back: () => widget.navigate(_publicPreview ? 'landing' : 'login'),
+      );
+    }
     if (ws == null) {
       if (!_publicPreview &&
           (session.hasLoginLink || (widget.section != 'landing'))) {
-        return LoginPage(session: session);
+        return LoginPage(
+          session: session,
+          openLegal: () => widget.navigate('legal'),
+        );
       }
       void enter() async {
         if (!_publicPreview) {
@@ -299,6 +310,10 @@ class _SessionGateState extends State<_SessionGate> {
                         ),
                       ),
                       const Spacer(),
+                      TextButton(
+                        onPressed: () => widget.navigate('legal'),
+                        child: const Text('약관'),
+                      ),
                       ConceptMenu(concept: c, select: widget.switchConcept),
                       IconButton(
                         tooltip: _publicPreview ? '기업 역할로 체험' : '기업 로그인',
@@ -337,7 +352,11 @@ class _SessionGateState extends State<_SessionGate> {
       );
     }
     if (ws.error?.code == 'approval_required') {
-      return ApprovalPage(session: session, retry: ws.refresh);
+      return ApprovalPage(
+        session: session,
+        retry: ws.refresh,
+        openLegal: () => widget.navigate('legal'),
+      );
     }
     if (ws.data.isEmpty) {
       if (ws.loading) return const _Waiting();
@@ -509,6 +528,13 @@ class _ShellState extends State<_Shell> {
         [
           ...nav.map((e) => e.id),
           'resources',
+          'support',
+          'notifications',
+          'settings',
+          'legal',
+          if (!buyer) 'specialty',
+          if (ws.data['platformAdmin'] == true || (_publicPreview && buyer))
+            'specialtyReview',
           'billing',
           if (!buyer) 'promotionBilling',
           if (allowMembers) 'members',
@@ -531,6 +557,29 @@ class _ShellState extends State<_Shell> {
         promotion: current == 'promotionBilling',
       ),
       'resources' => ResourcesPage(workspace: ws),
+      'support' => ResourcesPage(
+        key: const ValueKey('support'),
+        workspace: ws,
+        initialTab: '고객문의',
+      ),
+      'notifications' => NotificationsPage(
+        workspace: ws,
+        navigate: widget.navigate,
+      ),
+      'settings' => SettingsPage(
+        workspace: ws,
+        signOut: widget.leave,
+        navigate: widget.navigate,
+      ),
+      'legal' => LegalPage(
+        embedded: true,
+        back: () => widget.navigate('settings'),
+      ),
+      'specialty' || 'specialtyReview' => SpecialtyPage(
+        key: ValueKey(current),
+        workspace: ws,
+        reviewer: current == 'specialtyReview',
+      ),
       'members' =>
         _publicPreview
             ? _previewMembers(ws)
@@ -549,37 +598,127 @@ class _ShellState extends State<_Shell> {
     final c = widget.concept;
     final horizontal = c == Concept.atlas && wide;
     final rail = c == Concept.ledger && wide;
+    final operations = <_Destination>[
+      if (!buyer)
+        (id: 'specialty', name: '주력분야 검증', icon: Icons.verified_outlined),
+      (id: 'billing', name: '업무 구독·건별 서비스', icon: Icons.receipt_long_outlined),
+      if (!buyer)
+        (id: 'promotionBilling', name: '홍보 구독', icon: Icons.campaign_outlined),
+      (id: 'resources', name: '자료실·커뮤니티', icon: Icons.menu_book_outlined),
+      (id: 'support', name: '고객지원·문의하기', icon: Icons.headset_mic_outlined),
+    ];
+    final account = <_Destination>[
+      (id: 'notifications', name: '알림', icon: Icons.notifications_none_rounded),
+      (id: 'settings', name: '계정 설정', icon: Icons.settings_outlined),
+      (id: 'legal', name: '약관·개인정보', icon: Icons.gavel_rounded),
+      if (allowMembers)
+        (id: 'members', name: '기업 승인 관리', icon: Icons.manage_accounts_outlined),
+      if (ws.data['platformAdmin'] == true || (_publicPreview && buyer))
+        (
+          id: 'specialtyReview',
+          name: _publicPreview ? '주력분야 검토 체험' : '주력분야 검토',
+          icon: Icons.fact_check_outlined,
+        ),
+    ];
+    void selectMenu(String value) {
+      switch (value) {
+        case 'refresh':
+          ws.refresh();
+        case 'signOut':
+          widget.leave();
+        case 'role':
+          widget.switchRole?.call();
+        default:
+          widget.navigate(value);
+      }
+    }
+
     final settings = PopupMenuButton<String>(
       tooltip: '기업 메뉴',
-      onSelected: (value) {
-        if (value == 'refresh') {
-          ws.refresh();
-        } else if (value == 'signOut') {
-          widget.leave();
-        } else if (value == 'role') {
-          widget.switchRole?.call();
-        } else {
-          widget.navigate(value);
-        }
-      },
+      onSelected: selectMenu,
       itemBuilder: (_) => [
-        const PopupMenuItem(value: 'resources', child: Text('자료실·커뮤니티·문의')),
-        if (!wide)
-          const PopupMenuItem(value: 'refresh', child: Text('업무 데이터 새로고침')),
-        const PopupMenuItem(value: 'billing', child: Text('업무 구독·건별 서비스')),
-        if (!buyer)
-          const PopupMenuItem(value: 'promotionBilling', child: Text('홍보 구독')),
-        if (allowMembers)
-          const PopupMenuItem(value: 'members', child: Text('기업 승인 관리')),
         if (_publicPreview)
           const PopupMenuItem(value: 'role', child: Text('체험 기업 역할 전환')),
+        for (final link in account)
+          PopupMenuItem(value: link.id, child: Text(link.name)),
+        const PopupMenuDivider(),
+        for (final link in operations)
+          PopupMenuItem(value: link.id, child: Text(link.name)),
+        if (!wide)
+          const PopupMenuItem(value: 'refresh', child: Text('업무 데이터 새로고침')),
         PopupMenuItem(
           value: 'signOut',
-          child: Text(_publicPreview ? '디자인 첫 화면' : '로그아웃'),
+          child: Text(_publicPreview ? '체험 로그아웃' : '로그아웃'),
         ),
       ],
       icon: const Icon(Icons.account_circle_outlined),
     );
+    void showMore() {
+      showModalBottomSheet<void>(
+        context: context,
+        useSafeArea: true,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (sheet) => FractionallySizedBox(
+          heightFactor: .80,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            children: [
+              Text(
+                '더보기',
+                style: Theme.of(
+                  sheet,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 15),
+              for (final (group, links) in [
+                ('업무 지원', operations),
+                ('내 계정', account),
+              ]) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 0, 6),
+                  child: Text(
+                    group,
+                    style: Theme.of(sheet).textTheme.labelLarge,
+                  ),
+                ),
+                for (final link in links)
+                  _NavItem(
+                    d: link,
+                    active: current == link.id,
+                    select: (id) {
+                      Navigator.pop(sheet);
+                      widget.navigate(id);
+                    },
+                  ),
+              ],
+              if (_publicPreview)
+                ListTile(
+                  leading: const Icon(Icons.swap_horiz),
+                  title: const Text('체험 기업 역할 전환'),
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    widget.switchRole?.call();
+                  },
+                ),
+              ListTile(
+                leading: const Icon(Icons.logout),
+                title: Text(_publicPreview ? '체험 로그아웃' : '로그아웃'),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  widget.leave();
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final mobileNav = [
+      ...nav,
+      (id: 'more', name: '더보기', icon: Icons.grid_view_rounded),
+    ];
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -632,6 +771,12 @@ class _ShellState extends State<_Shell> {
                       icon: const Icon(Icons.refresh, size: 21),
                     ),
                   ConceptMenu(concept: c, select: widget.selectConcept),
+                  if (MediaQuery.sizeOf(context).width >= 410)
+                    IconButton(
+                      onPressed: () => widget.navigate('notifications'),
+                      tooltip: '알림',
+                      icon: const Icon(Icons.notifications_none_rounded),
+                    ),
                   settings,
                 ],
               ),
@@ -732,33 +877,17 @@ class _ShellState extends State<_Shell> {
                             padding: EdgeInsets.symmetric(vertical: 14),
                             child: Divider(),
                           ),
-                          _NavItem(
-                            d: (
-                              id: 'billing',
-                              name: '구독·건별 서비스',
-                              icon: Icons.receipt_long_outlined,
+                          const Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
                             ),
-                            active: current == 'billing',
-                            select: widget.navigate,
+                            child: Text('업무 지원'),
                           ),
-                          if (!buyer)
+                          for (final link in operations)
                             _NavItem(
-                              d: (
-                                id: 'promotionBilling',
-                                name: '홍보 구독',
-                                icon: Icons.campaign_outlined,
-                              ),
-                              active: current == 'promotionBilling',
-                              select: widget.navigate,
-                            ),
-                          if (allowMembers)
-                            _NavItem(
-                              d: (
-                                id: 'members',
-                                name: '기업 승인 관리',
-                                icon: Icons.manage_accounts_outlined,
-                              ),
-                              active: current == 'members',
+                              d: link,
+                              active: current == link.id,
                               select: widget.navigate,
                             ),
                         ],
@@ -800,14 +929,16 @@ class _ShellState extends State<_Shell> {
                     const Divider(),
                     Row(
                       children: [
-                        for (final d in nav)
+                        for (final d in mobileNav)
                           Expanded(
                             child: Semantics(
                               selected: current == d.id,
                               button: true,
                               label: d.name,
                               child: InkWell(
-                                onTap: () => widget.navigate(d.id),
+                                onTap: d.id == 'more'
+                                    ? showMore
+                                    : () => widget.navigate(d.id),
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
                                     vertical: 9,
@@ -826,7 +957,7 @@ class _ShellState extends State<_Shell> {
                                       Text(
                                         d.name,
                                         style: TextStyle(
-                                          fontSize: 11,
+                                          fontSize: 10,
                                           fontWeight: current == d.id
                                               ? FontWeight.bold
                                               : FontWeight.normal,

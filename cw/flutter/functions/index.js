@@ -11,9 +11,12 @@ const bids = require('./bids');
 const commerce = require('./commerce');
 const analysis = require('./analysis');
 const resources = require('./resources');
+const specialty = require('./specialty');
+const account = require('./account');
+exports.finalizeAccountWithdrawal = account.finalizeAccountWithdrawal;
 
 if (!getApps().some(app => app.name === '[DEFAULT]')) initializeApp();
-const modules = {directory, bids, commerce, resources, ai:analysis};
+const modules = {directory, bids, commerce, resources, specialty, account, ai:analysis};
 
 exports.api = onRequest({region:'asia-northeast3', maxInstances:10, timeoutSeconds:120, memory:'512MiB'}, async (req, res) => {
   res.set('Cache-Control', 'private, no-store');

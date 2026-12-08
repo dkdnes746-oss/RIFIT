@@ -120,7 +120,7 @@ function profile(doc) {
   return {
     id: doc.id, name: short(p.name, 120), category: short(p.category, 100), region: short(p.region, 120),
     summary: short(p.summary, 500),
-    specialties: (p.specialties || []).slice(0, 8).map(({name, share}) => ({name: short(name, 60), share})),
+    specialties: (p.specialtyVerification?.rows || []).slice(0, 8).map(({name, share}) => ({name: short(name, 60), share})),
     cases: (p.cases || []).slice(0, 4).map(item => ({title: short(item.title, 150), description: short(item.description, 300)})),
   };
 }

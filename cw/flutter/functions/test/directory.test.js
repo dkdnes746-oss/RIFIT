@@ -129,7 +129,8 @@ test('ten public detail opens and favorite changes remain free after the report 
     const operatorId = `operator-${i}`;
     const result = await execute(buyer, 'directory.detail', {operatorId});
     assert.equal(result.profile.cases[0].title, '공개 실적');
-    assert.equal(result.profile.specialties[0].share, 100);
+    assert.deepEqual(result.profile.specialties, []);
+    assert.equal(result.profile.specialtyVerification, null);
     assert(!Object.hasOwn(result.profile, 'grade'));
     await execute(buyer, 'directory.favorite', {operatorId, saved: true});
   }

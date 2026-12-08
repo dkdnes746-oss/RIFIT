@@ -295,7 +295,8 @@ class CorporateSession extends ChangeNotifier {
 }
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, required this.session});
+  const LoginPage({super.key, required this.session, this.openLegal});
+  final VoidCallback? openLegal;
   final CorporateSession session;
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -439,6 +440,11 @@ class _LoginPageState extends State<LoginPage> {
                           : '로그인 링크 받기',
                     ),
                   ),
+                  if (widget.openLegal != null)
+                    TextButton(
+                      onPressed: widget.openLegal,
+                      child: const Text('이용약관·개인정보·증빙 처리 안내'),
+                    ),
                   if (sent != null || link)
                     TextButton(
                       onPressed: busy
@@ -490,7 +496,13 @@ class _LoginPageState extends State<LoginPage> {
 }
 
 class ApprovalPage extends StatefulWidget {
-  const ApprovalPage({super.key, required this.session, required this.retry});
+  const ApprovalPage({
+    super.key,
+    required this.session,
+    required this.retry,
+    this.openLegal,
+  });
+  final VoidCallback? openLegal;
   final CorporateSession session;
   final VoidCallback retry;
   @override
@@ -501,6 +513,7 @@ class _ApprovalPageState extends State<ApprovalPage> {
   Map<String, dynamic>? status;
   final name = TextEditingController();
   String role = 'buyer';
+  final consents = {'terms': false, 'privacy': false, 'evidence': false};
   String? error;
   bool busy = false;
 
@@ -525,7 +538,13 @@ class _ApprovalPageState extends State<ApprovalPage> {
     try {
       final result = await widget.session._api(
         apply ? '/apply' : '',
-        body: apply ? {'role': role, 'name': name.text.trim()} : null,
+        body: apply
+            ? {
+                'role': role,
+                'name': name.text.trim(),
+                'consents': {...consents, 'version': '2026-12'},
+              }
+            : null,
       );
       if (!mounted) return;
       if (result['state'] == 'approved') {
@@ -551,6 +570,7 @@ class _ApprovalPageState extends State<ApprovalPage> {
     final waiting = s?['state'] == 'pending';
     final registered = s?['registered'] == true;
     final inactive = s?['state'] == 'inactive';
+    final renewConsent = s?['state'] == 'consent';
     return Scaffold(
       appBar: AppBar(
         title: const Text('RIFIT'),
@@ -581,6 +601,8 @@ class _ApprovalPageState extends State<ApprovalPage> {
                     const SizedBox(height: 12),
                     if (inactive)
                       const Text('현재 기업 소속이 비활성 상태입니다. 회사 관리자에게 문의해 주세요.')
+                    else if (renewConsent)
+                      Text("${s['name']}의 신청을 검토하려면 최신 약관과 처리 안내를 확인해 주세요.")
                     else
                       Text(
                         waiting
@@ -599,7 +621,10 @@ class _ApprovalPageState extends State<ApprovalPage> {
                         ),
                       ),
                     const SizedBox(height: 20),
-                    if (!waiting && !registered && !inactive) ...[
+                    if (!waiting &&
+                        !registered &&
+                        !inactive &&
+                        !renewConsent) ...[
                       TextField(
                         controller: name,
                         enabled: !busy,
@@ -630,12 +655,48 @@ class _ApprovalPageState extends State<ApprovalPage> {
                       ),
                       const SizedBox(height: 14),
                     ],
+                    if (!waiting && !inactive) ...[
+                      Text('필수 동의', style: theme.textTheme.titleMedium),
+                      if (widget.openLegal != null)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: widget.openLegal,
+                            child: const Text('약관과 처리 안내 전문 보기'),
+                          ),
+                        ),
+                      for (final entry in const {
+                        'terms': '서비스 이용약관에 동의합니다.',
+                        'privacy': '개인정보 수집·이용에 동의합니다.',
+                        'evidence': '기업 증빙 자료 처리 안내에 동의합니다.',
+                      }.entries)
+                        CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          title: Text(entry.value),
+                          value: consents[entry.key],
+                          onChanged: busy
+                              ? null
+                              : (checked) => setState(
+                                  () => consents[entry.key] = checked == true,
+                                ),
+                        ),
+                      const SizedBox(height: 12),
+                    ],
                     FilledButton(
-                      onPressed: busy
+                      onPressed:
+                          busy ||
+                              (!waiting &&
+                                  !inactive &&
+                                  consents.containsValue(false))
                           ? null
                           : () => load(apply: !waiting && !inactive),
                       child: Text(
-                        waiting || inactive ? '승인 상태 확인' : '기업 승인 요청',
+                        waiting || inactive
+                            ? '승인 상태 확인'
+                            : renewConsent
+                            ? '필수 동의 제출'
+                            : '기업 승인 요청',
                       ),
                     ),
                   ] else if (busy)

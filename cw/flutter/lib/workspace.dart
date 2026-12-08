@@ -134,7 +134,11 @@ class Workspace extends ChangeNotifier {
       'ai.match',
       'ai.guidance',
     };
-    if (!_closed && !pureReads.contains(action) && !action.startsWith('resources.')) {
+    if (!_closed &&
+        !pureReads.contains(action) &&
+        !action.startsWith('resources.') &&
+        !action.startsWith('account.') &&
+        !action.startsWith('specialty.')) {
       await refresh();
     }
     return result;

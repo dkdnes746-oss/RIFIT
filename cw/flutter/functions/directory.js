@@ -92,7 +92,8 @@ function publicProfile(snap, {ad = false, detailed = false} = {}) {
     category: profile.category,
     region: profile.region,
     summary: profile.summary,
-    specialties: profile.specialties || [],
+    specialties: profile.specialtyVerification?.rows || [],
+    specialtyVerification: profile.specialtyVerification || null,
     isSponsored: ad,
     hasFinance: profile.hasFinance === true,
   };
@@ -228,11 +229,12 @@ async function favoritePage(ctx, input = {}) {
 async function snapshot(ctx) {
   const month = monthKey();
   if (ctx.role === 'operator') {
-    const [profile, campaign, stats, finance] = await Promise.all([
+    const [profile, campaign, stats, finance, verification] = await Promise.all([
       organizationReference(ctx).collection('private').doc('directoryProfile').get(),
       organizationReference(ctx).collection('private').doc('directoryPromotion').get(),
       ctx.promoPro ? statsReference(ctx, ctx.orgId, month).get() : null,
       ctx.db.collection('directoryFinance').doc(ctx.orgId).get(),
+      ctx.db.collection('specialtyVerifications').doc(ctx.orgId).get(),
     ]);
     const data = profile.data();
     return {
@@ -242,7 +244,8 @@ async function snapshot(ctx) {
           region: data.region,
           headline: data.headline,
           summary: data.summary,
-          specialties: data.specialties,
+          specialties: verification.get('publicSummary')?.rows || [],
+          specialtyVerification: verification.get('publicSummary') || null,
           cases: ctx.promoPro
             ? [...(data.cases || []).slice(0, 1), ...(data.caseExtras || (data.cases || []).slice(1))]
             : (data.cases || []).slice(0, 1),
@@ -496,8 +499,9 @@ async function saveProfile(ctx, input) {
   const finance = ctx.db.collection('directoryFinance').doc(ctx.orgId);
   const promo = organizationReference(ctx).collection('private').doc('directoryPromotion');
   await ctx.db.runTransaction(async (tx) => {
-    const [org, verified, campaign, previous] = await Promise.all([
-      tx.get(organizationReference(ctx)), tx.get(finance), tx.get(promo), tx.get(privateRef),
+    const verification = ctx.db.collection('specialtyVerifications').doc(ctx.orgId);
+    const [org, verified, campaign, previous, specialty] = await Promise.all([
+      tx.get(organizationReference(ctx)), tx.get(finance), tx.get(promo), tx.get(privateRef), tx.get(verification),
     ]);
     if (!org.exists || org.get('role') !== 'operator' || org.get('status') !== 'approved') {
       fail('승인된 운영기업만 프로필을 공개할 수 있습니다.', 403);
@@ -516,7 +520,7 @@ async function saveProfile(ctx, input) {
       hasFinance: verified.exists && verified.get('verified') === true,
     };
     tx.set(privateRef, publicData);
-    tx.set(ref, {...publicData, promoUntil: org.get('promoUntil') || null, campaign: campaign.data() || null});
+    tx.set(ref, {...publicData, specialties: [], specialtyVerification: specialty.get('publicSummary') || null, promoUntil: org.get('promoUntil') || null, campaign: campaign.data() || null});
   });
   return {published: true};
 }

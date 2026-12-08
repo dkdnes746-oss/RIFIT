@@ -25,10 +25,16 @@ function corporateIdentity(claims) {
   return {uid: claims.uid, email, domain, platformAdmin: claims.rifitAdmin === true};
 }
 
+const consentVersion = '2026-12';
+function hasConsents(value) {
+  return value?.version === consentVersion && ['terms', 'privacy', 'evidence'].every(key => value[key] === true);
+}
+
 async function membership(db, actor) {
   const record = await db.collection('memberships').doc(actor.uid).get();
   if (!record.exists) return null;
   const member = record.data();
+  if (member.status === 'withdrawn') fail(403, '탈퇴한 회원입니다. 다시 로그인해 주세요.');
   if (member.domain !== actor.domain || member.email !== actor.email || member.status !== 'approved') return null;
   const org = await db.collection('organizations').doc(member.orgId).get();
   if (!org.exists || org.get('domain') !== actor.domain || org.get('status') !== 'approved') return null;
@@ -44,26 +50,32 @@ async function status(db, actor) {
   ]);
   const own = request.exists && request.get('email') === actor.email ? request.data() : null;
   // A prior approval cannot reactivate a revoked membership or a suspended company.
-  const state = own?.status === 'approved' ? 'inactive' : own?.status || 'new';
+  const pendingConsent = own?.status === 'pending' && !hasConsents(own.consents);
+  const state = pendingConsent ? 'consent' : own?.status === 'approved' ? 'inactive' : own?.status || 'new';
   return {state, domain: actor.domain, email: actor.email,
     registered: mapping.exists, name: mapping.get('name') || own?.name || '',
     role: mapping.get('role') || own?.role || 'buyer', platformAdmin: actor.platformAdmin};
 }
 
 async function apply(db, actor, input) {
+  if (!hasConsents(input.consents)) fail(400, '현재 약관과 개인정보·증빙 처리 안내를 확인하고 모두 동의해 주세요.');
   await db.runTransaction(async tx => {
     const request = db.collection('membershipRequests').doc(actor.uid);
     const member = db.collection('memberships').doc(actor.uid);
     const mapping = db.collection('companyDomains').doc(actor.domain);
     const [prior, active, company] = await Promise.all([tx.get(request), tx.get(member), tx.get(mapping)]);
     if (active.exists) fail(409, '기존 소속이 있습니다. 회사 관리자에게 문의해 주세요.');
-    if (prior.exists && prior.get('status') === 'pending' && prior.get('email') === actor.email) return;
+    const consents = {version:consentVersion, terms:true, privacy:true, evidence:true, acceptedAtMs:Date.now()};
+    if (prior.exists && prior.get('status') === 'pending' && prior.get('email') === actor.email) {
+      if (!hasConsents(prior.get('consents'))) tx.update(request, {consents});
+      return;
+    }
     const name = company.exists ? company.get('name') : String(input.name || '').trim();
     const role = company.exists ? company.get('role') : input.role;
     if (!name || name.length > 100 || !['buyer', 'operator'].includes(role)) {
       fail(400, '회사명과 기업 유형을 확인해 주세요.');
     }
-    tx.set(request, {email:actor.email, domain:actor.domain, name, role, status:'pending',
+    tx.set(request, {email:actor.email, domain:actor.domain, name, role, consents, status:'pending',
       pendingDomain:actor.domain, platformQueue:!company.exists, createdAt:new Date()});
   });
   return status(db, actor);
@@ -109,7 +121,11 @@ async function decide(db, actor, input) {
     const member = db.collection('memberships').doc(input.uid);
     const [pending, approver, existingMember] = await Promise.all([tx.get(request), tx.get(manager), tx.get(member)]);
     if (!pending.exists || pending.get('status') !== 'pending') fail(409, '이미 처리된 신청입니다. 목록을 새로고침해 주세요.');
+    if (approver.get('status') === 'withdrawn') fail(403, '탈퇴한 계정은 승인할 수 없습니다.');
     const claim = pending.data();
+    if (input.decision === 'approve' && !hasConsents(claim.consents)) {
+      fail(409, '신청자가 최신 약관과 처리 안내에 동의한 뒤 승인할 수 있습니다.');
+    }
     const mapping = db.collection('companyDomains').doc(claim.domain);
     const registered = await tx.get(mapping);
     const orgRef = registered.exists ? db.collection('organizations').doc(registered.get('orgId')) : newOrgRef;
@@ -148,4 +164,4 @@ function context(db, bucket, actor, member) {
     workPro:active(org.workUntil), promoPro:org.role === 'operator' && active(org.promoUntil)};
 }
 
-module.exports = {fail, corporateIdentity, membership, status, apply, queue, decide, context};
+module.exports = {consentVersion, hasConsents, fail, corporateIdentity, membership, status, apply, queue, decide, context};

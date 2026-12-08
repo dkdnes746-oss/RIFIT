@@ -384,6 +384,7 @@ class _DirectoryPageState extends State<DirectoryPage> {
   }) {
     final id = _value(company['id']);
     final favorite = favoriteIds.contains(id);
+    final verification = _map(company['specialtyVerification']);
     final subtitle = [
       _value(company['category']),
       _value(company['region']),
@@ -427,6 +428,8 @@ class _DirectoryPageState extends State<DirectoryPage> {
                           ),
                       ],
                     ),
+                    const SizedBox(height: 5),
+                    _VerificationLabel(verification: verification),
                     if (subtitle.isNotEmpty)
                       Text(subtitle, style: const TextStyle(color: _quiet)),
                     if (ad && _map(company['campaign']).isNotEmpty)
@@ -550,9 +553,7 @@ class _DirectoryPageState extends State<DirectoryPage> {
           ),
         ],
         const SizedBox(height: 26),
-        const _SectionTitle(text: '주력 분야', description: '운영기업이 공개한 분야별 비중입니다.'),
-        const SizedBox(height: 12),
-        _Specialties(rows: _rows(company['specialties'])),
+        _VerifiedRevenue(verification: _map(company['specialtyVerification'])),
         const SizedBox(height: 26),
         const _SectionTitle(text: '운영 사례'),
         if (cases.isEmpty)
@@ -712,65 +713,131 @@ class _Notice extends StatelessWidget {
   );
 }
 
-class _Specialties extends StatelessWidget {
-  const _Specialties({required this.rows});
-  final List<Map<String, dynamic>> rows;
-
+class _VerificationLabel extends StatelessWidget {
+  const _VerificationLabel({required this.verification});
+  final Map<String, dynamic> verification;
   @override
   Widget build(BuildContext context) {
-    final entries = rows.where((item) => item['share'] is num).toList()
-      ..sort((a, b) => (b['share'] as num).compareTo(a['share'] as num));
-    if (entries.isEmpty) return const Text('아직 공개된 분야별 비중이 없습니다.');
-    return Column(
+    final leader = _value(verification['leader']);
+    final year = _value(verification['year']);
+    final verified = verification['status'] == 'verified' && leader.isNotEmpty;
+    final rows = _rows(verification['rows']);
+    final share = rows.where((r) => r['name'] == leader).firstOrNull?['share'];
+    final color = verified ? Theme.of(context).colorScheme.primary : _quiet;
+    final text = verified
+        ? '$leader ${share ?? 0}% · $year년 검증'
+        : year.isNotEmpty
+        ? '$year년 매출 대조 · 주력분야 확인 중'
+        : '주력분야 검증 전';
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ExcludeSemantics(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(7),
-            child: SizedBox(
-              height: 16,
-              child: Row(
-                children: [
-                  for (var index = 0; index < entries.length; index++)
-                    Expanded(
-                      flex: (entries[index]['share'] as num).round().clamp(
-                        1,
-                        100,
-                      ),
-                      child: ColoredBox(
-                        color: _chartColors[index % _chartColors.length],
-                        child: const SizedBox.expand(),
-                      ),
-                    ),
-                ],
-              ),
+        Icon(
+          verified ? Icons.verified_outlined : Icons.rule_outlined,
+          size: 17,
+          color: color,
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 13,
+              color: color,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
-        const SizedBox(height: 7),
-        for (var index = 0; index < entries.length; index++)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              children: [
-                ExcludeSemantics(
-                  child: Container(
+      ],
+    );
+  }
+}
+
+class _VerifiedRevenue extends StatelessWidget {
+  const _VerifiedRevenue({required this.verification});
+  final Map<String, dynamic> verification;
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final rows = _rows(verification['rows']);
+    final unclassified = (verification['unclassifiedShare'] as num?) ?? 0;
+    final segments = [
+      ...rows,
+      if (unclassified > 0) {'name': '미분류·확인 중', 'share': unclassified},
+    ];
+    Color segmentColor(int index) => index >= rows.length
+        ? colors.onSurfaceVariant.withValues(alpha: .22)
+        : index == 0
+        ? colors.primary
+        : _chartColors[index % _chartColors.length];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _SectionTitle(text: '분야별 매출'),
+        const SizedBox(height: 8),
+        _VerificationLabel(verification: verification),
+        if (verification.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text('RIFIT 검토가 완료되면 확인한 매출 비중을 공개합니다.'),
+          ),
+        if (segments.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          ExcludeSemantics(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(5),
+              child: SizedBox(
+                height: 11,
+                child: Row(
+                  children: [
+                    for (final (i, row) in segments.indexed)
+                      if ((row['share'] as num) > 0)
+                        Expanded(
+                          flex: ((row['share'] as num) * 100).round().clamp(
+                            1,
+                            10000,
+                          ),
+                          child: ColoredBox(
+                            color: segmentColor(i),
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 7),
+          for (final (i, row) in segments.indexed)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Row(
+                children: [
+                  Container(
                     width: 9,
                     height: 9,
                     decoration: BoxDecoration(
+                      color: segmentColor(i),
                       shape: BoxShape.circle,
-                      color: _chartColors[index % _chartColors.length],
                     ),
                   ),
-                ),
-                const SizedBox(width: 9),
-                Expanded(child: Text(_value(entries[index]['name']))),
-                Text(
-                  '${entries[index]['share']}%',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ],
+                  const SizedBox(width: 9),
+                  Expanded(child: Text(_value(row['name']))),
+                  Text(
+                    '${row['share']}%',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
             ),
+          const SizedBox(height: 6),
+          Text(
+            'RIFIT이 총매출과 계약·정산 증빙으로 대조한 비중입니다.',
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: _quiet),
           ),
+        ],
       ],
     );
   }
@@ -864,7 +931,20 @@ class _Promotion extends StatelessWidget {
           text: '내 업체 홍보',
           description: '발주 기업에 보여줄 운영 프로필과 광고 성과를 관리합니다.',
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 14),
+        _VerificationLabel(
+          verification: _map(profile['specialtyVerification']),
+        ),
+        const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.tonalIcon(
+            onPressed: () => navigate('specialty'),
+            icon: const Icon(Icons.verified_outlined),
+            label: const Text('주력분야 검증 신청·내역'),
+          ),
+        ),
+        const SizedBox(height: 22),
         LayoutBuilder(
           builder: (context, constraints) {
             final summary = Column(
@@ -986,7 +1066,6 @@ class _ProfileEditorState extends State<_ProfileEditor> {
   final _form = GlobalKey<FormState>();
   late final TextEditingController _headline;
   late final TextEditingController _summary;
-  late final List<_EditorRow> _specialty;
   late final List<_EditorRow> _cases;
   late String _category;
   late String _region;
@@ -1001,9 +1080,6 @@ class _ProfileEditorState extends State<_ProfileEditor> {
     _summary = TextEditingController(text: _value(profile['summary']));
     _category = _value(profile['category']);
     _region = _value(profile['region']);
-    _specialty = _rows(profile['specialties'])
-        .map((item) => _EditorRow(_value(item['name']), _value(item['share'])))
-        .toList();
     _cases = _rows(profile['cases'])
         .map(
           (item) =>
@@ -1016,7 +1092,7 @@ class _ProfileEditorState extends State<_ProfileEditor> {
   void dispose() {
     _headline.dispose();
     _summary.dispose();
-    for (final row in [..._specialty, ..._cases]) {
+    for (final row in _cases) {
       row.dispose();
     }
     super.dispose();
@@ -1043,14 +1119,7 @@ class _ProfileEditorState extends State<_ProfileEditor> {
           'region': _region,
           'headline': _headline.text,
           'summary': _summary.text,
-          'specialties': _specialty
-              .map(
-                (row) => {
-                  'name': row.primary.text,
-                  'share': int.tryParse(row.secondary.text),
-                },
-              )
-              .toList(),
+          'specialties': const [],
           'cases': _cases
               .map(
                 (row) => {
@@ -1134,57 +1203,6 @@ class _ProfileEditorState extends State<_ProfileEditor> {
             maxLines: 4,
           ),
           const SizedBox(height: 16),
-          const _SectionTitle(
-            text: '주력 분야',
-            description: '공개할 분야별 비중을 입력하세요. 합계는 100%입니다.',
-          ),
-          const SizedBox(height: 8),
-          for (final row in _specialty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 9),
-              child: Row(
-                key: ObjectKey(row),
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: row.primary,
-                      decoration: const InputDecoration(labelText: '분야명'),
-                      maxLength: 48,
-                      validator: _required,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 82,
-                    child: TextFormField(
-                      controller: row.secondary,
-                      decoration: const InputDecoration(labelText: '비중 %'),
-                      keyboardType: TextInputType.number,
-                      validator: (text) {
-                        final value = int.tryParse(text ?? '');
-                        return value == null || value < 1 || value > 100
-                            ? '1~100'
-                            : null;
-                      },
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: '주력 분야 삭제',
-                    onPressed: () => _remove(_specialty, row),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
-              ),
-            ),
-          TextButton.icon(
-            onPressed: _specialty.length >= 8
-                ? null
-                : () => setState(() => _specialty.add(_EditorRow('', ''))),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('분야 추가'),
-          ),
-          const SizedBox(height: 15),
           _SectionTitle(
             text: '운영 사례',
             description: widget.workspace.promoPro
