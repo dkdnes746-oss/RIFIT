@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'auth_browser_stub.dart'
     if (dart.library.js_interop) 'auth_browser.dart';
 import 'firebase_options.dart';
+import 'home_logo.dart';
 
 class _AuthIssue implements Exception {
   const _AuthIssue(this.message);
@@ -295,8 +296,14 @@ class CorporateSession extends ChangeNotifier {
 }
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, required this.session, this.openLegal});
+  const LoginPage({
+    super.key,
+    required this.session,
+    required this.onHome,
+    this.openLegal,
+  });
   final VoidCallback? openLegal;
+  final VoidCallback onHome;
   final CorporateSession session;
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -352,9 +359,9 @@ class _LoginPageState extends State<LoginPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'RIFIT',
-                    style: TextStyle(
+                  RifitHomeLogo(
+                    onPressed: widget.onHome,
+                    textStyle: const TextStyle(
                       fontWeight: FontWeight.w900,
                       fontSize: 32,
                       letterSpacing: -1,
@@ -500,11 +507,13 @@ class ApprovalPage extends StatefulWidget {
     super.key,
     required this.session,
     required this.retry,
+    required this.onHome,
     this.openLegal,
   });
   final VoidCallback? openLegal;
   final CorporateSession session;
   final VoidCallback retry;
+  final VoidCallback onHome;
   @override
   State<ApprovalPage> createState() => _ApprovalPageState();
 }
@@ -573,7 +582,7 @@ class _ApprovalPageState extends State<ApprovalPage> {
     final renewConsent = s?['state'] == 'consent';
     return Scaffold(
       appBar: AppBar(
-        title: const Text('RIFIT'),
+        title: RifitHomeLogo(onPressed: widget.onHome),
         actions: [
           TextButton(
             onPressed: widget.session.signOut,

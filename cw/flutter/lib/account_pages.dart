@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'home_logo.dart';
 import 'workspace.dart';
 
 typedef _Entry = Map<String, dynamic>;
@@ -18,8 +19,14 @@ String _date(dynamic value) {
 }
 
 class LegalPage extends StatefulWidget {
-  const LegalPage({super.key, required this.back, this.embedded = false});
+  const LegalPage({
+    super.key,
+    required this.back,
+    this.onHome,
+    this.embedded = false,
+  });
   final VoidCallback back;
+  final VoidCallback? onHome;
   final bool embedded;
   @override
   State<LegalPage> createState() => _LegalPageState();
@@ -167,7 +174,10 @@ class _LegalPageState extends State<LegalPage> {
     if (widget.embedded) return content;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('RIFIT'),
+        title: switch (widget.onHome) {
+          final home? => RifitHomeLogo(onPressed: home),
+          null => const Text('RIFIT'),
+        },
         leading: IconButton(
           tooltip: '돌아가기',
           icon: const Icon(Icons.arrow_back),

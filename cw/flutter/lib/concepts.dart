@@ -56,6 +56,13 @@ enum Concept {
     Color(0xff171e38),
     Color(0xff5047a5),
     Color(0xfff7f6ff),
+  ),
+  board(
+    'board',
+    '업무 공간',
+    Color(0xff231b3f),
+    Color(0xff5740bc),
+    Color(0xfff4efff),
   );
 
   const Concept(this.path, this.title, this.ink, this.primary, this.paper);
@@ -74,6 +81,7 @@ enum Concept {
       Concept.flow => 20.0,
       Concept.exchange => 10.0,
       Concept.studio => 16.0,
+      Concept.board => 18.0,
     };
     final base = ThemeData(
       useMaterial3: true,
@@ -142,12 +150,16 @@ class ConceptMenu extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            '${concept.index + 1}안 · ${concept.title}',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: concept.ink,
+          Flexible(
+            child: Text(
+              '${concept.index + 1}안 · ${concept.title}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: concept.ink,
+              ),
             ),
           ),
           const Icon(Icons.expand_more, size: 18),

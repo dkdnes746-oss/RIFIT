@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'auth.dart';
 import 'account_pages.dart';
+import 'home_logo.dart';
 import 'specialty.dart';
 import 'bids.dart';
 import 'commerce.dart';
@@ -21,6 +22,7 @@ import 'partner_landing.dart';
 import 'flow_landing.dart';
 import 'exchange_landing.dart';
 import 'studio_landing.dart';
+import 'board_landing.dart';
 import 'concept_workspaces.dart';
 import 'preview_workspace.dart';
 import 'paid_preview.dart';
@@ -189,6 +191,7 @@ class _SessionGate extends StatefulWidget {
 
 class _SessionGateState extends State<_SessionGate> {
   final session = CorporateSession();
+  final _landingScroll = ScrollController();
   final examples = <String, PreviewWorkspace>{};
   final exampleMembers = <String, String>{};
   bool ready = false;
@@ -246,6 +249,13 @@ class _SessionGateState extends State<_SessionGate> {
     if (mounted) setState(() {});
   }
 
+  void _goHome() {
+    if (_landingScroll.hasClients) _landingScroll.jumpTo(0);
+    widget.navigate(
+      session.signedIn || session.hasLoginLink ? 'welcome' : 'landing',
+    );
+  }
+
   void _changed() {
     if (session.signedIn && workspace == null) {
       final ws = Workspace(token: session.token);
@@ -262,6 +272,7 @@ class _SessionGateState extends State<_SessionGate> {
 
   @override
   void dispose() {
+    _landingScroll.dispose();
     session.removeListener(_changed);
     session.dispose();
     workspace?.removeListener(_refreshView);
@@ -287,7 +298,7 @@ class _SessionGateState extends State<_SessionGate> {
         key: ValueKey(role),
         buyer: buyer,
         preview: _publicPreview,
-        onBack: () => widget.navigate('landing'),
+        onBack: _goHome,
         onSwitchRole: () =>
             widget.navigate(buyer ? _operatorOnboarding : _buyerOnboarding),
         onStart: _publicPreview
@@ -299,19 +310,26 @@ class _SessionGateState extends State<_SessionGate> {
     if (widget.section == 'legal' && (ws == null || ws.data.isEmpty)) {
       return LegalPage(
         back: () => widget.navigate(_publicPreview ? 'landing' : 'login'),
+        onHome: _goHome,
       );
     }
-    if (ws == null) {
-      if (!_publicPreview &&
+    final welcome = widget.section == 'welcome';
+    if (ws == null || welcome) {
+      if (!welcome &&
+          !_publicPreview &&
           (session.hasLoginLink || (widget.section != 'landing'))) {
         return LoginPage(
           session: session,
+          onHome: _goHome,
           openLegal: () => widget.navigate('legal'),
         );
       }
+      final openFromLanding = ws == null
+          ? widget.openWorkspace
+          : (String role, String section) => widget.navigate(section);
       Future<void> enter({bool paid = false}) async {
         if (!_publicPreview) {
-          widget.navigate('login');
+          widget.navigate(ws == null ? 'login' : 'home');
           return;
         }
         final role = await showDialog<String>(
@@ -361,7 +379,10 @@ class _SessionGateState extends State<_SessionGate> {
       final VoidCallback? tryPaid = _publicPreview
           ? () => enter(paid: true)
           : null;
-      final showGuidesInHeader = MediaQuery.sizeOf(context).width >= 1050;
+      final width = MediaQuery.sizeOf(context).width;
+      final compactHeader = width < 650;
+      final showGuidesInHeader = width >= 1050;
+      final conceptMenu = ConceptMenu(concept: c, select: widget.switchConcept);
       final onboardingLinks = [
         TextButton(
           onPressed: () => widget.navigate(_buyerOnboarding),
@@ -382,9 +403,9 @@ class _SessionGateState extends State<_SessionGate> {
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: Row(
                     children: [
-                      Text(
-                        'RIFIT',
-                        style: TextStyle(
+                      RifitHomeLogo(
+                        onPressed: _goHome,
+                        textStyle: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w900,
                           color: c.ink,
@@ -393,28 +414,39 @@ class _SessionGateState extends State<_SessionGate> {
                       if ((c == Concept.market ||
                               c == Concept.partners ||
                               c == Concept.exchange) &&
-                          MediaQuery.sizeOf(context).width >= 850) ...[
+                          width >= 850) ...[
                         const SizedBox(width: 24),
                         TextButton(
                           onPressed: () =>
-                              widget.openWorkspace('buyer', 'directory'),
+                              openFromLanding('buyer', 'directory'),
                           child: const Text('운영기업 찾기'),
                         ),
                         TextButton(
-                          onPressed: () =>
-                              widget.openWorkspace('operator', 'bids'),
+                          onPressed: () => openFromLanding('operator', 'bids'),
                           child: const Text('입찰공고'),
                         ),
                       ],
-                      const Spacer(),
+                      if (!compactHeader) const Spacer(),
                       if (showGuidesInHeader) ...onboardingLinks,
                       TextButton(
                         onPressed: () => widget.navigate('legal'),
                         child: const Text('약관'),
                       ),
-                      ConceptMenu(concept: c, select: widget.switchConcept),
+                      if (compactHeader)
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: conceptMenu,
+                          ),
+                        )
+                      else
+                        conceptMenu,
                       IconButton(
-                        tooltip: _publicPreview ? '기업 역할로 체험' : '기업 로그인',
+                        tooltip: _publicPreview
+                            ? '기업 역할로 체험'
+                            : ws == null
+                            ? '기업 로그인'
+                            : '기업 업무 화면',
                         onPressed: enter,
                         icon: const Icon(Icons.login),
                       ),
@@ -431,31 +463,40 @@ class _SessionGateState extends State<_SessionGate> {
               Expanded(
                 child: SingleChildScrollView(
                   key: ValueKey(c),
+                  controller: _landingScroll,
                   child: switch (c) {
                     Concept.desk => DeskLanding(login: enter, paid: tryPaid),
                     Concept.atlas => AtlasLanding(login: enter, paid: tryPaid),
                     Concept.partners => PartnerLanding(
-                      open: widget.openWorkspace,
+                      open: openFromLanding,
                       paid: tryPaid,
                       preview: _publicPreview,
                     ),
                     Concept.flow => FlowLanding(
-                      open: widget.openWorkspace,
+                      open: openFromLanding,
                       paid: tryPaid,
                       preview: _publicPreview,
                     ),
                     Concept.exchange => ExchangeLanding(
-                      open: widget.openWorkspace,
+                      open: openFromLanding,
                       paid: tryPaid,
                       preview: _publicPreview,
                     ),
                     Concept.studio => StudioLanding(
-                      open: widget.openWorkspace,
+                      open: openFromLanding,
                       paid: tryPaid,
                       preview: _publicPreview,
                     ),
+                    Concept.board => BoardLanding(
+                      open: openFromLanding,
+                      paid: tryPaid,
+                      preview: _publicPreview,
+                      onboard: (buyer) => widget.navigate(
+                        buyer ? _buyerOnboarding : _operatorOnboarding,
+                      ),
+                    ),
                     Concept.market => MarketLanding(
-                      open: widget.openWorkspace,
+                      open: openFromLanding,
                       paid: tryPaid,
                       preview: _publicPreview,
                     ),
@@ -482,6 +523,7 @@ class _SessionGateState extends State<_SessionGate> {
     if (ws.error?.code == 'approval_required') {
       return ApprovalPage(
         session: session,
+        onHome: _goHome,
         retry: ws.refresh,
         openLegal: () => widget.navigate('legal'),
       );
@@ -521,6 +563,7 @@ class _SessionGateState extends State<_SessionGate> {
       workspace: ws,
       session: session,
       concept: widget.concept,
+      onHome: _goHome,
       selectConcept: widget.switchConcept,
       togglePaid: _publicPreview ? widget.togglePaid : null,
       switchRole: _publicPreview
@@ -554,6 +597,7 @@ class _Shell extends StatefulWidget {
   const _Shell({
     required this.workspace,
     required this.concept,
+    required this.onHome,
     required this.selectConcept,
     required this.switchRole,
     required this.togglePaid,
@@ -567,6 +611,7 @@ class _Shell extends StatefulWidget {
   final Workspace workspace;
   final CorporateSession session;
   final Concept concept;
+  final VoidCallback onHome;
   final ValueChanged<Concept> selectConcept;
   final VoidCallback? switchRole;
   final VoidCallback? togglePaid;
@@ -735,7 +780,8 @@ class _ShellState extends State<_Shell> {
                 companyAdmin: ws.data['admin'] == true,
               ),
       _ => switch (widget.concept) {
-        Concept.desk => WorkHome(workspace: ws, navigate: widget.navigate),
+        Concept.desk ||
+        Concept.board => WorkHome(workspace: ws, navigate: widget.navigate),
         Concept.atlas => AtlasHome(workspace: ws, navigate: widget.navigate),
         Concept.ledger => LedgerHome(workspace: ws, navigate: widget.navigate),
         Concept.market => MarketHome(workspace: ws, navigate: widget.navigate),
@@ -901,9 +947,9 @@ class _ShellState extends State<_Shell> {
               padding: EdgeInsets.symmetric(horizontal: wide ? 32 : 16),
               child: Row(
                 children: [
-                  Text(
-                    'RIFIT',
-                    style: TextStyle(
+                  RifitHomeLogo(
+                    onPressed: widget.onHome,
+                    textStyle: TextStyle(
                       color: c.primary,
                       fontSize: 25,
                       fontWeight: FontWeight.w900,
@@ -942,7 +988,16 @@ class _ShellState extends State<_Shell> {
                       tooltip: '업무 데이터 새로고침',
                       icon: const Icon(Icons.refresh, size: 21),
                     ),
-                  ConceptMenu(concept: c, select: widget.selectConcept),
+                  if (wide)
+                    ConceptMenu(concept: c, select: widget.selectConcept)
+                  else
+                    Flexible(
+                      flex: 2,
+                      child: ConceptMenu(
+                        concept: c,
+                        select: widget.selectConcept,
+                      ),
+                    ),
                   if (MediaQuery.sizeOf(context).width >= 410)
                     IconButton(
                       onPressed: () => widget.navigate('notifications'),
