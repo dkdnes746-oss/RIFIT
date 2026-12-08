@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'board_style.dart';
+import 'retro_style.dart';
 
 enum Concept {
   desk(
@@ -59,7 +60,8 @@ enum Concept {
     Color(0xff5047a5),
     Color(0xfff7f6ff),
   ),
-  board('board', '업무 공간', BoardStyle.ink, BoardStyle.ink, BoardStyle.paper);
+  board('board', '업무 공간', BoardStyle.ink, BoardStyle.ink, BoardStyle.paper),
+  retro('retro', '레트로 포털', RetroStyle.ink, RetroStyle.blue, RetroStyle.paper);
 
   const Concept(this.path, this.title, this.ink, this.primary, this.paper);
   final String path, title;
@@ -70,6 +72,7 @@ enum Concept {
 
   ThemeData get theme {
     if (this == Concept.board) return BoardStyle.theme;
+    if (this == Concept.retro) return RetroStyle.theme;
     final radius = switch (this) {
       Concept.desk => 8.0,
       Concept.atlas => 3.0,
@@ -79,6 +82,7 @@ enum Concept {
       Concept.exchange => 10.0,
       Concept.studio => 16.0,
       Concept.board => 0.0,
+      Concept.retro => 15.0,
     };
     final base = ThemeData(
       useMaterial3: true,

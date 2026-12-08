@@ -24,6 +24,9 @@ import 'exchange_landing.dart';
 import 'studio_landing.dart';
 import 'board_landing.dart';
 import 'board_style.dart';
+import 'retro_landing.dart';
+import 'retro_home.dart';
+import 'retro_style.dart';
 import 'concept_workspaces.dart';
 import 'preview_workspace.dart';
 import 'paid_preview.dart';
@@ -498,6 +501,14 @@ class _SessionGateState extends State<_SessionGate> {
                         buyer ? _buyerOnboarding : _operatorOnboarding,
                       ),
                     ),
+                    Concept.retro => RetroLanding(
+                      open: openFromLanding,
+                      paid: tryPaid,
+                      preview: _publicPreview,
+                      onboard: (buyer) => widget.navigate(
+                        buyer ? _buyerOnboarding : _operatorOnboarding,
+                      ),
+                    ),
                     Concept.market => MarketLanding(
                       open: openFromLanding,
                       paid: tryPaid,
@@ -682,6 +693,7 @@ class _ShellState extends State<_Shell> {
     final buyer = ws.role == 'buyer';
     final c = widget.concept;
     final board = c == Concept.board;
+    final retro = c == Concept.retro;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final nav = <_Destination>[
@@ -808,6 +820,7 @@ class _ShellState extends State<_Shell> {
           navigate: widget.navigate,
           studio: c == Concept.studio,
         ),
+        Concept.retro => RetroHome(workspace: ws, navigate: widget.navigate),
       },
     };
     final wide = MediaQuery.sizeOf(context).width >= 920;
@@ -815,7 +828,8 @@ class _ShellState extends State<_Shell> {
         (c == Concept.atlas ||
             c == Concept.market ||
             c == Concept.partners ||
-            c == Concept.exchange) &&
+            c == Concept.exchange ||
+            retro) &&
         wide;
     final rail = (c == Concept.ledger || c == Concept.studio) && wide;
     final studioRail = c == Concept.studio;
@@ -975,7 +989,11 @@ class _ShellState extends State<_Shell> {
         child: Column(
           children: [
             Container(
-              color: board ? BoardStyle.white : colors.surface,
+              decoration: retro
+                  ? RetroStyle.chrome
+                  : BoxDecoration(
+                      color: board ? BoardStyle.white : colors.surface,
+                    ),
               height: 62,
               padding: EdgeInsets.symmetric(horizontal: wide ? 32 : 16),
               child: Row(
@@ -1083,8 +1101,10 @@ class _ShellState extends State<_Shell> {
                 ),
               ),
             if (horizontal)
-              ColoredBox(
-                color: navSurface,
+              DecoratedBox(
+                decoration: retro
+                    ? RetroStyle.chrome
+                    : BoxDecoration(color: navSurface),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1200),
@@ -1117,7 +1137,9 @@ class _ShellState extends State<_Shell> {
                                         ? Colors.white.withValues(alpha: .16)
                                         : colors.primaryContainer,
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(7),
+                                      borderRadius: BorderRadius.circular(
+                                        retro ? 20 : 7,
+                                      ),
                                     ),
                                   ),
                                   icon: Icon(d.icon, size: 18),
