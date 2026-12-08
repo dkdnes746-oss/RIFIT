@@ -42,6 +42,20 @@ enum Concept {
     Color(0xff15312b),
     Color(0xff00684f),
     Color(0xfff5f9f7),
+  ),
+  exchange(
+    'exchange',
+    '운영기업 마켓',
+    Color(0xff122846),
+    Color(0xff1756a9),
+    Color(0xfff8fbff),
+  ),
+  studio(
+    'studio',
+    '입찰 워크플로',
+    Color(0xff171e38),
+    Color(0xff5047a5),
+    Color(0xfff7f6ff),
   );
 
   const Concept(this.path, this.title, this.ink, this.primary, this.paper);
@@ -58,6 +72,8 @@ enum Concept {
       Concept.ledger => 2.0,
       Concept.market || Concept.partners => 12.0,
       Concept.flow => 20.0,
+      Concept.exchange => 10.0,
+      Concept.studio => 16.0,
     };
     final base = ThemeData(
       useMaterial3: true,

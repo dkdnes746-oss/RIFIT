@@ -19,14 +19,19 @@ import 'motion_preference_stub.dart'
     if (dart.library.js_interop) 'motion_preference_web.dart';
 import 'partner_landing.dart';
 import 'flow_landing.dart';
+import 'exchange_landing.dart';
+import 'studio_landing.dart';
 import 'concept_workspaces.dart';
 import 'preview_workspace.dart';
 import 'paid_preview.dart';
 import 'directory.dart';
 import 'resources.dart';
+import 'role_onboarding.dart';
 import 'workspace.dart';
 
 const _publicPreview = bool.fromEnvironment('PUBLIC_PREVIEW');
+const _buyerOnboarding = 'onboarding-buyer';
+const _operatorOnboarding = 'onboarding-operator';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -274,6 +279,23 @@ class _SessionGateState extends State<_SessionGate> {
   Widget build(BuildContext context) {
     final ws = workspace;
     if (!ready) return const _Waiting();
+    if (widget.section == _buyerOnboarding ||
+        widget.section == _operatorOnboarding) {
+      final buyer = widget.section == _buyerOnboarding;
+      final role = buyer ? 'buyer' : 'operator';
+      return RoleOnboarding(
+        key: ValueKey(role),
+        buyer: buyer,
+        preview: _publicPreview,
+        onBack: () => widget.navigate('landing'),
+        onSwitchRole: () =>
+            widget.navigate(buyer ? _operatorOnboarding : _buyerOnboarding),
+        onStart: _publicPreview
+            ? () => widget.enterRole(role)
+            : () => widget.navigate(ws == null ? 'login' : 'home'),
+        onPaid: _publicPreview ? () => widget.enterPaidRole(role) : null,
+      );
+    }
     if (widget.section == 'legal' && (ws == null || ws.data.isEmpty)) {
       return LegalPage(
         back: () => widget.navigate(_publicPreview ? 'landing' : 'login'),
@@ -295,7 +317,7 @@ class _SessionGateState extends State<_SessionGate> {
         final role = await showDialog<String>(
           context: context,
           builder: (ctx) => SimpleDialog(
-            title: Text(paid ? '유료 기능 체험' : '어느 기업으로 체험할까요?'),
+            title: Text(paid ? '유료 기능 체험' : '기업별 이용 안내'),
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 2, 24, 12),
@@ -307,18 +329,18 @@ class _SessionGateState extends State<_SessionGate> {
               ),
               SimpleDialogOption(
                 onPressed: () => Navigator.pop(ctx, 'buyer'),
-                child: const ListTile(
-                  leading: Icon(Icons.assignment_outlined),
-                  title: Text('사용기업으로 체험'),
-                  subtitle: Text('운영기업 찾기 · 제안 요청 · 심사'),
+                child: ListTile(
+                  leading: const Icon(Icons.assignment_outlined),
+                  title: Text(paid ? '사용기업으로 체험' : '사용기업 안내'),
+                  subtitle: const Text('운영기업 찾기 · 제안 요청 · 심사'),
                 ),
               ),
               SimpleDialogOption(
                 onPressed: () => Navigator.pop(ctx, 'operator'),
-                child: const ListTile(
-                  leading: Icon(Icons.storefront_outlined),
-                  title: Text('운영기업으로 체험'),
-                  subtitle: Text('입찰 참여 · 제안 제출 · 회사 홍보'),
+                child: ListTile(
+                  leading: const Icon(Icons.storefront_outlined),
+                  title: Text(paid ? '운영기업으로 체험' : '운영기업 안내'),
+                  subtitle: const Text('입찰 참여 · 제안 제출 · 회사 홍보'),
                 ),
               ),
             ],
@@ -328,7 +350,9 @@ class _SessionGateState extends State<_SessionGate> {
           if (paid) {
             widget.enterPaidRole(role);
           } else {
-            widget.enterRole(role);
+            widget.navigate(
+              role == 'buyer' ? _buyerOnboarding : _operatorOnboarding,
+            );
           }
         }
       }
@@ -337,6 +361,17 @@ class _SessionGateState extends State<_SessionGate> {
       final VoidCallback? tryPaid = _publicPreview
           ? () => enter(paid: true)
           : null;
+      final showGuidesInHeader = MediaQuery.sizeOf(context).width >= 1050;
+      final onboardingLinks = [
+        TextButton(
+          onPressed: () => widget.navigate(_buyerOnboarding),
+          child: const Text('사용기업 안내'),
+        ),
+        TextButton(
+          onPressed: () => widget.navigate(_operatorOnboarding),
+          child: const Text('운영기업 안내'),
+        ),
+      ];
       return Scaffold(
         body: SafeArea(
           child: Column(
@@ -355,7 +390,9 @@ class _SessionGateState extends State<_SessionGate> {
                           color: c.ink,
                         ),
                       ),
-                      if ((c == Concept.market || c == Concept.partners) &&
+                      if ((c == Concept.market ||
+                              c == Concept.partners ||
+                              c == Concept.exchange) &&
                           MediaQuery.sizeOf(context).width >= 850) ...[
                         const SizedBox(width: 24),
                         TextButton(
@@ -370,6 +407,7 @@ class _SessionGateState extends State<_SessionGate> {
                         ),
                       ],
                       const Spacer(),
+                      if (showGuidesInHeader) ...onboardingLinks,
                       TextButton(
                         onPressed: () => widget.navigate('legal'),
                         child: const Text('약관'),
@@ -384,6 +422,11 @@ class _SessionGateState extends State<_SessionGate> {
                   ),
                 ),
               ),
+              if (!showGuidesInHeader)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: onboardingLinks,
+                ),
               const Divider(),
               Expanded(
                 child: SingleChildScrollView(
@@ -397,6 +440,16 @@ class _SessionGateState extends State<_SessionGate> {
                       preview: _publicPreview,
                     ),
                     Concept.flow => FlowLanding(
+                      open: widget.openWorkspace,
+                      paid: tryPaid,
+                      preview: _publicPreview,
+                    ),
+                    Concept.exchange => ExchangeLanding(
+                      open: widget.openWorkspace,
+                      paid: tryPaid,
+                      preview: _publicPreview,
+                    ),
+                    Concept.studio => StudioLanding(
                       open: widget.openWorkspace,
                       paid: tryPaid,
                       preview: _publicPreview,
@@ -686,19 +739,23 @@ class _ShellState extends State<_Shell> {
         Concept.atlas => AtlasHome(workspace: ws, navigate: widget.navigate),
         Concept.ledger => LedgerHome(workspace: ws, navigate: widget.navigate),
         Concept.market => MarketHome(workspace: ws, navigate: widget.navigate),
-        Concept.partners => PartnerHome(
+        Concept.partners || Concept.exchange => PartnerHome(
           workspace: ws,
           navigate: widget.navigate,
         ),
-        Concept.flow => FlowHome(workspace: ws, navigate: widget.navigate),
+        Concept.flow ||
+        Concept.studio => FlowHome(workspace: ws, navigate: widget.navigate),
       },
     };
     final wide = MediaQuery.sizeOf(context).width >= 920;
     final c = widget.concept;
     final horizontal =
-        (c == Concept.atlas || c == Concept.market || c == Concept.partners) &&
+        (c == Concept.atlas ||
+            c == Concept.market ||
+            c == Concept.partners ||
+            c == Concept.exchange) &&
         wide;
-    final rail = c == Concept.ledger && wide;
+    final rail = (c == Concept.ledger || c == Concept.studio) && wide;
     final operations = <_Destination>[
       if (!buyer)
         (id: 'specialty', name: '주력분야 검증', icon: Icons.verified_outlined),
