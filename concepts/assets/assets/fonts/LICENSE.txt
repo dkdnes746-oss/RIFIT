@@ -1,3 +1,9 @@
+Noto Sans CJK KR, Version 2.004 (Regular and Bold)
+© 2014–2021 Adobe (http://www.adobe.com/).
+Distributed under the SIL Open Font License 1.1 reproduced below.
+The RIFIT bundles contain subsets of these fonts.
+Upstream release notices: https://github.com/notofonts/noto-cjk/blob/main/Sans/LICENSE
+
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: noto-cjk
 Upstream-Contact: https://github.com/notofonts/noto-cjk/issues
