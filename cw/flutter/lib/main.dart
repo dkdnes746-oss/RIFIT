@@ -13,6 +13,8 @@ import 'concepts.dart';
 import 'concept_desk.dart';
 import 'concept_atlas.dart';
 import 'concept_ledger.dart';
+import 'market_landing.dart';
+import 'market_home.dart';
 import 'preview_workspace.dart';
 import 'paid_preview.dart';
 import 'directory.dart';
@@ -123,6 +125,11 @@ class _Sections extends RouterDelegate<String>
               enterRole: (r) =>
                   go('${concept.path}/$r${paid ? '/pro' : '/home'}'),
               enterPaidRole: (r) => go('${concept.path}/$r/pro'),
+              openWorkspace: (r, section) => go(
+                _publicPreview
+                    ? '${concept.path}/$r/$section'
+                    : '${concept.path}/login',
+              ),
               togglePaid: () =>
                   go('${concept.path}/$role${paid ? '/home' : '/pro'}'),
               navigate: (s) => go(
@@ -152,12 +159,14 @@ class _SessionGate extends StatefulWidget {
     required this.previewRole,
     required this.paid,
     required this.enterPaidRole,
+    required this.openWorkspace,
     required this.togglePaid,
   });
   final Concept concept;
   final String previewRole;
   final bool paid;
   final ValueChanged<String> enterPaidRole;
+  final void Function(String, String) openWorkspace;
   final VoidCallback togglePaid;
   final ValueChanged<Concept> switchConcept;
   final ValueChanged<String> enterRole;
@@ -340,6 +349,20 @@ class _SessionGateState extends State<_SessionGate> {
                           color: c.ink,
                         ),
                       ),
+                      if (c == Concept.market &&
+                          MediaQuery.sizeOf(context).width >= 850) ...[
+                        const SizedBox(width: 24),
+                        TextButton(
+                          onPressed: () =>
+                              widget.openWorkspace('buyer', 'directory'),
+                          child: const Text('운영기업 찾기'),
+                        ),
+                        TextButton(
+                          onPressed: () =>
+                              widget.openWorkspace('operator', 'bids'),
+                          child: const Text('입찰공고'),
+                        ),
+                      ],
                       const Spacer(),
                       TextButton(
                         onPressed: () => widget.navigate('legal'),
@@ -362,6 +385,11 @@ class _SessionGateState extends State<_SessionGate> {
                   child: switch (c) {
                     Concept.desk => DeskLanding(login: enter, paid: tryPaid),
                     Concept.atlas => AtlasLanding(login: enter, paid: tryPaid),
+                    Concept.market => MarketLanding(
+                      open: widget.openWorkspace,
+                      paid: tryPaid,
+                      preview: _publicPreview,
+                    ),
                     Concept.ledger => Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 1120),
@@ -553,11 +581,15 @@ class _ShellState extends State<_Shell> {
     final allowMembers =
         ws.data['admin'] == true || ws.data['platformAdmin'] == true;
     final requested = widget.section;
-    final target =
-        (requested.startsWith('bidNew:') && buyer) ||
-            requested.startsWith('bidOpen:')
-        ? 'bids'
-        : requested;
+    final target = switch (requested) {
+      _
+          when (buyer &&
+                  (requested == 'bidNew' || requested.startsWith('bidNew:'))) ||
+              requested.startsWith('bidOpen:') =>
+        'bids',
+      _ when buyer && requested.startsWith('directory:') => 'directory',
+      _ => requested,
+    };
     final current =
         [
           ...nav.map((e) => e.id),
@@ -582,7 +614,14 @@ class _ShellState extends State<_Shell> {
     final paidLabel = paid ? '기본 체험으로 전환' : '유료 기능 체험';
     final screen = switch (current) {
       'paid' => PaidPreviewPage(workspace: ws, navigate: widget.navigate),
-      'directory' => DirectoryPage(workspace: ws, navigate: widget.navigate),
+      'directory' => DirectoryPage(
+        key: ValueKey(requested),
+        workspace: ws,
+        navigate: widget.navigate,
+        initialCategory: requested.startsWith('directory:')
+            ? requested.substring(10)
+            : '',
+      ),
       'bids' || 'review' => BidsPage(
         key: ValueKey(requested),
         workspace: ws,
@@ -630,11 +669,12 @@ class _ShellState extends State<_Shell> {
         Concept.desk => WorkHome(workspace: ws, navigate: widget.navigate),
         Concept.atlas => AtlasHome(workspace: ws, navigate: widget.navigate),
         Concept.ledger => LedgerHome(workspace: ws, navigate: widget.navigate),
+        Concept.market => MarketHome(workspace: ws, navigate: widget.navigate),
       },
     };
     final wide = MediaQuery.sizeOf(context).width >= 920;
     final c = widget.concept;
-    final horizontal = c == Concept.atlas && wide;
+    final horizontal = (c == Concept.atlas || c == Concept.market) && wide;
     final rail = c == Concept.ledger && wide;
     final operations = <_Destination>[
       if (!buyer)

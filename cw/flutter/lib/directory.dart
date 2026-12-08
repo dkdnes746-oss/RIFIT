@@ -33,8 +33,10 @@ class DirectoryPage extends StatefulWidget {
     super.key,
     required this.workspace,
     required this.navigate,
+    this.initialCategory = '',
   });
 
+  final String initialCategory;
   final Workspace workspace;
   final void Function(String) navigate;
 
@@ -74,13 +76,17 @@ class _DirectoryPageState extends State<DirectoryPage> {
     listenable: _workspace,
     builder: (context, _) {
       final identity = '${_workspace.role}:${_workspace.orgId}';
+      final directory = _map(_workspace.data['directory']);
       if (_scope != identity) {
         _scope = identity;
         _search = null;
         _detail = null;
         _report = null;
         _searchError = null;
-        _category = '';
+        _category =
+            _strings(directory['categories']).contains(widget.initialCategory)
+            ? widget.initialCategory
+            : '';
         _region = '';
         _favoritesOnly = false;
         _recordedSponsors.clear();
@@ -91,8 +97,20 @@ class _DirectoryPageState extends State<DirectoryPage> {
         _searchedCategory = '';
         _searchedRegion = '';
         _busy = false;
+        if (_category.isNotEmpty && _workspace.role == 'buyer') {
+          _search = {
+            'operators': _rows(
+              directory['operators'],
+            ).where((row) => row['category'] == _category).toList(),
+            'sponsors': _rows(
+              directory['sponsors'],
+            ).where((row) => row['category'] == _category).toList(),
+          };
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _scope == identity) _load();
+          });
+        }
       }
-      final directory = _map(_workspace.data['directory']);
       return SafeArea(
         top: false,
         child: LayoutBuilder(

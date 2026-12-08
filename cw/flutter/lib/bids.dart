@@ -78,8 +78,11 @@ class _BidsPageState extends State<BidsPage> {
       if (route.startsWith('bidOpen:') && route.length > 8) {
         _load(route.substring(8));
       }
-      if (buyer && route.startsWith('bidNew:') && route.length > 7) {
-        _editor(null, preselected: route.substring(7));
+      if (buyer && (route == 'bidNew' || route.startsWith('bidNew:'))) {
+        _editor(
+          null,
+          preselected: route.length > 7 ? route.substring(7) : null,
+        );
       }
     });
   }

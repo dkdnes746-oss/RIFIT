@@ -21,6 +21,13 @@ enum Concept {
     Color(0xff28213a),
     Color(0xff65439b),
     Color(0xfff3f0f6),
+  ),
+  market(
+    'market',
+    '마켓플레이스',
+    Color(0xff142447),
+    Color(0xff244ade),
+    Color(0xfff7f9fd),
   );
 
   const Concept(this.path, this.title, this.ink, this.primary, this.paper);
@@ -35,6 +42,7 @@ enum Concept {
       Concept.desk => 8.0,
       Concept.atlas => 3.0,
       Concept.ledger => 2.0,
+      Concept.market => 12.0,
     };
     final base = ThemeData(
       useMaterial3: true,
