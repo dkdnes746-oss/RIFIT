@@ -173,6 +173,7 @@ class PreviewDirectory {
   };
   static int _ownFavorites = 7;
   static bool _sponsored = false;
+  bool instantPromotion = false;
   static String _period = _month;
   static String get _day => DateTime.now()
       .toUtc()
@@ -208,7 +209,8 @@ class PreviewDirectory {
     'favoriteIds': _saved.toList(),
     'favoriteNextCursor': null,
   };
-  bool _ad(String id) => id == 'preview-rival' || (id == _own && _sponsored);
+  bool _ad(String id) =>
+      id == 'preview-rival' || (id == _own && (_sponsored || instantPromotion));
 
   Map<String, dynamic> _listing(Map<String, dynamic> filter) {
     final matches = operators
@@ -385,7 +387,7 @@ class PreviewDirectory {
   }) {
     _rollMonth();
     if (role == 'operator') {
-      _sponsored = promoPro;
+      if (!instantPromotion) _sponsored = promoPro;
       if (action == 'directory.saveProfile') return _saveProfile(input);
       if (action == 'directory.savePromotion') {
         if (!promoPro) throw Exception('홍보 구독이 필요합니다.');

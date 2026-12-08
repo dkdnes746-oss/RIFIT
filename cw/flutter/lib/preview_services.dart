@@ -11,8 +11,12 @@ class PreviewServices {
   final Map<String, DateTime> _terms = {};
   int _nextId = 1;
 
-  bool get workPro => _active('work');
-  bool get promoPro => role == 'operator' && _active('promotion');
+  bool instantAccess = false;
+  bool get workPro => instantAccess || _active('work');
+  bool get promoSubscriptionActive =>
+      role == 'operator' && _active('promotion');
+  bool get promoPro =>
+      role == 'operator' && (instantAccess || promoSubscriptionActive);
 
   bool _active(String key) => _terms[key]?.isAfter(DateTime.now()) ?? false;
 
@@ -155,7 +159,9 @@ class PreviewServices {
       if (request.isNotEmpty && _requestIds.containsKey(request)) {
         return {'id': _requestIds[request]};
       }
-      if (_active(sku)) throw StateError('이미 체험 중인 구독입니다.');
+      if ((sku == 'work' && workPro) || (sku == 'promotion' && promoPro)) {
+        throw StateError('이미 체험 중인 구독입니다.');
+      }
       if (service['type'] == 'subscription' &&
           _orders.any((o) => o['sku'] == sku && o['status'] == 'quoted')) {
         throw StateError('이미 도착한 예시 견적을 신청 내역에서 열어 주세요.');

@@ -264,7 +264,9 @@ class _CommercePageState extends State<CommercePage> {
               const SizedBox(height: 16),
               if (active)
                 Text(
-                  '이용 중 · 한국 시간 ${_kst(term)}까지',
+                  _ws.data['instantAccess'] == true
+                      ? '유료 기능 체험 중 · 0원'
+                      : '이용 중 · 한국 시간 ${_kst(term)}까지',
                   style: TextStyle(
                     color: colors.primary,
                     fontWeight: FontWeight.bold,

@@ -38,8 +38,9 @@ List<Map<String, dynamic>> _rows(dynamic value) => value is List
     : [];
 
 class LedgerLanding extends StatefulWidget {
-  const LedgerLanding({super.key, required this.login});
+  const LedgerLanding({super.key, required this.login, this.paid});
   final VoidCallback login;
+  final VoidCallback? paid;
   @override
   State<LedgerLanding> createState() => _LedgerLandingState();
 }
@@ -109,6 +110,13 @@ class _LedgerLandingState extends State<LedgerLanding> {
               ),
             ),
           ),
+          if (widget.paid != null)
+            Center(
+              child: TextButton(
+                onPressed: widget.paid,
+                child: const Text('유료 기능 체험'),
+              ),
+            ),
           SizedBox(height: wide ? 52 : 34),
           DecoratedBox(
             decoration: BoxDecoration(

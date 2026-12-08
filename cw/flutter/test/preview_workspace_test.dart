@@ -169,6 +169,54 @@ void main() {
     },
   );
 
+  test('direct paid mode enables each role without creating orders', () async {
+    final buyer = PreviewWorkspace('buyer');
+    final operator = PreviewWorkspace('operator');
+    addTearDown(buyer.dispose);
+    addTearDown(operator.dispose);
+
+    buyer.setInstantAccess(true);
+    operator.setInstantAccess(true);
+    expect((buyer.workPro, buyer.promoPro), (true, false));
+    expect((operator.workPro, operator.promoPro), (true, true));
+    expect((await request(buyer, 'commerce.list'))['orders'], isEmpty);
+    expect((await request(operator, 'commerce.list'))['orders'], isEmpty);
+    expect(
+      records(buyer.data['directory']['sponsors']).map((p) => p['id']),
+      contains(operatorId),
+    );
+
+    final score = await request(buyer, 'ai.evaluate', {
+      'rfpId': reviewId,
+      'operatorId': operatorId,
+    });
+    expect(score['summary'], contains('예시'));
+    expect(
+      (await request(operator, 'ai.guidance', {
+        'rfpId': 'preview-rfp-public',
+      }))['tips'],
+      isNotEmpty,
+    );
+    await expectLater(
+      request(operator, 'ai.evaluate', {
+        'rfpId': reviewId,
+        'operatorId': operatorId,
+      }),
+      throwsStateError,
+    );
+
+    buyer.setInstantAccess(false);
+    operator.setInstantAccess(false);
+    expect(
+      (buyer.workPro, operator.workPro, operator.promoPro),
+      (false, false, false),
+    );
+    expect(
+      records(buyer.data['directory']['sponsors']).map((p) => p['id']),
+      isNot(contains(operatorId)),
+    );
+  });
+
   test(
     'promotion is independent of work and suppliers cannot download rival PDFs',
     () async {

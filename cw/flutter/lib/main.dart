@@ -14,6 +14,7 @@ import 'concept_desk.dart';
 import 'concept_atlas.dart';
 import 'concept_ledger.dart';
 import 'preview_workspace.dart';
+import 'paid_preview.dart';
 import 'directory.dart';
 import 'resources.dart';
 import 'workspace.dart';
@@ -95,7 +96,9 @@ class _Sections extends RouterDelegate<String>
             {'buyer', 'operator'}.contains(rest.first)
         ? rest.removeAt(0)
         : '';
-    final section = rest.isEmpty ? 'landing' : rest.first;
+    final paid = role.isNotEmpty && rest.isNotEmpty && rest.first == 'pro';
+    if (paid) rest.removeAt(0);
+    final section = rest.isEmpty ? (paid ? 'paid' : 'landing') : rest.first;
     void go(String next) => Router.navigate(context, () => select(next));
     return Theme(
       data: concept.theme,
@@ -108,19 +111,26 @@ class _Sections extends RouterDelegate<String>
               concept: concept,
               section: section,
               previewRole: role,
+              paid: paid,
               switchConcept: (c) => go(
                 [
                   c.path,
                   if (role.isNotEmpty) role,
-                  if (section != 'landing') section,
+                  if (paid) 'pro',
+                  if (section != 'landing' && section != 'paid') section,
                 ].join('/'),
               ),
-              enterRole: (r) => go('${concept.path}/$r/home'),
+              enterRole: (r) =>
+                  go('${concept.path}/$r${paid ? '/pro' : '/home'}'),
+              enterPaidRole: (r) => go('${concept.path}/$r/pro'),
+              togglePaid: () =>
+                  go('${concept.path}/$role${paid ? '/home' : '/pro'}'),
               navigate: (s) => go(
                 [
                   concept.path,
                   if (role.isNotEmpty && s != 'landing') role,
-                  if (s != 'landing') s,
+                  if (paid && s != 'landing') 'pro',
+                  if (s != 'landing' && s != 'paid') s,
                 ].join('/'),
               ),
             ),
@@ -140,9 +150,15 @@ class _SessionGate extends StatefulWidget {
     required this.switchConcept,
     required this.enterRole,
     required this.previewRole,
+    required this.paid,
+    required this.enterPaidRole,
+    required this.togglePaid,
   });
   final Concept concept;
   final String previewRole;
+  final bool paid;
+  final ValueChanged<String> enterPaidRole;
+  final VoidCallback togglePaid;
   final ValueChanged<Concept> switchConcept;
   final ValueChanged<String> enterRole;
   final String section;
@@ -159,7 +175,9 @@ class _SessionGateState extends State<_SessionGate> {
   @override
   void didUpdateWidget(_SessionGate oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_publicPreview && oldWidget.previewRole != widget.previewRole) {
+    if (_publicPreview &&
+        (oldWidget.previewRole != widget.previewRole ||
+            oldWidget.paid != widget.paid)) {
       _example();
     }
   }
@@ -175,9 +193,9 @@ class _SessionGateState extends State<_SessionGate> {
       () => PreviewWorkspace(widget.previewRole),
     );
     ws.resetAccount();
+    ws.setInstantAccess(widget.paid);
     workspace = ws;
     ws.addListener(_refreshView);
-    unawaited(ws.refresh());
   }
 
   Workspace? workspace;
@@ -254,7 +272,7 @@ class _SessionGateState extends State<_SessionGate> {
           openLegal: () => widget.navigate('legal'),
         );
       }
-      void enter() async {
+      Future<void> enter({bool paid = false}) async {
         if (!_publicPreview) {
           widget.navigate('login');
           return;
@@ -262,11 +280,15 @@ class _SessionGateState extends State<_SessionGate> {
         final role = await showDialog<String>(
           context: context,
           builder: (ctx) => SimpleDialog(
-            title: const Text('어느 기업으로 체험할까요?'),
+            title: Text(paid ? '유료 기능 체험' : '어느 기업으로 체험할까요?'),
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(24, 2, 24, 12),
-                child: Text('예시 데이터로 진행하며 입력한 내용은 이 탭에서만 사용합니다.'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 2, 24, 12),
+                child: Text(
+                  paid
+                      ? '0원 · 예시 데이터로 구독 기능을 바로 이용합니다.'
+                      : '예시 데이터로 진행하며 입력한 내용은 이 탭에서만 사용합니다.',
+                ),
               ),
               SimpleDialogOption(
                 onPressed: () => Navigator.pop(ctx, 'buyer'),
@@ -287,10 +309,19 @@ class _SessionGateState extends State<_SessionGate> {
             ],
           ),
         );
-        if (role != null && mounted) widget.enterRole(role);
+        if (role != null && mounted) {
+          if (paid) {
+            widget.enterPaidRole(role);
+          } else {
+            widget.enterRole(role);
+          }
+        }
       }
 
       final c = widget.concept;
+      final VoidCallback? tryPaid = _publicPreview
+          ? () => enter(paid: true)
+          : null;
       return Scaffold(
         body: SafeArea(
           child: Column(
@@ -329,8 +360,8 @@ class _SessionGateState extends State<_SessionGate> {
                 child: SingleChildScrollView(
                   key: ValueKey(c),
                   child: switch (c) {
-                    Concept.desk => DeskLanding(login: enter),
-                    Concept.atlas => AtlasLanding(login: enter),
+                    Concept.desk => DeskLanding(login: enter, paid: tryPaid),
+                    Concept.atlas => AtlasLanding(login: enter, paid: tryPaid),
                     Concept.ledger => Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 1120),
@@ -339,7 +370,7 @@ class _SessionGateState extends State<_SessionGate> {
                             horizontal: 20,
                             vertical: 18,
                           ),
-                          child: LedgerLanding(login: enter),
+                          child: LedgerLanding(login: enter, paid: tryPaid),
                         ),
                       ),
                     ),
@@ -394,6 +425,7 @@ class _SessionGateState extends State<_SessionGate> {
       session: session,
       concept: widget.concept,
       selectConcept: widget.switchConcept,
+      togglePaid: _publicPreview ? widget.togglePaid : null,
       switchRole: _publicPreview
           ? () => widget.enterRole(ws.role == 'buyer' ? 'operator' : 'buyer')
           : null,
@@ -427,6 +459,7 @@ class _Shell extends StatefulWidget {
     required this.concept,
     required this.selectConcept,
     required this.switchRole,
+    required this.togglePaid,
     required this.leave,
     required this.memberDecisions,
     required this.session,
@@ -439,6 +472,7 @@ class _Shell extends StatefulWidget {
   final Concept concept;
   final ValueChanged<Concept> selectConcept;
   final VoidCallback? switchRole;
+  final VoidCallback? togglePaid;
   final VoidCallback leave;
   final Map<String, String> memberDecisions;
   final String section;
@@ -528,6 +562,7 @@ class _ShellState extends State<_Shell> {
         [
           ...nav.map((e) => e.id),
           'resources',
+          if (ws.data['instantAccess'] == true) 'paid',
           'support',
           'notifications',
           'settings',
@@ -543,7 +578,10 @@ class _ShellState extends State<_Shell> {
         : 'home';
     final company = ws.data['orgName']?.toString() ?? '';
     final roleName = buyer ? '사용기업' : '운영기업';
+    final paid = ws.data['instantAccess'] == true;
+    final paidLabel = paid ? '기본 체험으로 전환' : '유료 기능 체험';
     final screen = switch (current) {
+      'paid' => PaidPreviewPage(workspace: ws, navigate: widget.navigate),
       'directory' => DirectoryPage(workspace: ws, navigate: widget.navigate),
       'bids' || 'review' => BidsPage(
         key: ValueKey(requested),
@@ -628,6 +666,8 @@ class _ShellState extends State<_Shell> {
           widget.leave();
         case 'role':
           widget.switchRole?.call();
+        case 'togglePaid':
+          widget.togglePaid?.call();
         default:
           widget.navigate(value);
       }
@@ -639,6 +679,9 @@ class _ShellState extends State<_Shell> {
       itemBuilder: (_) => [
         if (_publicPreview)
           const PopupMenuItem(value: 'role', child: Text('체험 기업 역할 전환')),
+        if (paid) const PopupMenuItem(value: 'paid', child: Text('유료 체험 안내')),
+        if (widget.togglePaid != null)
+          PopupMenuItem(value: 'togglePaid', child: Text(paidLabel)),
         for (final link in account)
           PopupMenuItem(value: link.id, child: Text(link.name)),
         const PopupMenuDivider(),
@@ -692,6 +735,15 @@ class _ShellState extends State<_Shell> {
                     },
                   ),
               ],
+              if (widget.togglePaid != null)
+                ListTile(
+                  leading: const Icon(Icons.workspace_premium_outlined),
+                  title: Text(paidLabel),
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    widget.togglePaid?.call();
+                  },
+                ),
               if (_publicPreview)
                 ListTile(
                   leading: const Icon(Icons.swap_horiz),
@@ -782,6 +834,30 @@ class _ShellState extends State<_Shell> {
               ),
             ),
             const Divider(),
+            if (paid)
+              Material(
+                color: Theme.of(context).colorScheme.surfaceContainerLow,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          '유료 기능 체험 중 · 0원',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => widget.navigate('paid'),
+                        child: const Text('체험 안내'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             if (horizontal)
               ColoredBox(
                 color: c.ink,

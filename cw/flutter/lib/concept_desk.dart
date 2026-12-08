@@ -8,8 +8,9 @@ const _deskLine = Color(0xffdce1ef);
 const _deskActive = Color(0xffe5eafd);
 
 class DeskLanding extends StatefulWidget {
-  const DeskLanding({required this.login, super.key});
+  const DeskLanding({required this.login, this.paid, super.key});
   final VoidCallback login;
+  final VoidCallback? paid;
   @override
   State<DeskLanding> createState() => _DeskLandingState();
 }
@@ -95,6 +96,14 @@ class _DeskLandingState extends State<DeskLanding> {
                   iconAlignment: IconAlignment.end,
                   label: const Text('입찰 업무 열기'),
                 ),
+                if (widget.paid != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 5),
+                    child: TextButton(
+                      onPressed: widget.paid,
+                      child: const Text('유료 기능 체험'),
+                    ),
+                  ),
               ],
             );
             return Padding(

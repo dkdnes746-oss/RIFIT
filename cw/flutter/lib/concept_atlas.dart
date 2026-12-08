@@ -36,8 +36,9 @@ const _examples = [
 ];
 
 class AtlasLanding extends StatefulWidget {
-  const AtlasLanding({super.key, required this.login});
+  const AtlasLanding({super.key, required this.login, this.paid});
   final VoidCallback login;
+  final VoidCallback? paid;
   @override
   State<AtlasLanding> createState() => _AtlasLandingState();
 }
@@ -74,6 +75,14 @@ class _AtlasLandingState extends State<AtlasLanding> {
               label: _preview ? '기업 역할로 체험하기' : '회사 이메일로 로그인',
               onPressed: widget.login,
             ),
+            if (widget.paid != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 5),
+                child: TextButton(
+                  onPressed: widget.paid,
+                  child: const Text('유료 기능 체험'),
+                ),
+              ),
           ],
         );
         final heroImage = AspectRatio(

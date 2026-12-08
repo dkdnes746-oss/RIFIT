@@ -262,6 +262,12 @@ class PreviewWorkspace extends Workspace {
   static Future<String> _noToken() async =>
       throw const WorkspaceError('체험 화면은 서버에 접속하지 않습니다.');
 
+  void setInstantAccess(bool active) {
+    _services.instantAccess = active;
+    _directory.instantPromotion = active;
+    _sync();
+  }
+
   /// Applies only to the current example session.
   void setExampleEntitlements({bool? workPro, bool? promoPro}) {
     _services.setExampleEntitlements(workPro: workPro, promoPro: promoPro);
@@ -362,11 +368,12 @@ class PreviewWorkspace extends Workspace {
   void _sync() {
     if (_disposed) return;
     if (!_isBuyer) {
-      _directory.operatorPromotionActive = _services.promoPro;
+      _directory.operatorPromotionActive = _services.promoSubscriptionActive;
     }
     final visible = _shared.bids.values.where(_mayRead).toList();
     data = {
       'preview': true,
+      'instantAccess': _services.instantAccess,
       'role': _role,
       'orgId': _company,
       'orgName': _companyName,
