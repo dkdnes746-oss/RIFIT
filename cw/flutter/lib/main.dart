@@ -27,6 +27,9 @@ import 'board_style.dart';
 import 'retro_landing.dart';
 import 'retro_home.dart';
 import 'retro_style.dart';
+import 'spatial_landing.dart';
+import 'spatial_home.dart';
+import 'spatial_style.dart';
 import 'concept_workspaces.dart';
 import 'preview_workspace.dart';
 import 'paid_preview.dart';
@@ -509,6 +512,14 @@ class _SessionGateState extends State<_SessionGate> {
                         buyer ? _buyerOnboarding : _operatorOnboarding,
                       ),
                     ),
+                    Concept.spatial => SpatialLanding(
+                      open: openFromLanding,
+                      paid: tryPaid,
+                      preview: _publicPreview,
+                      onboard: (buyer) => widget.navigate(
+                        buyer ? _buyerOnboarding : _operatorOnboarding,
+                      ),
+                    ),
                     Concept.market => MarketLanding(
                       open: openFromLanding,
                       paid: tryPaid,
@@ -694,6 +705,7 @@ class _ShellState extends State<_Shell> {
     final c = widget.concept;
     final board = c == Concept.board;
     final retro = c == Concept.retro;
+    final spatial = c == Concept.spatial;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final nav = <_Destination>[
@@ -821,6 +833,10 @@ class _ShellState extends State<_Shell> {
           studio: c == Concept.studio,
         ),
         Concept.retro => RetroHome(workspace: ws, navigate: widget.navigate),
+        Concept.spatial => SpatialHome(
+          workspace: ws,
+          navigate: widget.navigate,
+        ),
       },
     };
     final wide = MediaQuery.sizeOf(context).width >= 920;
@@ -1154,6 +1170,12 @@ class _ShellState extends State<_Shell> {
                 ),
               ),
             if (horizontal && !darkTabs) const Divider(),
+            if (spatial && wide)
+              _SpatialDock(
+                destinations: nav,
+                current: current,
+                select: widget.navigate,
+              ),
             if (ws.error != null)
               Material(
                 color: colors.errorContainer,
@@ -1240,7 +1262,7 @@ class _ShellState extends State<_Shell> {
                         ),
                       ),
                     ),
-                  if (wide && !horizontal && !rail)
+                  if (wide && !horizontal && !rail && !spatial)
                     Container(
                       decoration: BoxDecoration(
                         color: navSurface,
@@ -1411,6 +1433,60 @@ class _ShellState extends State<_Shell> {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SpatialDock extends StatelessWidget {
+  const _SpatialDock({
+    required this.destinations,
+    required this.current,
+    required this.select,
+  });
+
+  final List<_Destination> destinations;
+  final String current;
+  final ValueChanged<String> select;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 13, 16, 4),
+      child: Center(
+        child: DecoratedBox(
+          decoration: SpatialStyle.dock,
+          child: Padding(
+            padding: const EdgeInsets.all(5),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 3,
+              runSpacing: 4,
+              children: [
+                for (final item in destinations)
+                  Semantics(
+                    selected: item.id == current,
+                    child: TextButton.icon(
+                      onPressed: () => select(item.id),
+                      style: TextButton.styleFrom(
+                        foregroundColor: item.id == current
+                            ? colors.primary
+                            : colors.onSurface,
+                        backgroundColor: item.id == current
+                            ? colors.primaryContainer
+                            : null,
+                        minimumSize: const Size(44, 44),
+                        shape: const StadiumBorder(),
+                      ),
+                      icon: Icon(item.icon, size: 19),
+                      label: Text(item.name),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );

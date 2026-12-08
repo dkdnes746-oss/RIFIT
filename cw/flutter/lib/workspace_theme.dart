@@ -3,7 +3,11 @@ import 'package:flutter/material.dart';
 import 'concepts.dart';
 
 ThemeData workspaceTheme(Concept concept, ThemeData base) {
-  if (concept == Concept.board || concept == Concept.retro) return base;
+  if (concept == Concept.board ||
+      concept == Concept.retro ||
+      concept == Concept.spatial) {
+    return base;
+  }
   final primary = concept.primary;
   final ink = concept.ink;
   final tint = Color.alphaBlend(primary.withValues(alpha: .07), Colors.white);
