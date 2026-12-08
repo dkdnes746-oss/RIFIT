@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'guide_video.dart';
@@ -11,10 +13,38 @@ const _partnerQuiet = Color(0xff425c6b);
 const _partnerLine = Color(0xffb9d2dd);
 
 const _categories = [
-  ('고객센터', Icons.headset_mic_outlined),
-  ('채용대행', Icons.groups_outlined),
-  ('급여·인사관리', Icons.receipt_long_outlined),
-  ('물류센터', Icons.warehouse_outlined),
+  (
+    name: '고객센터',
+    tab: '상담',
+    icon: Icons.headset_mic_outlined,
+    company: '새봄 운영파트너',
+    specialty: '고객 상담',
+    share: 65,
+  ),
+  (
+    name: '채용대행',
+    tab: '채용',
+    icon: Icons.groups_outlined,
+    company: '마루 채용파트너',
+    specialty: '채용 운영',
+    share: 75,
+  ),
+  (
+    name: '급여·인사관리',
+    tab: '급여·인사',
+    icon: Icons.receipt_long_outlined,
+    company: '모아 급여운영',
+    specialty: '급여 운영',
+    share: 70,
+  ),
+  (
+    name: '물류센터',
+    tab: '물류',
+    icon: Icons.warehouse_outlined,
+    company: '도담 현장운영',
+    specialty: '물류 현장 운영',
+    share: 70,
+  ),
 ];
 
 class PartnerLanding extends StatefulWidget {
@@ -36,6 +66,7 @@ class PartnerLanding extends StatefulWidget {
 class _PartnerLandingState extends State<PartnerLanding> {
   String _category = '';
   bool _photoEntered = false;
+  final _marketKey = GlobalKey();
 
   Duration get _controlDuration => MediaQuery.disableAnimationsOf(context)
       ? Duration.zero
@@ -247,7 +278,7 @@ class _PartnerLandingState extends State<PartnerLanding> {
               if (frame == null || _photoEntered) return child;
               final reduced = MediaQuery.disableAnimationsOf(context);
               return TweenAnimationBuilder<double>(
-                tween: Tween(begin: reduced ? 1 : 1.10, end: 1),
+                tween: Tween(begin: reduced ? 1 : 1.14, end: 1),
                 duration: reduced
                     ? Duration.zero
                     : const Duration(milliseconds: 620),
@@ -265,17 +296,34 @@ class _PartnerLandingState extends State<PartnerLanding> {
         ),
       ),
     );
+    final overlay = wide && MediaQuery.textScalerOf(context).scale(16) <= 20;
+    final preview = _MarketPreview(
+      key: _marketKey,
+      overlay: overlay,
+      open: _find,
+    );
+    final stage = overlay
+        ? Stack(
+            children: [
+              photo,
+              Positioned(left: 16, right: 16, bottom: 16, child: preview),
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [photo, const SizedBox(height: 10), preview],
+          );
     return wide
         ? Row(
             children: [
               Expanded(flex: 10, child: introduction),
               const SizedBox(width: 38),
-              Expanded(flex: 11, child: photo),
+              Expanded(flex: 11, child: stage),
             ],
           )
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [introduction, const SizedBox(height: 19), photo],
+            children: [introduction, const SizedBox(height: 19), stage],
           );
   }
 
@@ -305,10 +353,10 @@ class _PartnerLandingState extends State<PartnerLanding> {
           ),
           items: [
             const DropdownMenuItem(value: '', child: Text('전체 분야')),
-            for (final (name, _) in _categories)
+            for (final category in _categories)
               DropdownMenuItem(
-                value: name,
-                child: Text(name, overflow: TextOverflow.ellipsis),
+                value: category.name,
+                child: Text(category.name, overflow: TextOverflow.ellipsis),
               ),
           ],
           onChanged: (value) => setState(() => _category = value ?? ''),
@@ -376,12 +424,12 @@ class _PartnerLandingState extends State<PartnerLanding> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final (name, icon) in _categories)
+            for (final category in _categories)
               OutlinedButton.icon(
-                onPressed: () => _find(name),
+                onPressed: () => _find(category.name),
                 style: _outlineStyle,
-                icon: Icon(icon, size: 18),
-                label: Text(name),
+                icon: Icon(category.icon, size: 18),
+                label: Text(category.name),
               ),
           ],
         ),
@@ -430,6 +478,242 @@ class _PartnerLandingState extends State<PartnerLanding> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [description, const SizedBox(height: 12), action],
           );
+  }
+}
+
+class _MarketPreview extends StatefulWidget {
+  const _MarketPreview({super.key, required this.overlay, required this.open});
+
+  final bool overlay;
+  final ValueChanged<String> open;
+
+  @override
+  State<_MarketPreview> createState() => _MarketPreviewState();
+}
+
+class _MarketPreviewState extends State<_MarketPreview> {
+  Timer? _walkthrough;
+  bool _started = false;
+  bool _userSelected = false;
+  int _selected = 0;
+  int _direction = 1;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) ||
+        !TickerMode.valuesOf(context).enabled) {
+      _stop();
+    } else if (!_started) {
+      _started = true;
+      _walkthrough = Timer.periodic(const Duration(milliseconds: 1480), (_) {
+        _select(_selected + 1);
+        if (_selected == _categories.length - 1) _stop();
+      });
+    }
+  }
+
+  void _stop() {
+    _walkthrough?.cancel();
+    _walkthrough = null;
+  }
+
+  void _select(int index, {bool manual = false}) {
+    if (manual) {
+      _started = true;
+      _stop();
+    }
+    if (_selected == index) return;
+    setState(() {
+      _direction = index > _selected ? 1 : -1;
+      _selected = index;
+      _userSelected = manual;
+    });
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final current = _categories[_selected];
+    final tabTextStyle = Theme.of(context).textTheme.labelLarge;
+    final profile = Row(
+      key: ValueKey(_selected),
+      children: [
+        ExcludeSemantics(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: _partnerIce,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Icon(current.icon, size: 19, color: _partnerCyan),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                current.company,
+                style: const TextStyle(
+                  color: _partnerInk,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                '주력 분야 · ${current.specialty} ${current.share}%',
+                style: const TextStyle(color: _partnerQuiet, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final content = reduced
+        ? profile
+        : ClipRect(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 270),
+              switchInCurve: const Cubic(.16, 1, .30, 1),
+              switchOutCurve: Curves.easeIn,
+              transitionBuilder: (child, animation) {
+                final incoming = child.key == profile.key;
+                return ExcludeSemantics(
+                  excluding: !incoming,
+                  child: SlideTransition(
+                    position: Tween(
+                      begin: Offset(_direction * (incoming ? .12 : -.12), 0),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: FadeTransition(opacity: animation, child: child),
+                  ),
+                );
+              },
+              child: profile,
+            ),
+          );
+    final card = MouseRegion(
+      onEnter: (_) => _stop(),
+      child: Focus(
+        canRequestFocus: false,
+        onFocusChange: (focused) {
+          if (focused) _stop();
+        },
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: widget.overlay ? null : Border.all(color: _partnerLine),
+            boxShadow: widget.overlay
+                ? const [
+                    BoxShadow(
+                      blurRadius: 24,
+                      offset: Offset(0, 7),
+                      color: Color(0x26122336),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 9),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '운영기업 프로필 예시',
+                  style: TextStyle(
+                    color: _partnerQuiet,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                ),
+                Wrap(
+                  spacing: 3,
+                  runSpacing: 2,
+                  children: [
+                    for (var index = 0; index < _categories.length; index++)
+                      Semantics(
+                        selected: index == _selected,
+                        child: TextButton(
+                          onPressed: () => _select(index, manual: true),
+                          style: TextButton.styleFrom(
+                            foregroundColor: index == _selected
+                                ? _partnerCyan
+                                : _partnerInk,
+                            backgroundColor: index == _selected
+                                ? _partnerIce
+                                : null,
+                            minimumSize: const Size(44, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 7),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            animationDuration: reduced
+                                ? Duration.zero
+                                : const Duration(milliseconds: 140),
+                            textStyle: tabTextStyle?.copyWith(
+                              fontSize: 13,
+                              fontWeight: index == _selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                          child: Text(_categories[index].tab),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        liveRegion: _userSelected,
+                        child: content,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    IconButton(
+                      tooltip: '이 분야 운영기업 보기',
+                      onPressed: () {
+                        _stop();
+                        widget.open(current.name);
+                      },
+                      style: IconButton.styleFrom(
+                        foregroundColor: _partnerCyan,
+                        backgroundColor: _partnerIce,
+                      ),
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: reduced ? 0 : 14, end: 0),
+      duration: reduced ? Duration.zero : const Duration(milliseconds: 720),
+      curve: const Interval(.18, 1, curve: Cubic(.16, 1, .30, 1)),
+      builder: (context, offset, child) => Transform.translate(
+        offset: Offset(0, reduced ? 0 : offset),
+        child: child,
+      ),
+      child: card,
+    );
   }
 }
 

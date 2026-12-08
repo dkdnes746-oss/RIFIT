@@ -49,6 +49,8 @@ class FlowLanding extends StatefulWidget {
 class _FlowLandingState extends State<FlowLanding>
     with SingleTickerProviderStateMixin {
   int phase = 0;
+  int replay = 0;
+  int selection = 0;
   bool playing = false;
   late final AnimationController clock = AnimationController(
     vsync: this,
@@ -74,11 +76,14 @@ class _FlowLandingState extends State<FlowLanding>
     }
   }
 
-  void _showPhase(int value) {
+  void _choosePhase(int value) => _showPhase(value, repeatSelection: true);
+
+  void _showPhase(int value, {bool repeatSelection = false}) {
     clock.stop();
     setState(() {
       playing = false;
       phase = value;
+      if (repeatSelection) selection++;
     });
   }
 
@@ -90,6 +95,7 @@ class _FlowLandingState extends State<FlowLanding>
     } else {
       setState(() {
         phase = 0;
+        replay++;
         playing = true;
       });
       clock.forward(from: 0);
@@ -218,7 +224,19 @@ class _FlowLandingState extends State<FlowLanding>
                       ),
                     ],
                   ),
-                  SizedBox(height: wide ? 58 : 32),
+                  SizedBox(height: wide ? 24 : 18),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 690),
+                      child: _Journey(
+                        phase: phase,
+                        replay: replay,
+                        selection: selection,
+                        select: _choosePhase,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: wide ? 29 : 22),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       color: Colors.white,
@@ -255,7 +273,7 @@ class _FlowLandingState extends State<FlowLanding>
                                   child: _Stages(
                                     phase: phase,
                                     wide: true,
-                                    change: _showPhase,
+                                    change: _choosePhase,
                                   ),
                                 ),
                                 const SizedBox(width: 30),
@@ -266,7 +284,7 @@ class _FlowLandingState extends State<FlowLanding>
                             _Stages(
                               phase: phase,
                               wide: false,
-                              change: _showPhase,
+                              change: _choosePhase,
                             ),
                             const SizedBox(height: 17),
                             _stageBody(context),
@@ -389,7 +407,10 @@ class _FlowLandingState extends State<FlowLanding>
                       ?current,
                     ],
                   ),
-                  child: KeyedSubtree(key: ValueKey(phase), child: body),
+                  child: KeyedSubtree(
+                    key: ValueKey((phase, selection)),
+                    child: body,
+                  ),
                 ),
               ),
       ),
@@ -615,44 +636,55 @@ class _Inbox extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const _PanelTitle('제출된 제안서'),
-      for (final offer in _proposals)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            runSpacing: 4,
-            spacing: 12,
-            children: [
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    offer.name,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: _ink,
-                      fontSize: 16,
+      for (final (index, offer) in _proposals.indexed)
+        _StageReveal(
+          builder: (context, progress, child) {
+            final arrived = Curves.easeOutCubic.transform(
+              ((progress - index * .17) / (1 - index * .17)).clamp(0.0, 1.0),
+            );
+            return Transform.translate(
+              offset: Offset((1 - arrived) * 14, 0),
+              child: Opacity(opacity: .72 + .28 * arrived, child: child),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: 4,
+              spacing: 12,
+              children: [
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      offer.name,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: _ink,
+                        fontSize: 16,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    offer.file,
-                    style: const TextStyle(color: _muted, fontSize: 13),
-                  ),
-                ],
-              ),
-              Text(
-                offer.price,
-                style: const TextStyle(
-                  color: _green,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                  fontFeatures: [FontFeature.tabularFigures()],
+                    const SizedBox(height: 3),
+                    Text(
+                      offer.file,
+                      style: const TextStyle(color: _muted, fontSize: 13),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+                Text(
+                  offer.price,
+                  style: const TextStyle(
+                    color: _green,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
     ],
@@ -673,6 +705,35 @@ class _AiStage extends StatelessWidget {
         style: TextStyle(color: _muted, height: 1.6),
       ),
       const SizedBox(height: 10),
+      _StageReveal(
+        builder: (context, progress, _) => ClipRRect(
+          borderRadius: BorderRadius.circular(5),
+          child: Row(
+            children: [
+              for (final (index, criterion) in _criteria.indexed)
+                Expanded(
+                  flex: criterion.$2,
+                  child: Padding(
+                    padding: EdgeInsets.only(right: index == 2 ? 0 : 2),
+                    child: ExcludeSemantics(
+                      child: LinearProgressIndicator(
+                        value: ((progress - index * .2) / .6).clamp(0.0, 1.0),
+                        minHeight: 8,
+                        color: const [
+                          _green,
+                          Color(0xff43a483),
+                          Color(0xff95cab1),
+                        ][index],
+                        backgroundColor: _line,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 8),
       Wrap(
         spacing: 7,
         runSpacing: 5,
@@ -739,13 +800,18 @@ class _Review extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
-              LinearProgressIndicator(
-                value: offer.scores.reduce((a, b) => a + b) / 100,
-                minHeight: 6,
-                color: _green,
-                backgroundColor: _mint,
-                borderRadius: BorderRadius.circular(4),
-                semanticsLabel: '${offer.name} 최종 점수',
+              _StageReveal(
+                builder: (context, progress, _) => LinearProgressIndicator(
+                  value:
+                      Curves.easeOutCubic.transform(progress) *
+                      offer.scores.reduce((a, b) => a + b) /
+                      100,
+                  minHeight: 6,
+                  color: _green,
+                  backgroundColor: _mint,
+                  borderRadius: BorderRadius.circular(4),
+                  semanticsLabel: '${offer.name} 최종 점수',
+                ),
               ),
               const SizedBox(height: 4),
               Text(
@@ -760,4 +826,335 @@ class _Review extends StatelessWidget {
         ),
     ],
   );
+}
+
+class _StageReveal extends StatelessWidget {
+  const _StageReveal({required this.builder, this.child});
+  final ValueWidgetBuilder<double> builder;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return builder(context, 1, child);
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 540),
+      builder: builder,
+      child: child,
+    );
+  }
+}
+
+class _Journey extends StatefulWidget {
+  const _Journey({
+    required this.phase,
+    required this.replay,
+    required this.selection,
+    required this.select,
+  });
+  final int phase, replay, selection;
+  final ValueChanged<int> select;
+  @override
+  State<_Journey> createState() => _JourneyState();
+}
+
+class _JourneyState extends State<_Journey>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController movement = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  );
+  bool started = false;
+  int? replayPhase;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      movement.value = 1;
+      started = true;
+    } else if (!started) {
+      started = true;
+      movement.forward();
+    }
+  }
+
+  @override
+  void didUpdateWidget(_Journey oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.replay == widget.replay &&
+        oldWidget.phase == widget.phase &&
+        oldWidget.selection == widget.selection) {
+      return;
+    }
+    replayPhase = oldWidget.replay != widget.replay ? null : widget.phase;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      movement.value = 1;
+      return;
+    }
+    movement.duration = Duration(
+      milliseconds: replayPhase == null ? 2400 : 780,
+    );
+    movement.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    movement.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final compact = constraints.maxWidth < 450;
+      return Stack(
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: compact ? 82 : 104,
+            child: ExcludeSemantics(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _JourneyArt(
+                    movement: movement,
+                    replayPhase: replayPhase,
+                  ),
+                  isComplex: true,
+                ),
+              ),
+            ),
+          ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (i, label) in [
+                'PDF 제안서 2건',
+                'AI 평가기준 3개',
+                '예시 심사 88·85점',
+              ].indexed)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: widget.phase == i,
+                    label: '$label, ${_steps[i]} 단계 보기',
+                    excludeSemantics: true,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => widget.select(i),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            1,
+                            compact ? 78 : 100,
+                            1,
+                            7,
+                          ),
+                          child: Text(
+                            label,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: widget.phase == i ? _green : _ink,
+                              fontSize: compact ? 12 : 14,
+                              fontWeight: FontWeight.w700,
+                              height: 1.35,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      );
+    },
+  );
+}
+
+// The two documents stay on the board. Their travelling copy links evidence,
+// rubric and review while the underlying labels remain available throughout.
+class _JourneyArt extends CustomPainter {
+  _JourneyArt({required this.movement, required this.replayPhase})
+    : super(repaint: movement);
+  final Animation<double> movement;
+  final int? replayPhase;
+
+  double _section(int phase, double from, double to) {
+    if (replayPhase != null && replayPhase != phase) return 1;
+    final x = replayPhase == null
+        ? ((movement.value - from) / (to - from))
+        : movement.value;
+    return x.clamp(0.0, 1.0);
+  }
+
+  Paint _paint(Color c) => Paint()..color = c;
+  void _round(Canvas c, Rect rect, double radius, Color color) => c.drawRRect(
+    RRect.fromRectAndRadius(rect, Radius.circular(radius)),
+    _paint(color),
+  );
+  void _stroke(Canvas c, Offset from, Offset to, Color color, double weight) {
+    c.drawLine(
+      from,
+      to,
+      Paint()
+        ..color = color
+        ..strokeWidth = weight
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  void _card(Canvas c, Rect rect, Color fill, double radius) {
+    final shape = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+    c.drawShadow(Path()..addRRect(shape), const Color(0x30335e4c), 3, false);
+    c.drawRRect(shape, _paint(fill));
+    c.drawRRect(
+      shape,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1
+        ..color = const Color(0xff98b6ac),
+    );
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final xs = [for (var i = 0; i < 3; i++) size.width * (1 + 2 * i) / 6];
+    final scale = (size.width / 400).clamp(.66, 1.12).toDouble();
+    final center = size.height * .53;
+    final from = _section(0, 0, .34),
+        scan = _section(1, .32, .70),
+        grade = _section(2, .65, 1);
+    final firstLink = _section(1, .18, .48), secondLink = _section(2, .52, .82);
+    for (var i = 0; i < 2; i++) {
+      final p = i == 0 ? firstLink : secondLink;
+      final a = Offset(xs[i] + 34 * scale, center),
+          b = Offset(xs[i + 1] - 36 * scale, center);
+      _stroke(canvas, a, b, const Color(0xffb0c8bf), 1.8);
+      final tip = Offset.lerp(a, b, Curves.easeInOutCubic.transform(p))!;
+      _stroke(canvas, a, tip, _green, 2.2);
+      if (p > 0 && p < 1) {
+        canvas.save();
+        canvas.translate(tip.dx, tip.dy);
+        canvas.rotate(-.15);
+        _round(
+          canvas,
+          Rect.fromCenter(
+            center: Offset.zero,
+            width: 11 * scale,
+            height: 14 * scale,
+          ),
+          2,
+          _green,
+        );
+        _stroke(
+          canvas,
+          Offset(-2 * scale, -2 * scale),
+          Offset(2 * scale, -2 * scale),
+          Colors.white,
+          1,
+        );
+        canvas.restore();
+      }
+    }
+    for (var i = 0; i < 3; i++) {
+      canvas.save();
+      canvas.translate(xs[i], center);
+      canvas.scale(scale);
+      switch (i) {
+        case 0:
+          _dossiers(canvas, from);
+        case 1:
+          _rubric(canvas, scan);
+        case 2:
+          _scorecard(canvas, grade);
+      }
+      canvas.restore();
+    }
+  }
+
+  void _dossiers(Canvas c, double progress) {
+    final t = Curves.easeOutCubic.transform(progress);
+    c.save();
+    c.translate(-7 - (1 - t) * 18, -3 - (1 - t) * 4);
+    c.rotate(-.18 - (1 - t) * .09);
+    _card(c, const Rect.fromLTWH(-19, -27, 41, 53), const Color(0xffa4dfcc), 4);
+    c.restore();
+    c.save();
+    c.translate(5 - (1 - t) * 26, 3 - (1 - t) * 12);
+    c.rotate((1 - t) * .18 + .04);
+    _card(c, const Rect.fromLTWH(-22, -28, 44, 56), Colors.white, 5);
+    final fold = Path()
+      ..moveTo(11, -27)
+      ..lineTo(21, -17)
+      ..lineTo(11, -17)
+      ..close();
+    c.drawPath(fold, _paint(const Color(0xffd7efe4)));
+    _round(c, const Rect.fromLTWH(-14, -16, 14, 6), 2, _green);
+    for (var i = 0; i < 3; i++) {
+      _stroke(
+        c,
+        Offset(-14, -2 + 7.0 * i),
+        Offset(i == 2 ? 3 : 13, -2 + 7.0 * i),
+        const Color(0xff8aa89d),
+        2,
+      );
+    }
+    c.restore();
+  }
+
+  void _rubric(Canvas c, double t) {
+    _card(c, const Rect.fromLTWH(-29, -23, 58, 49), const Color(0xff183c32), 7);
+    for (var i = 0; i < 3; i++) {
+      final cy = -12 + i * 12.0;
+      final reached = t > (i + .35) / 3;
+      c.drawCircle(
+        Offset(-18, cy),
+        2.7,
+        _paint(reached ? const Color(0xff83efd0) : const Color(0xff7b958a)),
+      );
+      _stroke(
+        c,
+        Offset(-9, cy),
+        Offset(17 - i * 3, cy),
+        reached ? const Color(0xffd7f0e5) : const Color(0xff9bada5),
+        2.6,
+      );
+    }
+    if (t > 0 && t < 1) {
+      final cy = -19 + t * 40;
+      _round(c, Rect.fromLTWH(-26, cy - 4, 52, 7), 2, const Color(0x4865efc5));
+      _stroke(c, Offset(-25, cy), Offset(25, cy), const Color(0xff75f7c4), 1.6);
+    }
+  }
+
+  void _scorecard(Canvas c, double progress) {
+    _card(c, const Rect.fromLTWH(-34, -23, 68, 49), Colors.white, 6);
+    _round(c, const Rect.fromLTWH(-25, -14, 19, 4), 2, const Color(0xff90b2a2));
+    for (var i = 0; i < _proposals.length; i++) {
+      final y = -2 + i * 11.0;
+      final t = Curves.easeOutCubic.transform(
+        ((progress - i * .15) / (1 - i * .15)).clamp(0.0, 1.0),
+      );
+      final total = _proposals[i].scores.reduce((a, b) => a + b);
+      _round(c, Rect.fromLTWH(-25, y, 49, 5), 2, const Color(0xffdcebe2));
+      if (t > 0) {
+        _round(
+          c,
+          Rect.fromLTWH(-25, y, 49 * total / 100 * t, 5),
+          2,
+          i == 0 ? _green : const Color(0xff55af91),
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_JourneyArt old) =>
+      old.replayPhase != replayPhase || old.movement != movement;
 }
