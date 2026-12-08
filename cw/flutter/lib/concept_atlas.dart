@@ -237,108 +237,134 @@ class AtlasHome extends StatelessWidget {
     final buyer = workspace.role == 'buyer';
     final operators = _mapList(directory['operators']);
     final profile = directory['promotion'] as Map?;
-    final publication = profile?['status'] == 'published';
+    final published = profile?['status'] == 'published';
     final bids = _mapList(workspace.data['rfps']);
-    return _PaperSheet(
-      builder: (context, wide) {
-        final heading = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final cases = _mapList(profile?['cases']);
+    final status = profile == null
+        ? '프로필 미등록'
+        : published
+        ? '프로필 공개 중'
+        : '비공개 프로필';
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Title(buyer ? '운영기업 도감' : '우리 회사 운영 프로필', size: 34),
+        const SizedBox(height: 8),
+        Text(
+          buyer
+              ? '운영 사례와 주력 분야로 제안 요청 후보를 찾아보세요.'
+              : '${workspace.data['orgName'] ?? '우리 회사'} · $status',
+          style: const TextStyle(color: _muted, height: 1.55),
+        ),
+        const SizedBox(height: 15),
+        Wrap(
+          spacing: 9,
+          runSpacing: 7,
           children: [
-            _Title(buyer ? '운영기업 도감' : '우리 회사의\n운영 현장', size: wide ? 50 : 36),
-            const SizedBox(height: 13),
-            Text(
-              buyer
-                  ? '공개된 운영기업의 분야와 사례를 둘러보세요.'
-                  : '${workspace.data['orgName'] ?? '우리 회사'} · ${publication ? '프로필 공개 중' : '프로필 작성·검토'}',
-              style: const TextStyle(color: _muted, fontSize: 16, height: 1.5),
-            ),
-            const SizedBox(height: 18),
             _AtlasButton(
               label: buyer ? '운영기업 홍보관 열기' : '우리 회사 홍보 관리',
               onPressed: () => navigate('directory'),
             ),
+            TextButton(
+              onPressed: () => navigate(buyer ? 'bidNew' : 'specialty'),
+              child: Text(buyer ? '제안 요청 작성' : '주력분야 검증'),
+            ),
           ],
-        );
-        final sections = Column(
+        ),
+      ],
+    );
+    final profiles = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Title(buyer ? '공개 프로필' : '대표 운영 사례', size: 23),
+        const SizedBox(height: 8),
+        const Divider(color: _rule),
+        if (buyer) ...[
+          if (operators.isEmpty) const _EmptyLine('아직 등록된 공개 프로필이 없습니다.'),
+          for (final op in operators.take(5)) _ProfileRow(profile: op),
+        ] else ...[
+          if (profile?['summary'] case final String summary
+              when summary.isNotEmpty)
+            _EmptyLine(summary),
+          if (cases.isEmpty) const _EmptyLine('공유할 대표 사례를 등록해 보세요.'),
+          for (final item in cases.take(4))
+            _EditorialLine(
+              title: item['title']?.toString() ?? '',
+              body: item['description']?.toString() ?? '',
+            ),
+          _LiveShares(entries: _mapList(profile?['specialties'])),
+        ],
+      ],
+    );
+    final pipeline = DecoratedBox(
+      decoration: BoxDecoration(
+        color: _wash,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 13, 14, 8),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Title(buyer ? '공개 프로필' : '대표 운영 사례', size: 25),
-            const SizedBox(height: 10),
-            if (buyer) ...[
-              if (operators.isEmpty) const _EmptyLine('아직 등록된 공개 프로필이 없습니다.'),
-              for (final op in operators.take(5)) _ProfileRow(profile: op),
-            ] else ...[
-              if ((profile?['summary'] as String? ?? '').isNotEmpty)
-                _EmptyLine(profile!['summary']),
-              if (_mapList(profile?['cases']).isEmpty)
-                const _EmptyLine('공유할 대표 사례를 등록해 보세요.'),
-              for (final item in _mapList(profile?['cases']).take(4))
-                _EditorialLine(
-                  title: item['title'] ?? '',
-                  body: item['description'] ?? '',
-                ),
-              _LiveShares(entries: _mapList(profile?['specialties'])),
-            ],
-          ],
-        );
-        final pipeline = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _Title(buyer ? '우리 회사 입찰' : '참여할 입찰', size: 25),
-            const SizedBox(height: 10),
+            _Title(buyer ? '우리 회사 입찰' : '참여할 입찰', size: 21),
+            const SizedBox(height: 8),
             if (bids.isEmpty)
-              _EmptyLine(
-                buyer ? '입찰을 만들면 이곳에 표시됩니다.' : '확인할 수 있는 입찰이 아직 없습니다.',
-              ),
+              _EmptyLine(buyer ? '입찰을 만들면 이곳에 표시됩니다.' : '확인할 수 있는 입찰이 없습니다.'),
             for (final bid in bids.take(3))
-              _EditorialLine(
-                title: bid['title'] ?? '',
-                body: _status(bid['status']),
-              ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                style: TextButton.styleFrom(foregroundColor: _ink),
-                onPressed: () => navigate('bids'),
-                icon: const Icon(Icons.arrow_forward),
-                label: Text(buyer ? '입찰 관리' : '입찰·제안서 열기'),
-              ),
-            ),
-            if (buyer)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  style: TextButton.styleFrom(foregroundColor: _ink),
-                  onPressed: () => navigate('review'),
-                  child: const Text('제안서 비교·심사'),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  bid['title']?.toString() ?? '제안 요청',
+                  style: const TextStyle(
+                    color: _ink,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
+                subtitle: Text(
+                  _status(bid['effectiveStatus'] ?? bid['status']),
+                  style: const TextStyle(color: _muted),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded, color: _ink),
+                onTap: () {
+                  final id = bid['id'];
+                  navigate(
+                    id is String && id.isNotEmpty ? 'bidOpen:$id' : 'bids',
+                  );
+                },
               ),
-          ],
-        );
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _Split(
-              wide: wide,
-              leading: heading,
-              trailing: AspectRatio(
-                aspectRatio: wide ? 2.7 : 2.3,
-                child: const _CoverPhoto(),
-              ),
-            ),
-            const SizedBox(height: 28),
-            const Divider(color: _ink, thickness: 1.4),
-            const SizedBox(height: 18),
-            _Split(
-              wide: wide,
-              leading: sections,
-              trailing: pipeline,
-              firstFlex: 12,
-              secondFlex: 8,
+            Wrap(
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed: () => navigate('bids'),
+                  child: Text(buyer ? '입찰 관리' : '입찰·제안서 열기'),
+                ),
+                if (buyer)
+                  TextButton(
+                    onPressed: () => navigate('review'),
+                    child: const Text('제안서 비교·심사'),
+                  ),
+              ],
             ),
           ],
-        );
-      },
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        heading,
+        const SizedBox(height: 25),
+        LayoutBuilder(
+          builder: (context, box) => _Split(
+            wide: box.maxWidth >= 720,
+            leading: profiles,
+            trailing: pipeline,
+            firstFlex: 12,
+            secondFlex: 8,
+          ),
+        ),
+      ],
     );
   }
 }

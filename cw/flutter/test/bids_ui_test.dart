@@ -20,7 +20,9 @@ const rfp = <String, dynamic>{
   'rubric': [
     {'id': 'staff', 'label': '운영 인력 계획', 'weight': 100},
   ],
-  'requirements': [],
+  'requirements': [
+    {'id': 'offer', 'kind': 'pdf', 'label': '운영 제안서', 'required': true},
+  ],
 };
 const proposal = <String, dynamic>{
   'operatorId': 'op1',
@@ -31,7 +33,9 @@ const proposal = <String, dynamic>{
   'submittedAt': '2026-01-03T02:00:00Z',
   'notes': '2개조 운영',
   'price': 100000,
-  'files': [],
+  'files': [
+    {'id': 'doc', 'name': '운영안.pdf', 'requirementId': 'offer'},
+  ],
   'aiEvaluation': {
     'summary': '예상 운영 계획입니다.',
     'total': 75,
@@ -172,6 +176,8 @@ void main() {
       await tester.tap(panel);
       await tester.pumpAndSettle();
       expect(find.text('실적.pdf 2쪽 · 운영 계획 제시'), findsOneWidget);
+      expect(find.text('PDF 1개 첨부'), findsOneWidget);
+      expect(find.text('운영안.pdf'), findsOneWidget);
       final evaluate = find.widgetWithText(OutlinedButton, 'AI 예비 평가');
       await tester.ensureVisible(evaluate);
       await tester.tap(evaluate);
@@ -180,7 +186,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.descendant(
-          of: find.byType(DataTable),
+          of: find.byKey(const ValueKey('bid-score-comparison')),
           matching: find.text('84 / 100'),
         ),
         findsOneWidget,
@@ -194,6 +200,60 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('사이로 입력'), findsOneWidget);
       expect(workspace.calls, isNot(contains('bids.review')));
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'comparison shows formatted prices and gated AI scores at mobile and desktop sizes',
+    (tester) async {
+      final workspace = _ReviewWorkspace('buyer');
+      workspace.data['workPro'] = false;
+      await _showBidsPage(
+        tester,
+        workspace,
+        'bidOpen:bid1',
+        const Size(320, 680),
+      );
+      for (final width in [320.0, 1100.0]) {
+        tester.view.physicalSize = Size(width, 680);
+        await tester.pumpAndSettle();
+        final comparison = find.byKey(const ValueKey('bid-score-comparison'));
+        for (final value in ['100,000원', '구독 시 확인', '미평가']) {
+          expect(
+            find.descendant(of: comparison, matching: find.text(value)),
+            findsOneWidget,
+          );
+        }
+        expect(
+          find.byType(DataTable),
+          width == 320 ? findsNothing : findsOneWidget,
+        );
+        expect(find.text('75 / 100'), findsNothing);
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
+  testWidgets(
+    '320px operator filters own folder, clears query and opens a proposal',
+    (tester) async {
+      final workspace = _ReviewWorkspace('operator');
+      await _showBidsPage(tester, workspace, 'review', const Size(320, 680));
+      expect(find.text('내 제안 · 제출 완료'), findsOneWidget);
+      final search = find.byType(TextField);
+      await tester.enterText(search, '없는입찰');
+      await tester.pumpAndSettle();
+      expect(find.text('검색 조건에 맞는 입찰이 없습니다.'), findsOneWidget);
+      await tester.enterText(search, '');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('초대받은 입찰'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('채용 운영'));
+      await tester.tap(find.text('채용 운영'));
+      await tester.pumpAndSettle();
+      expect(find.text('우리 회사 제안서'), findsOneWidget);
+      expect(find.text('제안 금액 100,000원'), findsOneWidget);
+      expect(find.text('제안서 비교'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

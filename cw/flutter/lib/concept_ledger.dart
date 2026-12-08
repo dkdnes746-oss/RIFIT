@@ -219,17 +219,20 @@ class _Title extends StatelessWidget {
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: TextStyle(
-            color: _ink,
-            fontSize: wide ? 52 : 36,
-            fontWeight: FontWeight.w700,
-            height: 1.17,
-            letterSpacing: wide ? -1.8 : -1.2,
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            style: const TextStyle(
+              color: _ink,
+              fontSize: 34,
+              fontWeight: FontWeight.w700,
+              height: 1.17,
+              letterSpacing: -1.0,
+            ),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 7),
         Text(
           subtitle,
           style: const TextStyle(color: _muted, fontSize: 16, height: 1.55),
@@ -242,13 +245,13 @@ class _Title extends StatelessWidget {
         backgroundColor: _accent,
         foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       ),
       label: Text(action),
       icon: const Icon(Icons.arrow_forward, size: 18),
     );
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: EdgeInsets.zero,
       child: wide
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -503,6 +506,7 @@ class LedgerHome extends StatelessWidget {
   });
   final Workspace workspace;
   final ValueChanged<String> navigate;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, size) {
@@ -513,75 +517,160 @@ class LedgerHome extends StatelessWidget {
                 .where((r) => (r['effectiveStatus'] ?? r['status']) == 'review')
                 .toList()
           : _rows(workspace.data['bidFolder']);
+      final wider = size.maxWidth >= 690;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _Title(
             title: buyer ? '제안서 심사실' : '제출본 기록실',
             subtitle: buyer
-                ? '심사가 시작된 입찰과 제출본의 근거를 검토하세요.'
-                : '우리 회사가 작성하거나 제출한 제안서의 진행 상태를 확인하세요.',
+                ? '접수가 끝난 발주의 제안과 심사 근거를 검토하세요.'
+                : '우리 회사가 작성하거나 제출한 제안서의 상태를 확인하세요.',
             action: buyer ? '전체 심사 목록' : '입찰공고 찾기',
             onAction: () => navigate(buyer ? 'review' : 'bids'),
-            wide: size.maxWidth >= 780,
+            wide: wider,
           ),
-          const SizedBox(height: 30),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  buyer ? '심사 대기 입찰' : '회사 입찰 폴더',
-                  style: const TextStyle(
-                    color: _ink,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
+          const SizedBox(height: 20),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: _rule),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DecoratedBox(
+                  decoration: const BoxDecoration(
+                    color: _lavender,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(11),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              buyer ? '심사 대기 입찰' : '회사 입찰 폴더',
+                              style: const TextStyle(
+                                color: _ink,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 7),
+                        Text(
+                          '${queue.length}건',
+                          style: const TextStyle(
+                            color: _accent,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: _numeric,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              Text(
-                '${queue.length}건',
-                style: const TextStyle(
-                  color: _accent,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 18,
-                ),
-              ),
-            ],
+                if (queue.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(15),
+                    child: Text(
+                      buyer
+                          ? '현재 심사 중인 입찰이 없습니다.'
+                          : '아직 기록된 제안서가 없습니다. 참여할 공고에서 작성을 시작하세요.',
+                      style: const TextStyle(color: _muted, height: 1.6),
+                    ),
+                  ),
+                for (var index = 0; index < queue.length; index++) ...[
+                  if (index > 0) const Divider(height: 1, color: _rule),
+                  _LedgerEntry(
+                    item: queue[index],
+                    buyer: buyer,
+                    column: wider,
+                    navigate: navigate,
+                  ),
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
-          const Divider(height: 2, thickness: 2, color: _ink),
-          if (queue.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Text(
-                buyer
-                    ? '현재 심사 중인 입찰이 없습니다. 접수가 끝난 입찰은 여기에서 열 수 있습니다.'
-                    : '아직 저장된 제출본이 없습니다. 참여할 공고에서 제안서 작성을 시작하세요.',
-                style: const TextStyle(color: _muted, height: 1.6),
-              ),
-            ),
-          for (final item in queue)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              onTap: () =>
-                  navigate('bidOpen:${buyer ? item['id'] : item['rfpId']}'),
-              title: Text(
-                _text(item['title']),
-                style: const TextStyle(
-                  color: _ink,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              subtitle: Text(
-                buyer
-                    ? '접수된 제안서 ${item['submittedCount'] ?? 0}건'
-                    : '${const {'draft': '작성 중', 'submitted': '제출 완료', 'withdrawn': '철회'}[item['status']] ?? '준비 중'} · 제출본 ${item['revision'] ?? 0}건',
-              ),
-              trailing: const Icon(Icons.arrow_forward, color: _accent),
-            ),
-          const Divider(height: 1, color: _rule),
         ],
       );
     },
   );
+}
+
+class _LedgerEntry extends StatelessWidget {
+  const _LedgerEntry({
+    required this.item,
+    required this.buyer,
+    required this.column,
+    required this.navigate,
+  });
+
+  final Map<String, dynamic> item;
+  final bool buyer, column;
+  final ValueChanged<String> navigate;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = Text(
+      _text(item['title']).isEmpty ? '제안 요청' : _text(item['title']),
+      style: const TextStyle(
+        color: _ink,
+        fontWeight: FontWeight.w700,
+        height: 1.4,
+      ),
+    );
+    final status = buyer
+        ? '접수된 제안서 ${item['submittedCount'] ?? 0}건'
+        : '${const {'draft': '작성 중', 'submitted': '제출 완료', 'withdrawn': '철회'}[item['status']] ?? '준비 중'} · 제출본 ${item['revision'] ?? 0}건';
+    final info = Text(
+      status,
+      style: const TextStyle(
+        color: _muted,
+        height: 1.4,
+        fontFeatures: _numeric,
+      ),
+    );
+    final id = item[buyer ? 'id' : 'rfpId'];
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () =>
+            navigate(id is String && id.isNotEmpty ? 'bidOpen:$id' : 'review'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+          child: Row(
+            children: [
+              Expanded(
+                child: column
+                    ? Row(
+                        children: [
+                          Expanded(flex: 7, child: title),
+                          const SizedBox(width: 10),
+                          Expanded(flex: 4, child: info),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [title, const SizedBox(height: 4), info],
+                      ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.arrow_forward_rounded, color: _accent, size: 19),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -2,13 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'workspace.dart';
 
-const _navy = Color(0xff182b40);
-const _teal = Color(0xff006b60);
-const _paper = Color(0xfffcfaf5);
-const _line = Color(0xffdedbd1);
-const _quiet = Color(0xff4d5961);
 const _chartColors = [
-  _teal,
+  Color(0xff006b60),
   Color(0xff52798d),
   Color(0xffa46441),
   Color(0xff395670),
@@ -297,58 +292,94 @@ class _DirectoryPageState extends State<DirectoryPage> {
     final rows = _favoritesOnly
         ? favorites.values.toList()
         : _rows(results['operators']);
-    final filters = Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        SizedBox(
-          width: spacious ? 224 : 145,
-          child: _Select(
+    final filters = _Panel(
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+          final category = _Select(
             label: '업종',
             value: _category,
             options: _strings(directory['categories']),
             onChanged: (value) => setState(() => _category = value),
-          ),
-        ),
-        SizedBox(
-          width: spacious ? 224 : 145,
-          child: _Select(
+          );
+          final region = _Select(
             label: '지역',
             value: _region,
             options: _strings(directory['regions']),
             onChanged: (value) => setState(() => _region = value),
-          ),
-        ),
-        FilledButton.icon(
-          onPressed: _busy ? null : () => _load(),
-          icon: const Icon(Icons.search_rounded),
-          label: const Text('조건 검색'),
-        ),
+          );
+          final search = FilledButton.icon(
+            onPressed: _busy ? null : () => _load(),
+            icon: const Icon(Icons.search_rounded, size: 19),
+            label: const Text('조건 검색'),
+          );
+          if (bounds.maxWidth >= 520 * scale) {
+            return Row(
+              children: [
+                Expanded(child: category),
+                const SizedBox(width: 12),
+                Expanded(child: region),
+                const SizedBox(width: 16),
+                search,
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (bounds.maxWidth >= 220 * scale)
+                Row(
+                  children: [
+                    Expanded(child: category),
+                    const SizedBox(width: 8),
+                    Expanded(child: region),
+                  ],
+                )
+              else ...[
+                category,
+                const SizedBox(height: 10),
+                region,
+              ],
+              const SizedBox(height: 10),
+              search,
+            ],
+          );
+        },
+      ),
+    );
+    final tabs = SegmentedButton<bool>(
+      segments: const [
+        ButtonSegment(value: false, label: Text('업체 검색')),
+        ButtonSegment(value: true, label: Text('저장한 후보')),
       ],
+      selected: {_favoritesOnly},
+      showSelectedIcon: false,
+      onSelectionChanged: (value) => setState(() {
+        _favoritesOnly = value.single;
+        _searchError = null;
+      }),
+    );
+    const title = _Title(
+      text: '업체 찾기',
+      description: '무료 홍보관에서 주력 분야와 운영 사례를 확인하고, 제안을 받을 후보를 저장하세요.',
     );
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Title(
-          text: '업체 찾기',
-          description: '운영 분야와 지역을 기준으로 제안 요청 후보를 찾으세요.',
-        ),
-        const SizedBox(height: 20),
-        SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: false, label: Text('업체 검색')),
-            ButtonSegment(value: true, label: Text('저장한 후보')),
-          ],
-          selected: {_favoritesOnly},
-          showSelectedIcon: false,
-          onSelectionChanged: (value) {
-            setState(() {
-              _favoritesOnly = value.single;
-              _searchError = null;
-            });
-          },
-        ),
+        if (spacious && MediaQuery.textScalerOf(context).scale(16) < 22)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Expanded(child: title),
+              const SizedBox(width: 24),
+              tabs,
+            ],
+          )
+        else ...[
+          title,
+          const SizedBox(height: 16),
+          Align(alignment: Alignment.centerLeft, child: tabs),
+        ],
         if (!_favoritesOnly) ...[
           const SizedBox(height: 19),
           filters,
@@ -365,10 +396,24 @@ class _DirectoryPageState extends State<DirectoryPage> {
           ],
         ],
         const SizedBox(height: 28),
-        _SectionTitle(
-          text: _favoritesOnly ? '저장한 운영업체' : '운영업체 검색 결과',
-          description: _favoritesOnly ? '저장한 후보는 제안 요청에서 불러올 수 있습니다.' : '',
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 4,
+          children: [
+            _SectionTitle(text: _favoritesOnly ? '저장한 운영업체' : '운영업체 검색 결과'),
+            Text(
+              '표시 중 ${rows.length}곳',
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
+          ],
         ),
+        if (_favoritesOnly)
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Text('저장한 후보는 제안 요청에서 불러올 수 있습니다.'),
+          ),
         const SizedBox(height: 9),
         if (rows.isEmpty)
           _Notice(
@@ -407,83 +452,110 @@ class _DirectoryPageState extends State<DirectoryPage> {
       _value(company['category']),
       _value(company['region']),
     ].where((item) => item.isNotEmpty).join(' · ');
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: _line)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: InkWell(
-              onTap: _busy ? null : () => _open(company, ad: ad),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 14,
-                  horizontal: 6,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        Text(
-                          _value(company['name'], '등록 운영업체'),
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(
-                                color: _navy,
-                                fontWeight: FontWeight.w700,
-                              ),
-                        ),
-                        if (ad)
-                          const Text(
-                            '광고',
-                            style: TextStyle(
-                              color: _teal,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    _VerificationLabel(verification: verification),
-                    if (subtitle.isNotEmpty)
-                      Text(subtitle, style: const TextStyle(color: _quiet)),
-                    if (ad && _map(company['campaign']).isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          _value(_map(company['campaign'])['title']),
-                          style: const TextStyle(
-                            color: _teal,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    if (_value(company['summary']).isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 3),
-                        child: Text(
-                          _value(company['summary']),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                ),
+    final palette = Theme.of(context).colorScheme;
+    final theme = Theme.of(context).textTheme;
+    final copy = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 3,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              _value(company['name'], '등록 운영업체'),
+              style: theme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            if (ad) const _AdLabel(),
+          ],
+        ),
+        if (subtitle.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Text(
+              subtitle,
+              style: theme.bodySmall?.copyWith(color: palette.onSurfaceVariant),
+            ),
+          ),
+        if (ad && _map(company['campaign']).isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 5),
+            child: Text(
+              _value(_map(company['campaign'])['title']),
+              style: TextStyle(
+                color: palette.primary,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
-          IconButton(
-            tooltip: favorite ? '후보 저장 해제' : '후보 저장',
-            onPressed: _busy ? null : () => _favorite(id, !favorite),
-            icon: Icon(
-              favorite ? Icons.bookmark : Icons.bookmark_border_rounded,
+        if (_value(company['summary']).isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              _value(company['summary']),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.bodyMedium?.copyWith(height: 1.45),
             ),
-            color: favorite ? _teal : _quiet,
           ),
-        ],
+      ],
+    );
+    final label = _VerificationLabel(verification: verification);
+    return Material(
+      color: ad ? palette.surfaceContainerLow : Colors.transparent,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: palette.outlineVariant)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: InkWell(
+                onTap: _busy ? null : () => _open(company, ad: ad),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(ad ? 14 : 4, 14, 3, 14),
+                  child: LayoutBuilder(
+                    builder: (context, bounds) {
+                      if (bounds.maxWidth >= 620 &&
+                          MediaQuery.textScalerOf(context).scale(16) < 22) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 3, child: copy),
+                            const SizedBox(width: 24),
+                            Expanded(
+                              flex: 2,
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 3),
+                                child: label,
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [copy, const SizedBox(height: 7), label],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: IconButton(
+                tooltip: favorite ? '후보 저장 해제' : '후보 저장',
+                onPressed: _busy ? null : () => _favorite(id, !favorite),
+                icon: Icon(
+                  favorite ? Icons.bookmark : Icons.bookmark_border_rounded,
+                ),
+                color: favorite ? palette.primary : palette.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -508,30 +580,48 @@ class _DirectoryPageState extends State<DirectoryPage> {
           label: const Text('업체 목록'),
         ),
         const SizedBox(height: 10),
-        _Title(
-          text: _value(company['name']),
-          description: [
-            _value(company['category']),
-            _value(company['region']),
-          ].join(' · '),
-        ),
-        const SizedBox(height: 14),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            FilledButton(
-              onPressed: _busy ? null : () => widget.navigate('bidNew:$id'),
-              child: const Text('제안 요청에 추가'),
-            ),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : () => _favorite(id, !saved),
-              icon: Icon(
-                saved ? Icons.bookmark : Icons.bookmark_border_rounded,
-              ),
-              label: Text(saved ? '저장 해제' : '후보 저장'),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, bounds) {
+            final title = _Title(
+              text: _value(company['name']),
+              description: [
+                _value(company['category']),
+                _value(company['region']),
+              ].join(' · '),
+            );
+            final actions = Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                FilledButton(
+                  onPressed: _busy ? null : () => widget.navigate('bidNew:$id'),
+                  child: const Text('제안 요청에 추가'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _favorite(id, !saved),
+                  icon: Icon(
+                    saved ? Icons.bookmark : Icons.bookmark_border_rounded,
+                  ),
+                  label: Text(saved ? '저장 해제' : '후보 저장'),
+                ),
+              ],
+            );
+            if (bounds.maxWidth >= 690 &&
+                MediaQuery.textScalerOf(context).scale(16) < 22) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: title),
+                  const SizedBox(width: 16),
+                  actions,
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [title, const SizedBox(height: 12), actions],
+            );
+          },
         ),
         if (_value(company['headline']).isNotEmpty) ...[
           const SizedBox(height: 25),
@@ -543,8 +633,10 @@ class _DirectoryPageState extends State<DirectoryPage> {
           const SizedBox(height: 20),
           DecoratedBox(
             decoration: BoxDecoration(
-              color: _paper,
-              border: Border.all(color: _line),
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Padding(
@@ -552,10 +644,7 @@ class _DirectoryPageState extends State<DirectoryPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    '광고',
-                    style: TextStyle(color: _teal, fontWeight: FontWeight.w700),
-                  ),
+                  const _AdLabel(),
                   const SizedBox(height: 5),
                   Text(
                     _value(campaign['title']),
@@ -571,23 +660,54 @@ class _DirectoryPageState extends State<DirectoryPage> {
           ),
         ],
         const SizedBox(height: 26),
-        _VerifiedRevenue(verification: _map(company['specialtyVerification'])),
-        const SizedBox(height: 26),
-        const _SectionTitle(text: '운영 사례'),
-        if (cases.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Text('공개된 운영 사례가 없습니다.'),
-          ),
-        ...cases.map(
-          (item) => ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              _value(item['title']),
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            subtitle: Text(_value(item['description'])),
-          ),
+        LayoutBuilder(
+          builder: (context, bounds) {
+            final revenue = _Panel(
+              child: _VerifiedRevenue(
+                verification: _map(company['specialtyVerification']),
+              ),
+            );
+            final references = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _SectionTitle(text: '운영 사례'),
+                if (cases.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 10),
+                    child: Text('공개된 운영 사례가 없습니다.'),
+                  ),
+                for (final item in cases) ...[
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      _value(item['title']),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(_value(item['description'])),
+                    ),
+                  ),
+                  const Divider(),
+                ],
+              ],
+            );
+            if (bounds.maxWidth >= 720 &&
+                MediaQuery.textScalerOf(context).scale(16) < 22) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: revenue),
+                  const SizedBox(width: 24),
+                  Expanded(child: references),
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [revenue, const SizedBox(height: 20), references],
+            );
+          },
         ),
         const SizedBox(height: 24),
         const _SectionTitle(
@@ -601,9 +721,9 @@ class _DirectoryPageState extends State<DirectoryPage> {
             padding: const EdgeInsets.only(bottom: 9),
             child: Text(
               '이번 달 리포트 열람 ${_value(quota['remaining'])}/${_value(quota['limit'])}건 남음',
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: _quiet),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         if (company['hasFinance'] != true)
@@ -670,7 +790,7 @@ class _Title extends StatelessWidget {
         child: Text(
           text,
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            color: _navy,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
             letterSpacing: -.6,
           ),
@@ -679,7 +799,13 @@ class _Title extends StatelessWidget {
       if (description.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text(description, style: const TextStyle(color: _quiet)),
+          child: Text(
+            description,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              height: 1.5,
+            ),
+          ),
         ),
     ],
   );
@@ -699,7 +825,7 @@ class _SectionTitle extends StatelessWidget {
         child: Text(
           text,
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            color: _navy,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -707,10 +833,58 @@ class _SectionTitle extends StatelessWidget {
       if (description.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: Text(description, style: const TextStyle(color: _quiet)),
+          child: Text(
+            description,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              height: 1.5,
+            ),
+          ),
         ),
     ],
   );
+}
+
+class _Panel extends StatelessWidget {
+  const _Panel({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final border = theme.inputDecorationTheme.border;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: border is OutlineInputBorder
+            ? border.borderRadius
+            : BorderRadius.circular(10),
+      ),
+      child: Padding(padding: const EdgeInsets.all(16), child: child),
+    );
+  }
+}
+
+class _AdLabel extends StatelessWidget {
+  const _AdLabel();
+  @override
+  Widget build(BuildContext context) {
+    final palette = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: palette.secondaryContainer,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        '광고',
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: palette.onSecondaryContainer,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
 }
 
 class _Notice extends StatelessWidget {
@@ -720,8 +894,8 @@ class _Notice extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: _paper,
-      border: Border.all(color: _line),
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Padding(
@@ -741,9 +915,15 @@ class _VerificationLabel extends StatelessWidget {
     final verified = verification['status'] == 'verified' && leader.isNotEmpty;
     final rows = _rows(verification['rows']);
     final share = rows.where((r) => r['name'] == leader).firstOrNull?['share'];
-    final color = verified ? Theme.of(context).colorScheme.primary : _quiet;
+    final color = verified
+        ? Theme.of(context).colorScheme.primary
+        : Theme.of(context).colorScheme.onSurfaceVariant;
     final text = verified
-        ? '$leader ${share ?? 0}% · $year년 검증'
+        ? [
+            leader,
+            if (share is num) '$share%',
+            if (year.isNotEmpty) '· $year년 검증',
+          ].join(' ')
         : year.isNotEmpty
         ? '$year년 매출 대조 · 주력분야 확인 중'
         : '주력분야 검증 전';
@@ -851,9 +1031,9 @@ class _VerifiedRevenue extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'RIFIT이 총매출과 계약·정산 증빙으로 대조한 비중입니다.',
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: _quiet),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ],
@@ -901,8 +1081,12 @@ class _FinanceReport extends StatelessWidget {
           _FinanceHistory(periods: _rows(data['periods'])),
         for (final row in _rows(data['indicators']))
           DecoratedBox(
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: _line)),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+              ),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 9),
@@ -942,18 +1126,82 @@ class _Promotion extends StatelessWidget {
     final profile = _map(directory['promotion']);
     final metrics = _map(directory['metrics']);
     final campaign = _map(directory['campaign']);
+    final status = _Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SectionTitle(
+            text: '홍보 구독',
+            description: workspace.promoPro
+                ? '이용 중입니다. 공개 프로필은 광고 영역에 표시될 수 있습니다.'
+                : '기본 프로필은 무료입니다. 홍보 구독을 신청하면 상단 광고에 참여할 수 있습니다.',
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton(
+              onPressed: () => navigate('promotionBilling'),
+              child: const Text('홍보 구독 관리'),
+            ),
+          ),
+          if (workspace.promoPro) ...[
+            const SizedBox(height: 16),
+            const Divider(),
+            const SizedBox(height: 14),
+            _SectionTitle(
+              text: '이번 달 반응',
+              description: _value(metrics['month']),
+            ),
+            const SizedBox(height: 10),
+            LayoutBuilder(
+              builder: (context, bounds) {
+                final data = [
+                  ('광고 노출', metrics['impressions']),
+                  ('광고 클릭', metrics['clicks']),
+                  ('후보 저장', metrics['favorites']),
+                ];
+                final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+                final columns = (bounds.maxWidth / (70 * scale)).floor().clamp(
+                  1,
+                  3,
+                );
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 10,
+                  children: [
+                    for (final item in data)
+                      SizedBox(
+                        width: (bounds.maxWidth - (columns - 1) * 8) / columns,
+                        child: _Metric(label: item.$1, value: item.$2),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+    final form = _ProfileEditor(
+      key: ValueKey(workspace.promoPro),
+      workspace: workspace,
+      profile: profile,
+      categories: _strings(directory['categories']),
+      regions: _strings(directory['regions']),
+    );
+    final editor = _CampaignEditor(workspace: workspace, data: campaign);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _Title(
           text: '내 업체 홍보',
-          description: '발주 기업에 보여줄 운영 프로필과 광고 성과를 관리합니다.',
+          description: '공개 프로필과 대표 운영 사례를 관리하고, 검증된 주력 분야를 발주 기업에 소개하세요.',
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         _VerificationLabel(
           verification: _map(profile['specialtyVerification']),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerLeft,
           child: FilledButton.tonalIcon(
@@ -962,63 +1210,44 @@ class _Promotion extends StatelessWidget {
             label: const Text('주력분야 검증 신청·내역'),
           ),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 20),
+        const Divider(),
+        const SizedBox(height: 20),
         LayoutBuilder(
-          builder: (context, constraints) {
-            final summary = Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _SectionTitle(
-                  text: '홍보 구독',
-                  description: workspace.promoPro
-                      ? '이용 중입니다. 공개 프로필은 광고 영역에 표시될 수 있습니다.'
-                      : '광고 영역 노출은 홍보 구독으로 이용할 수 있습니다.',
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton(
-                  onPressed: () => navigate('promotionBilling'),
-                  child: const Text('홍보 구독 관리'),
-                ),
-                if (workspace.promoPro) ...[
-                  const SizedBox(height: 22),
-                  _SectionTitle(
-                    text: '이번 달 반응',
-                    description: _value(metrics['month']),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 15,
-                    runSpacing: 8,
-                    children: [
-                      _Metric(label: '광고 노출', value: metrics['impressions']),
-                      _Metric(label: '광고 클릭', value: metrics['clicks']),
-                      _Metric(label: '후보 저장', value: metrics['favorites']),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  _CampaignEditor(workspace: workspace, data: campaign),
-                ],
-              ],
-            );
-            final form = _ProfileEditor(
-              key: ValueKey(workspace.promoPro),
-              workspace: workspace,
-              profile: profile,
-              categories: _strings(directory['categories']),
-              regions: _strings(directory['regions']),
-            );
-            if (constraints.maxWidth < 760) {
+          builder: (context, bounds) {
+            if (bounds.maxWidth < 730 ||
+                MediaQuery.textScalerOf(context).scale(16) > 22) {
               return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [summary, const SizedBox(height: 24), form],
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  status,
+                  const SizedBox(height: 22),
+                  form,
+                  if (workspace.promoPro) ...[
+                    const SizedBox(height: 24),
+                    editor,
+                  ],
+                ],
               );
             }
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: form),
-                const SizedBox(width: 35),
-                SizedBox(width: 285, child: summary),
+                Expanded(flex: 6, child: form),
+                const SizedBox(width: 28),
+                Expanded(
+                  flex: 4,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      status,
+                      if (workspace.promoPro) ...[
+                        const SizedBox(height: 24),
+                        editor,
+                      ],
+                    ],
+                  ),
+                ),
               ],
             );
           },
@@ -1037,14 +1266,14 @@ class _Metric extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
+      Text(label, style: Theme.of(context).textTheme.labelMedium),
       Text(
-        _value(value, '0'),
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-          fontWeight: FontWeight.w800,
-          color: _navy,
+        _value(value, '—'),
+        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: Theme.of(context).colorScheme.primary,
         ),
       ),
-      Text(label, style: Theme.of(context).textTheme.bodySmall),
     ],
   );
 }
@@ -1180,31 +1409,36 @@ class _ProfileEditorState extends State<_ProfileEditor> {
             description: published ? '공개 중' : '비공개',
           ),
           const SizedBox(height: 13),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              SizedBox(
-                width: 145,
-                child: _Select(
-                  label: '업종',
-                  value: _category,
-                  options: widget.categories,
-                  onChanged: (value) => setState(() => _category = value),
-                  allowAny: false,
-                ),
-              ),
-              SizedBox(
-                width: 145,
-                child: _Select(
-                  label: '운영 지역',
-                  value: _region,
-                  options: widget.regions,
-                  onChanged: (value) => setState(() => _region = value),
-                  allowAny: false,
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, bounds) {
+              final category = _Select(
+                label: '업종',
+                value: _category,
+                options: widget.categories,
+                onChanged: (value) => setState(() => _category = value),
+                allowAny: false,
+              );
+              final region = _Select(
+                label: '운영 지역',
+                value: _region,
+                options: widget.regions,
+                onChanged: (value) => setState(() => _region = value),
+                allowAny: false,
+              );
+              if (bounds.maxWidth <
+                  225 * MediaQuery.textScalerOf(context).scale(14) / 14) {
+                return Column(
+                  children: [category, const SizedBox(height: 10), region],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: category),
+                  const SizedBox(width: 10),
+                  Expanded(child: region),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 12),
           TextFormField(
@@ -1321,12 +1555,12 @@ class _FinanceHistory extends StatelessWidget {
         Text(
           '${measure.title} · ${measure.unit}',
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            color: _navy,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 5),
-        _chart(measure.key),
+        _chart(context, measure.key),
         const SizedBox(height: 14),
       ],
       ExpansionTile(
@@ -1363,7 +1597,7 @@ class _FinanceHistory extends StatelessWidget {
     ],
   );
 
-  Widget _chart(String field) {
+  Widget _chart(BuildContext context, String field) {
     final values = periods.map((period) => period[field]).whereType<num>();
     final maximum = values.fold<num>(
       0,
@@ -1385,9 +1619,11 @@ class _FinanceHistory extends StatelessWidget {
                                 ? 0
                                 : (period[field] as num).abs() / maximum,
                             color: (period[field] as num) < 0
-                                ? const Color(0xffa0442f)
-                                : _teal,
-                            backgroundColor: _line,
+                                ? Theme.of(context).colorScheme.error
+                                : Theme.of(context).colorScheme.primary,
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.outlineVariant,
                             minHeight: 6,
                             borderRadius: BorderRadius.circular(5),
                           ),

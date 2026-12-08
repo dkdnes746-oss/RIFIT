@@ -30,6 +30,7 @@ import 'directory.dart';
 import 'resources.dart';
 import 'role_onboarding.dart';
 import 'workspace.dart';
+import 'workspace_theme.dart';
 
 const _publicPreview = bool.fromEnvironment('PUBLIC_PREVIEW');
 const _buyerOnboarding = 'onboarding-buyer';
@@ -558,23 +559,26 @@ class _SessionGateState extends State<_SessionGate> {
         ),
       );
     }
-    return _Shell(
-      key: ValueKey(ws.orgId),
-      workspace: ws,
-      session: session,
-      concept: widget.concept,
-      onHome: _goHome,
-      selectConcept: widget.switchConcept,
-      togglePaid: _publicPreview ? widget.togglePaid : null,
-      switchRole: _publicPreview
-          ? () => widget.enterRole(ws.role == 'buyer' ? 'operator' : 'buyer')
-          : null,
-      leave: _publicPreview
-          ? () => widget.navigate('landing')
-          : session.signOut,
-      memberDecisions: exampleMembers,
-      section: widget.section,
-      navigate: widget.navigate,
+    return Theme(
+      data: workspaceTheme(widget.concept, Theme.of(context)),
+      child: _Shell(
+        key: ValueKey(ws.orgId),
+        workspace: ws,
+        session: session,
+        concept: widget.concept,
+        onHome: _goHome,
+        selectConcept: widget.switchConcept,
+        togglePaid: _publicPreview ? widget.togglePaid : null,
+        switchRole: _publicPreview
+            ? () => widget.enterRole(ws.role == 'buyer' ? 'operator' : 'buyer')
+            : null,
+        leave: _publicPreview
+            ? () => widget.navigate('landing')
+            : session.signOut,
+        memberDecisions: exampleMembers,
+        section: widget.section,
+        navigate: widget.navigate,
+      ),
     );
   }
 }
@@ -674,6 +678,9 @@ class _ShellState extends State<_Shell> {
   Widget build(BuildContext context) {
     final ws = widget.workspace;
     final buyer = ws.role == 'buyer';
+    final c = widget.concept;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final nav = <_Destination>[
       (id: 'home', name: '업무 홈', icon: Icons.space_dashboard_outlined),
       (
@@ -779,22 +786,28 @@ class _ShellState extends State<_Shell> {
                 platformAdmin: ws.data['platformAdmin'] == true,
                 companyAdmin: ws.data['admin'] == true,
               ),
-      _ => switch (widget.concept) {
-        Concept.desk ||
-        Concept.board => WorkHome(workspace: ws, navigate: widget.navigate),
+      _ => switch (c) {
+        Concept.desk || Concept.board => WorkHome(
+          workspace: ws,
+          navigate: widget.navigate,
+          board: c == Concept.board,
+        ),
         Concept.atlas => AtlasHome(workspace: ws, navigate: widget.navigate),
         Concept.ledger => LedgerHome(workspace: ws, navigate: widget.navigate),
         Concept.market => MarketHome(workspace: ws, navigate: widget.navigate),
         Concept.partners || Concept.exchange => PartnerHome(
           workspace: ws,
           navigate: widget.navigate,
+          exchange: c == Concept.exchange,
         ),
-        Concept.flow ||
-        Concept.studio => FlowHome(workspace: ws, navigate: widget.navigate),
+        Concept.flow || Concept.studio => FlowHome(
+          workspace: ws,
+          navigate: widget.navigate,
+          studio: c == Concept.studio,
+        ),
       },
     };
     final wide = MediaQuery.sizeOf(context).width >= 920;
-    final c = widget.concept;
     final horizontal =
         (c == Concept.atlas ||
             c == Concept.market ||
@@ -802,6 +815,22 @@ class _ShellState extends State<_Shell> {
             c == Concept.exchange) &&
         wide;
     final rail = (c == Concept.ledger || c == Concept.studio) && wide;
+    final studioRail = c == Concept.studio;
+    final navSurface = switch (c) {
+      Concept.atlas => c.ink,
+      Concept.market ||
+      Concept.partners ||
+      Concept.board => colors.surfaceContainerLow,
+      Concept.flow => Color.alphaBlend(
+        c.primary.withValues(alpha: .045),
+        colors.surface,
+      ),
+      _ => colors.surface,
+    };
+    final darkTabs = c == Concept.atlas;
+    final panelLeft = c == Concept.exchange
+        ? Alignment.centerLeft
+        : Alignment.center;
     final operations = <_Destination>[
       if (!buyer)
         (id: 'specialty', name: '주력분야 검증', icon: Icons.verified_outlined),
@@ -942,7 +971,9 @@ class _ShellState extends State<_Shell> {
         child: Column(
           children: [
             Container(
-              color: Colors.white,
+              color: c == Concept.board
+                  ? colors.surfaceContainerLow
+                  : colors.surface,
               height: 62,
               padding: EdgeInsets.symmetric(horizontal: wide ? 32 : 16),
               child: Row(
@@ -956,7 +987,7 @@ class _ShellState extends State<_Shell> {
                       letterSpacing: -0.8,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Align(
                       alignment: Alignment.centerLeft,
@@ -964,17 +995,26 @@ class _ShellState extends State<_Shell> {
                         message: _publicPreview ? '체험 기업 역할 전환' : company,
                         child: InkWell(
                           onTap: widget.switchRole,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            child: Text(
-                              wide
-                                  ? '${_publicPreview ? '체험 · ' : ''}$company · $roleName'
-                                  : roleName,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: c.ink,
+                          borderRadius: BorderRadius.circular(8),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.surfaceContainer,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: wide ? 10 : 5,
+                                vertical: 8,
+                              ),
+                              child: Text(
+                                wide && company.isNotEmpty
+                                    ? '$company · $roleName'
+                                    : roleName,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: c.ink,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),
@@ -1011,7 +1051,7 @@ class _ShellState extends State<_Shell> {
             const Divider(),
             if (paid)
               Material(
-                color: Theme.of(context).colorScheme.surfaceContainerLow,
+                color: colors.primaryContainer,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
@@ -1035,34 +1075,63 @@ class _ShellState extends State<_Shell> {
               ),
             if (horizontal)
               ColoredBox(
-                color: c.ink,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (final d in nav)
-                      TextButton.icon(
-                        onPressed: () => widget.navigate(d.id),
-                        icon: Icon(d.icon, size: 18, color: Colors.white),
-                        label: Text(
-                          d.name,
-                          style: TextStyle(
-                            color: Colors.white,
-                            decoration: current == d.id
-                                ? TextDecoration.underline
-                                : TextDecoration.none,
-                            decorationColor: Colors.white,
-                          ),
-                        ),
+                color: navSurface,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1200),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 26,
+                        vertical: 7,
                       ),
-                  ],
+                      child: Row(
+                        mainAxisAlignment: c == Concept.exchange
+                            ? MainAxisAlignment.start
+                            : MainAxisAlignment.center,
+                        children: [
+                          for (final d in nav)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: Semantics(
+                                selected: current == d.id,
+                                child: TextButton.icon(
+                                  onPressed: () => widget.navigate(d.id),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: darkTabs
+                                        ? Colors.white
+                                        : current == d.id
+                                        ? c.primary
+                                        : c.ink,
+                                    backgroundColor: current != d.id
+                                        ? null
+                                        : darkTabs
+                                        ? Colors.white.withValues(alpha: .16)
+                                        : colors.primaryContainer,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(7),
+                                    ),
+                                  ),
+                                  icon: Icon(d.icon, size: 18),
+                                  label: Text(d.name),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
+            if (horizontal && !darkTabs) const Divider(),
             if (ws.error != null)
               Material(
-                color: const Color(0xffffefd2),
+                color: colors.errorContainer,
                 child: ListTile(
                   dense: true,
-                  title: Text(ws.error!.message),
+                  title: Text(
+                    ws.error!.message,
+                    style: TextStyle(color: colors.onErrorContainer),
+                  ),
                   trailing: TextButton(
                     onPressed: ws.refresh,
                     child: const Text('다시 시도'),
@@ -1077,44 +1146,78 @@ class _ShellState extends State<_Shell> {
                     ColoredBox(
                       color: c.ink,
                       child: SizedBox(
-                        width: 92,
+                        width: studioRail ? 214 : 92,
                         child: ListView(
+                          padding: const EdgeInsets.fromLTRB(9, 20, 9, 20),
                           children: [
                             for (final d in nav)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 6,
-                                ),
-                                child: TextButton(
-                                  onPressed: () => widget.navigate(d.id),
-                                  child: Column(
-                                    children: [
-                                      Icon(
-                                        d.icon,
-                                        color: current == d.id
-                                            ? const Color(0xffdbc3ff)
-                                            : Colors.white,
-                                      ),
-                                      Text(
-                                        d.name,
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12,
+                              if (studioRail)
+                                _NavItem(
+                                  d: d,
+                                  active: current == d.id,
+                                  select: widget.navigate,
+                                  dark: true,
+                                )
+                              else
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 6),
+                                  child: Semantics(
+                                    selected: current == d.id,
+                                    child: TextButton(
+                                      onPressed: () => widget.navigate(d.id),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: Colors.white,
+                                        backgroundColor: current == d.id
+                                            ? Colors.white.withValues(
+                                                alpha: .15,
+                                              )
+                                            : null,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            7,
+                                          ),
                                         ),
                                       ),
-                                    ],
+                                      child: Column(
+                                        children: [
+                                          Icon(d.icon, size: 18),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            d.name,
+                                            textAlign: TextAlign.center,
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(color: Colors.white),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
+                            if (studioRail) ...[
+                              Divider(
+                                color: Colors.white.withValues(alpha: .22),
                               ),
+                              for (final link in operations)
+                                _NavItem(
+                                  d: link,
+                                  active: current == link.id,
+                                  select: widget.navigate,
+                                  dark: true,
+                                ),
+                            ],
                           ],
                         ),
                       ),
                     ),
                   if (wide && !horizontal && !rail)
                     Container(
-                      color: Colors.white,
-                      width: 216,
+                      decoration: BoxDecoration(
+                        color: navSurface,
+                        border: Border(
+                          right: BorderSide(color: colors.outlineVariant),
+                        ),
+                      ),
+                      width: 222,
                       child: ListView(
                         padding: const EdgeInsets.fromLTRB(12, 22, 12, 20),
                         children: [
@@ -1128,12 +1231,15 @@ class _ShellState extends State<_Shell> {
                             padding: EdgeInsets.symmetric(vertical: 14),
                             child: Divider(),
                           ),
-                          const Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+                            child: Text(
+                              '업무 지원',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: colors.onSurfaceVariant,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                            child: Text('업무 지원'),
                           ),
                           for (final link in operations)
                             _NavItem(
@@ -1151,14 +1257,15 @@ class _ShellState extends State<_Shell> {
                         controller: scroll,
                         keyboardDismissBehavior:
                             ScrollViewKeyboardDismissBehavior.onDrag,
-                        child: Center(
+                        child: Align(
+                          alignment: wide ? panelLeft : Alignment.center,
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 1150),
+                            constraints: const BoxConstraints(maxWidth: 1240),
                             child: Padding(
                               padding: EdgeInsets.fromLTRB(
-                                wide ? 40 : 16,
-                                wide ? 38 : 24,
-                                wide ? 40 : 16,
+                                wide ? 36 : 16,
+                                wide ? 32 : 22,
+                                wide ? 36 : 16,
                                 48,
                               ),
                               child: screen,
@@ -1173,58 +1280,90 @@ class _ShellState extends State<_Shell> {
             ),
             if (!wide && MediaQuery.viewInsetsOf(context).bottom == 0)
               Material(
-                color: Colors.white,
+                color: colors.surface,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Divider(),
-                    Row(
-                      children: [
-                        for (final d in mobileNav)
-                          Expanded(
-                            child: Semantics(
-                              selected: current == d.id,
-                              button: true,
-                              label: d.name,
-                              child: InkWell(
-                                onTap: d.id == 'more'
-                                    ? showMore
-                                    : () => widget.navigate(d.id),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 9,
-                                    horizontal: 2,
-                                  ),
-                                  child: Column(
-                                    children: [
-                                      Icon(
-                                        d.icon,
-                                        color: current == d.id
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          for (final d in mobileNav)
+                            Expanded(
+                              child: Builder(
+                                builder: (context) {
+                                  final selected = d.id == 'more'
+                                      ? !nav.any((item) => item.id == current)
+                                      : current == d.id;
+                                  final label = switch (d.id) {
+                                    'directory' => buyer ? '홍보관' : '회사 홍보',
+                                    'bids' => buyer ? '발주 관리' : '입찰·제출',
+                                    'review' => buyer ? '심사' : '입찰 폴더',
+                                    _ => d.name,
+                                  };
+                                  return Semantics(
+                                    selected: selected,
+                                    child: TextButton(
+                                      onPressed: d.id == 'more'
+                                          ? showMore
+                                          : () => widget.navigate(d.id),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: selected
                                             ? c.primary
-                                            : c.ink,
-                                        size: 23,
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        d.name,
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: current == d.id
-                                              ? FontWeight.bold
-                                              : FontWeight.normal,
-                                          color: current == d.id
-                                              ? c.primary
-                                              : c.ink,
+                                            : colors.onSurfaceVariant,
+                                        minimumSize: const Size(0, 56),
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 4,
+                                          horizontal: 1,
                                         ),
-                                        textAlign: TextAlign.center,
                                       ),
-                                    ],
-                                  ),
-                                ),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          DecoratedBox(
+                                            decoration: BoxDecoration(
+                                              color: selected
+                                                  ? colors.primaryContainer
+                                                  : Colors.transparent,
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 9,
+                                                    vertical: 3,
+                                                  ),
+                                              child: Icon(d.icon, size: 19),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            label,
+                                            semanticsLabel: d.name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            textAlign: TextAlign.center,
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(
+                                                  fontWeight: selected
+                                                      ? FontWeight.w700
+                                                      : FontWeight.w500,
+                                                  color: selected
+                                                      ? c.primary
+                                                      : colors.onSurfaceVariant,
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -1237,27 +1376,49 @@ class _ShellState extends State<_Shell> {
 }
 
 class _NavItem extends StatelessWidget {
-  const _NavItem({required this.d, required this.active, required this.select});
+  const _NavItem({
+    required this.d,
+    required this.active,
+    required this.select,
+    this.dark = false,
+  });
   final _Destination d;
-  final bool active;
+  final bool active, dark;
   final ValueChanged<String> select;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 4),
-    child: ListTile(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      selected: active,
-      selectedColor: Theme.of(context).colorScheme.primary,
-      selectedTileColor: const Color(0xffe1eee9),
-      leading: Icon(d.icon, size: 21),
-      title: Text(
-        d.name,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: active ? FontWeight.bold : FontWeight.normal,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final selected = dark ? Colors.white : colors.primary;
+    final foreground = dark ? const Color(0xffe0e1f1) : colors.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        type: MaterialType.transparency,
+        child: ListTile(
+          minTileHeight: 48,
+          minLeadingWidth: 20,
+          horizontalTitleGap: 10,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          selected: active,
+          textColor: foreground,
+          iconColor: foreground,
+          selectedColor: selected,
+          selectedTileColor: dark
+              ? Colors.white.withValues(alpha: .15)
+              : colors.primaryContainer,
+          leading: Icon(d.icon, size: 19),
+          title: Text(
+            d.name,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: active ? selected : foreground,
+              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+          onTap: () => select(d.id),
         ),
       ),
-      onTap: () => select(d.id),
-    ),
-  );
+    );
+  }
 }

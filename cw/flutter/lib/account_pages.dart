@@ -254,123 +254,278 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context), ws = widget.workspace;
-    final section = theme.textTheme.titleLarge?.copyWith(
-      fontWeight: FontWeight.w700,
-    );
+    final theme = Theme.of(context);
+    final ws = widget.workspace;
     final info = settings;
+    final account = info == null
+        ? null
+        : _AccountSurface(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _SectionTitle('로그인 정보', Icons.badge_outlined),
+                const SizedBox(height: 10),
+                _Fact(
+                  '회사 이메일',
+                  '${info['email'] ?? '확인 필요'}',
+                  allowFullWidth: true,
+                ),
+                _Fact('소속 기업', '${ws.data['orgName'] ?? ''}'),
+                _Fact('기업 역할', ws.role == 'buyer' ? 'BPO 사용기업' : 'BPO 운영기업'),
+                _Fact('계정 권한', ws.data['admin'] == true ? '기업 관리자' : '기업 구성원'),
+                if (_date(info['joinedAt']).isNotEmpty)
+                  _Fact('가입일', _date(info['joinedAt'])),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: OutlinedButton.icon(
+                    onPressed: busy ? null : widget.signOut,
+                    icon: const Icon(Icons.logout, size: 18),
+                    label: const Text('이 기기에서 로그아웃'),
+                  ),
+                ),
+              ],
+            ),
+          );
+    final alerts = info == null
+        ? null
+        : _AccountSurface(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _SectionTitle('알림 설정', Icons.notifications_outlined),
+                const SizedBox(height: 10),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    '업무 알림 받기',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  value: info['alertEnabled'] != false,
+                  onChanged: busy ? null : _fetch,
+                ),
+                Text(
+                  '입찰과 제안의 새 소식을 웹 알림함에 표시합니다. 계정 승인 안내는 항상 확인할 수 있습니다.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    height: 1.55,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () => widget.navigate('notifications'),
+                    icon: const Icon(Icons.arrow_forward, size: 17),
+                    label: const Text('알림함 열기'),
+                  ),
+                ),
+              ],
+            ),
+          );
+    final links = _AccountSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _SectionTitle('계정 및 이용 안내', Icons.help_outline),
+          const SizedBox(height: 8),
+          for (final link in [
+            ('이용약관 및 개인정보 안내', 'legal'),
+            ('고객문의', 'support'),
+            if (ws.data['admin'] == true || ws.data['platformAdmin'] == true)
+              ('기업 승인 관리', 'members'),
+          ])
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(link.$1, style: theme.textTheme.bodyLarge),
+              trailing: const Icon(Icons.chevron_right, size: 20),
+              onTap: () => widget.navigate(link.$2),
+            ),
+        ],
+      ),
+    );
+    final withdrawal = ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      title: Text(
+        '회원 탈퇴',
+        style: theme.textTheme.titleSmall?.copyWith(
+          color: theme.colorScheme.error,
+        ),
+      ),
+      subtitle: Text(
+        '개인 로그인과 소속 기업 접근 권한을 종료합니다.',
+        style: theme.textTheme.bodySmall?.copyWith(height: 1.6),
+      ),
+      trailing: const Icon(Icons.chevron_right, size: 20),
+      onTap: busy || info == null ? null : _withdraw,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          '계정 설정',
-          style: theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w700,
+        Semantics(
+          header: true,
+          child: Text(
+            '계정 설정',
+            style: theme.textTheme.headlineMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         const SizedBox(height: 8),
-        const Text('로그인 계정과 소속 정보를 확인하고 업무 알림을 설정하세요.'),
-        const SizedBox(height: 20),
+        Text(
+          '로그인 계정과 소속 정보를 확인하고 업무 알림을 설정하세요.',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            height: 1.5,
+          ),
+        ),
+        const SizedBox(height: 24),
         if (busy) const LinearProgressIndicator(),
         if (error != null) _Failure(error!, onRetry: _fetch),
-        if (info != null) ...[
-          Text('로그인 정보', style: section),
-          const SizedBox(height: 8),
-          _Fact('회사 이메일', '${info['email'] ?? '확인 필요'}'),
-          _Fact('소속 기업', '${ws.data['orgName'] ?? ''}'),
-          _Fact('기업 역할', ws.role == 'buyer' ? 'BPO 사용기업' : 'BPO 운영기업'),
-          _Fact('계정 권한', ws.data['admin'] == true ? '기업 관리자' : '기업 구성원'),
-          if (_date(info['joinedAt']).isNotEmpty)
-            _Fact('가입일', _date(info['joinedAt'])),
-          const SizedBox(height: 12),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: OutlinedButton.icon(
-              onPressed: busy ? null : widget.signOut,
-              icon: const Icon(Icons.logout),
-              label: const Text('이 기기에서 로그아웃'),
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text('알림 설정', style: section),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('업무 알림 받기'),
-            subtitle: const Text(
-              '입찰과 제안의 새 소식을 웹 알림함에 표시합니다. 계정 승인 안내는 항상 확인할 수 있습니다.',
-            ),
-            value: info['alertEnabled'] != false,
-            onChanged: busy ? null : _fetch,
-          ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              onPressed: () => widget.navigate('notifications'),
-              icon: const Icon(Icons.notifications_outlined),
-              label: const Text('알림함 열기'),
-            ),
-          ),
-        ],
-        const SizedBox(height: 20),
-        Text('계정 및 이용 안내', style: section),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('이용약관 및 개인정보 안내'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => widget.navigate('legal'),
-        ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('고객문의'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => widget.navigate('support'),
-        ),
-        if (ws.data['admin'] == true || ws.data['platformAdmin'] == true)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('기업 승인 관리'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => widget.navigate('members'),
-          ),
-        const Divider(),
-        const SizedBox(height: 8),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(
-            '회원 탈퇴',
-            style: TextStyle(color: theme.colorScheme.error),
-          ),
-          subtitle: const Text('개인 로그인과 소속 기업 접근 권한을 종료합니다.'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: busy || info == null ? null : _withdraw,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth >= 750 &&
+                account != null &&
+                alerts != null) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 11,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [account, withdrawal],
+                    ),
+                  ),
+                  const SizedBox(width: 18),
+                  Expanded(
+                    flex: 10,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [alerts, const SizedBox(height: 16), links],
+                    ),
+                  ),
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (account != null) ...[account, const SizedBox(height: 16)],
+                if (alerts != null) ...[alerts, const SizedBox(height: 16)],
+                links,
+                withdrawal,
+              ],
+            );
+          },
         ),
       ],
     );
   }
 }
 
-class _Fact extends StatelessWidget {
-  const _Fact(this.label, this.value);
-  final String label, value;
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, this.icon);
+  final String title;
+  final IconData icon;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 88,
-          child: Text(
-            label,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
+      child: Row(
+        children: [
+          Icon(icon, size: 21, color: theme.colorScheme.primary),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              title,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccountSurface extends StatelessWidget {
+  const _AccountSurface({
+    required this.child,
+    this.padding = const EdgeInsets.all(18),
+  });
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final outline = theme.inputDecorationTheme.border;
+    return Material(
+      color: theme.colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: outline is OutlineInputBorder
+            ? outline.borderRadius
+            : BorderRadius.circular(12),
+        side: BorderSide(color: theme.dividerColor.withValues(alpha: .24)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(padding: padding, child: child),
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  const _Fact(this.label, this.value, {this.allowFullWidth = false});
+  final String label, value;
+  final bool allowFullWidth;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final name = Text(
+      label,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    );
+    final content = SelectableText(
+      value,
+      style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Divider(
+          height: 1,
+          color: theme.colorScheme.onSurface.withValues(alpha: .12),
         ),
-        Expanded(child: SelectableText(value)),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: LayoutBuilder(
+            builder: (context, bounds) {
+              if (allowFullWidth && bounds.maxWidth < 290) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [name, const SizedBox(height: 3), content],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(width: 78, child: name),
+                  const SizedBox(width: 8),
+                  Expanded(child: content),
+                ],
+              );
+            },
+          ),
+        ),
       ],
-    ),
-  );
+    );
+  }
 }
 
 class _Failure extends StatelessWidget {
@@ -586,20 +741,38 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context),
-        visible = items.where((i) => !unreadOnly || i['read'] != true).toList();
+    final theme = Theme.of(context);
+    final visible = items
+        .where((i) => !unreadOnly || i['read'] != true)
+        .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          '알림함',
-          style: theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 10),
         Wrap(
-          spacing: 8,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 4,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                '알림함',
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => widget.navigate('settings'),
+              icon: const Icon(Icons.tune_outlined, size: 18),
+              label: const Text('알림 설정'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Wrap(
+          spacing: 6,
           runSpacing: 4,
           children: [
             ChoiceChip(
@@ -612,77 +785,195 @@ class _NotificationsPageState extends State<NotificationsPage> {
               selected: unreadOnly,
               onSelected: (_) => setState(() => unreadOnly = true),
             ),
-            TextButton.icon(
-              onPressed: () => widget.navigate('settings'),
-              icon: const Icon(Icons.settings_outlined),
-              label: const Text('알림 설정'),
-            ),
           ],
         ),
+        const SizedBox(height: 14),
         if (!enabled)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text('업무 알림을 껐습니다. 계정 안내는 계속 표시됩니다.'),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              '업무 알림을 껐습니다. 계정 안내는 계속 표시됩니다.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
         if (busy) const LinearProgressIndicator(),
         if (error != null) _Failure(error!, onRetry: _load),
-        if (!busy && error == null && visible.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20),
-            child: Text(unreadOnly ? '모든 알림을 읽었습니다.' : '아직 도착한 알림이 없습니다.'),
-          ),
-        for (final item in visible) ...[
-          const Divider(),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
+        if (visible.isNotEmpty)
+          _AccountSurface(
+            padding: EdgeInsets.zero,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Wrap(
-                  spacing: 7,
-                  children: [
-                    Text(
-                      item['read'] == true ? '읽음' : '읽지 않음',
-                      style: TextStyle(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (_date(item['at']).isNotEmpty) Text(_date(item['at'])),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '${item['title'] ?? ''}',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                for (var i = 0; i < visible.length; i++) ...[
+                  if (i != 0) const Divider(height: 1),
+                  _NotificationRow(
+                    item: visible[i],
+                    canOpen: _route(visible[i]['route']) != null,
+                    busy: busy,
+                    read: () => _read(visible[i]),
+                    open: () => _read(visible[i], open: true),
                   ),
-                ),
-                if ('${item['body'] ?? ''}'.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text('${item['body']}'),
                 ],
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    if (_route(item['route']) != null)
-                      TextButton.icon(
-                        onPressed: busy ? null : () => _read(item, open: true),
-                        icon: const Icon(Icons.arrow_forward),
-                        label: const Text('관련 화면 열기'),
-                      ),
-                    if (item['read'] != true)
-                      TextButton(
-                        onPressed: busy ? null : () => _read(item),
-                        child: const Text('읽음 처리'),
-                      ),
-                  ],
+              ],
+            ),
+          )
+        else if (!busy && error == null)
+          _AccountSurface(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.mark_email_read_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      unreadOnly ? '모든 알림을 읽었습니다.' : '아직 도착한 알림이 없습니다.',
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
-        ],
       ],
+    );
+  }
+}
+
+class _NotificationRow extends StatelessWidget {
+  const _NotificationRow({
+    required this.item,
+    required this.canOpen,
+    required this.busy,
+    required this.read,
+    required this.open,
+  });
+  final _Entry item;
+  final bool canOpen, busy;
+  final VoidCallback read, open;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context),
+        seen = item['read'] == true,
+        date = _date(item['at']);
+    final status = Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 5,
+      children: [
+        Icon(
+          seen ? Icons.drafts_outlined : Icons.mark_email_unread_outlined,
+          size: 16,
+          color: seen
+              ? theme.colorScheme.onSurfaceVariant
+              : theme.colorScheme.primary,
+        ),
+        Text(
+          seen ? '읽음' : '읽지 않음',
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: seen
+                ? theme.colorScheme.onSurfaceVariant
+                : theme.colorScheme.primary,
+            fontWeight: seen ? FontWeight.w500 : FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+    final stamp = Text(
+      date,
+      style: theme.textTheme.labelMedium?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    );
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${item['title'] ?? ''}',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: seen ? FontWeight.w500 : FontWeight.w700,
+            height: 1.45,
+          ),
+        ),
+        if ('${item['body'] ?? ''}'.isNotEmpty) ...[
+          const SizedBox(height: 5),
+          Text(
+            '${item['body']}',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              height: 1.55,
+            ),
+          ),
+        ],
+        if (canOpen || !seen)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 2,
+              children: [
+                if (canOpen)
+                  TextButton.icon(
+                    onPressed: busy ? null : open,
+                    icon: const Icon(Icons.arrow_forward, size: 16),
+                    label: const Text('관련 화면 열기'),
+                  ),
+                if (!seen)
+                  TextButton(
+                    onPressed: busy ? null : read,
+                    child: const Text('읽음 처리'),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          if (bounds.maxWidth >= 580) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 108,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      status,
+                      if (date.isNotEmpty) ...[
+                        const SizedBox(height: 5),
+                        stamp,
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(child: content),
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 4,
+                children: [status, if (date.isNotEmpty) stamp],
+              ),
+              const SizedBox(height: 9),
+              content,
+            ],
+          );
+        },
+      ),
     );
   }
 }

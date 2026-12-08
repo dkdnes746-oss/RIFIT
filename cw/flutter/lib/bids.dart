@@ -37,6 +37,31 @@ String _error(Object error) =>
 const _gap = SizedBox(height: 12);
 const _sectionGap = SizedBox(height: 26);
 const _labelStyle = TextStyle(fontWeight: FontWeight.w700, fontSize: 18);
+const _figures = [FontFeature.tabularFigures()];
+
+String _won(dynamic price) {
+  if (price == null) return '미기재';
+  final digits = _text(price);
+  final grouped = digits.replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
+  return '$grouped원';
+}
+
+String _requirementSummary(_Record requirement, _Record proposal) {
+  if (requirement['kind'] == 'pdf') {
+    final files = _rows(
+      proposal['files'],
+    ).where((f) => f['requirementId'] == requirement['id']);
+    return files.isEmpty ? '첨부 없음' : 'PDF ${files.length}개 첨부';
+  }
+  final answer = _text(_record(proposal['answers'])[requirement['id']]);
+  return answer.isEmpty ? '미기재' : answer;
+}
+
+String _score(dynamic score, String empty) =>
+    score == null ? empty : '$score / 100';
 
 class BidsPage extends StatefulWidget {
   const BidsPage({
@@ -229,7 +254,7 @@ class _BidsPageState extends State<BidsPage> {
         ? (buyer ? '제안서 심사' : '우리 회사 입찰 폴더')
         : (buyer ? '우리 회사 입찰' : '입찰공고');
     final filters = buyer
-        ? ['전체', '작성 중', '접수 중', '심사 중', '종료']
+        ? ['전체', if (!reviewing) '작성 중', '접수 중', '심사 중', '종료']
         : ['전체', '초대받은 입찰', '찜한 입찰'];
     final listed = source.where((r) {
       final id = r['id'];
@@ -252,63 +277,77 @@ class _BidsPageState extends State<BidsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Heading(heading),
-        Text(
-          reviewing
+        _SectionIntro(
+          title: heading,
+          description: reviewing
               ? (buyer
-                    ? '입찰을 열어 제출된 제안서와 심사 근거를 비교하세요.'
-                    : '회사에서 준비하거나 제출한 제안서와 변경 이력을 확인하세요.')
+                    ? '입찰을 열어 업체별 제안 금액과 평가 결과를 비교하세요.'
+                    : '우리 회사가 준비하거나 제출한 제안서를 확인하세요.')
               : (buyer
-                    ? '공고를 작성하고 참여 업체와 제출 현황을 관리하세요.'
-                    : '업무 분야나 발주 기업명으로 공고를 찾으세요.'),
+                    ? '입찰별 제안서 접수 현황과 마감일을 확인하세요.'
+                    : '공고를 열어 제출 조건을 확인하고 제안서를 작성하세요.'),
+          action: reviewing
+              ? null
+              : buyer
+              ? FilledButton.icon(
+                  onPressed: () => _editor(null),
+                  icon: const Icon(Icons.add),
+                  label: const Text('입찰 작성'),
+                )
+              : _alertButton(),
         ),
-        if (buyer && !reviewing) ...[
-          _gap,
-          FilledButton.icon(
-            onPressed: () => _editor(null),
-            icon: const Icon(Icons.add),
-            label: const Text('입찰 작성'),
+        _sectionGap,
+        _BidPanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 580),
+                child: TextField(
+                  key: ValueKey('${widget.section}-search'),
+                  decoration: const InputDecoration(
+                    labelText: '입찰 검색',
+                    hintText: '공고명, 발주 기업, 업무 분야',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                  onChanged: (value) => setState(() => query = value.trim()),
+                ),
+              ),
+              _gap,
+              Wrap(
+                spacing: 7,
+                runSpacing: 3,
+                children: [
+                  for (final name in filters)
+                    ChoiceChip(
+                      label: Text(name),
+                      selected: filter == name,
+                      onSelected: (_) => setState(() => filter = name),
+                    ),
+                ],
+              ),
+            ],
           ),
-        ],
-        if (!buyer && !reviewing) _alertButton(),
+        ),
         if (!buyer && !reviewing && alertRows.isNotEmpty) ...[
-          _sectionGap,
-          Text('새 입찰 알림', style: _labelStyle),
-          for (final alert in alertRows.take(4))
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.notifications_none),
-              title: Text(_text(alert['title'])),
-              onTap: () => _load(_text(alert['rfpId'] ?? alert['id'])),
-            ),
+          _gap,
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            leading: const Icon(Icons.notifications_outlined),
+            title: Text('새 입찰 알림 ${alertRows.length}건'),
+            children: [
+              for (final alert in alertRows.take(4))
+                ListTile(
+                  title: Text(_text(alert['title'])),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _load(_text(alert['rfpId'] ?? alert['id'])),
+                ),
+            ],
+          ),
         ],
         _sectionGap,
-        TextField(
-          key: ValueKey('${widget.section}-search'),
-          decoration: const InputDecoration(
-            labelText: '입찰 검색',
-            prefixIcon: Icon(Icons.search),
-          ),
-          onChanged: (value) => setState(() => query = value.trim()),
-        ),
+        Text('입찰 목록 ${listed.length}건', style: _labelStyle),
         _gap,
-        Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          children: [
-            for (final name in filters)
-              ChoiceChip(
-                label: Text(name),
-                selected: filter == name,
-                onSelected: (_) => setState(() => filter = name),
-              ),
-          ],
-        ),
-        _gap,
-        Text(
-          '${listed.length}건',
-          style: Theme.of(context).textTheme.labelLarge,
-        ),
         if (listed.isEmpty)
           _Notice(
             query.isNotEmpty || filter != '전체'
@@ -317,17 +356,18 @@ class _BidsPageState extends State<BidsPage> {
                 ? '아직 확인할 입찰 기록이 없습니다.'
                 : '아직 등록된 입찰이 없습니다.',
           ),
-        for (final r in listed)
-          _TenderRow(
-            rfp: r,
-            onTap: () => _load(_text(r['id'])),
-            note: !buyer && reviewing
+        if (listed.isNotEmpty)
+          _TenderList(
+            rfps: listed,
+            buyer: buyer,
+            note: (r) => !buyer && reviewing
                 ? _status(
                     own
                         .where((o) => o['rfpId'] == r['id'])
                         .firstOrNull?['status'],
                   )
                 : '',
+            open: (r) => _load(_text(r['id'])),
           ),
       ],
     );
@@ -355,19 +395,20 @@ class _BidsPageState extends State<BidsPage> {
       _gap,
       _Heading(_text(r['title'])),
       Wrap(
-        spacing: 12,
-        runSpacing: 4,
+        spacing: 14,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Text(
-            _status(r['effectiveStatus'] ?? status),
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.bold,
-            ),
+          _StatusLabel(_status(r['effectiveStatus'] ?? status)),
+          if (_text(r['buyerName']).isNotEmpty)
+            _MetaInfo(Icons.business_outlined, _text(r['buyerName'])),
+          _MetaInfo(Icons.event_outlined, '마감 ${_dateLabel(r['due'])}'),
+          _MetaInfo(
+            r['visibility'] == 'invite'
+                ? Icons.lock_outline
+                : Icons.public_outlined,
+            r['visibility'] == 'invite' ? '초대 전용' : '공개 공고',
           ),
-          Text(_text(r['buyerName'])),
-          Text('마감 ${_dateLabel(r['due'])}'),
-          Text(r['visibility'] == 'invite' ? '초대 전용' : '공개 공고'),
         ],
       ),
       if (_text(r['description']).isNotEmpty) ...[
@@ -453,33 +494,17 @@ class _BidsPageState extends State<BidsPage> {
         ..._fileButtons(r, r),
       ],
       if (aiKind == 'match' || aiKind == 'guidance') _aiResult(),
-      _sectionGap,
-      const Text('평가기준과 배점', style: _labelStyle),
-      _gap,
-      for (final item in rubric)
-        _Metric(
-          label: _text(item['label']),
-          score: _int(item['weight']),
-          maximum: 100,
-        ),
-      if (requirements.isNotEmpty) ...[
-        _sectionGap,
-        const Text('제출 항목', style: _labelStyle),
-        _gap,
-        for (final item in requirements)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Text(
-              '${item['required'] == true ? '필수' : '선택'}  ·  ${_text(item['label'])}',
-            ),
-          ),
-      ],
       if (!buyer && (isOpen || own != null)) ...[
         _sectionGap,
         const Text('우리 회사 제안서', style: _labelStyle),
         _gap,
         if (own != null) ...[
           Text('${_status(own['status'])}  ·  버전 ${_int(own['version'])}'),
+          if (own['price'] != null)
+            Text(
+              '제안 금액 ${_won(own['price'])}',
+              style: const TextStyle(fontFeatures: _figures),
+            ),
           if (_text(own['notes']).isNotEmpty) Text(_text(own['notes'])),
           ..._fileButtons(r, own),
           if (own['selected'] == true)
@@ -536,6 +561,42 @@ class _BidsPageState extends State<BidsPage> {
           ),
       ],
       if (buyer && status != 'draft') ..._comparison(r, proposals),
+      _sectionGap,
+      _BidPanel(
+        child: ExpansionTile(
+          key: ValueKey('criteria-${r['id']}'),
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(bottom: 8),
+          shape: const Border(),
+          collapsedShape: const Border(),
+          initiallyExpanded: status == 'draft' || (!buyer && own == null),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          title: const Text('평가기준과 배점', style: _labelStyle),
+          subtitle: Text(
+            '평가 기준 ${rubric.length}개 · 제출 항목 ${requirements.length}개',
+          ),
+          children: [
+            for (final item in rubric)
+              _Metric(
+                label: _text(item['label']),
+                score: _int(item['weight']),
+                maximum: 100,
+              ),
+            if (requirements.isNotEmpty) ...[
+              _gap,
+              const Text('제출 항목', style: _labelStyle),
+              _gap,
+              for (final item in requirements)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Text(
+                    "${item['required'] == true ? '필수' : '선택'}  ·  ${_text(item['label'])}",
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
       _sectionGap,
       ..._discussion(r, data),
     ];
@@ -674,72 +735,55 @@ class _BidsPageState extends State<BidsPage> {
     final submitted = proposals.where((p) => p['status'] != 'draft').toList();
     return [
       _sectionGap,
-      const Text('제안서 비교', style: _labelStyle),
-      _gap,
-      if (submitted.isEmpty) const Text('제출된 제안서가 여기에 표시됩니다.'),
-      if (submitted.isNotEmpty) ...[
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: DataTable(
-            columns: const [
-              DataColumn(label: Text('운영기업')),
-              DataColumn(label: Text('제안 금액')),
-              DataColumn(label: Text('AI 예비 점수')),
-              DataColumn(label: Text('최종 점수')),
-            ],
-            rows: [
-              for (final p in submitted)
-                DataRow(
-                  cells: [
-                    DataCell(Text(_text(p['operatorName']))),
-                    DataCell(
-                      Text(p['price'] == null ? '미기재' : '${p['price']}원'),
-                    ),
-                    DataCell(
-                      Text(
-                        _record(p['aiEvaluation'])['total'] == null
-                            ? '미분석'
-                            : '${_record(p['aiEvaluation'])['total']} / 100',
-                      ),
-                    ),
-                    DataCell(
-                      Text(
-                        _record(p['assessment'])['total'] == null
-                            ? '미평가'
-                            : '${_record(p['assessment'])['total']} / 100',
-                      ),
-                    ),
-                  ],
+      _SectionIntro(
+        title: '제안서 비교',
+        compact: true,
+        description: submitted.isEmpty
+            ? '제출된 제안서가 여기에 표시됩니다.'
+            : '제출 업체 ${submitted.length}곳 · 점수는 100점 만점입니다.',
+        action: submitted.isEmpty
+            ? null
+            : OutlinedButton.icon(
+                onPressed: busy
+                    ? null
+                    : () => widget.workspace.workPro
+                          ? _run(
+                              'bids.export',
+                              {'rfpId': r['id']},
+                              refresh: false,
+                              result: (m) => saveText(
+                                _text(m['filename']),
+                                _text(m['csv']),
+                              ),
+                            )
+                          : widget.navigate('billing'),
+                icon: const Icon(Icons.download),
+                label: Text(
+                  widget.workspace.workPro ? '심사 보고서 내보내기' : '보고서 내보내기 · 업무 구독',
                 ),
-            ],
-          ),
-        ),
+              ),
+      ),
+      if (submitted.isNotEmpty) ...[
         _gap,
-        OutlinedButton.icon(
-          onPressed: busy
-              ? null
-              : () => widget.workspace.workPro
-                    ? _run(
-                        'bids.export',
-                        {'rfpId': r['id']},
-                        refresh: false,
-                        result: (m) =>
-                            saveText(_text(m['filename']), _text(m['csv'])),
-                      )
-                    : widget.navigate('billing'),
-          icon: const Icon(Icons.download),
-          label: Text(
-            widget.workspace.workPro ? '심사 보고서 내보내기' : '보고서 내보내기 · 업무 구독',
-          ),
+        _ScoreComparison(
+          key: const ValueKey('bid-score-comparison'),
+          proposals: submitted,
+          showAi: widget.workspace.workPro,
         ),
+        _sectionGap,
+        const Text('업체별 제안서', style: _labelStyle),
+        const SizedBox(height: 5),
       ],
       for (final p in submitted)
         ExpansionTile(
           key: ValueKey('proposal-${r['id']}-${p['operatorId']}'),
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: const EdgeInsets.symmetric(vertical: 8),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+          childrenPadding: const EdgeInsets.only(left: 4, right: 4, bottom: 16),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          title: Text(_text(p['operatorName'])),
+          title: Text(
+            _text(p['operatorName']),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
           subtitle: Text(
             '제출 ${_dateLabel(p['submittedAt'])} · 버전 ${p['version']}',
           ),
@@ -749,11 +793,7 @@ class _BidsPageState extends State<BidsPage> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(_text(req['label'])),
-                subtitle: Text(
-                  _text(_record(p['answers'])[req['id']]).isEmpty
-                      ? '미기재'
-                      : _text(_record(p['answers'])[req['id']]),
-                ),
+                subtitle: Text(_requirementSummary(req, p)),
               ),
             ..._fileButtons(r, p),
             ..._historyControl(r, p),
@@ -833,9 +873,12 @@ class _BidsPageState extends State<BidsPage> {
               if (_text(_record(p['assessment'])['notes']).isNotEmpty)
                 Text(_text(_record(p['assessment'])['notes'])),
             ],
-            if (aiKind == 'evaluate' && aiOperator == _text(p['operatorId']))
+            if (widget.workspace.workPro &&
+                aiKind == 'evaluate' &&
+                aiOperator == _text(p['operatorId']))
               _aiResult()
-            else if (_record(p['aiEvaluation']).isNotEmpty)
+            else if (widget.workspace.workPro &&
+                _record(p['aiEvaluation']).isNotEmpty)
               _aiResult(_record(p['aiEvaluation'])),
           ],
         ),
@@ -1003,43 +1046,458 @@ class _Notice extends StatelessWidget {
   );
 }
 
-class _TenderRow extends StatelessWidget {
-  const _TenderRow({
-    required this.rfp,
-    required this.onTap,
-    required this.note,
+class _SectionIntro extends StatelessWidget {
+  const _SectionIntro({
+    required this.title,
+    required this.description,
+    this.action,
+    this.compact = false,
   });
-  final _Record rfp;
-  final VoidCallback onTap;
-  final String note;
+  final String title, description;
+  final Widget? action;
+  final bool compact;
+
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      const Divider(height: 1),
-      ListTile(
-        contentPadding: const EdgeInsets.symmetric(vertical: 7),
-        onTap: onTap,
-        title: Text(
-          _text(rfp['title']),
-          style: const TextStyle(fontWeight: FontWeight.w700),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final copy = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (compact) Text(title, style: _labelStyle) else _Heading(title),
+        if (compact) const SizedBox(height: 4),
+        Text(
+          description,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
-        trailing: const Icon(Icons.chevron_right),
-        subtitle: Wrap(
-          spacing: 8,
-          runSpacing: 3,
-          children: [
-            Text(
-              _status(rfp['effectiveStatus'] ?? rfp['status']),
-              style: TextStyle(color: Theme.of(context).colorScheme.primary),
-            ),
-            Text(_text(rfp['category'])),
-            Text('마감 ${_dateLabel(rfp['due'])}'),
-            if (note.isNotEmpty) Text(note),
-          ],
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (action == null) return copy;
+        if (box.maxWidth >= 630) {
+          return Row(
+            children: [
+              Expanded(child: copy),
+              const SizedBox(width: 18),
+              action!,
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [copy, _gap, action!],
+        );
+      },
+    );
+  }
+}
+
+ShapeBorder _panelShape(BuildContext context) {
+  final theme = Theme.of(context);
+  return theme.cardTheme.shape ??
+      RoundedRectangleBorder(
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(12),
+      );
+}
+
+class _BidPanel extends StatelessWidget {
+  const _BidPanel({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: ShapeDecoration(
+        color: colors.surface,
+        shape: _panelShape(context),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _StatusLabel extends StatelessWidget {
+  const _StatusLabel(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final active = text == '심사 중' || text == '접수 중';
+    final colors = theme.colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: active
+            ? colors.primaryContainer
+            : colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Text(
+          text,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: active ? colors.onPrimaryContainer : colors.onSurfaceVariant,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
-    ],
-  );
+    );
+  }
+}
+
+class _MetaInfo extends StatelessWidget {
+  const _MetaInfo(this.icon, this.text);
+  final IconData icon;
+  final String text;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: theme.colorScheme.onSurfaceVariant),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            text,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontFeatures: _figures,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TenderList extends StatelessWidget {
+  const _TenderList({
+    required this.rfps,
+    required this.buyer,
+    required this.note,
+    required this.open,
+  });
+  final List<_Record> rfps;
+  final bool buyer;
+  final String Function(_Record) note;
+  final void Function(_Record) open;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final textSize = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final dates = theme.textTheme.bodyMedium?.copyWith(fontFeatures: _figures);
+    final label = theme.textTheme.labelMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final title = theme.textTheme.titleSmall?.copyWith(
+      fontWeight: FontWeight.w700,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 650 * textSize;
+        Widget columns(
+          Widget name,
+          Widget state,
+          Widget deadline,
+          Widget activity,
+          Widget end,
+        ) => Row(
+          children: [
+            Expanded(flex: 5, child: name),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 2,
+              child: Align(alignment: Alignment.centerLeft, child: state),
+            ),
+            Expanded(flex: 2, child: deadline),
+            const SizedBox(width: 10),
+            Expanded(flex: 2, child: activity),
+            SizedBox(width: 22, child: end),
+          ],
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (wide)
+              ColoredBox(
+                color: theme.colorScheme.surfaceContainerLow,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  child: columns(
+                    Text('공고명', style: label),
+                    Text('상태', style: label),
+                    Text('마감일', style: label),
+                    Text(buyer ? '제안 접수' : '발주 기업', style: label),
+                    const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            for (final r in rfps) ...[
+              const Divider(height: 1),
+              Builder(
+                builder: (context) {
+                  final status = _StatusLabel(
+                    _status(r['effectiveStatus'] ?? r['status']),
+                  );
+                  final name = Text(_text(r['title']), style: title);
+                  final opportunity = _text(r['category']);
+                  final activity = buyer
+                      ? (r['submittedCount'] == null
+                            ? '미집계'
+                            : "${r['submittedCount']}건")
+                      : _text(r['buyerName']);
+                  final ownStatus = note(r);
+                  final secondary = [
+                    opportunity,
+                    if (ownStatus.isNotEmpty) '내 제안 · $ownStatus',
+                  ].where((t) => t.isNotEmpty).join('  ·  ');
+                  final arrow = Icon(
+                    Icons.chevron_right,
+                    size: 20,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  );
+                  final deadline = _dateLabel(r['due']);
+                  return InkWell(
+                    onTap: () => open(r),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: wide ? 14 : 4,
+                        vertical: 15,
+                      ),
+                      child: wide
+                          ? columns(
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  name,
+                                  if (secondary.isNotEmpty)
+                                    Text(secondary, style: label),
+                                ],
+                              ),
+                              status,
+                              Text(deadline, style: dates),
+                              Text(activity, style: dates),
+                              arrow,
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    status,
+                                    const SizedBox(width: 8),
+                                    if (secondary.isNotEmpty)
+                                      Expanded(
+                                        child: Text(secondary, style: label),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    Expanded(child: name),
+                                    const SizedBox(width: 6),
+                                    arrow,
+                                  ],
+                                ),
+                                const SizedBox(height: 7),
+                                Wrap(
+                                  spacing: 12,
+                                  runSpacing: 4,
+                                  children: [
+                                    _MetaInfo(
+                                      Icons.event_outlined,
+                                      '마감 $deadline',
+                                    ),
+                                    if (activity.isNotEmpty)
+                                      _MetaInfo(
+                                        buyer
+                                            ? Icons.description_outlined
+                                            : Icons.business_outlined,
+                                        buyer ? '제안 $activity' : activity,
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                    ),
+                  );
+                },
+              ),
+            ],
+            const Divider(height: 1),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ScoreComparison extends StatelessWidget {
+  const _ScoreComparison({
+    super.key,
+    required this.proposals,
+    required this.showAi,
+  });
+  final List<_Record> proposals;
+  final bool showAi;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final label = theme.textTheme.labelMedium?.copyWith(
+      color: colors.onSurfaceVariant,
+    );
+    final value = theme.textTheme.bodyMedium?.copyWith(
+      fontWeight: FontWeight.w600,
+      fontFeatures: _figures,
+    );
+    final title = theme.textTheme.titleSmall?.copyWith(
+      fontWeight: FontWeight.w700,
+    );
+    return Material(
+      color: colors.surface,
+      shape: _panelShape(context),
+      clipBehavior: Clip.antiAlias,
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          final wide =
+              bounds.maxWidth >=
+              640 * MediaQuery.textScalerOf(context).scale(14) / 14;
+          Widget score(_Record p, bool isFinal) {
+            if (!isFinal && !showAi) return Text('구독 시 확인', style: label);
+            final points = _record(
+              p[isFinal ? 'assessment' : 'aiEvaluation'],
+            )['total'];
+            return Text(
+              _score(points, isFinal ? '미평가' : '미분석'),
+              style: points == null
+                  ? label
+                  : value?.copyWith(
+                      color: isFinal ? colors.primary : colors.onSurface,
+                      fontWeight: isFinal ? FontWeight.w700 : FontWeight.w600,
+                    ),
+            );
+          }
+
+          if (wide) {
+            return SizedBox(
+              width: double.infinity,
+              child: DataTable(
+                horizontalMargin: 18,
+                columnSpacing: 16,
+                headingRowHeight: 44,
+                dataRowMinHeight: 54,
+                dataRowMaxHeight: double.infinity,
+                headingRowColor: WidgetStatePropertyAll(
+                  colors.surfaceContainerLow,
+                ),
+                headingTextStyle: label,
+                dividerThickness: 1,
+                columns: const [
+                  DataColumn(
+                    label: Text('운영기업'),
+                    columnWidth: FlexColumnWidth(3),
+                  ),
+                  DataColumn(
+                    label: Text('제안 금액'),
+                    columnWidth: FlexColumnWidth(2),
+                    numeric: true,
+                  ),
+                  DataColumn(
+                    label: Text('AI 예비 점수'),
+                    columnWidth: FlexColumnWidth(1.7),
+                    numeric: true,
+                  ),
+                  DataColumn(
+                    label: Text('최종 점수'),
+                    columnWidth: FlexColumnWidth(1.5),
+                    numeric: true,
+                  ),
+                ],
+                rows: [
+                  for (final p in proposals)
+                    DataRow(
+                      cells: [
+                        DataCell(
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Text(_text(p['operatorName']), style: title),
+                          ),
+                        ),
+                        DataCell(Text(_won(p['price']), style: value)),
+                        DataCell(score(p, false)),
+                        DataCell(score(p, true)),
+                      ],
+                    ),
+                ],
+              ),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, p) in proposals.indexed) ...[
+                if (index > 0) Divider(height: 1, color: colors.outlineVariant),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_text(p['operatorName']), style: title),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text('제안 금액', style: label),
+                          Text(_won(p['price']), style: value),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final isFinal in [false, true])
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    isFinal ? '최종 점수' : 'AI 예비 점수',
+                                    style: label,
+                                  ),
+                                  const SizedBox(height: 3),
+                                  score(p, isFinal),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _Metric extends StatelessWidget {

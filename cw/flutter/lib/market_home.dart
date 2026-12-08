@@ -6,7 +6,7 @@ const _status = {
   'draft': '작성 중',
   'open': '접수 중',
   'review': '심사 중',
-  'closed': '선정 종료',
+  'closed': '종료',
   'submitted': '제출 완료',
   'revision_requested': '보완 요청',
   'withdrawn': '철회',
@@ -49,8 +49,12 @@ class MarketHome extends StatelessWidget {
       for (final item in _rows(workspace.data['bidFolder']))
         ?_field(item, 'rfpId'): item,
     };
-    final reviewPending =
-        buyer && rfps.any((rfp) => _rfpStatus(rfp) == 'review');
+    final openCount = rfps.where((rfp) => _rfpStatus(rfp) == 'open').length;
+    final reviewCount = rfps.where((rfp) => _rfpStatus(rfp) == 'review').length;
+    final withProposal = submissions.values
+        .where((item) => _field(item, 'status') == 'submitted')
+        .length;
+    final reviewPending = buyer && reviewCount > 0;
     final visible = rfps
         .where(
           (entry) =>
@@ -61,8 +65,8 @@ class MarketHome extends StatelessWidget {
         .take(5);
     final action = reviewPending
         ? (
-            title: '접수된 제안서를 검토하세요',
-            description: '배점 기준에 따라 제안서를 비교하고 심사를 이어가세요.',
+            title: '제안서를 검토하세요',
+            description: '배점 기준에 따라 제안서를 비교하세요.',
             label: '제안서 심사 열기',
             destination: 'review',
           )
@@ -74,8 +78,8 @@ class MarketHome extends StatelessWidget {
             destination: 'bids',
           )
         : (
-            title: '참여할 입찰을 살펴보세요',
-            description: '공개 공고와 우리 회사가 초대받은 입찰을 확인하세요.',
+            title: '참여할 입찰을 찾으세요',
+            description: '공개 공고와 초대받은 입찰을 확인하세요.',
             label: '입찰공고 보기',
             destination: 'bids',
           );
@@ -131,7 +135,26 @@ class MarketHome extends StatelessWidget {
                     TextButton(
                       style: TextButton.styleFrom(foregroundColor: panelText),
                       onPressed: () => navigate(buyer ? 'directory' : 'review'),
-                      child: Text(buyer ? '운영기업 찾기' : '우리 회사 입찰 폴더'),
+                      child: Text(buyer ? '운영기업 찾기' : '입찰 폴더'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Divider(height: 1, color: panelText.withValues(alpha: .28)),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 20,
+                  runSpacing: 8,
+                  children: [
+                    _WorkCount(
+                      label: buyer ? '접수 중 발주' : '접수 중 공고',
+                      count: openCount,
+                      color: panelText,
+                    ),
+                    _WorkCount(
+                      label: buyer ? '심사 중 발주' : '제출한 제안',
+                      count: buyer ? reviewCount : withProposal,
+                      color: panelText,
                     ),
                   ],
                 ),
@@ -142,16 +165,25 @@ class MarketHome extends StatelessWidget {
         final recent = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Semantics(
-              header: true,
-              child: Text(
-                buyer ? '최근 발주' : '확인할 입찰',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      buyer ? '최근 발주' : '확인할 입찰',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                TextButton(
+                  onPressed: () => navigate('bids'),
+                  child: Text(buyer ? '전체 발주' : '전체 공고'),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
             if (visible.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 10, bottom: 12),
@@ -165,7 +197,8 @@ class MarketHome extends StatelessWidget {
                   ),
                 ),
               )
-            else
+            else ...[
+              Divider(height: 1, color: colors.outlineVariant),
               for (final item in visible)
                 _TenderLine(
                   tender: item,
@@ -176,6 +209,7 @@ class MarketHome extends StatelessWidget {
                     navigate(id == null ? 'bids' : 'bidOpen:$id');
                   },
                 ),
+            ],
           ],
         );
         return Column(
@@ -208,6 +242,35 @@ class MarketHome extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _WorkCount extends StatelessWidget {
+  const _WorkCount({
+    required this.label,
+    required this.count,
+    required this.color,
+  });
+
+  final String label;
+  final int count;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodySmall;
+    return Text.rich(
+      TextSpan(
+        text: '$label ',
+        children: [
+          TextSpan(
+            text: '$count건',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+      style: style?.copyWith(color: color),
     );
   }
 }

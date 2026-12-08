@@ -172,8 +172,8 @@ class _CommercePageState extends State<CommercePage> {
     );
   }
 
-  Widget _section(String text) => Padding(
-    padding: const EdgeInsets.only(top: 26, bottom: 10),
+  Widget _section(String text) => Semantics(
+    header: true,
     child: Text(
       text,
       style: Theme.of(
@@ -182,27 +182,30 @@ class _CommercePageState extends State<CommercePage> {
     ),
   );
 
-  Widget _benefits(List<dynamic> features) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      for (final feature in features)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.check,
-                size: 19,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              const SizedBox(width: 8),
-              Expanded(child: Text(feature.toString())),
-            ],
+  Widget _benefits(List<dynamic> features, {required bool paid}) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final feature in features)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.check_rounded,
+                  size: 18,
+                  color: paid ? colors.primary : colors.onSurfaceVariant,
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: Text(feature.toString())),
+              ],
+            ),
           ),
-        ),
-    ],
-  );
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -218,79 +221,103 @@ class _CommercePageState extends State<CommercePage> {
     final title = _promo ? '홍보 구독' : '업무 구독 · 건별 서비스';
     final features =
         meta[_promo ? 'promoFeatures' : 'workFeatures'] as List? ?? [];
-    final records = _orders
-        .where(
-          (o) =>
-              _management ||
-              (_promo ? o['sku'] == 'promotion' : o['sku'] != 'promotion'),
-        )
-        .toList();
-    final colors = Theme.of(context).colorScheme;
-    return Column(
+    final records = _orders.where(
+      (o) =>
+          _management ||
+          (_promo ? o['sku'] == 'promotion' : o['sku'] != 'promotion'),
+    );
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final subscription = DecoratedBox(
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          colors.primary.withValues(alpha: .07),
+          colors.surface,
+        ),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _section(_promo ? '홍보관 상단 노출' : '업무 구독'),
+            if (active) ...[
+              const SizedBox(height: 8),
+              Text(
+                _ws.data['instantAccess'] == true
+                    ? '유료 기능 체험 중 · 0원'
+                    : '이용 중 · 한국 시간 ${_kst(term)}까지',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w700,
+                  height: 1.4,
+                ),
+              ),
+            ],
+            const SizedBox(height: 9),
+            _benefits(features, paid: true),
+            if (!active && selected != null) ...[
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () => _request(selected),
+                child: Text(_promo ? '홍보 구독 견적 요청' : '업무 구독 견적 요청'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+    final free = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _section('무료 기능'),
+        const SizedBox(height: 9),
+        _benefits(meta['freeFeatures'] as List? ?? [], paid: false),
+      ],
+    );
+    final cases = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            title,
-            style: Theme.of(
-              context,
-            ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
+        _section('건별 서비스'),
+        const SizedBox(height: 6),
+        Text(
+          '필요한 서비스의 견적을 개별 요청할 수 있습니다.',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colors.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 16),
-        if (!_promo) ...[
-          _section('무료로 이용 중인 기능'),
-          _benefits(meta['freeFeatures'] as List? ?? []),
-        ],
-        Container(
-          margin: const EdgeInsets.only(top: 20),
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: colors.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _promo ? '홍보관 상단 노출' : '업무 구독',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 10),
-              _benefits(features),
-              const SizedBox(height: 16),
-              if (active)
-                Text(
-                  _ws.data['instantAccess'] == true
-                      ? '유료 기능 체험 중 · 0원'
-                      : '이용 중 · 한국 시간 ${_kst(term)}까지',
-                  style: TextStyle(
-                    color: colors.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                )
-              else if (selected != null)
-                FilledButton(
-                  onPressed: () => _request(selected),
-                  child: Text(_promo ? '홍보 구독 견적 요청' : '업무 구독 견적 요청'),
-                ),
-            ],
-          ),
-        ),
-        if (!_promo) ...[
-          _section('건별 서비스'),
-          for (final service in services.where((s) => s['type'] == 'case'))
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(service['title'].toString()),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _request(service),
+        const SizedBox(height: 10),
+        Divider(height: 1, color: colors.outlineVariant),
+        for (final service in services.where((s) => s['type'] == 'case')) ...[
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
             ),
+            title: Text(
+              service['title'].toString(),
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            trailing: Text(
+              '견적 요청',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: colors.primary,
+              ),
+            ),
+            onTap: () => _request(service),
+          ),
+          Divider(height: 1, color: colors.outlineVariant),
         ],
+      ],
+    );
+    final history = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         _section(_management ? '전체 기업 신청 관리' : '우리 회사 신청 내역'),
+        const SizedBox(height: 10),
         if (meta['canManage'] == true)
           Align(
             alignment: Alignment.centerLeft,
@@ -308,7 +335,10 @@ class _CommercePageState extends State<CommercePage> {
             ),
           ),
         if (_loadError != null) ...[
-          Text(_loadError!, style: TextStyle(color: colors.error)),
+          Semantics(
+            liveRegion: true,
+            child: Text(_loadError!, style: TextStyle(color: colors.error)),
+          ),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
@@ -318,12 +348,20 @@ class _CommercePageState extends State<CommercePage> {
           ),
         ],
         if (!_loading && _loadError == null && records.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Text('표시할 신청이 없습니다.'),
+          Text(
+            '견적 요청이 들어오면 이곳에서 내역을 확인할 수 있습니다.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
           ),
-        for (final order in records) _order(order),
-        if (_loading) const LinearProgressIndicator(),
+        if (records.isNotEmpty)
+          Divider(height: 1, color: colors.outlineVariant),
+        for (final order in records) ...[
+          _order(order),
+          Divider(height: 1, color: colors.outlineVariant),
+        ],
+        if (_loading)
+          const LinearProgressIndicator(semanticsLabel: '신청 내역 불러오는 중'),
         if (_next != null && !_loading)
           Align(
             alignment: Alignment.centerLeft,
@@ -333,6 +371,63 @@ class _CommercePageState extends State<CommercePage> {
             ),
           ),
       ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 760;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            if (_promo) ...[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 580),
+                  child: SizedBox(width: double.infinity, child: subscription),
+                ),
+              ),
+              const SizedBox(height: 28),
+              history,
+            ] else if (wide) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 6, child: subscription),
+                  const SizedBox(width: 32),
+                  Expanded(flex: 5, child: free),
+                ],
+              ),
+              const SizedBox(height: 30),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 6, child: cases),
+                  const SizedBox(width: 32),
+                  Expanded(flex: 5, child: history),
+                ],
+              ),
+            ] else ...[
+              subscription,
+              const SizedBox(height: 24),
+              free,
+              const SizedBox(height: 28),
+              cases,
+              const SizedBox(height: 28),
+              history,
+            ],
+          ],
+        );
+      },
     );
   }
 
@@ -449,21 +544,51 @@ class _CommercePageState extends State<CommercePage> {
       }
     }
     String label(String key) => order[key]?.toString() ?? '—';
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final stateLabel = expired
+        ? '기간 만료'
+        : (_preview && status == 'settled'
+              ? '체험 중'
+              : _statuses[status] ?? status);
+    final isActionable = status == 'quoted' || status == 'accepted';
     return ExpansionTile(
       key: PageStorageKey('commerce-${order['id']}-$_management'),
-      tilePadding: EdgeInsets.zero,
-      childrenPadding: const EdgeInsets.only(bottom: 16),
-      title: Text(label('title')),
-      subtitle: Text(
-        [
-          if (_management) label('orgName'),
-          expired
-              ? '기간 만료'
-              : (_preview && status == 'settled'
-                    ? '체험 중'
-                    : _statuses[status] ?? status),
-          _kst(order['createdAt']),
-        ].join(' · '),
+      shape: const Border(),
+      collapsedShape: const Border(),
+      tilePadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+      childrenPadding: const EdgeInsets.fromLTRB(4, 0, 4, 16),
+      title: Text(
+        label('title'),
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 5),
+        child: Wrap(
+          spacing: 9,
+          runSpacing: 3,
+          children: [
+            Text(
+              stateLabel,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: isActionable ? colors.primary : colors.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            if (quote?['totalKrw'] is num)
+              Text(_won(quote!['totalKrw']), style: theme.textTheme.bodySmall),
+            if (_management)
+              Text(label('orgName'), style: theme.textTheme.bodySmall),
+            Text(
+              _kst(order['createdAt']),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
       ),
       expandedAlignment: Alignment.centerLeft,
       expandedCrossAxisAlignment: CrossAxisAlignment.start,
