@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'aurora_data_chart.dart';
+import 'aurora_style.dart';
 import 'files.dart';
 import 'workspace.dart';
 
@@ -87,7 +89,8 @@ class _BidsPageState extends State<BidsPage> {
   _Record? ai;
   String? aiKind, aiOperator;
   bool get buyer => widget.workspace.role == 'buyer';
-  bool get reviewing => widget.section == 'review';
+  bool get reviewing =>
+      widget.section == 'review' || widget.section.startsWith('review:');
   _Action get act => widget.workspace.act;
 
   @override
@@ -100,8 +103,9 @@ class _BidsPageState extends State<BidsPage> {
     final route = widget.section;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || widget.section != route) return;
-      if (route.startsWith('bidOpen:') && route.length > 8) {
-        _load(route.substring(8));
+      if (route.startsWith('bidOpen:') || route.startsWith('review:')) {
+        final id = route.substring(route.indexOf(':') + 1);
+        if (id.isNotEmpty) _load(id);
       }
       if (buyer && (route == 'bidNew' || route.startsWith('bidNew:'))) {
         _editor(
@@ -237,7 +241,9 @@ class _BidsPageState extends State<BidsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TextButton.icon(
-            onPressed: () => setState(_reset),
+            onPressed: widget.section.startsWith('review:')
+                ? () => widget.navigate('review')
+                : () => setState(_reset),
             icon: const Icon(Icons.arrow_back),
             label: Text(reviewing ? '심사 목록' : '입찰 목록'),
           ),
@@ -764,6 +770,14 @@ class _BidsPageState extends State<BidsPage> {
               ),
       ),
       if (submitted.isNotEmpty) ...[
+        if (AuroraStyle.isActive(context)) ...[
+          _gap,
+          _ProposalScoreChart(
+            key: ValueKey(r['id']),
+            proposals: submitted,
+            showAi: widget.workspace.workPro,
+          ),
+        ],
         _gap,
         _ScoreComparison(
           key: const ValueKey('bid-score-comparison'),
@@ -1339,6 +1353,59 @@ class _TenderList extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _ProposalScoreChart extends StatefulWidget {
+  const _ProposalScoreChart({
+    required this.proposals,
+    required this.showAi,
+    super.key,
+  });
+  final List<_Record> proposals;
+  final bool showAi;
+  @override
+  State<_ProposalScoreChart> createState() => _ProposalScoreChartState();
+}
+
+class _ProposalScoreChartState extends State<_ProposalScoreChart> {
+  bool _ai = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final ai = widget.showAi && _ai;
+    return AuroraDataChart(
+      title: '업체별 평가 점수',
+      unit: '점',
+      missing: ai ? '미분석' : '미평가',
+      caption: ai
+          ? '제안서와 평가 기준으로 산출한 AI 예비 점수입니다.'
+          : '심사위원이 배점 기준에 따라 기록한 최종 점수입니다.',
+      cool: ai,
+      controls: widget.showAi
+          ? Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final option in [false, true])
+                  ChoiceChip(
+                    label: Text(option ? 'AI 예비 평가' : '심사위원 평가'),
+                    selected: ai == option,
+                    onSelected: (_) => setState(() => _ai = option),
+                  ),
+              ],
+            )
+          : null,
+      rows: [
+        for (final p in widget.proposals)
+          (
+            label: _text(p['operatorName']),
+            value: num.tryParse(
+              _text(_record(p[ai ? 'aiEvaluation' : 'assessment'])['total']),
+            ),
+          ),
+      ],
     );
   }
 }

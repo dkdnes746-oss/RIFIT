@@ -23,6 +23,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/aurora/ribbon.webp
     - assets/fonts/LICENSE.txt
     - assets/fonts/ROBOTO-LICENSE.txt
   fonts:

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'aurora_style.dart';
 import 'board_style.dart';
 
 enum Concept {
@@ -19,7 +20,15 @@ enum Concept {
     Color(0xff5047a5),
     Color(0xfff7f6ff),
   ),
-  board(9, 'board', '업무 공간', BoardStyle.ink, BoardStyle.ink, BoardStyle.paper);
+  board(9, 'board', '업무 공간', BoardStyle.ink, BoardStyle.ink, BoardStyle.paper),
+  aurora(
+    12,
+    'aurora',
+    '오로라',
+    AuroraStyle.ink,
+    AuroraStyle.accent,
+    AuroraStyle.paper,
+  );
 
   const Concept(
     this.number,
@@ -38,6 +47,7 @@ enum Concept {
 
   ThemeData get theme {
     if (this == Concept.board) return BoardStyle.theme;
+    if (this == Concept.aurora) return AuroraStyle.theme();
     final radius = this == Concept.flow ? 20.0 : 16.0;
     final base = ThemeData(
       useMaterial3: true,

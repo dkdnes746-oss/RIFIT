@@ -23,8 +23,13 @@ void main() {
       await tester.pumpAndSettle();
 
       final entries = find.byType(PopupMenuItem<Concept>);
-      expect(entries, findsNWidgets(3));
-      for (final label in ['6안 · AI 심사 흐름', '8안 · 입찰 워크플로', '9안 · 업무 공간']) {
+      expect(entries, findsNWidgets(4));
+      for (final label in [
+        '6안 · AI 심사 흐름',
+        '8안 · 입찰 워크플로',
+        '9안 · 업무 공간',
+        '12안 · 오로라',
+      ]) {
         expect(
           find.widgetWithText(PopupMenuItem<Concept>, label),
           findsOneWidget,

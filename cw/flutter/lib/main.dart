@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 
 import 'auth.dart';
 import 'account_pages.dart';
+import 'aurora_landing.dart';
+import 'aurora_workspace.dart';
 import 'home_logo.dart';
 import 'specialty.dart';
 import 'bids.dart';
@@ -301,18 +303,34 @@ class _SessionGateState extends State<_SessionGate> {
         widget.section == _operatorOnboarding) {
       final buyer = widget.section == _buyerOnboarding;
       final role = buyer ? 'buyer' : 'operator';
+      void switchRole() =>
+          widget.navigate(buyer ? _operatorOnboarding : _buyerOnboarding);
+      void start() => _publicPreview
+          ? widget.enterRole(role)
+          : widget.navigate(ws == null ? 'login' : 'home');
+      final VoidCallback? tryPaid = _publicPreview
+          ? () => widget.enterPaidRole(role)
+          : null;
+      if (widget.concept == Concept.aurora) {
+        return AuroraOnboarding(
+          key: ValueKey(role),
+          buyer: buyer,
+          preview: _publicPreview,
+          onHome: _goHome,
+          onSwitch: switchRole,
+          onStart: start,
+          onPaid: tryPaid,
+        );
+      }
       return RoleOnboarding(
         key: ValueKey(role),
         buyer: buyer,
         board: widget.concept == Concept.board,
         preview: _publicPreview,
         onBack: _goHome,
-        onSwitchRole: () =>
-            widget.navigate(buyer ? _operatorOnboarding : _buyerOnboarding),
-        onStart: _publicPreview
-            ? () => widget.enterRole(role)
-            : () => widget.navigate(ws == null ? 'login' : 'home'),
-        onPaid: _publicPreview ? () => widget.enterPaidRole(role) : null,
+        onSwitchRole: switchRole,
+        onStart: start,
+        onPaid: tryPaid,
       );
     }
     if (widget.section == 'legal' && (ws == null || ws.data.isEmpty)) {
@@ -391,6 +409,17 @@ class _SessionGateState extends State<_SessionGate> {
       final compactHeader = width < 650;
       final showGuidesInHeader = width >= 1050;
       final conceptMenu = ConceptMenu(concept: c, select: widget.switchConcept);
+      if (c == Concept.aurora) {
+        return AuroraLanding(
+          onHome: _goHome,
+          onboard: (buyer) =>
+              widget.navigate(buyer ? _buyerOnboarding : _operatorOnboarding),
+          open: openFromLanding,
+          onLegal: () => widget.navigate('legal'),
+          designMenu: conceptMenu,
+          onPaid: tryPaid,
+        );
+      }
       final onboardingLinks = [
         TextButton(
           onPressed: () => widget.navigate(_buyerOnboarding),
@@ -468,6 +497,7 @@ class _SessionGateState extends State<_SessionGate> {
                       paid: tryPaid,
                       preview: _publicPreview,
                     ),
+                    Concept.aurora => const SizedBox.shrink(),
                     Concept.board => BoardLanding(
                       open: openFromLanding,
                       paid: tryPaid,
@@ -673,6 +703,7 @@ class _ShellState extends State<_Shell> {
               requested.startsWith('bidOpen:') =>
         'bids',
       _ when buyer && requested.startsWith('directory:') => 'directory',
+      _ when requested.startsWith('review:') => 'review',
       _ => requested,
     };
     final current =
@@ -751,6 +782,7 @@ class _ShellState extends State<_Shell> {
                 companyAdmin: ws.data['admin'] == true,
               ),
       _ => switch (c) {
+        Concept.aurora => AuroraHome(workspace: ws, navigate: widget.navigate),
         Concept.board => WorkHome(workspace: ws, navigate: widget.navigate),
         Concept.flow || Concept.studio => FlowHome(
           workspace: ws,
@@ -767,7 +799,7 @@ class _ShellState extends State<_Shell> {
         c.primary.withValues(alpha: .045),
         colors.surface,
       ),
-      Concept.studio => colors.surface,
+      Concept.studio || Concept.aurora => colors.surface,
     };
     final operations = <_Destination>[
       if (!buyer)
@@ -829,6 +861,22 @@ class _ShellState extends State<_Shell> {
       ],
       icon: const Icon(Icons.account_circle_outlined),
     );
+    if (c == Concept.aurora) {
+      return AuroraWorkspace(
+        workspace: ws,
+        current: current,
+        onHome: widget.onHome,
+        navigate: widget.navigate,
+        scroll: scroll,
+        screen: screen,
+        primary: nav,
+        operations: operations,
+        account: account,
+        designMenu: ConceptMenu(concept: c, select: widget.selectConcept),
+        companyMenu: settings,
+        togglePaid: widget.togglePaid,
+      );
+    }
     void showMore() {
       showModalBottomSheet<void>(
         context: context,

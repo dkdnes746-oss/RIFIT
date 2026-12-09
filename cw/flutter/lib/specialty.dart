@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'aurora_data_chart.dart';
+import 'aurora_style.dart';
 import 'files.dart';
 import 'workspace.dart';
 
@@ -191,6 +193,15 @@ class _SpecialtyPageState extends State<SpecialtyPage> {
                     _ => '신청 기록',
                   }}${record['note'] == null || record['note'] == '' ? '' : '\n${record['note']}'}',
                 ),
+              if (AuroraStyle.isActive(context) &&
+                  record.isNotEmpty &&
+                  !editing) ...[
+                _VerifiedRevenue(record),
+                if (_rows(record['projects']).isNotEmpty) ...[
+                  _EvidenceSummary(record: record),
+                  const SizedBox(height: 14),
+                ],
+              ],
               if (!canSubmit) const _Message('회사 관리자가 검증 자료를 제출할 수 있습니다.'),
               if (canSubmit && status != 'submitted' && !editing)
                 Align(
@@ -214,6 +225,123 @@ class _SpecialtyPageState extends State<SpecialtyPage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _VerifiedRevenue extends StatelessWidget {
+  const _VerifiedRevenue(this.record);
+  final Map<String, dynamic> record;
+
+  @override
+  Widget build(BuildContext context) {
+    final result = _record(_record(record['decision'])['publicSummary']);
+    if (record['status'] != 'approved' || result.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final rows = [
+      for (final row in _rows(result['rows']))
+        if (row['name'] is String && row['share'] is num)
+          (label: row['name'] as String, value: row['share'] as num),
+      if (result['unclassifiedShare'] is num)
+        (label: '미분류', value: result['unclassifiedShare'] as num),
+    ];
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: AuroraDataChart(
+        title: '검토한 분야별 매출 비중',
+        caption:
+            "${result['year']}년 기업 총매출 기준 · ${result['leader'] == null ? '주력분야 미확정' : "주력분야 ${result['leader']}"}",
+        rows: rows,
+        unit: '%',
+        cool: true,
+      ),
+    );
+  }
+}
+
+class _EvidenceSummary extends StatelessWidget {
+  const _EvidenceSummary({required this.record});
+  final Map<String, dynamic> record;
+
+  @override
+  Widget build(BuildContext context) {
+    final projects = _rows(record['projects']);
+    final filename = record['fileName']?.toString() ?? '';
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        leading: Icon(
+          Icons.folder_copy_outlined,
+          color: theme.colorScheme.primary,
+        ),
+        title: Text(
+          '제출한 프로젝트 ${projects.length}건',
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        subtitle: filename.isEmpty ? null : Text(filename),
+        initiallyExpanded: record['status'] != 'approved',
+        children: [
+          for (final row in projects)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: _EvidenceRow(row),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EvidenceRow extends StatelessWidget {
+  const _EvidenceRow(this.row);
+  final Map<String, dynamic> row;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          row['name']?.toString() ?? '',
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        Text(
+          "${row['field']} · ${_won(row['won'])}",
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 10,
+          runSpacing: 3,
+          children: [
+            for (final (label, key) in [
+              ('계약서', 'contractPage'),
+              ('정산서', 'settlementPage'),
+            ])
+              if (row[key] != null)
+                Text(
+                  '$label ${row[key]}쪽',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -680,6 +808,7 @@ class _ReviewState extends State<_Review> {
         ),
         Text('신청 주력분야 · ${widget.record['claimedField']}'),
         const SizedBox(height: 12),
+        if (AuroraStyle.isActive(context)) _VerifiedRevenue(widget.record),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -733,10 +862,14 @@ class _ReviewState extends State<_Review> {
                           ? reviewed.add(index)
                           : reviewed.remove(index),
                     ),
-              title: Text('${row['field']} · ${_won(row['won'])}'),
-              subtitle: Text(
-                '${row['name']} · 계약서 ${row['contractPage']}쪽 · 정산서 ${row['settlementPage']}쪽',
-              ),
+              title: AuroraStyle.isActive(context)
+                  ? _EvidenceRow(row)
+                  : Text('${row['field']} · ${_won(row['won'])}'),
+              subtitle: AuroraStyle.isActive(context)
+                  ? null
+                  : Text(
+                      '${row['name']} · 계약서 ${row['contractPage']}쪽 · 정산서 ${row['settlementPage']}쪽',
+                    ),
             ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
