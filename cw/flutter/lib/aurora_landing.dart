@@ -424,16 +424,28 @@ class AuroraOnboarding extends StatelessWidget {
     required this.onHome,
     required this.onSwitch,
     required this.onStart,
+    this.spatialLayout = false,
     this.onPaid,
     super.key,
   });
 
-  final bool buyer, preview;
+  final bool buyer, preview, spatialLayout;
   final VoidCallback onHome, onSwitch, onStart;
   final VoidCallback? onPaid;
 
   @override
   Widget build(BuildContext context) {
+    final role = buyer ? '사용기업' : '운영기업';
+    final heading = spatialLayout
+        ? '$role 이용 안내'
+        : buyer
+        ? '운영 파트너를\n찾고 있어요.'
+        : '우리 회사의 역량을\n제안하고 싶어요.';
+    final start = !preview
+        ? '회사 이메일로 시작'
+        : spatialLayout
+        ? '$role으로 체험 시작'
+        : '업무 화면 체험';
     final steps = buyer
         ? [
             (Icons.manage_search_rounded, '운영기업 찾기', '주력분야와 검증 상태를 확인합니다.'),
@@ -458,7 +470,7 @@ class AuroraOnboarding extends StatelessWidget {
                 constraints: const BoxConstraints(maxWidth: 1250),
                 child: LayoutBuilder(
                   builder: (context, box) {
-                    final wide = box.maxWidth >= 920;
+                    final wide = !spatialLayout && box.maxWidth >= 920;
                     return Padding(
                       padding: EdgeInsets.fromLTRB(
                         wide ? 40 : 20,
@@ -485,7 +497,13 @@ class AuroraOnboarding extends StatelessWidget {
                               ),
                             ],
                           ),
-                          SizedBox(height: wide ? 93 : 43),
+                          SizedBox(
+                            height: wide
+                                ? 93
+                                : spatialLayout
+                                ? 26
+                                : 43,
+                          ),
                           Flex(
                             direction: wide ? Axis.horizontal : Axis.vertical,
                             crossAxisAlignment: wide
@@ -502,11 +520,13 @@ class AuroraOnboarding extends StatelessWidget {
                                     Semantics(
                                       header: true,
                                       child: Text(
-                                        buyer
-                                            ? '운영 파트너를\n찾고 있어요.'
-                                            : '우리 회사의 역량을\n제안하고 싶어요.',
+                                        heading,
                                         style: TextStyle(
-                                          fontSize: wide ? 54 : 38,
+                                          fontSize: wide
+                                              ? 54
+                                              : spatialLayout
+                                              ? 34
+                                              : 38,
                                           height: 1.18,
                                           fontWeight: FontWeight.w700,
                                           letterSpacing: -1.4,
@@ -536,9 +556,7 @@ class AuroraOnboarding extends StatelessWidget {
                                             Icons.arrow_forward_rounded,
                                             size: 18,
                                           ),
-                                          label: Text(
-                                            preview ? '업무 화면 체험' : '회사 이메일로 시작',
-                                          ),
+                                          label: Text(start),
                                         ),
                                         if (onPaid != null)
                                           OutlinedButton(

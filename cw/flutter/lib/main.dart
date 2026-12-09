@@ -17,9 +17,13 @@ import 'preview_workspace.dart';
 import 'paid_preview.dart';
 import 'directory.dart';
 import 'resources.dart';
+import 'spatial_home.dart';
+import 'spatial_surfaces.dart';
 import 'workspace.dart';
 
 const _aurora = 'aurora';
+const _spatial = 'spatial';
+const _mobileWidth = 768.0;
 const _publicPreview = bool.fromEnvironment('PUBLIC_PREVIEW');
 const _buyerOnboarding = 'onboarding-buyer';
 const _operatorOnboarding = 'onboarding-operator';
@@ -34,7 +38,6 @@ const _retiredConcepts = {
   'studio',
   'board',
   'retro',
-  'spatial',
 };
 
 void main() {
@@ -80,20 +83,22 @@ class _SectionParser extends RouteInformationParser<String> {
   @override
   RouteInformation restoreRouteInformation(String configuration) =>
       RouteInformation(
-        uri: Uri(pathSegments: ['', ...configuration.split('/')]),
+        uri: configuration.isEmpty
+            ? Uri(path: '/')
+            : Uri(pathSegments: ['', ...configuration.split('/')]),
       );
 }
 
 class _Sections extends RouterDelegate<String>
     with ChangeNotifier, PopNavigatorRouterDelegateMixin<String> {
-  String path = _aurora;
+  String path = '';
   @override
   final navigatorKey = GlobalKey<NavigatorState>();
   @override
   String get currentConfiguration => path;
   void select(String next) {
-    if (next.isEmpty || _retiredConcepts.contains(next.split('/').first)) {
-      next = _aurora;
+    if (_retiredConcepts.contains(next.split('/').first)) {
+      next = '';
     }
     if (next == path) return;
     path = next;
@@ -105,8 +110,14 @@ class _Sections extends RouterDelegate<String>
       select(configuration);
   @override
   Widget build(BuildContext context) {
-    final pieces = path.split('/');
-    final rest = pieces.first == _aurora ? pieces.sublist(1) : pieces;
+    final rest = path.isEmpty ? <String>[] : path.split('/');
+    final first = rest.firstOrNull;
+    final prefix = first == _aurora || first == _spatial
+        ? rest.removeAt(0)
+        : '';
+    final spatial =
+        prefix == _spatial ||
+        (prefix.isEmpty && MediaQuery.sizeOf(context).width < _mobileWidth);
     final role =
         _publicPreview &&
             rest.isNotEmpty &&
@@ -116,7 +127,10 @@ class _Sections extends RouterDelegate<String>
     final paid = role.isNotEmpty && rest.isNotEmpty && rest.first == 'pro';
     if (paid) rest.removeAt(0);
     final section = rest.isEmpty ? (paid ? 'paid' : 'landing') : rest.first;
-    void go(String next) => Router.navigate(context, () => select(next));
+    void go(List<String> next) => Router.navigate(
+      context,
+      () => select([if (prefix.isNotEmpty) prefix, ...next].join('/')),
+    );
     return Navigator(
       key: navigatorKey,
       pages: [
@@ -126,19 +140,17 @@ class _Sections extends RouterDelegate<String>
             section: section,
             previewRole: role,
             paid: paid,
-            enterRole: (r) => go('$_aurora/$r${paid ? '/pro' : '/home'}'),
-            enterPaidRole: (r) => go('$_aurora/$r/pro'),
+            spatial: spatial,
+            enterRole: (r) => go([r, paid ? 'pro' : 'home']),
+            enterPaidRole: (r) => go([r, 'pro']),
             openWorkspace: (r, section) =>
-                go(_publicPreview ? '$_aurora/$r/$section' : '$_aurora/login'),
-            togglePaid: () => go('$_aurora/$role${paid ? '/home' : '/pro'}'),
-            navigate: (s) => go(
-              [
-                _aurora,
-                if (role.isNotEmpty && s != 'landing') role,
-                if (paid && s != 'landing') 'pro',
-                if (s != 'landing' && s != 'paid') s,
-              ].join('/'),
-            ),
+                go(_publicPreview ? [r, section] : ['login']),
+            togglePaid: () => go([role, paid ? 'home' : 'pro']),
+            navigate: (s) => go([
+              if (role.isNotEmpty && s != 'landing') role,
+              if (paid && s != 'landing') 'pro',
+              if (s != 'landing' && s != 'paid') s,
+            ]),
           ),
         ),
       ],
@@ -154,12 +166,13 @@ class _SessionGate extends StatefulWidget {
     required this.enterRole,
     required this.previewRole,
     required this.paid,
+    required this.spatial,
     required this.enterPaidRole,
     required this.openWorkspace,
     required this.togglePaid,
   });
   final String previewRole;
-  final bool paid;
+  final bool paid, spatial;
   final ValueChanged<String> enterPaidRole;
   final void Function(String, String) openWorkspace;
   final VoidCallback togglePaid;
@@ -284,6 +297,7 @@ class _SessionGateState extends State<_SessionGate> {
         key: ValueKey(role),
         buyer: buyer,
         preview: _publicPreview,
+        spatialLayout: widget.spatial,
         onHome: _goHome,
         onSwitch: switchRole,
         onStart: start,
@@ -342,13 +356,25 @@ class _SessionGateState extends State<_SessionGate> {
         if (role != null && mounted) widget.enterPaidRole(role);
       }
 
+      void onboard(bool buyer) =>
+          widget.navigate(buyer ? _buyerOnboarding : _operatorOnboarding);
+      final paid = _publicPreview ? enterPaid : null;
+      if (widget.spatial) {
+        return SpatialEntry(
+          onHome: _goHome,
+          onboard: onboard,
+          open: openFromLanding,
+          onLegal: () => widget.navigate('legal'),
+          preview: _publicPreview,
+          onPaid: paid,
+        );
+      }
       return AuroraLanding(
         onHome: _goHome,
-        onboard: (buyer) =>
-            widget.navigate(buyer ? _buyerOnboarding : _operatorOnboarding),
+        onboard: onboard,
         open: openFromLanding,
         onLegal: () => widget.navigate('legal'),
-        onPaid: _publicPreview ? enterPaid : null,
+        onPaid: paid,
       );
     }
     if (ws.error?.code == 'approval_required') {
@@ -393,6 +419,7 @@ class _SessionGateState extends State<_SessionGate> {
       key: ValueKey(ws.orgId),
       workspace: ws,
       session: session,
+      spatial: widget.spatial,
       onHome: _goHome,
       togglePaid: _publicPreview ? widget.togglePaid : null,
       switchRole: _publicPreview
@@ -423,6 +450,7 @@ class _Waiting extends StatelessWidget {
 class _Shell extends StatefulWidget {
   const _Shell({
     required this.workspace,
+    required this.spatial,
     required this.onHome,
     required this.switchRole,
     required this.togglePaid,
@@ -434,6 +462,7 @@ class _Shell extends StatefulWidget {
     super.key,
   });
   final Workspace workspace;
+  final bool spatial;
   final CorporateSession session;
   final VoidCallback onHome;
   final VoidCallback? switchRole;
@@ -448,6 +477,7 @@ class _Shell extends StatefulWidget {
 
 class _ShellState extends State<_Shell> {
   final scroll = ScrollController();
+  final _screenKey = GlobalKey();
   @override
   void didUpdateWidget(_Shell oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -599,7 +629,10 @@ class _ShellState extends State<_Shell> {
                 platformAdmin: ws.data['platformAdmin'] == true,
                 companyAdmin: ws.data['admin'] == true,
               ),
-      _ => AuroraHome(workspace: ws, navigate: widget.navigate),
+      _ =>
+        widget.spatial
+            ? SpatialHome(workspace: ws, navigate: widget.navigate)
+            : AuroraHome(workspace: ws, navigate: widget.navigate),
     };
     final wide = MediaQuery.sizeOf(context).width >= 920;
     final operations = <AuroraDestination>[
@@ -662,13 +695,29 @@ class _ShellState extends State<_Shell> {
       ],
       icon: const Icon(Icons.account_circle_outlined),
     );
+    final content = KeyedSubtree(key: _screenKey, child: screen);
+    if (widget.spatial) {
+      return SpatialWorkspace(
+        workspace: ws,
+        current: current,
+        onHome: widget.onHome,
+        navigate: widget.navigate,
+        scroll: scroll,
+        screen: content,
+        primary: nav,
+        operations: operations,
+        account: account,
+        companyMenu: settings,
+        togglePaid: widget.togglePaid,
+      );
+    }
     return AuroraWorkspace(
       workspace: ws,
       current: current,
       onHome: widget.onHome,
       navigate: widget.navigate,
       scroll: scroll,
-      screen: screen,
+      screen: content,
       primary: nav,
       operations: operations,
       account: account,

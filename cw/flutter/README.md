@@ -1,9 +1,10 @@
 # RIFIT Flutter Web
 
-12안 오로라가 기본 화면입니다. `/#/aurora`에서 바로 열 수 있습니다.
+기본 주소는 브라우저 너비에 맞춰 화면을 구성합니다. 너비 768px 이상에서는 12안 오로라가 열립니다. 768px 미만에서는 11안의 탐색과 업무 구조에 오로라 스타일을 적용한 화면이 열립니다. 두 화면은 같은 업무 데이터와 권한을 사용합니다.
 
-- 사용기업 안내 · `/#/aurora/onboarding-buyer`
-- 운영기업 안내 · `/#/aurora/onboarding-operator`
+- 데스크톱 구성 고정 · `/#/aurora`
+- 모바일 구성 고정 · `/#/spatial`
+- 화면 너비에 맞춘 사용기업·운영기업 안내 · `/#/onboarding-buyer`, `/#/onboarding-operator`
 
 ## 공개 디자인 체험
 
@@ -16,7 +17,7 @@ flutter build web --no-web-resources-cdn --pwa-strategy=none \
 python3 tool/prepare_preview.py build/web
 ```
 
-GitHub Pages 체험판 배포 시 마지막 명령이 출력한 버전을 링크에 넣습니다. 예를 들어 `/RIFIT/concepts/?r=<버전>#/aurora`는 해당 빌드의 화면으로 이동합니다. 해시만 바꾸는 이동에서는 열린 탭의 Flutter 앱이 계속 실행될 수 있습니다.
+GitHub Pages 체험판 배포 시 마지막 명령이 출력한 버전을 링크에 넣습니다. 예를 들어 `/RIFIT/concepts/?r=<버전>`는 해당 빌드를 화면 너비에 맞춰 엽니다. 해시만 바꾸는 이동에서는 열린 탭의 Flutter 앱이 계속 실행될 수 있습니다.
 
 Flutter Material 아이콘과 사용 허가가 명시된 글꼴을 사용하며, 글꼴 고지는 `assets/fonts/`에 포함합니다.
 
