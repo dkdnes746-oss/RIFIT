@@ -1,0 +1,10 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // The callable signs one create-only GCS upload after verifying the owner.
+    // The mobile client has no Firebase Storage read, write or token operation.
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "psig-animal-care-api",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "engines": {"node":"22"},
+  "scripts": {"test":"node --test test/*.test.js"},
+  "dependencies": {
+    "@apple/app-store-server-library": "3.1.0",
+    "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "@ffprobe-installer/ffprobe": "^2.1.2",
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0",
+    "google-auth-library": "^10.5.0"
+  }
+}

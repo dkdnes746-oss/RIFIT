@@ -1,0 +1,21 @@
+{
+  "functions": {
+    "source": "functions",
+    "runtime": "nodejs22",
+    "ignore": ["node_modules", ".git", ".env*", "test", "**/*.test.js", "firebase-debug*.log"]
+  },
+  "firestore": {"rules": "firestore.rules", "indexes": "firestore.indexes.json"},
+  "storage": {"rules": "storage.rules"},
+  "hosting": {
+    "public": "build/web",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [
+      {"source": "/api/**", "function": {"functionId": "api", "region": "asia-northeast3"}},
+      {"source": "**", "destination": "/index.html"}
+    ],
+    "headers": [
+      {"source": "/api/**", "headers": [{"key":"Cache-Control","value":"private, no-store"}]},
+      {"source": "**", "headers": [{"key":"Referrer-Policy","value":"no-referrer"},{"key":"X-Content-Type-Options","value":"nosniff"}]}
+    ]
+  }
+}

@@ -1,5 +1,13 @@
 # RIFIT
 
+## CW 프로젝트
+
+| 폴더 | 프로젝트 |
+| --- | --- |
+| [cw/refit](cw/refit/) | RIFIT BPO 입찰·제안 플랫폼 |
+| [cw/catdog](cw/catdog/) | PSIG 반려동물 AI 건강 체크 앱 |
+| [cw/ailove](cw/ailove/) | AI 애인 앱 · 개발 준비 중 |
+
 ## 홈페이지 바로가기
 
 - [A안 · 미니멀 기업 소개](https://dkdnes746-oss.github.io/RIFIT/designs/a/)

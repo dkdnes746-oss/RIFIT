@@ -1,0 +1,9 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Uploaded bids and analysis evidence are read and written by the server.
+    match /{object=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,2 +1,14 @@
 .runtime/
 __pycache__/
+
+# Private and generated local files from checkouts before the refit move.
+/flutter/.dart_tool/
+/flutter/.flutter-plugins-dependencies
+/flutter/.firebase/
+/flutter/build/
+/flutter/coverage/
+/flutter/firebase-debug.log*
+/flutter/firebase.web.local.json
+/flutter/functions/.env*
+/flutter/functions/.runtimeconfig.json
+/flutter/functions/node_modules/

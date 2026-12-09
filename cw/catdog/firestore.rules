@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function present(uid) {
+      return !exists(/databases/$(database)/documents/psigDeletions/$(uid));
+    }
+    function current(row) {
+      return row.status == 'active' && row.startsMs <= request.time.toMillis()
+        && request.time.toMillis() < row.endsMs;
+    }
+    function hotelStaff(row, uid) {
+      let staffPath=/databases/$(database)/documents/hotelStaff/$(uid);
+      let hotelPath=/databases/$(database)/documents/sharedHotels/$(row.hotelId);
+      return exists(staffPath) && exists(hotelPath)
+        && get(staffPath).data.hotelId == row.hotelId
+        && get(staffPath).data.verified == true && get(staffPath).data.active == true
+        && get(hotelPath).data.verified == true && get(hotelPath).data.active == true
+        && (get(staffPath).data.role == 'manager'
+          || (get(staffPath).data.role == 'staff' && row.get('staffId','') == uid));
+    }
+    function relatedFamily(row,uid) {
+      let path=/databases/$(database)/documents/sharedFamilies/$(row.ownerId)/pets/$(row.petId)/members/$(uid);
+      return row.get('familyView',false) && exists(path)
+        && request.time.toMillis() < get(path).data.endsMs;
+    }
+    function canWatch(key) {
+      let uid=request.auth.uid;
+      let row=get(/databases/$(database)/documents/careSessions/$(key)).data;
+      return present(uid) && present(row.ownerId) && (row.ownerId == uid || (current(row)
+        && ((row.kind == 'family' && row.get('memberId','') == uid)
+          || (row.kind == 'hotel' && (hotelStaff(row,uid) || relatedFamily(row,uid))))));
+    }
+    // Only the revision and update time are present in these projections.
+    // All pet content, photos, invitation numbers and hotel approval records use the callable API.
+    match /sharedLive/{sessionId} {
+      allow get: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous' && canWatch(sessionId);
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
