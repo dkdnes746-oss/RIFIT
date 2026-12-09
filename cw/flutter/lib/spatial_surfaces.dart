@@ -41,8 +41,16 @@ class SpatialEntry extends StatelessWidget {
               _Header(
                 onHome: onHome,
                 trailing: [
-                  const Spacer(),
-                  if (wide) ...guides,
+                  if (wide)
+                    Expanded(
+                      child: Wrap(
+                        alignment: WrapAlignment.end,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: guides,
+                      ),
+                    )
+                  else
+                    const Spacer(),
                   TextButton(onPressed: onLegal, child: const Text('약관')),
                   IconButton(
                     onPressed: () => open('buyer', 'home'),
