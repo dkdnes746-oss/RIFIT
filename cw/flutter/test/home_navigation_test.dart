@@ -1,44 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rifit/concepts.dart';
+import 'package:rifit/aurora_style.dart';
 import 'package:rifit/home_logo.dart';
 import 'package:rifit/main.dart';
 
 void main() {
-  testWidgets(
-    'design menu keeps the original numbers and reopens old links on 6',
-    (tester) async {
-      await tester.pumpWidget(const RifitApp());
-      await tester.pumpAndSettle();
-      final router = tester
-          .widget<MaterialApp>(find.byType(MaterialApp))
-          .routerDelegate!;
-      await router.setNewRoutePath('studio');
-      await tester.pumpAndSettle();
-      await router.setNewRoutePath('spatial/buyer/home');
-      await tester.pumpAndSettle();
+  testWidgets('default and retired design links load Aurora', (tester) async {
+    await tester.pumpWidget(const RifitApp());
+    await tester.pumpAndSettle();
+    final router = tester
+        .widget<MaterialApp>(find.byType(MaterialApp))
+        .routerDelegate!;
 
-      expect(router.currentConfiguration, 'flow');
-      await tester.tap(find.byType(ConceptMenu));
+    expect(router.currentConfiguration, 'aurora');
+    for (final route in [
+      '',
+      'flow',
+      'studio/buyer/home',
+      'board/onboarding-operator',
+      'spatial',
+    ]) {
+      await router.setNewRoutePath('aurora/onboarding-buyer');
       await tester.pumpAndSettle();
+      await router.setNewRoutePath(route);
+      await tester.pumpAndSettle();
+      expect(router.currentConfiguration, 'aurora');
+      expect(find.text('사용기업으로 시작'), findsOneWidget);
+      expect(find.byTooltip('디자인 선택'), findsNothing);
+    }
+  });
 
-      final entries = find.byType(PopupMenuItem<Concept>);
-      expect(entries, findsNWidgets(4));
-      for (final label in [
-        '6안 · AI 심사 흐름',
-        '8안 · 입찰 워크플로',
-        '9안 · 업무 공간',
-        '12안 · 오로라',
-      ]) {
-        expect(
-          find.widgetWithText(PopupMenuItem<Concept>, label),
-          findsOneWidget,
-        );
-      }
-    },
-  );
-
-  testWidgets('brand links open the selected concept landing', (tester) async {
+  testWidgets('brand links return each entry screen to Aurora', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 760);
     addTearDown(tester.view.resetPhysicalSize);
@@ -49,17 +41,23 @@ void main() {
     final router = tester
         .widget<MaterialApp>(find.byType(MaterialApp))
         .routerDelegate!;
-    final logo = find.byType(RifitHomeLogo);
-    for (final section in ['onboarding-operator', 'legal', 'login']) {
-      await router.setNewRoutePath('studio/$section');
+    for (final section in [
+      'onboarding-buyer',
+      'onboarding-operator',
+      'legal',
+      'login',
+    ]) {
+      await router.setNewRoutePath('aurora/$section');
       await tester.pumpAndSettle();
       await tester.tap(
-        section == 'onboarding-operator' ? find.text('RIFIT 첫 화면') : logo,
+        section.startsWith('onboarding')
+            ? find.byType(AuroraBrand)
+            : find.byType(RifitHomeLogo),
       );
       await tester.pumpAndSettle();
 
-      expect(router.currentConfiguration, 'studio');
-      expect(logo, findsOneWidget);
+      expect(router.currentConfiguration, 'aurora');
+      expect(find.byType(AuroraBrand), findsOneWidget);
     }
     expect(tester.takeException(), isNull);
   });

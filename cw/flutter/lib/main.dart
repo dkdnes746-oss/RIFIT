@@ -6,28 +6,20 @@ import 'package:flutter/material.dart';
 import 'auth.dart';
 import 'account_pages.dart';
 import 'aurora_landing.dart';
+import 'aurora_style.dart';
 import 'aurora_workspace.dart';
-import 'home_logo.dart';
 import 'specialty.dart';
 import 'bids.dart';
 import 'commerce.dart';
-import 'dashboard.dart';
-import 'concepts.dart';
 import 'motion_preference_stub.dart'
     if (dart.library.js_interop) 'motion_preference_web.dart';
-import 'flow_landing.dart';
-import 'studio_landing.dart';
-import 'board_landing.dart';
-import 'board_style.dart';
-import 'concept_workspaces.dart';
 import 'preview_workspace.dart';
 import 'paid_preview.dart';
 import 'directory.dart';
 import 'resources.dart';
-import 'role_onboarding.dart';
 import 'workspace.dart';
-import 'workspace_theme.dart';
 
+const _aurora = 'aurora';
 const _publicPreview = bool.fromEnvironment('PUBLIC_PREVIEW');
 const _buyerOnboarding = 'onboarding-buyer';
 const _operatorOnboarding = 'onboarding-operator';
@@ -36,8 +28,11 @@ const _retiredConcepts = {
   'atlas',
   'ledger',
   'market',
+  'flow',
   'partners',
   'exchange',
+  'studio',
+  'board',
   'retro',
   'spatial',
 };
@@ -67,7 +62,7 @@ class _RifitAppState extends State<RifitApp> {
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       title: 'RIFIT',
-      theme: Concept.flow.theme,
+      theme: AuroraStyle.theme(),
       builder: withBrowserMotionPreference,
       routerDelegate: router,
       routeInformationParser: const _SectionParser(),
@@ -91,14 +86,14 @@ class _SectionParser extends RouteInformationParser<String> {
 
 class _Sections extends RouterDelegate<String>
     with ChangeNotifier, PopNavigatorRouterDelegateMixin<String> {
-  String path = Concept.flow.path;
+  String path = _aurora;
   @override
   final navigatorKey = GlobalKey<NavigatorState>();
   @override
   String get currentConfiguration => path;
   void select(String next) {
     if (next.isEmpty || _retiredConcepts.contains(next.split('/').first)) {
-      next = Concept.flow.path;
+      next = _aurora;
     }
     if (next == path) return;
     path = next;
@@ -111,9 +106,7 @@ class _Sections extends RouterDelegate<String>
   @override
   Widget build(BuildContext context) {
     final pieces = path.split('/');
-    final concept = Concept.fromPath(path);
-    final hasConcept = Concept.values.any((c) => c.path == pieces.first);
-    final rest = hasConcept ? pieces.skip(1).toList() : pieces;
+    final rest = pieces.first == _aurora ? pieces.sublist(1) : pieces;
     final role =
         _publicPreview &&
             rest.isNotEmpty &&
@@ -124,49 +117,32 @@ class _Sections extends RouterDelegate<String>
     if (paid) rest.removeAt(0);
     final section = rest.isEmpty ? (paid ? 'paid' : 'landing') : rest.first;
     void go(String next) => Router.navigate(context, () => select(next));
-    return Theme(
-      data: concept.theme,
-      child: Navigator(
-        key: navigatorKey,
-        pages: [
-          MaterialPage<void>(
-            key: const ValueKey('workspace'),
-            child: _SessionGate(
-              concept: concept,
-              section: section,
-              previewRole: role,
-              paid: paid,
-              switchConcept: (c) => go(
-                [
-                  c.path,
-                  if (role.isNotEmpty) role,
-                  if (paid) 'pro',
-                  if (section != 'landing' && section != 'paid') section,
-                ].join('/'),
-              ),
-              enterRole: (r) =>
-                  go('${concept.path}/$r${paid ? '/pro' : '/home'}'),
-              enterPaidRole: (r) => go('${concept.path}/$r/pro'),
-              openWorkspace: (r, section) => go(
-                _publicPreview
-                    ? '${concept.path}/$r/$section'
-                    : '${concept.path}/login',
-              ),
-              togglePaid: () =>
-                  go('${concept.path}/$role${paid ? '/home' : '/pro'}'),
-              navigate: (s) => go(
-                [
-                  concept.path,
-                  if (role.isNotEmpty && s != 'landing') role,
-                  if (paid && s != 'landing') 'pro',
-                  if (s != 'landing' && s != 'paid') s,
-                ].join('/'),
-              ),
+    return Navigator(
+      key: navigatorKey,
+      pages: [
+        MaterialPage<void>(
+          key: const ValueKey('workspace'),
+          child: _SessionGate(
+            section: section,
+            previewRole: role,
+            paid: paid,
+            enterRole: (r) => go('$_aurora/$r${paid ? '/pro' : '/home'}'),
+            enterPaidRole: (r) => go('$_aurora/$r/pro'),
+            openWorkspace: (r, section) =>
+                go(_publicPreview ? '$_aurora/$r/$section' : '$_aurora/login'),
+            togglePaid: () => go('$_aurora/$role${paid ? '/home' : '/pro'}'),
+            navigate: (s) => go(
+              [
+                _aurora,
+                if (role.isNotEmpty && s != 'landing') role,
+                if (paid && s != 'landing') 'pro',
+                if (s != 'landing' && s != 'paid') s,
+              ].join('/'),
             ),
           ),
-        ],
-        onDidRemovePage: (_) {},
-      ),
+        ),
+      ],
+      onDidRemovePage: (_) {},
     );
   }
 }
@@ -175,8 +151,6 @@ class _SessionGate extends StatefulWidget {
   const _SessionGate({
     required this.section,
     required this.navigate,
-    required this.concept,
-    required this.switchConcept,
     required this.enterRole,
     required this.previewRole,
     required this.paid,
@@ -184,13 +158,11 @@ class _SessionGate extends StatefulWidget {
     required this.openWorkspace,
     required this.togglePaid,
   });
-  final Concept concept;
   final String previewRole;
   final bool paid;
   final ValueChanged<String> enterPaidRole;
   final void Function(String, String) openWorkspace;
   final VoidCallback togglePaid;
-  final ValueChanged<Concept> switchConcept;
   final ValueChanged<String> enterRole;
   final String section;
   final ValueChanged<String> navigate;
@@ -200,7 +172,6 @@ class _SessionGate extends StatefulWidget {
 
 class _SessionGateState extends State<_SessionGate> {
   final session = CorporateSession();
-  final _landingScroll = ScrollController();
   final examples = <String, PreviewWorkspace>{};
   final exampleMembers = <String, String>{};
   bool ready = false;
@@ -259,7 +230,6 @@ class _SessionGateState extends State<_SessionGate> {
   }
 
   void _goHome() {
-    if (_landingScroll.hasClients) _landingScroll.jumpTo(0);
     widget.navigate(
       session.signedIn || session.hasLoginLink ? 'welcome' : 'landing',
     );
@@ -281,7 +251,6 @@ class _SessionGateState extends State<_SessionGate> {
 
   @override
   void dispose() {
-    _landingScroll.dispose();
     session.removeListener(_changed);
     session.dispose();
     workspace?.removeListener(_refreshView);
@@ -311,24 +280,12 @@ class _SessionGateState extends State<_SessionGate> {
       final VoidCallback? tryPaid = _publicPreview
           ? () => widget.enterPaidRole(role)
           : null;
-      if (widget.concept == Concept.aurora) {
-        return AuroraOnboarding(
-          key: ValueKey(role),
-          buyer: buyer,
-          preview: _publicPreview,
-          onHome: _goHome,
-          onSwitch: switchRole,
-          onStart: start,
-          onPaid: tryPaid,
-        );
-      }
-      return RoleOnboarding(
+      return AuroraOnboarding(
         key: ValueKey(role),
         buyer: buyer,
-        board: widget.concept == Concept.board,
         preview: _publicPreview,
-        onBack: _goHome,
-        onSwitchRole: switchRole,
+        onHome: _goHome,
+        onSwitch: switchRole,
         onStart: start,
         onPaid: tryPaid,
       );
@@ -353,165 +310,45 @@ class _SessionGateState extends State<_SessionGate> {
       final openFromLanding = ws == null
           ? widget.openWorkspace
           : (String role, String section) => widget.navigate(section);
-      Future<void> enter({bool paid = false}) async {
-        if (!_publicPreview) {
-          widget.navigate(ws == null ? 'login' : 'home');
-          return;
-        }
+      Future<void> enterPaid() async {
         final role = await showDialog<String>(
           context: context,
           builder: (ctx) => SimpleDialog(
-            title: Text(paid ? '유료 기능 체험' : '기업별 이용 안내'),
+            title: const Text('유료 기능 체험'),
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 2, 24, 12),
-                child: Text(
-                  paid
-                      ? '0원 · 예시 데이터로 구독 기능을 바로 이용합니다.'
-                      : '예시 데이터로 진행하며 입력한 내용은 이 탭에서만 사용합니다.',
-                ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(24, 2, 24, 12),
+                child: Text('0원 · 예시 데이터로 구독 기능을 바로 이용합니다.'),
               ),
               SimpleDialogOption(
                 onPressed: () => Navigator.pop(ctx, 'buyer'),
-                child: ListTile(
-                  leading: const Icon(Icons.assignment_outlined),
-                  title: Text(paid ? '사용기업으로 체험' : '사용기업 안내'),
-                  subtitle: const Text('운영기업 찾기 · 제안 요청 · 심사'),
+                child: const ListTile(
+                  leading: Icon(Icons.assignment_outlined),
+                  title: Text('사용기업으로 체험'),
+                  subtitle: Text('운영기업 찾기 · 제안 요청 · 심사'),
                 ),
               ),
               SimpleDialogOption(
                 onPressed: () => Navigator.pop(ctx, 'operator'),
-                child: ListTile(
-                  leading: const Icon(Icons.storefront_outlined),
-                  title: Text(paid ? '운영기업으로 체험' : '운영기업 안내'),
-                  subtitle: const Text('입찰 참여 · 제안 제출 · 회사 홍보'),
+                child: const ListTile(
+                  leading: Icon(Icons.storefront_outlined),
+                  title: Text('운영기업으로 체험'),
+                  subtitle: Text('입찰 참여 · 제안 제출 · 회사 홍보'),
                 ),
               ),
             ],
           ),
         );
-        if (role != null && mounted) {
-          if (paid) {
-            widget.enterPaidRole(role);
-          } else {
-            widget.navigate(
-              role == 'buyer' ? _buyerOnboarding : _operatorOnboarding,
-            );
-          }
-        }
+        if (role != null && mounted) widget.enterPaidRole(role);
       }
 
-      final c = widget.concept;
-      final VoidCallback? tryPaid = _publicPreview
-          ? () => enter(paid: true)
-          : null;
-      final width = MediaQuery.sizeOf(context).width;
-      final compactHeader = width < 650;
-      final showGuidesInHeader = width >= 1050;
-      final conceptMenu = ConceptMenu(concept: c, select: widget.switchConcept);
-      if (c == Concept.aurora) {
-        return AuroraLanding(
-          onHome: _goHome,
-          onboard: (buyer) =>
-              widget.navigate(buyer ? _buyerOnboarding : _operatorOnboarding),
-          open: openFromLanding,
-          onLegal: () => widget.navigate('legal'),
-          designMenu: conceptMenu,
-          onPaid: tryPaid,
-        );
-      }
-      final onboardingLinks = [
-        TextButton(
-          onPressed: () => widget.navigate(_buyerOnboarding),
-          child: const Text('사용기업 안내'),
-        ),
-        TextButton(
-          onPressed: () => widget.navigate(_operatorOnboarding),
-          child: const Text('운영기업 안내'),
-        ),
-      ];
-      return Scaffold(
-        body: SafeArea(
-          child: Column(
-            children: [
-              Material(
-                color: c.paper,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Row(
-                    children: [
-                      RifitHomeLogo(
-                        onPressed: _goHome,
-                        textStyle: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
-                          color: c.ink,
-                        ),
-                      ),
-                      if (!compactHeader) const Spacer(),
-                      if (showGuidesInHeader) ...onboardingLinks,
-                      TextButton(
-                        onPressed: () => widget.navigate('legal'),
-                        child: const Text('약관'),
-                      ),
-                      if (compactHeader)
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: conceptMenu,
-                          ),
-                        )
-                      else
-                        conceptMenu,
-                      IconButton(
-                        tooltip: _publicPreview
-                            ? '기업 역할로 체험'
-                            : ws == null
-                            ? '기업 로그인'
-                            : '기업 업무 화면',
-                        onPressed: enter,
-                        icon: const Icon(Icons.login),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (!showGuidesInHeader)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: onboardingLinks,
-                ),
-              const Divider(),
-              Expanded(
-                child: SingleChildScrollView(
-                  key: ValueKey(c),
-                  controller: _landingScroll,
-                  child: switch (c) {
-                    Concept.flow => FlowLanding(
-                      open: openFromLanding,
-                      paid: tryPaid,
-                      preview: _publicPreview,
-                    ),
-                    Concept.studio => StudioLanding(
-                      open: openFromLanding,
-                      paid: tryPaid,
-                      preview: _publicPreview,
-                    ),
-                    Concept.aurora => const SizedBox.shrink(),
-                    Concept.board => BoardLanding(
-                      open: openFromLanding,
-                      paid: tryPaid,
-                      preview: _publicPreview,
-                      onboard: (buyer) => widget.navigate(
-                        buyer ? _buyerOnboarding : _operatorOnboarding,
-                      ),
-                    ),
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
+      return AuroraLanding(
+        onHome: _goHome,
+        onboard: (buyer) =>
+            widget.navigate(buyer ? _buyerOnboarding : _operatorOnboarding),
+        open: openFromLanding,
+        onLegal: () => widget.navigate('legal'),
+        onPaid: _publicPreview ? enterPaid : null,
       );
     }
     if (ws.error?.code == 'approval_required') {
@@ -552,26 +389,21 @@ class _SessionGateState extends State<_SessionGate> {
         ),
       );
     }
-    return Theme(
-      data: workspaceTheme(widget.concept, Theme.of(context)),
-      child: _Shell(
-        key: ValueKey(ws.orgId),
-        workspace: ws,
-        session: session,
-        concept: widget.concept,
-        onHome: _goHome,
-        selectConcept: widget.switchConcept,
-        togglePaid: _publicPreview ? widget.togglePaid : null,
-        switchRole: _publicPreview
-            ? () => widget.enterRole(ws.role == 'buyer' ? 'operator' : 'buyer')
-            : null,
-        leave: _publicPreview
-            ? () => widget.navigate('landing')
-            : session.signOut,
-        memberDecisions: exampleMembers,
-        section: widget.section,
-        navigate: widget.navigate,
-      ),
+    return _Shell(
+      key: ValueKey(ws.orgId),
+      workspace: ws,
+      session: session,
+      onHome: _goHome,
+      togglePaid: _publicPreview ? widget.togglePaid : null,
+      switchRole: _publicPreview
+          ? () => widget.enterRole(ws.role == 'buyer' ? 'operator' : 'buyer')
+          : null,
+      leave: _publicPreview
+          ? () => widget.navigate('landing')
+          : session.signOut,
+      memberDecisions: exampleMembers,
+      section: widget.section,
+      navigate: widget.navigate,
     );
   }
 }
@@ -588,14 +420,10 @@ class _Waiting extends StatelessWidget {
   );
 }
 
-typedef _Destination = ({String id, String name, IconData icon});
-
 class _Shell extends StatefulWidget {
   const _Shell({
     required this.workspace,
-    required this.concept,
     required this.onHome,
-    required this.selectConcept,
     required this.switchRole,
     required this.togglePaid,
     required this.leave,
@@ -607,9 +435,7 @@ class _Shell extends StatefulWidget {
   });
   final Workspace workspace;
   final CorporateSession session;
-  final Concept concept;
   final VoidCallback onHome;
-  final ValueChanged<Concept> selectConcept;
   final VoidCallback? switchRole;
   final VoidCallback? togglePaid;
   final VoidCallback leave;
@@ -625,9 +451,7 @@ class _ShellState extends State<_Shell> {
   @override
   void didUpdateWidget(_Shell oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if ((oldWidget.section != widget.section ||
-            oldWidget.concept != widget.concept) &&
-        scroll.hasClients) {
+    if (oldWidget.section != widget.section && scroll.hasClients) {
       scroll.jumpTo(0);
     }
   }
@@ -671,11 +495,7 @@ class _ShellState extends State<_Shell> {
   Widget build(BuildContext context) {
     final ws = widget.workspace;
     final buyer = ws.role == 'buyer';
-    final c = widget.concept;
-    final board = c == Concept.board;
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final nav = <_Destination>[
+    final nav = <AuroraDestination>[
       (id: 'home', name: '업무 홈', icon: Icons.space_dashboard_outlined),
       (
         id: 'directory',
@@ -724,8 +544,6 @@ class _ShellState extends State<_Shell> {
         ].contains(target)
         ? target
         : 'home';
-    final company = ws.data['orgName']?.toString() ?? '';
-    final roleName = buyer ? '사용기업' : '운영기업';
     final paid = ws.data['instantAccess'] == true;
     final paidLabel = paid ? '기본 체험으로 전환' : '유료 기능 체험';
     final screen = switch (current) {
@@ -781,27 +599,10 @@ class _ShellState extends State<_Shell> {
                 platformAdmin: ws.data['platformAdmin'] == true,
                 companyAdmin: ws.data['admin'] == true,
               ),
-      _ => switch (c) {
-        Concept.aurora => AuroraHome(workspace: ws, navigate: widget.navigate),
-        Concept.board => WorkHome(workspace: ws, navigate: widget.navigate),
-        Concept.flow || Concept.studio => FlowHome(
-          workspace: ws,
-          navigate: widget.navigate,
-          studio: c == Concept.studio,
-        ),
-      },
+      _ => AuroraHome(workspace: ws, navigate: widget.navigate),
     };
     final wide = MediaQuery.sizeOf(context).width >= 920;
-    final rail = c == Concept.studio && wide;
-    final navSurface = switch (c) {
-      Concept.board => colors.surfaceContainerLow,
-      Concept.flow => Color.alphaBlend(
-        c.primary.withValues(alpha: .045),
-        colors.surface,
-      ),
-      Concept.studio || Concept.aurora => colors.surface,
-    };
-    final operations = <_Destination>[
+    final operations = <AuroraDestination>[
       if (!buyer)
         (id: 'specialty', name: '주력분야 검증', icon: Icons.verified_outlined),
       (id: 'billing', name: '업무 구독·건별 서비스', icon: Icons.receipt_long_outlined),
@@ -810,7 +611,7 @@ class _ShellState extends State<_Shell> {
       (id: 'resources', name: '자료실·커뮤니티', icon: Icons.menu_book_outlined),
       (id: 'support', name: '고객지원·문의하기', icon: Icons.headset_mic_outlined),
     ];
-    final account = <_Destination>[
+    final account = <AuroraDestination>[
       (id: 'notifications', name: '알림', icon: Icons.notifications_none_rounded),
       (id: 'settings', name: '계정 설정', icon: Icons.settings_outlined),
       (id: 'legal', name: '약관·개인정보', icon: Icons.gavel_rounded),
@@ -861,479 +662,18 @@ class _ShellState extends State<_Shell> {
       ],
       icon: const Icon(Icons.account_circle_outlined),
     );
-    if (c == Concept.aurora) {
-      return AuroraWorkspace(
-        workspace: ws,
-        current: current,
-        onHome: widget.onHome,
-        navigate: widget.navigate,
-        scroll: scroll,
-        screen: screen,
-        primary: nav,
-        operations: operations,
-        account: account,
-        designMenu: ConceptMenu(concept: c, select: widget.selectConcept),
-        companyMenu: settings,
-        togglePaid: widget.togglePaid,
-      );
-    }
-    void showMore() {
-      showModalBottomSheet<void>(
-        context: context,
-        useSafeArea: true,
-        isScrollControlled: true,
-        showDragHandle: true,
-        builder: (sheet) => FractionallySizedBox(
-          heightFactor: .80,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-            children: [
-              Text(
-                '더보기',
-                style: Theme.of(
-                  sheet,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 15),
-              for (final (group, links) in [
-                ('업무 지원', operations),
-                ('내 계정', account),
-              ]) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 0, 6),
-                  child: Text(
-                    group,
-                    style: Theme.of(sheet).textTheme.labelLarge,
-                  ),
-                ),
-                for (final link in links)
-                  _NavItem(
-                    d: link,
-                    active: current == link.id,
-                    select: (id) {
-                      Navigator.pop(sheet);
-                      widget.navigate(id);
-                    },
-                    board: board,
-                  ),
-              ],
-              if (widget.togglePaid != null)
-                ListTile(
-                  leading: const Icon(Icons.workspace_premium_outlined),
-                  title: Text(paidLabel),
-                  onTap: () {
-                    Navigator.pop(sheet);
-                    widget.togglePaid?.call();
-                  },
-                ),
-              if (_publicPreview)
-                ListTile(
-                  leading: const Icon(Icons.swap_horiz),
-                  title: const Text('체험 기업 역할 전환'),
-                  onTap: () {
-                    Navigator.pop(sheet);
-                    widget.switchRole?.call();
-                  },
-                ),
-              ListTile(
-                leading: const Icon(Icons.logout),
-                title: Text(_publicPreview ? '체험 로그아웃' : '로그아웃'),
-                onTap: () {
-                  Navigator.pop(sheet);
-                  widget.leave();
-                },
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final mobileNav = [
-      ...nav,
-      (id: 'more', name: '더보기', icon: Icons.grid_view_rounded),
-    ];
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Container(
-              color: board ? BoardStyle.white : colors.surface,
-              height: 62,
-              padding: EdgeInsets.symmetric(horizontal: wide ? 32 : 16),
-              child: Row(
-                children: [
-                  RifitHomeLogo(
-                    onPressed: widget.onHome,
-                    textStyle: TextStyle(
-                      color: c.primary,
-                      fontSize: 25,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.8,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Tooltip(
-                        message: _publicPreview ? '체험 기업 역할 전환' : company,
-                        child: InkWell(
-                          onTap: widget.switchRole,
-                          borderRadius: BorderRadius.circular(board ? 0 : 8),
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: board
-                                  ? BoardStyle.mint
-                                  : colors.surfaceContainer,
-                              borderRadius: BorderRadius.circular(
-                                board ? 0 : 8,
-                              ),
-                              border: board
-                                  ? const Border.fromBorderSide(BoardStyle.line)
-                                  : null,
-                            ),
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: wide ? 10 : 5,
-                                vertical: board ? 6 : 8,
-                              ),
-                              child: Text(
-                                wide && company.isNotEmpty
-                                    ? '$company · $roleName'
-                                    : roleName,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  color: c.ink,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (wide)
-                    IconButton(
-                      onPressed: ws.loading ? null : ws.refresh,
-                      tooltip: '업무 데이터 새로고침',
-                      icon: const Icon(Icons.refresh, size: 21),
-                    ),
-                  if (wide)
-                    ConceptMenu(concept: c, select: widget.selectConcept)
-                  else
-                    Flexible(
-                      flex: 2,
-                      child: ConceptMenu(
-                        concept: c,
-                        select: widget.selectConcept,
-                      ),
-                    ),
-                  if (MediaQuery.sizeOf(context).width >= 410)
-                    IconButton(
-                      onPressed: () => widget.navigate('notifications'),
-                      tooltip: '알림',
-                      icon: const Icon(Icons.notifications_none_rounded),
-                    ),
-                  settings,
-                ],
-              ),
-            ),
-            const Divider(),
-            if (paid)
-              Material(
-                color: colors.primaryContainer,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          '유료 기능 체험 중 · 0원',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => widget.navigate('paid'),
-                        child: const Text('체험 안내'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            if (ws.error != null)
-              Material(
-                color: colors.errorContainer,
-                child: ListTile(
-                  dense: true,
-                  title: Text(
-                    ws.error!.message,
-                    style: TextStyle(color: colors.onErrorContainer),
-                  ),
-                  trailing: TextButton(
-                    onPressed: ws.refresh,
-                    child: const Text('다시 시도'),
-                  ),
-                ),
-              ),
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (rail)
-                    ColoredBox(
-                      color: c.ink,
-                      child: SizedBox(
-                        width: 214,
-                        child: ListView(
-                          padding: const EdgeInsets.fromLTRB(9, 20, 9, 20),
-                          children: [
-                            for (final d in nav)
-                              _NavItem(
-                                d: d,
-                                active: current == d.id,
-                                select: widget.navigate,
-                                dark: true,
-                              ),
-                            Divider(color: Colors.white.withValues(alpha: .22)),
-                            for (final link in operations)
-                              _NavItem(
-                                d: link,
-                                active: current == link.id,
-                                select: widget.navigate,
-                                dark: true,
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  if (wide && !rail)
-                    Container(
-                      decoration: BoxDecoration(
-                        color: navSurface,
-                        border: Border(
-                          right: board
-                              ? BoardStyle.line
-                              : BorderSide(color: colors.outlineVariant),
-                        ),
-                      ),
-                      width: 222,
-                      child: ListView(
-                        padding: const EdgeInsets.fromLTRB(12, 22, 12, 20),
-                        children: [
-                          for (final d in nav)
-                            _NavItem(
-                              d: d,
-                              active: current == d.id,
-                              select: widget.navigate,
-                              board: board,
-                            ),
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 14),
-                            child: Divider(),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
-                            child: Text(
-                              '업무 지원',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: colors.onSurfaceVariant,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          for (final link in operations)
-                            _NavItem(
-                              d: link,
-                              active: current == link.id,
-                              select: widget.navigate,
-                              board: board,
-                            ),
-                        ],
-                      ),
-                    ),
-                  Expanded(
-                    child: Scrollbar(
-                      controller: scroll,
-                      child: SingleChildScrollView(
-                        controller: scroll,
-                        keyboardDismissBehavior:
-                            ScrollViewKeyboardDismissBehavior.onDrag,
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 1240),
-                            child: Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                wide ? 36 : 16,
-                                wide ? 32 : 22,
-                                wide ? 36 : 16,
-                                48,
-                              ),
-                              child: screen,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (!wide && MediaQuery.viewInsetsOf(context).bottom == 0)
-              Material(
-                color: colors.surface,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Divider(),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        children: [
-                          for (final d in mobileNav)
-                            Expanded(
-                              child: Builder(
-                                builder: (context) {
-                                  final selected = d.id == 'more'
-                                      ? !nav.any((item) => item.id == current)
-                                      : current == d.id;
-                                  final label = switch (d.id) {
-                                    'directory' => buyer ? '홍보관' : '회사 홍보',
-                                    'bids' => buyer ? '발주 관리' : '입찰·제출',
-                                    'review' => buyer ? '심사' : '입찰 폴더',
-                                    _ => d.name,
-                                  };
-                                  return Semantics(
-                                    selected: selected,
-                                    child: TextButton(
-                                      onPressed: d.id == 'more'
-                                          ? showMore
-                                          : () => widget.navigate(d.id),
-                                      style: TextButton.styleFrom(
-                                        foregroundColor: selected
-                                            ? c.primary
-                                            : colors.onSurfaceVariant,
-                                        minimumSize: const Size(0, 56),
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 4,
-                                          horizontal: 1,
-                                        ),
-                                      ),
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          DecoratedBox(
-                                            decoration: BoxDecoration(
-                                              color: selected
-                                                  ? colors.primaryContainer
-                                                  : Colors.transparent,
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                    board ? 0 : 8,
-                                                  ),
-                                              border: board && selected
-                                                  ? const Border.fromBorderSide(
-                                                      BoardStyle.line,
-                                                    )
-                                                  : null,
-                                            ),
-                                            child: Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 9,
-                                                    vertical: 3,
-                                                  ),
-                                              child: Icon(d.icon, size: 19),
-                                            ),
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            label,
-                                            semanticsLabel: d.name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            textAlign: TextAlign.center,
-                                            style: theme.textTheme.labelSmall
-                                                ?.copyWith(
-                                                  fontWeight: selected
-                                                      ? FontWeight.w700
-                                                      : FontWeight.w500,
-                                                  color: selected
-                                                      ? c.primary
-                                                      : colors.onSurfaceVariant,
-                                                ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({
-    required this.d,
-    required this.active,
-    required this.select,
-    this.dark = false,
-    this.board = false,
-  });
-  final _Destination d;
-  final bool active, dark, board;
-  final ValueChanged<String> select;
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final selected = dark ? Colors.white : colors.primary;
-    final foreground = dark ? const Color(0xffe0e1f1) : colors.onSurfaceVariant;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Material(
-        type: MaterialType.transparency,
-        child: ListTile(
-          minTileHeight: 48,
-          minLeadingWidth: 20,
-          horizontalTitleGap: 10,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 10),
-          shape: board
-              ? (active ? BoardStyle.outline : const RoundedRectangleBorder())
-              : RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          selected: active,
-          textColor: foreground,
-          iconColor: foreground,
-          selectedColor: selected,
-          selectedTileColor: dark
-              ? Colors.white.withValues(alpha: .15)
-              : colors.primaryContainer,
-          leading: Icon(d.icon, size: 19),
-          title: Text(
-            d.name,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: active ? selected : foreground,
-              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-            ),
-          ),
-          onTap: () => select(d.id),
-        ),
-      ),
+    return AuroraWorkspace(
+      workspace: ws,
+      current: current,
+      onHome: widget.onHome,
+      navigate: widget.navigate,
+      scroll: scroll,
+      screen: screen,
+      primary: nav,
+      operations: operations,
+      account: account,
+      companyMenu: settings,
+      togglePaid: widget.togglePaid,
     );
   }
 }

@@ -10,7 +10,6 @@ class AuroraLanding extends StatelessWidget {
     required this.onboard,
     required this.open,
     required this.onLegal,
-    required this.designMenu,
     this.onPaid,
     super.key,
   });
@@ -19,7 +18,6 @@ class AuroraLanding extends StatelessWidget {
   final ValueChanged<bool> onboard;
   final void Function(String, String) open;
   final VoidCallback onLegal;
-  final Widget designMenu;
   final VoidCallback? onPaid;
 
   @override
@@ -63,7 +61,6 @@ class AuroraLanding extends StatelessWidget {
                                 )
                               else
                                 const Spacer(),
-                              Flexible(flex: wide ? 0 : 1, child: designMenu),
                               if (onPaid != null && wide) ...[
                                 const SizedBox(width: 16),
                                 OutlinedButton.icon(
@@ -475,11 +472,16 @@ class AuroraOnboarding extends StatelessWidget {
                           Row(
                             children: [
                               AuroraBrand(onHome: onHome),
-                              const Spacer(),
-                              TextButton.icon(
-                                onPressed: onSwitch,
-                                icon: const Icon(Icons.swap_horiz_rounded),
-                                label: Text(buyer ? '운영기업 안내' : '사용기업 안내'),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    onPressed: onSwitch,
+                                    icon: const Icon(Icons.swap_horiz_rounded),
+                                    label: Text(buyer ? '운영기업 안내' : '사용기업 안내'),
+                                  ),
+                                ),
                               ),
                             ],
                           ),

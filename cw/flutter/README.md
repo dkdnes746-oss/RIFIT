@@ -1,15 +1,9 @@
 # RIFIT Flutter Web
 
-모든 디자인은 기업, 권한, 발주, 제안서, 홍보, 구독 데이터를 공유합니다. 각 주소의 해시 경로로 바로 열 수 있습니다.
+12안 오로라가 기본 화면입니다. `/#/aurora`에서 바로 열 수 있습니다.
 
-| 시안 | 경로 | 사용기업 홈 | 운영기업 홈 |
-| --- | --- | --- | --- |
-| 6안 | `/#/flow` | 제안서 검토 단계와 다음 작업 | 제안 준비 단계와 제출 현황 |
-| 8안 | `/#/studio` | 제안 접수부터 심사까지 단계를 다루는 워크플로 | 진행 중인 입찰과 제출 현황 |
-| 9안 | `/#/board` | 역할별 업무 카드를 둘러보고 제안 요청·심사로 바로 이동 | 입찰 참여, 주력분야 검증, 홍보 업무로 바로 이동 |
-| 12안 | `/#/aurora` | 발주 현황과 제안 심사 | 입찰 현황과 주력분야 검증 |
-
-모든 디자인에서 **사용기업 안내**와 **운영기업 안내**를 열 수 있습니다. 주소로 공유할 때는 디자인 경로 뒤에 `/onboarding-buyer` 또는 `/onboarding-operator`를 붙입니다. 예를 들어 `/#/studio/onboarding-operator`는 8안의 운영기업 안내입니다.
+- 사용기업 안내 · `/#/aurora/onboarding-buyer`
+- 운영기업 안내 · `/#/aurora/onboarding-operator`
 
 ## 공개 디자인 체험
 
@@ -22,9 +16,9 @@ flutter build web --no-web-resources-cdn --pwa-strategy=none \
 python3 tool/prepare_preview.py build/web
 ```
 
-GitHub Pages 체험판 배포 시 마지막 명령이 출력한 버전을 링크에 넣습니다. 예를 들어 `/RIFIT/concepts/?r=<버전>#/flow`는 해당 빌드의 화면으로 이동합니다. 해시만 바꾸는 이동에서는 열린 탭의 Flutter 앱이 계속 실행될 수 있습니다.
+GitHub Pages 체험판 배포 시 마지막 명령이 출력한 버전을 링크에 넣습니다. 예를 들어 `/RIFIT/concepts/?r=<버전>#/aurora`는 해당 빌드의 화면으로 이동합니다. 해시만 바꾸는 이동에서는 열린 탭의 Flutter 앱이 계속 실행될 수 있습니다.
 
-Flutter Material 아이콘과 사용 허가가 명시된 글꼴을 사용하며, 글꼴 고지는 `assets/fonts/`에 포함합니다. 이용 안내 영상은 RIFIT 예시 화면으로 직접 녹화했으며 한국어 자막과 함께 `web/guides/`에 보관합니다. 영상은 화면에 들어오면 무음으로 재생하고, 기기의 동작 줄이기 설정을 켜면 사용자가 직접 재생합니다.
+Flutter Material 아이콘과 사용 허가가 명시된 글꼴을 사용하며, 글꼴 고지는 `assets/fonts/`에 포함합니다.
 
 ## Firebase 운영용 빌드
 

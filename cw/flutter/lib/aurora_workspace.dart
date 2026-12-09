@@ -18,7 +18,6 @@ class AuroraWorkspace extends StatelessWidget {
     required this.primary,
     required this.operations,
     required this.account,
-    required this.designMenu,
     required this.companyMenu,
     this.togglePaid,
     super.key,
@@ -29,7 +28,7 @@ class AuroraWorkspace extends StatelessWidget {
   final VoidCallback onHome;
   final ValueChanged<String> navigate;
   final ScrollController scroll;
-  final Widget screen, designMenu, companyMenu;
+  final Widget screen, companyMenu;
   final List<AuroraDestination> primary, operations, account;
   final VoidCallback? togglePaid;
 
@@ -104,7 +103,6 @@ class AuroraWorkspace extends StatelessWidget {
                                 ),
                               ),
                             ),
-                          Flexible(flex: wide ? 0 : 1, child: designMenu),
                           if (wide) ...[
                             const SizedBox(width: 10),
                             IconButton(
