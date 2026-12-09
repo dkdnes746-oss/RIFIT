@@ -46,16 +46,10 @@ const _status = {
 };
 
 class WorkHome extends StatelessWidget {
-  const WorkHome({
-    required this.workspace,
-    required this.navigate,
-    this.board = false,
-    super.key,
-  });
+  const WorkHome({required this.workspace, required this.navigate, super.key});
 
   final Workspace workspace;
   final ValueChanged<String> navigate;
-  final bool board;
 
   @override
   Widget build(BuildContext context) {
@@ -68,12 +62,6 @@ class WorkHome extends StatelessWidget {
             .compareTo(_due(b)?.millisecondsSinceEpoch ?? 8640000000000000),
       );
     final review = rfps.where((row) => _stage(row) == 'review').toList();
-    final next =
-        (buyer ? review.firstOrNull : null) ??
-        open.firstOrNull ??
-        (buyer
-            ? rfps.where((row) => _stage(row) == 'draft').firstOrNull
-            : null);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final newLabel = buyer ? '제안 요청 작성' : '입찰공고 보기';
@@ -104,14 +92,10 @@ class WorkHome extends StatelessWidget {
           child: Semantics(
             header: true,
             child: Text(
-              board
-                  ? '나의 업무 보드'
-                  : buyer
-                  ? '발주 업무 홈'
-                  : '입찰 업무 홈',
+              '나의 업무 보드',
               style: theme.textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.w700,
-                fontSize: board ? 32 : null,
+                fontSize: 32,
               ),
             ),
           ),
@@ -128,186 +112,82 @@ class WorkHome extends StatelessWidget {
         ),
       ],
     );
-    if (board) {
-      final directory = workspace.data['directory'] as Map? ?? {};
-      final savedOrAlerts = buyer
-          ? _rows(
-              directory['favorites'],
-            ).where((row) => _text(row['name']) != null).toList()
-          : _rows(workspace.data['bidAlerts']);
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DecoratedBox(
-            decoration: BoardStyle.panel(BoardStyle.lavender),
-            child: Padding(
-              padding: const EdgeInsets.all(17),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [summary, const SizedBox(height: 15), actions],
-              ),
-            ),
-          ),
-          const SizedBox(height: 25),
-          LayoutBuilder(
-            builder: (context, box) {
-              final inbound = _lane(
-                context,
-                title: buyer ? '접수 중인 발주' : '참여할 입찰',
-                entries: open,
-                headingColor: BoardStyle.yellow,
-                destination: 'bids',
-                empty: buyer ? '현재 제안을 받고 있는 발주가 없습니다.' : '현재 접수 중인 공고가 없습니다.',
-              );
-              final followup = _lane(
-                context,
-                title: buyer ? '심사 중인 발주' : '우리 회사 제출본',
-                entries: buyer ? review : folder,
-                headingColor: BoardStyle.lavender,
-                destination: 'review',
-                empty: buyer ? '현재 심사 중인 발주가 없습니다.' : '아직 제출 내역이 없습니다.',
-                proposals: !buyer,
-              );
-              final shortcuts = _lane(
-                context,
-                title: buyer ? '저장한 운영기업' : '입찰 알림',
-                entries: savedOrAlerts,
-                headingColor: BoardStyle.mint,
-                destination: buyer ? 'directory' : 'bids',
-                destinationLabel: buyer ? '홍보관 열기' : '입찰공고 열기',
-                empty: buyer
-                    ? '홍보관에서 관심 있는 운영기업을 저장해 보세요.'
-                    : '현재 수신한 입찰 알림이 없습니다.',
-                rowBuilder: (row) => _savedOrAlert(context, row, buyer),
-                more: buyer && _text(directory['favoriteNextCursor']) != null,
-              );
-              if (box.maxWidth < 840) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    inbound,
-                    const SizedBox(height: 16),
-                    followup,
-                    const SizedBox(height: 16),
-                    shortcuts,
-                  ],
-                );
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: inbound),
-                  const SizedBox(width: 17),
-                  Expanded(child: followup),
-                  const SizedBox(width: 17),
-                  Expanded(child: shortcuts),
-                ],
-              );
-            },
-          ),
-        ],
-      );
-    }
-    final latest = (buyer ? rfps : open).take(4).toList();
-    final nextRoute = next == null ? newRoute : _path(next);
+    final directory = workspace.data['directory'] as Map? ?? {};
+    final savedOrAlerts = buyer
+        ? _rows(
+            directory['favorites'],
+          ).where((row) => _text(row['name']) != null).toList()
+        : _rows(workspace.data['bidAlerts']);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        summary,
-        const SizedBox(height: 19),
         DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.primaryContainer,
-            borderRadius: BorderRadius.circular(12),
-          ),
+          decoration: BoardStyle.panel(BoardStyle.lavender),
           child: Padding(
-            padding: const EdgeInsets.all(19),
+            padding: const EdgeInsets.all(17),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (next != null) ...[
-                  Text(
-                    _status[_stage(next)] ?? '진행 중',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: colors.onPrimaryContainer,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                ],
-                Text(
-                  _text(next?['title']) ??
-                      (buyer ? '첫 제안 요청을 준비하세요' : '참여할 입찰을 찾아보세요'),
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: colors.onPrimaryContainer,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 11),
-                FilledButton.icon(
-                  onPressed: () => navigate(nextRoute),
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                  iconAlignment: IconAlignment.end,
-                  label: Text(
-                    next == null
-                        ? newLabel
-                        : buyer && _stage(next) == 'review'
-                        ? '제안서 심사 열기'
-                        : buyer
-                        ? '발주 상세 보기'
-                        : '공고 상세 보기',
-                  ),
-                ),
-              ],
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [summary, const SizedBox(height: 15), actions],
             ),
           ),
-        ),
-        const SizedBox(height: 17),
-        Wrap(
-          spacing: 8,
-          runSpacing: 5,
-          children: [
-            ActionChip(
-              label: Text('접수 중 ${open.length}건'),
-              onPressed: () => navigate('bids'),
-            ),
-            ActionChip(
-              label: Text(
-                buyer ? '심사 중 ${review.length}건' : '제출 기록 ${folder.length}건',
-              ),
-              onPressed: () => navigate('review'),
-            ),
-            ActionChip(
-              label: Text(buyer ? '저장한 운영기업' : '입찰 알림'),
-              onPressed: () => navigate(buyer ? 'directory' : 'notifications'),
-            ),
-          ],
         ),
         const SizedBox(height: 25),
-        Semantics(
-          header: true,
-          child: Text(
-            buyer ? '최근 발주' : '입찰 마감 일정',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+        LayoutBuilder(
+          builder: (context, box) {
+            final inbound = _lane(
+              context,
+              title: buyer ? '접수 중인 발주' : '참여할 입찰',
+              entries: open,
+              headingColor: BoardStyle.yellow,
+              destination: 'bids',
+              empty: buyer ? '현재 제안을 받고 있는 발주가 없습니다.' : '현재 접수 중인 공고가 없습니다.',
+            );
+            final followup = _lane(
+              context,
+              title: buyer ? '심사 중인 발주' : '우리 회사 제출본',
+              entries: buyer ? review : folder,
+              headingColor: BoardStyle.lavender,
+              destination: 'review',
+              empty: buyer ? '현재 심사 중인 발주가 없습니다.' : '아직 제출 내역이 없습니다.',
+              proposals: !buyer,
+            );
+            final shortcuts = _lane(
+              context,
+              title: buyer ? '저장한 운영기업' : '입찰 알림',
+              entries: savedOrAlerts,
+              headingColor: BoardStyle.mint,
+              destination: buyer ? 'directory' : 'bids',
+              destinationLabel: buyer ? '홍보관 열기' : '입찰공고 열기',
+              empty: buyer
+                  ? '홍보관에서 관심 있는 운영기업을 저장해 보세요.'
+                  : '현재 수신한 입찰 알림이 없습니다.',
+              rowBuilder: (row) => _savedOrAlert(context, row, buyer),
+              more: buyer && _text(directory['favoriteNextCursor']) != null,
+            );
+            if (box.maxWidth < 840) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  inbound,
+                  const SizedBox(height: 16),
+                  followup,
+                  const SizedBox(height: 16),
+                  shortcuts,
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: inbound),
+                const SizedBox(width: 17),
+                Expanded(child: followup),
+                const SizedBox(width: 17),
+                Expanded(child: shortcuts),
+              ],
+            );
+          },
         ),
-        const SizedBox(height: 9),
-        if (latest.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Text(
-              buyer ? '작성한 발주가 없습니다.' : '현재 접수 중인 공고가 없습니다.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-          )
-        else
-          for (final row in latest) _entry(context, row),
-        const SizedBox(height: 14),
-        actions,
       ],
     );
   }

@@ -4,11 +4,6 @@ import 'guide_video_stub.dart'
     if (dart.library.js_interop) 'guide_video_web.dart';
 
 enum GuideTopic {
-  partners('partners', '운영기업을 찾아\n제안 요청하기', 23, [
-    '운영 분야를 골라 업체 목록을 엽니다.',
-    '검증된 주력분야와 사례를 확인하고 후보를 저장합니다.',
-    '저장한 업체에 보낼 제안 요청을 작성합니다.',
-  ]),
   flow('flow', 'AI 예비 심사와\n최종 점수 확인하기', 26, [
     '예시 입찰에서 접수된 제안서를 선택합니다.',
     'AI 예비 평가를 실행하고 항목별 점수와 제안서 근거 페이지를 봅니다.',

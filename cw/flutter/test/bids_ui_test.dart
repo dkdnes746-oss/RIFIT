@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rifit/bids.dart';
-import 'package:rifit/concept_ledger.dart';
 import 'package:rifit/workspace.dart';
 
 const rfp = <String, dynamic>{
@@ -126,43 +125,6 @@ Future<void> _showBidsPage(
 }
 
 void main() {
-  testWidgets(
-    'interactive ledger compares evidence with a tap on 320px and desktop',
-    (tester) async {
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      for (final width in [320.0, 1180.0]) {
-        tester.view.physicalSize = Size(width, 800);
-        var entered = false;
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: LedgerLanding(login: () => entered = true),
-              ),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        final target = find.text('32');
-        await tester.ensureVisible(target);
-        await tester.tap(target);
-        await tester.pumpAndSettle();
-        expect(find.text('12쪽'), findsOneWidget);
-        expect(find.text('이음오퍼레이션 제안서.pdf'), findsOneWidget);
-        const enterLabel = bool.fromEnvironment('PUBLIC_PREVIEW')
-            ? '기업 역할로 체험하기'
-            : '회사 이메일로 입장';
-        final login = find.text(enterLabel);
-        await tester.ensureVisible(login);
-        await tester.tap(login);
-        expect(entered, isTrue);
-        expect(tester.takeException(), isNull);
-      }
-    },
-  );
-
   testWidgets(
     'mobile buyer opens review, checks AI source and reviewer inputs',
     (tester) async {

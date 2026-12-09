@@ -11,25 +11,12 @@ import 'bids.dart';
 import 'commerce.dart';
 import 'dashboard.dart';
 import 'concepts.dart';
-import 'concept_desk.dart';
-import 'concept_atlas.dart';
-import 'concept_ledger.dart';
-import 'market_landing.dart';
-import 'market_home.dart';
 import 'motion_preference_stub.dart'
     if (dart.library.js_interop) 'motion_preference_web.dart';
-import 'partner_landing.dart';
 import 'flow_landing.dart';
-import 'exchange_landing.dart';
 import 'studio_landing.dart';
 import 'board_landing.dart';
 import 'board_style.dart';
-import 'retro_landing.dart';
-import 'retro_home.dart';
-import 'retro_style.dart';
-import 'spatial_landing.dart';
-import 'spatial_home.dart';
-import 'spatial_style.dart';
 import 'concept_workspaces.dart';
 import 'preview_workspace.dart';
 import 'paid_preview.dart';
@@ -42,6 +29,16 @@ import 'workspace_theme.dart';
 const _publicPreview = bool.fromEnvironment('PUBLIC_PREVIEW');
 const _buyerOnboarding = 'onboarding-buyer';
 const _operatorOnboarding = 'onboarding-operator';
+const _retiredConcepts = {
+  'desk',
+  'atlas',
+  'ledger',
+  'market',
+  'partners',
+  'exchange',
+  'retro',
+  'spatial',
+};
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -68,7 +65,7 @@ class _RifitAppState extends State<RifitApp> {
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       title: 'RIFIT',
-      theme: Concept.desk.theme,
+      theme: Concept.flow.theme,
       builder: withBrowserMotionPreference,
       routerDelegate: router,
       routeInformationParser: const _SectionParser(),
@@ -92,13 +89,15 @@ class _SectionParser extends RouteInformationParser<String> {
 
 class _Sections extends RouterDelegate<String>
     with ChangeNotifier, PopNavigatorRouterDelegateMixin<String> {
-  String path = 'desk';
+  String path = Concept.flow.path;
   @override
   final navigatorKey = GlobalKey<NavigatorState>();
   @override
   String get currentConfiguration => path;
   void select(String next) {
-    if (next.isEmpty) next = 'desk';
+    if (next.isEmpty || _retiredConcepts.contains(next.split('/').first)) {
+      next = Concept.flow.path;
+    }
     if (next == path) return;
     path = next;
     notifyListeners();
@@ -420,21 +419,6 @@ class _SessionGateState extends State<_SessionGate> {
                           color: c.ink,
                         ),
                       ),
-                      if ((c == Concept.market ||
-                              c == Concept.partners ||
-                              c == Concept.exchange) &&
-                          width >= 850) ...[
-                        const SizedBox(width: 24),
-                        TextButton(
-                          onPressed: () =>
-                              openFromLanding('buyer', 'directory'),
-                          child: const Text('운영기업 찾기'),
-                        ),
-                        TextButton(
-                          onPressed: () => openFromLanding('operator', 'bids'),
-                          child: const Text('입찰공고'),
-                        ),
-                      ],
                       if (!compactHeader) const Spacer(),
                       if (showGuidesInHeader) ...onboardingLinks,
                       TextButton(
@@ -474,19 +458,7 @@ class _SessionGateState extends State<_SessionGate> {
                   key: ValueKey(c),
                   controller: _landingScroll,
                   child: switch (c) {
-                    Concept.desk => DeskLanding(login: enter, paid: tryPaid),
-                    Concept.atlas => AtlasLanding(login: enter, paid: tryPaid),
-                    Concept.partners => PartnerLanding(
-                      open: openFromLanding,
-                      paid: tryPaid,
-                      preview: _publicPreview,
-                    ),
                     Concept.flow => FlowLanding(
-                      open: openFromLanding,
-                      paid: tryPaid,
-                      preview: _publicPreview,
-                    ),
-                    Concept.exchange => ExchangeLanding(
                       open: openFromLanding,
                       paid: tryPaid,
                       preview: _publicPreview,
@@ -502,39 +474,6 @@ class _SessionGateState extends State<_SessionGate> {
                       preview: _publicPreview,
                       onboard: (buyer) => widget.navigate(
                         buyer ? _buyerOnboarding : _operatorOnboarding,
-                      ),
-                    ),
-                    Concept.retro => RetroLanding(
-                      open: openFromLanding,
-                      paid: tryPaid,
-                      preview: _publicPreview,
-                      onboard: (buyer) => widget.navigate(
-                        buyer ? _buyerOnboarding : _operatorOnboarding,
-                      ),
-                    ),
-                    Concept.spatial => SpatialLanding(
-                      open: openFromLanding,
-                      paid: tryPaid,
-                      preview: _publicPreview,
-                      onboard: (buyer) => widget.navigate(
-                        buyer ? _buyerOnboarding : _operatorOnboarding,
-                      ),
-                    ),
-                    Concept.market => MarketLanding(
-                      open: openFromLanding,
-                      paid: tryPaid,
-                      preview: _publicPreview,
-                    ),
-                    Concept.ledger => Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1120),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 18,
-                          ),
-                          child: LedgerLanding(login: enter, paid: tryPaid),
-                        ),
                       ),
                     ),
                   },
@@ -704,8 +643,6 @@ class _ShellState extends State<_Shell> {
     final buyer = ws.role == 'buyer';
     final c = widget.concept;
     final board = c == Concept.board;
-    final retro = c == Concept.retro;
-    final spatial = c == Concept.spatial;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final nav = <_Destination>[
@@ -814,56 +751,24 @@ class _ShellState extends State<_Shell> {
                 companyAdmin: ws.data['admin'] == true,
               ),
       _ => switch (c) {
-        Concept.desk || Concept.board => WorkHome(
-          workspace: ws,
-          navigate: widget.navigate,
-          board: board,
-        ),
-        Concept.atlas => AtlasHome(workspace: ws, navigate: widget.navigate),
-        Concept.ledger => LedgerHome(workspace: ws, navigate: widget.navigate),
-        Concept.market => MarketHome(workspace: ws, navigate: widget.navigate),
-        Concept.partners || Concept.exchange => PartnerHome(
-          workspace: ws,
-          navigate: widget.navigate,
-          exchange: c == Concept.exchange,
-        ),
+        Concept.board => WorkHome(workspace: ws, navigate: widget.navigate),
         Concept.flow || Concept.studio => FlowHome(
           workspace: ws,
           navigate: widget.navigate,
           studio: c == Concept.studio,
         ),
-        Concept.retro => RetroHome(workspace: ws, navigate: widget.navigate),
-        Concept.spatial => SpatialHome(
-          workspace: ws,
-          navigate: widget.navigate,
-        ),
       },
     };
     final wide = MediaQuery.sizeOf(context).width >= 920;
-    final horizontal =
-        (c == Concept.atlas ||
-            c == Concept.market ||
-            c == Concept.partners ||
-            c == Concept.exchange ||
-            retro) &&
-        wide;
-    final rail = (c == Concept.ledger || c == Concept.studio) && wide;
-    final studioRail = c == Concept.studio;
+    final rail = c == Concept.studio && wide;
     final navSurface = switch (c) {
-      Concept.atlas => c.ink,
-      Concept.market ||
-      Concept.partners ||
       Concept.board => colors.surfaceContainerLow,
       Concept.flow => Color.alphaBlend(
         c.primary.withValues(alpha: .045),
         colors.surface,
       ),
-      _ => colors.surface,
+      Concept.studio => colors.surface,
     };
-    final darkTabs = c == Concept.atlas;
-    final panelLeft = c == Concept.exchange
-        ? Alignment.centerLeft
-        : Alignment.center;
     final operations = <_Destination>[
       if (!buyer)
         (id: 'specialty', name: '주력분야 검증', icon: Icons.verified_outlined),
@@ -1005,11 +910,7 @@ class _ShellState extends State<_Shell> {
         child: Column(
           children: [
             Container(
-              decoration: retro
-                  ? RetroStyle.chrome
-                  : BoxDecoration(
-                      color: board ? BoardStyle.white : colors.surface,
-                    ),
+              color: board ? BoardStyle.white : colors.surface,
               height: 62,
               padding: EdgeInsets.symmetric(horizontal: wide ? 32 : 16),
               child: Row(
@@ -1116,66 +1017,6 @@ class _ShellState extends State<_Shell> {
                   ),
                 ),
               ),
-            if (horizontal)
-              DecoratedBox(
-                decoration: retro
-                    ? RetroStyle.chrome
-                    : BoxDecoration(color: navSurface),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1200),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 26,
-                        vertical: 7,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: c == Concept.exchange
-                            ? MainAxisAlignment.start
-                            : MainAxisAlignment.center,
-                        children: [
-                          for (final d in nav)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: Semantics(
-                                selected: current == d.id,
-                                child: TextButton.icon(
-                                  onPressed: () => widget.navigate(d.id),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: darkTabs
-                                        ? Colors.white
-                                        : current == d.id
-                                        ? c.primary
-                                        : c.ink,
-                                    backgroundColor: current != d.id
-                                        ? null
-                                        : darkTabs
-                                        ? Colors.white.withValues(alpha: .16)
-                                        : colors.primaryContainer,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                        retro ? 20 : 7,
-                                      ),
-                                    ),
-                                  ),
-                                  icon: Icon(d.icon, size: 18),
-                                  label: Text(d.name),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            if (horizontal && !darkTabs) const Divider(),
-            if (spatial && wide)
-              _SpatialDock(
-                destinations: nav,
-                current: current,
-                select: widget.navigate,
-              ),
             if (ws.error != null)
               Material(
                 color: colors.errorContainer,
@@ -1199,70 +1040,30 @@ class _ShellState extends State<_Shell> {
                     ColoredBox(
                       color: c.ink,
                       child: SizedBox(
-                        width: studioRail ? 214 : 92,
+                        width: 214,
                         child: ListView(
                           padding: const EdgeInsets.fromLTRB(9, 20, 9, 20),
                           children: [
                             for (final d in nav)
-                              if (studioRail)
-                                _NavItem(
-                                  d: d,
-                                  active: current == d.id,
-                                  select: widget.navigate,
-                                  dark: true,
-                                )
-                              else
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 6),
-                                  child: Semantics(
-                                    selected: current == d.id,
-                                    child: TextButton(
-                                      onPressed: () => widget.navigate(d.id),
-                                      style: TextButton.styleFrom(
-                                        foregroundColor: Colors.white,
-                                        backgroundColor: current == d.id
-                                            ? Colors.white.withValues(
-                                                alpha: .15,
-                                              )
-                                            : null,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            7,
-                                          ),
-                                        ),
-                                      ),
-                                      child: Column(
-                                        children: [
-                                          Icon(d.icon, size: 18),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            d.name,
-                                            textAlign: TextAlign.center,
-                                            style: theme.textTheme.labelSmall
-                                                ?.copyWith(color: Colors.white),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            if (studioRail) ...[
-                              Divider(
-                                color: Colors.white.withValues(alpha: .22),
+                              _NavItem(
+                                d: d,
+                                active: current == d.id,
+                                select: widget.navigate,
+                                dark: true,
                               ),
-                              for (final link in operations)
-                                _NavItem(
-                                  d: link,
-                                  active: current == link.id,
-                                  select: widget.navigate,
-                                  dark: true,
-                                ),
-                            ],
+                            Divider(color: Colors.white.withValues(alpha: .22)),
+                            for (final link in operations)
+                              _NavItem(
+                                d: link,
+                                active: current == link.id,
+                                select: widget.navigate,
+                                dark: true,
+                              ),
                           ],
                         ),
                       ),
                     ),
-                  if (wide && !horizontal && !rail && !spatial)
+                  if (wide && !rail)
                     Container(
                       decoration: BoxDecoration(
                         color: navSurface,
@@ -1314,8 +1115,7 @@ class _ShellState extends State<_Shell> {
                         controller: scroll,
                         keyboardDismissBehavior:
                             ScrollViewKeyboardDismissBehavior.onDrag,
-                        child: Align(
-                          alignment: wide ? panelLeft : Alignment.center,
+                        child: Center(
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 1240),
                             child: Padding(
@@ -1433,60 +1233,6 @@ class _ShellState extends State<_Shell> {
                 ),
               ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SpatialDock extends StatelessWidget {
-  const _SpatialDock({
-    required this.destinations,
-    required this.current,
-    required this.select,
-  });
-
-  final List<_Destination> destinations;
-  final String current;
-  final ValueChanged<String> select;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 13, 16, 4),
-      child: Center(
-        child: DecoratedBox(
-          decoration: SpatialStyle.dock,
-          child: Padding(
-            padding: const EdgeInsets.all(5),
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 3,
-              runSpacing: 4,
-              children: [
-                for (final item in destinations)
-                  Semantics(
-                    selected: item.id == current,
-                    child: TextButton.icon(
-                      onPressed: () => select(item.id),
-                      style: TextButton.styleFrom(
-                        foregroundColor: item.id == current
-                            ? colors.primary
-                            : colors.onSurface,
-                        backgroundColor: item.id == current
-                            ? colors.primaryContainer
-                            : null,
-                        minimumSize: const Size(44, 44),
-                        shape: const StadiumBorder(),
-                      ),
-                      icon: Icon(item.icon, size: 19),
-                      label: Text(item.name),
-                    ),
-                  ),
-              ],
-            ),
-          ),
         ),
       ),
     );

@@ -3,11 +3,7 @@ import 'package:flutter/material.dart';
 import 'concepts.dart';
 
 ThemeData workspaceTheme(Concept concept, ThemeData base) {
-  if (concept == Concept.board ||
-      concept == Concept.retro ||
-      concept == Concept.spatial) {
-    return base;
-  }
+  if (concept == Concept.board) return base;
   final primary = concept.primary;
   final ink = concept.ink;
   final tint = Color.alphaBlend(primary.withValues(alpha: .07), Colors.white);
@@ -17,16 +13,11 @@ ThemeData workspaceTheme(Concept concept, ThemeData base) {
   );
   final border = Color.alphaBlend(ink.withValues(alpha: .18), Colors.white);
   final muted = Color.alphaBlend(ink.withValues(alpha: .78), Colors.white);
-  final radius = switch (concept) {
-    Concept.ledger => 5.0,
-    Concept.atlas || Concept.exchange => 8.0,
-    _ => 12.0,
-  };
-  final shape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(radius),
+  const shape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(12)),
   );
   final field = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(radius),
+    borderRadius: const BorderRadius.all(Radius.circular(12)),
     borderSide: BorderSide(color: border),
   );
   final colors = base.colorScheme.copyWith(
