@@ -149,8 +149,8 @@ export function mountRolePreview() {
       const source = mobileMedia.matches ? video.dataset.mobile : video.dataset.desktop;
       video.pause();
       video.muted = true;
-      video.poster = `../refit-role-demo-preview/assets/${source}.webp?v=tab-tour`;
-      video.src = `../refit-role-demo-preview/assets/${source}.mp4?v=tab-tour`;
+      video.poster = `./assets/onboarding-tour/${source}.webp`;
+      video.src = `./assets/onboarding-tour/${source}.mp4`;
     }
     active.currentTime = time;
     if (resume) play(active);
