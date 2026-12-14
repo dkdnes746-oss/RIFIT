@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#091525">
+  <title>리핏에 로그인 | REFIT</title>
+  <link rel="icon" href="../assets/refit-icon.png" type="image/png">
+  <link rel="stylesheet" href="../assets/pretendard/pretendard.css">
+  <link rel="stylesheet" href="./workspace.css">
+  <script src="./workspace.js?v=9" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">본문 바로가기</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../" aria-label="리핏 홈">
+        <img src="../assets/refit-lockup.png" width="110" height="31" alt="">
+      </a>
+      <a class="header-link" href="../">홈으로</a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="wrap access" data-route="/login" aria-labelledby="login-title">
+      <div class="access-copy">
+        <h1 id="login-title" tabindex="-1">리핏에 로그인</h1>
+        <p class="lead">운영사 비교부터 입찰서류 준비까지, 기업별 업무 공간에서 시작하세요.</p>
+        <div class="actions">
+          <a class="button button-primary" href="./roles/?v=9">
+            로그인 <span class="arrow" aria-hidden="true"></span>
+          </a>
+          <a class="button button-secondary" href="./trial/?v=7">체험판 체험하기</a>
+        </div>
+        <p class="help">이 시안에서는 기업 유형을 선택하면 리핏 Blue 업무 공간이 열립니다.</p>
+        <p class="access-footer">계정이 없으신가요? <a class="text-link" href="#/signup">회원가입</a></p>
+      </div>
+      <figure class="access-photo">
+        <img src="../assets/operations-team.webp" alt="" width="1200" height="750" fetchpriority="high">
+        <figcaption>업체는 데이터로 비교하고,<br>입찰은 기록으로 이어가세요.</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap access" data-route="/signup" aria-labelledby="signup-title" hidden>
+      <div class="access-copy">
+        <h1 id="signup-title" tabindex="-1">리핏 계정 만들기</h1>
+        <p class="lead">계정을 확인한 뒤 기업을 등록하거나 받은 초대로 업무 공간에 들어갑니다.</p>
+        <div class="actions">
+          <a class="button button-primary" href="./trial/?entry=signup">
+            회원가입 흐름 체험 <span class="arrow" aria-hidden="true"></span>
+          </a>
+        </div>
+        <p class="help">시안에서는 실제 계정 정보를 받지 않습니다.</p>
+        <p class="access-footer">이미 계정이 있으신가요? <a class="text-link" href="#/login">로그인</a></p>
+      </div>
+      <figure class="access-photo">
+        <img src="../assets/operations-team.webp" alt="" width="1200" height="750" loading="lazy">
+        <figcaption>업체는 데이터로 비교하고,<br>입찰은 기록으로 이어가세요.</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap interior" id="unknown" aria-labelledby="unknown-title" hidden>
+      <h1 id="unknown-title" tabindex="-1">화면을 찾을 수 없습니다</h1>
+      <p class="lead">체험판에서 업무 화면을 열어 주세요.</p>
+      <div class="actions"><a class="button button-primary" href="#/login">로그인으로 돌아가기</a></div>
+    </section>
+
+    <noscript><p class="wrap help">회원가입 안내를 열려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
+  </main>
+</body>
+</html>

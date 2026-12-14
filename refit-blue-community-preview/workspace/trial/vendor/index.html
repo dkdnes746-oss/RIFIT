@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#091525">
+  <title>입찰 업무함 | REFIT</title>
+  <link rel="icon" href="../../../assets/refit-icon.png" type="image/png">
+  <link rel="stylesheet" href="../../../assets/pretendard/pretendard.css">
+  <link rel="stylesheet" href="../../workspace.css?v=6">
+  <script src="./checklist.js?v=4" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">본문 바로가기</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../../../" aria-label="리핏 홈">
+        <img src="../../../assets/refit-lockup.png" width="110" height="31" alt="">
+      </a>
+      <a class="header-link" href="../../../">홈으로</a>
+    </div>
+    <nav class="wrap trial-nav" aria-label="공급기업 기능">
+      <a href="../../../procurement/">입찰공고</a>
+      <a href="./" aria-current="page">입찰 업무함</a>
+      <a href="../../../procurement/?view=saved">관심 공고</a>
+      <a href="../../../procurement/?view=alerts">공고 알림</a>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="wrap interior workspace" aria-labelledby="vendor-title">
+      <div class="workspace-heading">
+        <a class="back-link" href="../../roles/"><span class="arrow arrow-back" aria-hidden="true"></span> 기업 유형 바꾸기</a>
+        <span class="sample-label">공급기업 · 샘플 데이터</span>
+      </div>
+      <h1 id="vendor-title" tabindex="-1">입찰 업무함</h1>
+      <p class="lead">물류 운영 아웃소싱 공고의 마감일과 제출서류를 확인하세요.</p>
+      <div class="vendor-grid">
+        <div class="workspace-panel">
+          <div class="panel-head"><h2>제출서류 점검</h2></div>
+          <fieldset class="checklist" id="vendor-checklist">
+            <legend class="visually-hidden">샘플 입찰 제출서류</legend>
+            <label><input type="checkbox" name="application" checked><span>입찰참가신청서</span><span class="check-status" aria-hidden="true">준비 완료</span></label>
+            <label><input type="checkbox" name="registration" checked><span>사업자등록증</span><span class="check-status" aria-hidden="true">준비 완료</span></label>
+            <label><input type="checkbox" name="experience"><span>유사 물류 운영 실적증명서</span><span class="check-status" aria-hidden="true">준비 필요</span></label>
+            <label><input type="checkbox" name="proposal" checked><span>물류 운영 제안서</span><span class="check-status" aria-hidden="true">준비 완료</span></label>
+            <label><input type="checkbox" name="price"><span>가격제안서 및 산출내역서</span><span class="check-status" aria-hidden="true">준비 필요</span></label>
+          </fieldset>
+        </div>
+        <aside class="workspace-panel deadline" aria-labelledby="deadline-title">
+          <h2 id="deadline-title">공고 마감일</h2>
+          <time datetime="2026-12-18">2026년 12월 18일</time>
+          <label class="progress-caption" for="progress"><span>제출서류 준비 상태</span><strong id="progress-count" role="status">3/5개 준비</strong></label>
+          <progress id="progress" value="3" max="5">3/5</progress>
+          <a class="text-link" href="../../../#bid-logistics">공고 상세 보기 <span class="arrow" aria-hidden="true"></span></a>
+        </aside>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
