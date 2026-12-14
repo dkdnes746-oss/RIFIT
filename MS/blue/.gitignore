@@ -1,0 +1,6 @@
+/.firebase/
+/firebase-debug.log*
+/public/workspace/
+.*-review/
+/.production-preflight/
+/.production-release/

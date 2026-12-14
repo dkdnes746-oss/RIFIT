@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "rifit-fb9a1"
+  },
+  "targets": {
+    "rifit-fb9a1": {
+      "hosting": {
+        "ms": [
+          "rifit-fb9a1-ms"
+        ]
+      }
+    }
+  }
+}

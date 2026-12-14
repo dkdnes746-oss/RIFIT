@@ -8,6 +8,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 
 import 'buyer_rfp_record.dart';
 import 'company_deck.dart';
+import 'dart_company_profile.dart';
 import 'firebase_buyer_rfp_store.dart';
 import 'models.dart';
 import 'platform_admin.dart';
@@ -19,6 +20,7 @@ class FirebaseRepository
     implements
         RifitRepository,
         WorkspaceAccountRepository,
+        DartCompanyRepository,
         PlatformAdminRepository {
   FirebaseRepository({
     required this.auth,
@@ -41,6 +43,30 @@ class FirebaseRepository
       inspectionId == null ? 'rifitOrgs' : 'rifitInspectionOrgs';
   @override
   PlatformAdminStore get platformAdmin => PlatformAdminStore(_call);
+
+  @override
+  Future<List<DartCompanyProfile>> approvedDartCompanies() async {
+    final result = <DartCompanyProfile>[];
+    String? cursor;
+    do {
+      final page = await _call('listBuyerDartProfiles', {'cursor': ?cursor});
+      result.addAll(dartRows(page['profiles']).map(DartCompanyProfile.new));
+      cursor = page['next'] as String?;
+    } while (cursor != null);
+    return result;
+  }
+
+  @override
+  Future<int?> authorizeDartComparison(
+    String field,
+    List<String> companyIds,
+  ) async {
+    final result = await _call('authorizeDartComparison', {
+      'field': field,
+      'companies': companyIds,
+    });
+    return (result['remaining'] as num?)?.toInt();
+  }
 
   @override
   FirebaseRepository forInspection(String id) =>
@@ -113,6 +139,7 @@ class FirebaseRepository
         'not-found',
         'already-exists',
         'aborted',
+        'unavailable',
       };
       throw WorkspaceException(
         actionable.contains(error.code) && error.message != null

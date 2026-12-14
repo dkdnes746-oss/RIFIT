@@ -1,0 +1,25 @@
+import 'package:web/web.dart' as web;
+
+const _modeKey = 'rifit.theme';
+
+String? readVendorSmsPreview(String key) =>
+    web.window.localStorage.getItem(key);
+
+void writeVendorSmsPreview(String key, String value) =>
+    web.window.localStorage.setItem(key, value);
+
+bool readDarkMode() {
+  try {
+    return web.window.localStorage.getItem(_modeKey) == 'dark';
+  } catch (_) {
+    return false;
+  }
+}
+
+void writeDarkMode(bool enabled) {
+  try {
+    web.window.localStorage.setItem(_modeKey, enabled ? 'dark' : 'light');
+  } catch (_) {
+    // Some browser contexts block persistence; the current theme still works.
+  }
+}

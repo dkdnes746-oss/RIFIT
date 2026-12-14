@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../company_summary/buyer_comparison.dart';
 import '../company_summary/buyer_assistant.dart';
 import '../data/buyer_favorites.dart';
+import '../data/dart_company_profile.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../data/workspace_account.dart';
@@ -55,6 +56,24 @@ class WorkspaceController extends ChangeNotifier {
 
   bool get isDemo => repository.isDemo;
   Organization? get organization => workspace.organization;
+  (int, String)? _dartScope;
+  Future<List<DartCompanyProfile>>? _dartCompanies;
+
+  Future<List<DartCompanyProfile>>? get dartCompanies {
+    final org = organization;
+    final source = repository;
+    if (org?.role != CompanyRole.buyer || source is! DartCompanyRepository) {
+      return null;
+    }
+    final scope = (_session, org!.id);
+    if (scope != _dartScope) {
+      _dartCompanies = (source as DartCompanyRepository)
+          .approvedDartCompanies();
+      _dartScope = scope;
+    }
+    return _dartCompanies;
+  }
+
   WorkspaceAccountRepository? get _accounts =>
       repository is WorkspaceAccountRepository
       ? repository as WorkspaceAccountRepository

@@ -1,0 +1,36 @@
+import 'models.dart';
+import 'repository.dart';
+
+typedef _PlatformCall = Future<Json> Function(String, [Json]);
+
+abstract interface class PlatformAdminRepository {
+  PlatformAdminStore get platformAdmin;
+  RifitRepository forInspection(String id);
+}
+
+class PlatformAdminStore {
+  const PlatformAdminStore(this._call);
+
+  final _PlatformCall _call;
+
+  Future<Json> overview(CompanyRole role, {String? cursor}) =>
+      _call('platformAdminOverview', {'role': role.name, 'cursor': ?cursor});
+
+  Future<Json> company(String id) =>
+      _call('platformAdminCompany', {'companyId': id});
+
+  Future<Json> dart(String id, String action, [Json options = const {}]) =>
+      _call('adminDartProfile', {
+        ...options,
+        'companyId': id,
+        'action': action,
+      });
+
+  Future<String> start(CompanyRole role, {required bool paid}) async {
+    final data = await _call('startPlatformInspection', {
+      'role': role.name,
+      'plan': paid ? 'paid' : 'free',
+    });
+    return data['id'] as String;
+  }
+}

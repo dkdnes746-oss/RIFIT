@@ -1,0 +1,90 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isMember(orgId) {
+      return request.auth != null && activeMembership(orgId, request.auth.uid);
+    }
+
+    function activeMembership(orgId, uid) {
+      let member = get(/databases/$(database)/documents/rifitOrgs/$(orgId)/members/$(uid));
+      return member != null && member.data is map && member.data.get('status', 'active') == 'active';
+    }
+
+    function ownsInspection(id) {
+      return request.auth != null && inspectionGrant(id, request.auth.uid);
+    }
+
+    function inspectionGrant(id, uid) {
+      let grant = get(/databases/$(database)/documents/rifitPlatformAdmins/$(uid));
+      let org = get(/databases/$(database)/documents/rifitInspectionOrgs/$(id));
+      return grant != null && grant.data is map && grant.data.active == true &&
+        org != null && org.data is map && org.data.ownerUid == uid;
+    }
+
+    match /rifitInspectionBids/{id} {
+      allow read: if request.auth != null &&
+        get(/databases/$(database)/documents/rifitPlatformAdmins/$(request.auth.uid)).data.active == true;
+    }
+
+    match /rifitInspectionOrgs/{id} {
+      allow get: if ownsInspection(id);
+      match /members/{uid} {
+        allow get: if ownsInspection(id) && request.auth.uid == uid;
+      }
+      match /archives/{archiveId} {
+        allow get, list: if ownsInspection(id);
+      }
+      match /buyerRfps/{recordId} {
+        allow get, list: if ownsInspection(id);
+      }
+      match /saved/{bidId} {
+        allow get, list: if ownsInspection(id);
+      }
+      match /settings/alerts {
+        allow get: if ownsInspection(id);
+      }
+    }
+
+    match /rifitBids/{id} {
+      allow read: if resource.data.kind == 'public';
+      match /changes/{changeId} {
+        allow read: if get(/databases/$(database)/documents/rifitBids/$(id)).data.kind == 'public';
+      }
+    }
+
+    // DART identity links, drafts and approved data are served through scoped functions.
+    match /rifitDartLinks/{record=**} { allow read, write: if false; }
+    match /rifitDartCorpCodes/{record=**} { allow read, write: if false; }
+    match /rifitDartProfiles/{record=**} { allow read, write: if false; }
+
+    match /rifitUsers/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /rifitOrgs/{orgId} {
+      allow get: if isMember(orgId);
+
+      match /members/{memberId} {
+        allow get: if request.auth != null && request.auth.uid == memberId && isMember(orgId);
+      }
+
+      match /archives/{archiveId} {
+        allow get, list: if isMember(orgId) &&
+          get(/databases/$(database)/documents/rifitOrgs/$(orgId)).data.role == 'vendor';
+      }
+
+      match /buyerRfps/{recordId} {
+        allow get, list: if isMember(orgId) &&
+          get(/databases/$(database)/documents/rifitOrgs/$(orgId)).data.role == 'buyer';
+      }
+
+      match /saved/{bidId} {
+        allow get, list: if isMember(orgId);
+      }
+
+      match /settings/alerts {
+        allow get: if isMember(orgId);
+      }
+    }
+  }
+}

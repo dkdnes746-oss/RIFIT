@@ -1,3 +1,4 @@
+import '../data/dart_company_profile.dart';
 import '../data/demo_repository.dart';
 import '../data/models.dart';
 import 'data.dart';
@@ -41,6 +42,7 @@ class BuyerCompanyRecord {
     required this.summary,
     this.supplier,
     this.fieldRevenues = const {},
+    this.reportedFields = const {},
   });
 
   final String id;
@@ -48,17 +50,63 @@ class BuyerCompanyRecord {
   final CompanySummaryData summary;
   final Supplier? supplier;
   final Map<RevenueField, ({int year, double amount})> fieldRevenues;
-  CompanyFinancialYear get referenceYear => summary.years.last;
+  final Set<RevenueField> reportedFields;
+  bool hasFieldRevenue(RevenueField field) =>
+      reportedFields.contains(field) || revenueShare(field) != null;
+  CompanyFinancialYear? get referenceYear => summary.years.lastOrNull;
+  String get referenceSalesLabel {
+    final year = referenceYear;
+    final revenue = year?.revenue;
+    return '${year == null ? '' : '${year.year}년 '}전체 매출 '
+        '${revenue == null ? '미확인' : '${revenue.toStringAsFixed(revenue == revenue.roundToDouble() ? 0 : 2)}억 원'}';
+  }
+
+  factory BuyerCompanyRecord.fromDart(DartCompanyProfile profile) {
+    final reference = profile.reference;
+    return BuyerCompanyRecord(
+      id: profile.id,
+      name: profile.name,
+      summary: CompanySummaryData(
+        years: [
+          if (reference != null)
+            CompanyFinancialYear(
+              year: reference.year,
+              revenue: reference.currency == 'KRW' && reference.sales != null
+                  ? reference.sales! / 1e8
+                  : null,
+              operatingProfit:
+                  reference.currency == 'KRW' && reference.profit != null
+                  ? reference.profit! / 1e8
+                  : null,
+            ),
+        ],
+      ),
+      fieldRevenues: {
+        for (final field in RevenueField.values)
+          if (reference?.currency == 'KRW')
+            if (profile.comparableSegment(field.name) case final row?)
+              field: (
+                year: reference!.year,
+                amount: (row['amount'] as num) / 1e8,
+              ),
+      },
+      reportedFields: {
+        for (final field in RevenueField.values)
+          if (profile.reportedSegment(field.name) != null) field,
+      },
+    );
+  }
 
   double? revenueShare(RevenueField field) {
     final segment = fieldRevenues[field];
-    final total = referenceYear.revenue;
+    final total = referenceYear?.revenue;
     if (segment == null ||
-        segment.year != referenceYear.year ||
+        segment.year != referenceYear?.year ||
         total == null ||
         !total.isFinite ||
         !segment.amount.isFinite ||
-        segment.amount <= 0 ||
+        total <= 0 ||
+        segment.amount < 0 ||
         segment.amount > total) {
       return null;
     }
@@ -133,8 +181,8 @@ class BuyerCompanyFilter {
     return catalog.where(
       (company) =>
           company.name.toLowerCase().contains(term) &&
-          scale.includes(company.referenceYear.revenue) &&
-          (sector == null || company.revenueShare(sector) != null),
+          scale.includes(company.referenceYear?.revenue) &&
+          (sector == null || company.hasFieldRevenue(sector)),
     );
   }
 }

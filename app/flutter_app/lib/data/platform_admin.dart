@@ -19,6 +19,13 @@ class PlatformAdminStore {
   Future<Json> company(String id) =>
       _call('platformAdminCompany', {'companyId': id});
 
+  Future<Json> dart(String id, String action, [Json options = const {}]) =>
+      _call('adminDartProfile', {
+        ...options,
+        'companyId': id,
+        'action': action,
+      });
+
   Future<String> start(CompanyRole role, {required bool paid}) async {
     final data = await _call('startPlatformInspection', {
       'role': role.name,

@@ -1,0 +1,32 @@
+{
+  "name": "rifit-web-functions",
+  "private": true,
+  "type": "module",
+  "main": "index.mjs",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node --test contract.test.mjs company_deck.test.mjs dart_disclosures.test.mjs",
+    "test:rules": "node --test --test-concurrency=1 rules.test.mjs company_deck_rules.test.mjs platform_admin_rules.test.mjs dart_profiles.test.mjs"
+  },
+  "dependencies": {
+    "@google/genai": "3.8.0",
+    "fast-xml-parser": "5.12.1",
+    "fflate": "0.8.4",
+    "firebase-admin": "14.5.1",
+    "firebase-functions": "7.4.0",
+    "pdfjs-dist": "5.4.624",
+    "pdfkit": "0.17.2",
+    "pptxgenjs": "4.0.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.4.0"
+  },
+  "overrides": {
+    "pptxgenjs": {
+      "image-size": "2.3.0"
+    }
+  }
+}

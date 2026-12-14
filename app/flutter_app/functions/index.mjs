@@ -18,6 +18,8 @@ import { buyerRfpHandlers, decodeBuyerRfpFile } from './buyer_rfp.mjs';
 import { revisionPatch, vendorWorkflowPatch } from './vendor_workspace.mjs';
 import { companyDeckHandlers } from './company_deck.mjs';
 import { inspectionCollections, platformAdminHandlers } from './platform_admin.mjs';
+import { dartCollections, dartProfileHandlers } from './dart_profiles.mjs';
+import { openDartClient } from './opendart_api.mjs';
 
 initializeApp();
 const db = getFirestore();
@@ -137,6 +139,39 @@ async function company(req, role) {
   need(!role || role === data.role, 'permission-denied', '회사 유형에 따라 제공되는 기능입니다.');
   return { org, data, uid, admin: member.data().access === 'admin' };
 }
+
+const openDartSecret = defineSecret('RIFIT_OPENDART_API_KEY');
+let dartConnection;
+const dart = dartProfileHandlers({ db, platform, company, need, client: () => {
+  const key = process.env.RIFIT_OPENDART_API_KEY?.trim();
+  if (!/^[a-zA-Z0-9]{40}$/.test(key ?? '')) return null;
+  if (dartConnection?.key !== key) dartConnection = { key, api: openDartClient(key) };
+  return dartConnection.api;
+} });
+export const adminDartProfile = callable(dart.administer, {
+  secrets: [openDartSecret], memory: '512MiB', timeoutSeconds: 180,
+});
+export const listBuyerDartProfiles = checkable(dart.approved);
+const dartComparisonFields = {
+  logistics: '물류 인력 운영', contactCenter: '고객 상담',
+  manufacturing: 'dart:manufacturing', retail: 'dart:retail', facilities: 'dart:facilities',
+  healthcare: 'dart:healthcare', staffing: 'dart:staffing',
+};
+export const authorizeDartComparison = callable(async (req) => {
+  const scope = await company(req, 'buyer');
+  const field = req.data?.field;
+  const companies = req.data?.companies;
+  need(typeof field === 'string' && Object.hasOwn(dartComparisonFields, field) && Array.isArray(companies) &&
+    companies.length >= 1 && companies.length <= 3, 'invalid-argument', '비교할 회사와 분야를 선택하세요.');
+  const approved = await db.getAll(...[...new Set(companies.map(id))]
+    .map((companyId) => db.collection(dartCollections.profiles).doc(companyId)));
+  need(approved.every((row) => row.get('published') === true), 'permission-denied', '공개된 DART 기업만 비교할 수 있습니다.');
+  return { remaining: await recordComparison(scope, dartComparisonFields[field], true) };
+});
+export const checkDartFilings = onSchedule({
+  ...common, maxInstances: 1, timeoutSeconds: 540, memory: '512MiB',
+  schedule: '20 7 * * *', timeZone: 'Asia/Seoul', secrets: [openDartSecret],
+}, dart.scheduled);
 
 const vendorBids = vendorBidHandlers({
   db, company, need, bucket: () => getStorage().bucket(), documentId: FieldPath.documentId(),
@@ -587,6 +622,18 @@ export const analyzeRfp = checkable(async (req) => {
   }
 }, { memory: '512MiB', timeoutSeconds: 150 });
 
+async function recordComparison({ org, data }, category, hasResults) {
+  const usage = org.collection('quotas').doc(monthInSeoul() + '-comparison');
+  return db.runTransaction(async (tx) => {
+    const current = (await tx.get(usage)).data()?.categories ?? [];
+    const projected = projectComparison(current, category, data.hasPublishedRfp === true);
+    if (!hasResults) return data.hasPublishedRfp ? null : Math.max(0, 3 - current.length);
+    need(projected, 'resource-exhausted', '이번 달 무료 업체 비교 횟수를 모두 사용했습니다.');
+    if (projected.categories.length !== current.length) tx.set(usage, { categories: projected.categories });
+    return projected.remaining;
+  });
+}
+
 export const compareSuppliers = checkable(async (req) => {
   const { org, data, inspection } = await company(req, 'buyer');
   const category = choose(req.data?.category, fields, '업무 분야');
@@ -596,15 +643,7 @@ export const compareSuppliers = checkable(async (req) => {
   const suppliers = query.docs.map((doc) => doc.data()).filter((row) =>
     JSON.stringify(row.years) === JSON.stringify(years)).map(({ name, expertise, source, verifiedAt, metrics }) =>
     ({ name, expertise, source: source ?? null, verifiedAt: verifiedAt ?? null, metrics: metrics ?? {} }));
-  const usage = org.collection('quotas').doc(monthInSeoul() + '-comparison');
-  const remaining = await db.runTransaction(async (tx) => {
-    const current = (await tx.get(usage)).data()?.categories ?? [];
-    const projected = projectComparison(current, category, data.hasPublishedRfp === true);
-    if (suppliers.length === 0) return data.hasPublishedRfp ? null : Math.max(0, 3 - current.length);
-    need(projected, 'resource-exhausted', '이번 달 무료 업체 비교 횟수를 모두 사용했습니다.');
-    if (projected.categories.length !== current.length) tx.set(usage, { categories: projected.categories });
-    return projected.remaining;
-  });
+  const remaining = await recordComparison({ org, data }, category, suppliers.length > 0);
   return { years, suppliers, remaining };
 });
 

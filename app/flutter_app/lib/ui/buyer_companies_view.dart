@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../company_summary/buyer_company_catalog.dart';
 import '../company_summary/buyer_comparison.dart';
 import '../company_summary/dashboard.dart';
+import '../data/dart_company_profile.dart';
 import 'app.dart' show PageHeading, PageSurface, Panel, StatusLabel;
+import 'dart_company_summary.dart';
 import 'browser_back_stub.dart'
     if (dart.library.js_interop) 'browser_back_web.dart';
 import 'workspace_reading.dart';
@@ -30,10 +32,16 @@ class RoleCompanyDashboard extends StatelessWidget {
     super.key,
     required this.comparePath,
     required this.location,
+    this.profiles = const [],
+    this.dartLoading = false,
+    this.dartError = false,
   });
 
   final String comparePath;
   final Uri location;
+  final List<DartCompanyProfile> profiles;
+  final bool dartLoading;
+  final bool dartError;
 
   @override
   Widget build(BuildContext context) {
@@ -44,11 +52,14 @@ class RoleCompanyDashboard extends StatelessWidget {
     final comparison = buyerComparisonCatalog
         .where((company) => company.id == query['company'])
         .firstOrNull;
-    final selection =
-        buyerCompanyCatalog
-            .where((company) => company.id == query['company'])
-            .firstOrNull ??
-        comparison?.company;
+    final dartProfile = profiles
+        .where((item) => item.id == query['company'])
+        .firstOrNull;
+    final records = {for (final entry in buyerCompanyCatalog) entry.id: entry};
+    for (final profile in profiles) {
+      records[profile.id] = BuyerCompanyRecord.fromDart(profile);
+    }
+    final selection = records[query['company']] ?? comparison?.company;
     final searchTheme = buyerSearchTheme(context);
 
     void search(BuyerCompanyFilter next) =>
@@ -85,6 +96,9 @@ class RoleCompanyDashboard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
+        if (dartError) const Text('DART 조회 실패 · 기존 기업정보는 계속 이용할 수 있습니다.'),
+        if (dartLoading && query.containsKey('company') && selection == null)
+          const LinearProgressIndicator(),
         if (selection != null)
           Align(
             alignment: Alignment.centerLeft,
@@ -96,7 +110,13 @@ class RoleCompanyDashboard extends StatelessWidget {
               ),
             ),
           ),
-        if (!hasSearch || selection?.id == buyerLogisticsCompany.id)
+        if (dartProfile != null)
+          DartCompanySummary(
+            key: ValueKey(dartProfile.id),
+            profile: dartProfile,
+          )
+        else if (!hasSearch && profiles.isEmpty ||
+            selection?.id == buyerLogisticsCompany.id)
           const BuyerCompanySummary()
         else if (selection?.id == logisticsComparisonA.id)
           BuyerCompanySummary(companyName: selection!.name)
@@ -106,7 +126,13 @@ class RoleCompanyDashboard extends StatelessWidget {
           Theme(
             data: searchTheme,
             child: _CompanyResults(
-              companies: filter.applyTo(buyerCompanyCatalog).toList(),
+              companies: filter
+                  .applyTo(
+                    profiles.isNotEmpty
+                        ? profiles.map(BuyerCompanyRecord.fromDart)
+                        : records.values,
+                  )
+                  .toList(),
               field: filter.field,
               onSelect: select,
               onReset: () => search(const BuyerCompanyFilter()),
@@ -354,13 +380,7 @@ class _CompanyResults extends StatelessWidget {
                 subtitle: Wrap(
                   spacing: 12,
                   children: [
-                    Text(
-                      '${company.referenceYear.year}년 전체 매출 '
-                      '${switch (company.referenceYear.revenue) {
-                        final revenue? => '${summaryNumber(revenue)}억 원',
-                        null => '미확인',
-                      }}',
-                    ),
+                    Text(company.referenceSalesLabel),
                     Text(_share(company)),
                   ],
                 ),

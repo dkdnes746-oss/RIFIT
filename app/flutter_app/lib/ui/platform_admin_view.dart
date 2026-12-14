@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/models.dart';
 import '../data/platform_admin.dart';
 import 'app.dart' show PageHeading, PageSurface, Panel, StatusLabel;
+import 'dart_review_panel.dart';
 
 class PlatformAdminView extends StatefulWidget {
   const PlatformAdminView({
@@ -281,6 +282,12 @@ class _PlatformAdminViewState extends State<PlatformAdminView> {
             ],
           ),
           if (vendor) ...[
+            const SizedBox(height: 18),
+            DartReviewPanel(
+              key: ValueKey(company['id']),
+              companyId: company['id'] as String,
+              store: widget.store,
+            ),
             const SizedBox(height: 18),
             Text(
               'AI 회사소개서 처리 기록',

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../data/dart_company_profile.dart';
 import 'buyer_company_catalog.dart';
 import 'data.dart';
 import 'dashboard.dart' show summaryNumber;
@@ -92,6 +93,45 @@ enum ComparisonMetric {
       differentScope: differentScope,
     );
   }
+
+  String displayApproved(ComparisonCompany company, RevenueField field) {
+    final profile = company.dartProfile;
+    if (profile == null) return display(read(company, field));
+    final period = profile.reference;
+    final segment = profile.reportedSegment(field.name);
+    final amount = switch (this) {
+      sales => period?.sales,
+      profit => period?.profit,
+      margin
+          when period?.sales != null &&
+              period!.sales! > 0 &&
+              period.profit != null =>
+        period.profit! / period.sales! * 100,
+      fieldSales => segment?['amount'] as num?,
+      fieldShare => segment?['share'] as num?,
+      _ => null,
+    };
+    if (amount != null) {
+      if (this == margin || this == fieldShare) {
+        return '${amount != 0 && amount.abs() < 0.1 ? amount.toStringAsPrecision(2) : summaryNumber(amount.toDouble())}%';
+      }
+      if (period?.currency == 'KRW' && amount != 0 && amount.abs() < 1e7) {
+        return '${amount.toStringAsFixed(0)}원';
+      }
+      return period?.currency == 'KRW'
+          ? summaryNumber(amount / 1e8)
+          : '${summaryNumber(amount.toDouble())} ${period?.currency ?? ''}'
+                .trim();
+    }
+    return switch (this) {
+      work when profile.operations.any((row) => row['field'] == field.name) =>
+        '공시상 운영 확인',
+      fieldShare when segment != null => '비중 기준 미확인',
+      fieldSales || fieldShare => '분야별 매출 미공시',
+      sales || profit => period == null ? 'DART 자료 미확인' : '미공시',
+      _ => '미확인',
+    };
+  }
 }
 
 class ComparisonCompany {
@@ -101,6 +141,7 @@ class ComparisonCompany {
     this.fieldScope,
     this.project,
     this.work = const {},
+    this.dartProfile,
     this.followUp = '같은 회계 범위의 재무 자료와 유사 실적 근거를 확인하세요.',
   });
 
@@ -110,6 +151,13 @@ class ComparisonCompany {
   final String? project;
   final Map<RevenueField, List<String>> work;
   final String followUp;
+  final DartCompanyProfile? dartProfile;
+
+  factory ComparisonCompany.fromDart(DartCompanyProfile profile) =>
+      ComparisonCompany(
+        company: BuyerCompanyRecord.fromDart(profile),
+        dartProfile: profile,
+      );
 
   String get id => company.id;
   String get name => company.name;

@@ -1,0 +1,835 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rifit/company_summary/buyer_company_catalog.dart';
+import 'package:rifit/company_summary/buyer_comparison.dart';
+import 'package:rifit/data/buyer_showroom.dart';
+import 'package:rifit/data/demo_repository.dart';
+import 'package:rifit/data/models.dart';
+import 'package:rifit/data/vendor_bids.dart';
+import 'package:rifit/role_workspace.dart';
+import 'package:rifit/ui/vendor_bids_view.dart';
+
+void main() {
+  test('vendor notices preserve Nuri source, multiple fields and collection failure', () {
+    final page = VendorBidPage.fromJson({
+      'access': 'allowed',
+      'feed': {
+        'status': 'failed',
+        'lastSuccessAt': '2026-12-12T23:00:00.000Z',
+        'newCount': 0,
+      },
+      'notices': [
+        {
+          'id': 'nuri-demo',
+          'kind': 'private',
+          'source': 'nuri',
+          'title': '물류센터 운영 및 매장 운영',
+          'agency': '가상 발주기업',
+          'field': '물류 운영',
+          'fields': ['물류 운영', '유통 운영'],
+          'engagement': '근로자파견',
+          'status': 'open',
+        },
+      ],
+    });
+    expect(page.notices.single.sourceLabel, '누리장터 · 민간');
+    expect(page.notices.single.fieldLabel, '물류 운영 · 유통 운영');
+    expect(page.feed?.needsAttention, isTrue);
+    expect(page.lastSuccessAt, DateTime.utc(2026, 12, 12, 23));
+  });
+
+  testWidgets(
+    'buyer assistant preserves its draft and returns keyboard focus',
+    (tester) async {
+      _resize(tester, const Size(1440, 1000));
+      await _openSample(tester, '사용기업');
+      final launch = find.byKey(const ValueKey('buyer-assistant-launch'));
+      final close = find.byKey(const ValueKey('buyer-assistant-close'));
+      final input = find.byKey(const ValueKey('buyer-assistant-input'));
+      await tester.tap(launch);
+      await tester.pumpAndSettle();
+      await tester.enterText(input, '아직 보내지 않은 질문');
+      await tester.pumpAndSettle();
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(close, findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(input).controller?.text, '아직 보내지 않은 질문');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(close, findsNothing);
+    },
+  );
+
+  test('promotion expiry does not change general search or candidate data', () {
+    final at = DateTime.utc(2026, 12, 10);
+    final entries = showroomSamplesAt(at);
+    final expired = entries.singleWhere(
+      (entry) => entry.id == 'sample-operator-a',
+    );
+    final advertising = entries.singleWhere(
+      (entry) => entry.id == 'sample-logistics-a',
+    );
+    const filter = BuyerCompanyFilter(name: '  운영사 A  ');
+    final saved = BuyerComparisonSession(sample: true);
+    final beforeSearch = filter
+        .applyTo(buyerCompanyCatalog)
+        .map((company) => company.id)
+        .toList();
+    final beforeRecommendations = RecommendationRequest.sample.candidates
+        .map((candidate) => candidate.company.id)
+        .toList();
+    final beforeSaved = saved.companies.map((company) => company.id).toList();
+    expect(
+      const ShowroomFilter().results(
+        entries,
+        expired.expiresAt.subtract(const Duration(seconds: 1)),
+      ),
+      contains(expired),
+    );
+    expect(
+      const ShowroomFilter().results(entries, expired.expiresAt),
+      isNot(contains(expired)),
+    );
+    expect(
+      const ShowroomFilter().results(entries, advertising.expiresAt),
+      isNot(contains(advertising)),
+    );
+    expect(
+      filter.applyTo(buyerCompanyCatalog).map((company) => company.id),
+      beforeSearch,
+    );
+    expect(beforeSearch, contains(expired.dashboardCompanyId));
+    expect(
+      RecommendationRequest.sample.candidates.map(
+        (candidate) => candidate.company.id,
+      ),
+      beforeRecommendations,
+    );
+    expect(beforeRecommendations, contains(logisticsComparisonA.id));
+    expect(saved.companies.map((company) => company.id), beforeSaved);
+  });
+
+  testWidgets(
+    'buyer showroom combines filters, returns and opens the same company',
+    (tester) async {
+      _resize(tester, const Size(1440, 1000));
+      await _openSample(tester, '사용기업');
+      final showroomMenu = find.byKey(const ValueKey('role-menu-showroom'));
+      final rfpMenu = find.byKey(const ValueKey('role-menu-rfp'));
+      final consultingMenu = find.byKey(const ValueKey('role-menu-consulting'));
+      expect(
+        tester.getTopLeft(showroomMenu).dy,
+        greaterThan(tester.getTopLeft(rfpMenu).dy),
+      );
+      expect(
+        tester.getTopLeft(showroomMenu).dy,
+        lessThan(tester.getTopLeft(consultingMenu).dy),
+      );
+      await tester.tap(showroomMenu);
+      await tester.pumpAndSettle();
+      final query = find.byKey(const ValueKey('showroom-search'));
+      final logistics = find.byKey(const ValueKey('showroom-field-logistics'));
+      final manufacturing = find.byKey(
+        const ValueKey('showroom-field-manufacturing'),
+      );
+      final listing = find.byKey(
+        const ValueKey('open-promotion-sample-logistics-a'),
+      );
+      expect(listing, findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('showroom-card-sample-operator-a')),
+        findsNothing,
+      );
+      await tester.enterText(query, '  피킹  ');
+      await tester.tap(manufacturing);
+      await tester.pumpAndSettle();
+      expect(find.text('조건에 맞는 홍보가 없습니다'), findsOneWidget);
+      await tester.tap(find.text('초기화'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(query).controller!.text, isEmpty);
+      await tester.enterText(query, '피킹');
+      await tester.tap(logistics);
+      await tester.pumpAndSettle();
+      expect(find.text('홍보 1건'), findsOneWidget);
+      expect(listing, findsOneWidget);
+
+      await tester.tap(listing);
+      await tester.pumpAndSettle();
+      expect(find.text('유료 홍보 · 공급기업 제공'), findsOneWidget);
+      expect(find.text('물류센터 2곳 운영 지원'), findsWidgets);
+      await tester.tap(find.text('홍보관 목록'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(query).controller!.text, '피킹');
+      expect(tester.widget<ChoiceChip>(logistics).selected, isTrue);
+
+      await tester.tap(listing);
+      await tester.pumpAndSettle();
+      await _scrollAndTap(tester, find.text('기업요약 보기'));
+      final router = GoRouter.of(tester.element(find.text('검색 결과로 돌아가기')));
+      expect(
+        router.routeInformationProvider.value.uri.queryParameters['company'],
+        logisticsComparisonA.id,
+      );
+      expect(find.text(logisticsComparisonA.name), findsOneWidget);
+      router.go('$buyerShowroomPath/sample-operator-a');
+      await tester.pumpAndSettle();
+      expect(find.text('종료된 홍보입니다'), findsOneWidget);
+      expect(find.text('기업요약 보기'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('a supplier cannot enter a buyer promotion detail', (
+    tester,
+  ) async {
+    _resize(tester, const Size(1050, 900));
+    await _openSample(tester, '공급기업');
+    expect(find.byKey(const ValueKey('role-menu-showroom')), findsNothing);
+    final router = GoRouter.of(
+      tester.element(find.byKey(const ValueKey('role-menu-inbox'))),
+    );
+    router.go('$buyerShowroomPath/sample-logistics-a');
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, WorkMenu.inbox.path);
+    expect(find.text('유료 홍보 · 공급기업 제공'), findsNothing);
+  });
+
+  test(
+    'comparison uses the shared period and recommendation uses exact work',
+    () {
+      expect(logisticsComparisonA.sales, 742);
+      expect(
+        logisticsComparisonB.fieldShare(RevenueField.logistics),
+        closeTo(70, 0.0001),
+      );
+      expect(logisticsComparisonC.fieldSales(RevenueField.logistics), 344);
+      expect(buyerComparisonCatalog.last.sales, isNull);
+      expect(
+        RecommendationRequest.sample.candidates.map((item) => item.company.id),
+        [logisticsComparisonA.id, logisticsComparisonB.id],
+      );
+      expect(
+        const RecommendationRequest(RevenueField.logistics, {
+          '포장',
+        }).candidates.map((item) => item.company.id),
+        [logisticsComparisonA.id],
+      );
+      expect(
+        const RecommendationRequest(RevenueField.manufacturing, {
+          '포장',
+        }).candidates,
+        isEmpty,
+      );
+    },
+  );
+
+  testWidgets(
+    'choose two or three, cap, replace and reopen the same comparison',
+    (tester) async {
+      _resize(tester, const Size(1440, 960));
+      await _openSample(tester, '사용기업');
+      await tester.tap(find.byKey(const ValueKey(comparisonDirectPath)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('3개 업체 핵심 지표'), findsOneWidget);
+      expect(find.text('기업 검색'), findsNothing);
+      for (final name in ['샘플 물류 A', '샘플 물류 B', '샘플 물류 C']) {
+        await tester.tap(find.byTooltip('$name 제거'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('업체 선택'));
+      await tester.pumpAndSettle();
+
+      Finder add(String id) => find.byKey(ValueKey('comparison-add-$id'));
+      final a = add(logisticsComparisonA.id);
+      final b = add(logisticsComparisonB.id);
+      final c = add(logisticsComparisonC.id);
+      final fourth = add('sample-operator-1');
+      await _scrollAndTap(tester, a);
+      expect(
+        find.byKey(const ValueKey('comparison-fixed-column')),
+        findsNothing,
+      );
+      expect(tester.widget<OutlinedButton>(a).onPressed, isNull);
+      await _scrollAndTap(tester, b);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('comparison-fixed-column')),
+        170,
+        scrollable: _verticalPage,
+      );
+      expect(find.text('선택 분야 매출액'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('기업 검색'),
+        -200,
+        scrollable: _verticalPage,
+      );
+      await _scrollAndTap(tester, c);
+      expect(tester.widget<OutlinedButton>(fourth).onPressed, isNull);
+      tester.state<ScrollableState>(_verticalPage).position.jumpTo(0);
+      await tester.pumpAndSettle();
+      expect(find.text('3/3곳 선택'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('종합 의견'),
+        200,
+        scrollable: _verticalPage,
+      );
+      expect(
+        find.textContaining('샘플 물류 C (860억 원)', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('샘플 물류 A (445.2억 원)', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('샘플 물류 B (70%)', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('최고·최저 간 차이는 272억 원입니다', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('샘플 물류 B (5.70%)', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text('유사 운영 업체 현황'), findsOneWidget);
+      expect(
+        find.text('샘플 물류 A · 물류센터 2곳 · 12개월 · 입고 검수·피킹·포장'),
+        findsOneWidget,
+      );
+      await tester.scrollUntilVisible(
+        find.text('3개 업체 핵심 지표'),
+        -160,
+        scrollable: _verticalPage,
+      );
+      await _scrollAndTap(
+        tester,
+        find.byKey(ValueKey('comparison-open-${logisticsComparisonB.id}')),
+      );
+      expect(find.text('업체 비교로 돌아가기'), findsOneWidget);
+      expect(find.text('수행 사례 · 유통센터 1곳 · 24개월'), findsOneWidget);
+      await _scrollAndTap(tester, find.text('업체 비교로 돌아가기'));
+      tester.state<ScrollableState>(_verticalPage).position.jumpTo(0);
+      await tester.pumpAndSettle();
+      expect(find.text('3/3곳 선택'), findsOneWidget);
+      await tester.tap(find.byTooltip('샘플 물류 C 제거'));
+      await tester.pumpAndSettle();
+      expect(find.text('2/3곳 선택'), findsOneWidget);
+      await tester.tap(find.text('선택 변경'));
+      await tester.pumpAndSettle();
+      await _scrollAndTap(tester, fourth);
+      tester.state<ScrollableState>(_verticalPage).position.jumpTo(0);
+      await tester.pumpAndSettle();
+      expect(find.text('3/3곳 선택'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('예시 운영사 A · 회계 범위 미확인'),
+        200,
+        scrollable: _verticalPage,
+      );
+      expect(find.text('예시 운영사 A · 회계 범위 미확인'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('유사 운영 업체 현황'),
+        200,
+        scrollable: _verticalPage,
+      );
+      expect(find.text('예시 운영사 A · 물류 운영 수행 사례 미확인'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'mobile recommendation scrolls the table beside a fixed label column',
+    (tester) async {
+      _resize(tester, const Size(390, 844));
+      await _openSample(tester, '사용기업');
+      await tester.tap(find.byTooltip('업무 메뉴 열기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey(comparisonDirectPath)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('샘플 물류 B 제거'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('업무 메뉴 열기'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey(comparisonRecommendationPath)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('추천 업체 2곳'), findsOneWidget);
+      expect(find.text('추천 조건'), findsOneWidget);
+      expect(find.byKey(const ValueKey('recommendation-field')), findsNothing);
+      final scroller = find.byKey(
+        const ValueKey('comparison-horizontal-scroll'),
+      );
+      await tester.scrollUntilVisible(scroller, 160, scrollable: _verticalPage);
+      final label = find.byKey(const ValueKey('comparison-fixed-column'));
+      final start = tester.getTopLeft(label).dx;
+      final visible = tester
+          .getRect(scroller)
+          .intersect(const Rect.fromLTWH(0, 58, 390, 782));
+      expect(visible.height, greaterThan(10));
+      await tester.dragFrom(visible.center, const Offset(-125, 0));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<SingleChildScrollView>(scroller).controller!.offset,
+        greaterThan(0),
+      );
+      expect(tester.getTopLeft(label).dx, start);
+      await tester.scrollUntilVisible(
+        find.text('추천 근거와 추가 확인'),
+        165,
+        scrollable: _verticalPage,
+      );
+      expect(find.text('종합 의견'), findsOneWidget);
+      expect(find.text('유사 운영 업체 현황'), findsOneWidget);
+      tester.state<ScrollableState>(_verticalPage).position.jumpTo(0);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('조건 변경'));
+      await tester.pumpAndSettle();
+      final receiving = find.byKey(const ValueKey('recommendation-task-입고 검수'));
+      await tester.tap(receiving);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('조건 닫기'));
+      await tester.pumpAndSettle();
+      expect(find.text('추천 업체 2곳'), findsOneWidget);
+      await tester.tap(find.text('조건 변경'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilterChip>(receiving).selected, isTrue);
+      for (final task in ['입고 검수', '피킹']) {
+        await tester.tap(find.byKey(ValueKey('recommendation-task-$task')));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('업체 추천 보기'));
+      await tester.pumpAndSettle();
+      expect(find.text('추천 업체 1곳'), findsOneWidget);
+      expect(find.text('선택한 업무와 겹치는 수행 이력이 확인된 업체가 1곳입니다.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('recommendation-field')), findsNothing);
+      await tester.tap(find.text('조건 변경'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('recommendation-task-포장')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('업체 추천 보기'));
+      await tester.pumpAndSettle();
+      expect(find.text('추천 업체 0곳'), findsOneWidget);
+      expect(find.text('추천을 받으려면 필요한 업무를 1개 이상 선택하세요.'), findsOneWidget);
+      await tester.tap(find.byTooltip('업무 메뉴 열기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey(comparisonDirectPath)));
+      await tester.pumpAndSettle();
+      expect(find.text('2/3곳 선택'), findsOneWidget);
+      expect(find.byTooltip('샘플 물류 B 제거'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
+    'revenue buckets have exclusive boundaries and use confirmed sectors',
+    () {
+      for (final (amount, expected) in [
+        (99.99, RevenueScale.under100),
+        (100.0, RevenueScale.under500),
+        (500.0, RevenueScale.under1000),
+        (1000.0, RevenueScale.atLeast1000),
+      ]) {
+        expect(
+          RevenueScale.values.skip(1).where((scale) => scale.includes(amount)),
+          [expected],
+        );
+      }
+      expect(RevenueScale.under100.includes(null), isFalse);
+      expect(
+        const BuyerCompanyFilter(field: RevenueField.logistics)
+            .applyTo(buyerCompanyCatalog)
+            .map((company) => company.id),
+        [buyerLogisticsCompany.id],
+      );
+      expect(
+        buyerCompanyCatalog.last.revenueShare(RevenueField.logistics),
+        isNull,
+      );
+      const staffing = BuyerCompanyFilter(field: RevenueField.staffing);
+      expect(
+        BuyerCompanyFilter.fromQuery(staffing.query).field,
+        staffing.field,
+      );
+      expect(staffing.applyTo(buyerCompanyCatalog), isEmpty);
+    },
+  );
+
+  for (final width in [1050.0, 390.0]) {
+    testWidgets('company search and list return work at ${width.toInt()}px', (
+      tester,
+    ) async {
+      _resize(tester, Size(width, 900));
+      await _openSample(tester, '사용기업');
+      final name = find.byKey(const ValueKey('buyer-company-name'));
+      final scale = find.byKey(const ValueKey('buyer-revenue-scale'));
+      final field = find.byKey(const ValueKey('buyer-revenue-field'));
+      expect(tester.widget<TextField>(name).controller!.text, isEmpty);
+      expect(find.text('전체'), findsNWidgets(2));
+      final sameRow = tester.getTopLeft(name).dy == tester.getTopLeft(field).dy;
+      expect(sameRow, width >= 1050);
+
+      await tester.enterText(name, '  운영사  ');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(find.text('검색 결과 2건'), findsOneWidget);
+      expect(find.text('분야별 매출 비중 미확인'), findsNWidgets(2));
+      expect(find.byKey(ValueKey(buyerLogisticsCompany.id)), findsNothing);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('sample-operator-2')),
+      );
+      await tester.tap(find.byKey(const ValueKey('sample-operator-2')));
+      await tester.pumpAndSettle();
+      expect(find.text('예시 운영사 B'), findsOneWidget);
+      expect(find.text('예시 운영사 A'), findsNothing);
+      await tester.tap(find.text('검색 결과로 돌아가기'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(name).controller!.text, '운영사');
+      expect(find.text('검색 결과 2건'), findsOneWidget);
+
+      await tester.enterText(name, 'BPO');
+      await tester.tap(scale);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(RevenueScale.under1000.label).last);
+      await tester.pumpAndSettle();
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(RevenueField.logistics.label).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('검색'));
+      await tester.pumpAndSettle();
+      expect(find.text('검색 결과 1건'), findsOneWidget);
+      expect(find.text('2025년 전체 매출 742억 원'), findsOneWidget);
+      expect(find.text('물류 운영 60%'), findsOneWidget);
+      await tester.tap(find.byKey(ValueKey(buyerLogisticsCompany.id)));
+      await tester.pumpAndSettle();
+      expect(find.text('445.2억 원 (60%)'), findsOneWidget);
+      await tester.tap(find.text('검색 결과로 돌아가기'));
+      await tester.pumpAndSettle();
+      expect(find.text('검색 결과 1건'), findsOneWidget);
+      expect(find.text(RevenueScale.under1000.label), findsOneWidget);
+      expect(find.text(RevenueField.logistics.label), findsOneWidget);
+
+      await tester.enterText(name, '없는 기업');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(find.text('조건에 맞는 기업이 없습니다'), findsOneWidget);
+      await tester.tap(find.text('조건 초기화'));
+      await tester.pumpAndSettle();
+      expect(find.text('검색 결과 3건'), findsOneWidget);
+      expect(tester.widget<TextField>(name).controller!.text, isEmpty);
+      expect(find.text('전체'), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+    'the shared mobile header keeps the brand and menu without page titles',
+    (tester) async {
+      _resize(tester, const Size(390, 844));
+      await _openSample(tester, '사용기업');
+
+      final bar = find.byType(AppBar);
+      void expectBrandHeader() {
+        expect(
+          find.descendant(of: bar, matching: find.bySemanticsLabel('리핏 홈')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: bar, matching: find.byType(Text)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: bar, matching: find.byType(BackButtonIcon)),
+          findsNothing,
+        );
+      }
+
+      expectBrandHeader();
+      await tester.tap(find.byTooltip('업무 메뉴 열기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('role-menu-compare')));
+      await tester.pumpAndSettle();
+      expect(find.text(comparisonDirectLabel), findsOneWidget);
+      expectBrandHeader();
+
+      final router = GoRouter.of(
+        tester.element(find.text(comparisonDirectLabel)),
+      );
+      router.go('/login');
+      await tester.pumpAndSettle();
+      expect(find.text('리핏에 로그인'), findsOneWidget);
+      expect(find.bySemanticsLabel('리핏 홈'), findsOneWidget);
+      await tester.tap(find.text('로그인 없이 샘플 체험'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('사용기업 샘플 체험'));
+      await tester.pumpAndSettle();
+      expect(find.text('BPO 기업 샘플'), findsOneWidget);
+      expectBrandHeader();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'buyer sample moves through buyer menus and rejects supplier routes',
+    (tester) async {
+      _resize(tester, const Size(1280, 920));
+      await _openSample(tester, '사용기업');
+      expect(find.text('BPO 기업 샘플'), findsOneWidget);
+      expect(find.text('445.2억 원 (60%)'), findsOneWidget);
+      expect(find.textContaining('미확인'), findsWidgets);
+      expect(find.byKey(const ValueKey('role-menu-inbox')), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('role-menu-compare')));
+      await tester.pumpAndSettle();
+      expect(find.text(comparisonDirectLabel), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('role-menu-rfp')));
+      await tester.pumpAndSettle();
+      expect(find.text('내 RFP·발주 관리'), findsWidgets);
+      expect(find.text('비공개 RFP와 작성 중인 문서를 확인하세요.'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('role-menu-consulting')));
+      await tester.pumpAndSettle();
+      expect(find.text('샘플 상담 문의'), findsOneWidget);
+
+      final router = GoRouter.of(tester.element(find.text('샘플 상담 문의')));
+      router.go(WorkMenu.profile.path);
+      await tester.pumpAndSettle();
+      expect(find.text('이 계정에 부여된 사용기업 권한으로 이동했습니다.'), findsOneWidget);
+      expect(find.text('BPO 기업 샘플'), findsOneWidget);
+      expect(find.text('기업 소개 편집·공개 프로필'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'supplier sample closes its mobile drawer and combines independent filters',
+    (tester) async {
+      _resize(tester, const Size(360, 860));
+      await _openSample(tester, '공급기업');
+      expect(find.text('RFP 진행 현황'), findsWidgets);
+      expect(find.text('새 입찰 준비'), findsOneWidget);
+      await tester.tap(find.byTooltip('업무 메뉴 열기'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('role-menu-companies')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('role-menu-bids')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('role-menu-bids')), findsNothing);
+      expect(find.text('나라장터 미연동 · 체험용'), findsOneWidget);
+      final filters = find.byType(DropdownButtonFormField<String>);
+      await tester.ensureVisible(filters.first);
+      await tester.tap(filters.first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('유통 운영').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(filters.at(1));
+      await tester.tap(filters.at(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('근로자파견').last);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('지역 매장 고객안내 인력 파견'),
+        220,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('공고 1건'), findsOneWidget);
+      final resultButton = find.widgetWithText(InkWell, '지역 매장 고객안내 인력 파견');
+      await tester.ensureVisible(resultButton);
+      await tester.pumpAndSettle();
+      await tester.tap(resultButton);
+      await tester.pumpAndSettle();
+      expect(find.text('공고 목록으로'), findsOneWidget);
+      expect(find.text('원문 공고 보기'), findsNothing);
+      await tester.tap(find.text('공고 목록으로'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('공고 1건'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'desktop bid cards replace their detail and prepare one workspace',
+    (tester) async {
+      _resize(tester, const Size(1440, 1000));
+      await _openSample(tester, '공급기업');
+      final menu = find.byKey(const ValueKey('role-menu-bids'));
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      final model = tester
+          .widget<VendorBidsView>(find.byType(VendorBidsView))
+          .model;
+      final router = GoRouter.of(tester.element(menu));
+
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      final changedTitle = find.text('물류센터 인력운영 위탁');
+      await tester.ensureVisible(changedTitle);
+      Focus.of(tester.element(changedTitle)).requestFocus();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('변경 내용'), findsOneWidget);
+      expect(find.textContaining('로 변경됐습니다.'), findsOneWidget);
+      expect(router.routeInformationProvider.value.uri.path, vendorBidsPath);
+      const title = '민원 콜센터 상담 업무위탁';
+      await tap(find.widgetWithText(InkWell, title));
+      expect(find.text('변경 내용'), findsNothing);
+      expect(find.text('공고 요약'), findsOneWidget);
+      expect(model.archiveById('sample-contact'), isNull);
+      final transition = find.descendant(
+        of: find.byType(VendorBidDetailView),
+        matching: find.byType(TweenAnimationBuilder<double>),
+      );
+      expect(
+        tester.widget<TweenAnimationBuilder<double>>(transition).duration,
+        const Duration(milliseconds: 180),
+      );
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TweenAnimationBuilder<double>>(transition).duration,
+        Duration.zero,
+      );
+
+      final start = find.text('Workspace에서 준비 시작');
+      await tap(start);
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        '/archive/sample-contact',
+      );
+      expect(find.text('실제 제출 기록 없음'), findsOneWidget);
+      await tap(menu);
+      await tap(find.widgetWithText(InkWell, title));
+      await tap(start);
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        '/archive/sample-contact',
+      );
+      expect(
+        model.workspace.archives.where(
+          (archive) => archive.id == 'sample-contact',
+        ),
+        hasLength(1),
+      );
+      expect(model.archiveById('sample-contact')!.submittedAt, isNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('an account role takes precedence over a requested direct URL', (
+    tester,
+  ) async {
+    _resize(tester, const Size(1280, 920));
+    final repo = _AccountFixture(CompanyRole.vendor);
+    await repo.signOut();
+    await tester.pumpWidget(RoleWorkspaceApp(repository: () async => repo));
+    await tester.pumpAndSettle();
+    final router = GoRouter.of(tester.element(find.text('리핏에 로그인')));
+    router.go(WorkMenu.rfp.path);
+    await tester.pumpAndSettle();
+    expect(find.text('리핏에 로그인'), findsOneWidget);
+    expect(find.text('입찰 등록'), findsNothing);
+    await tester.tap(find.text('로그인'));
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, WorkMenu.inbox.path);
+    expect(find.text('이 계정에 부여된 공급기업 권한으로 이동했습니다.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('role-menu-rfp')), findsNothing);
+    expect(find.text('BPO 기업 샘플'), findsNothing);
+  });
+
+  testWidgets('buyer dashboard is shown only after account access resolves', (
+    tester,
+  ) async {
+    _resize(tester, const Size(390, 844));
+    final repo = _AccountFixture(CompanyRole.buyer);
+    await repo.signOut();
+    await tester.pumpWidget(RoleWorkspaceApp(repository: () async => repo));
+    await tester.pumpAndSettle();
+    final router = GoRouter.of(tester.element(find.text('리핏에 로그인')));
+    router.go(WorkMenu.companies.path);
+    await tester.pumpAndSettle();
+    expect(find.text('리핏에 로그인'), findsOneWidget);
+    expect(find.text('BPO 기업 샘플'), findsNothing);
+
+    await tester.tap(find.text('로그인'));
+    await tester.pumpAndSettle();
+    expect(
+      router.routeInformationProvider.value.uri.path,
+      WorkMenu.companies.path,
+    );
+    expect(find.text('BPO 기업 샘플'), findsOneWidget);
+    expect(find.text('296.8억 원 (40%)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('role-menu-inbox')), findsNothing);
+
+    final sampleCustomer = find.text('샘플리테일 · 매장 출고·반품 처리');
+    final liquidity = find.text('유동비율 · 159.40 %');
+    expect(sampleCustomer, findsOneWidget);
+    expect(liquidity, findsOneWidget);
+
+    final financialDetails = find.text('연도별 재무표·출처');
+    await _scrollAndTap(tester, financialDetails);
+    expect(liquidity, findsNothing);
+    await _scrollAndTap(tester, financialDetails);
+    expect(liquidity, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _AccountFixture extends DemoRepository {
+  _AccountFixture(CompanyRole role) : super(role: role);
+  @override
+  bool get isDemo => false;
+}
+
+Finder get _verticalPage => find
+    .byWidgetPredicate(
+      (widget) =>
+          widget is Scrollable && widget.axisDirection == AxisDirection.down,
+    )
+    .last;
+
+Future<void> _scrollAndTap(WidgetTester tester, Finder target) async {
+  await tester.scrollUntilVisible(target, 150, scrollable: _verticalPage);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+void _resize(WidgetTester tester, Size size) {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+Future<void> _openSample(WidgetTester tester, String role) async {
+  await tester.pumpWidget(
+    RoleWorkspaceApp(
+      repository: () async => throw StateError('offline fixture'),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('로그인 없이 샘플 체험'));
+  await tester.pumpAndSettle();
+  expect(find.text('리핏 샘플 체험'), findsOneWidget);
+  await tester.tap(find.text('$role 샘플 체험'));
+  await tester.pumpAndSettle();
+}

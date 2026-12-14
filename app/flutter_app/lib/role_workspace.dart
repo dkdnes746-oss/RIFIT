@@ -8,6 +8,7 @@ import 'company_summary/buyer_company_catalog.dart' show RevenueField;
 import 'data/buyer_rfp_record.dart';
 import 'data/buyer_showroom.dart';
 import 'data/demo_repository.dart';
+import 'data/dart_company_profile.dart';
 import 'data/firebase_repository.dart';
 import 'data/models.dart';
 import 'data/platform_admin.dart';
@@ -466,15 +467,30 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
 
   Widget _view(WorkspaceController model, WorkMenu menu, GoRouterState state) =>
       switch (menu) {
-        WorkMenu.companies => RoleCompanyDashboard(
-          comparePath: WorkMenu.compare.path,
-          location: state.uri,
+        WorkMenu.companies => FutureBuilder<List<DartCompanyProfile>>(
+          key: ValueKey(model.organization?.id),
+          future: model.dartCompanies,
+          builder: (context, snapshot) => RoleCompanyDashboard(
+            comparePath: WorkMenu.compare.path,
+            location: state.uri,
+            profiles: snapshot.data ?? const [],
+            dartError: snapshot.hasError,
+            dartLoading: snapshot.connectionState == ConnectionState.waiting,
+          ),
         ),
-        WorkMenu.compare => BuyerCompareView(
+        WorkMenu.compare => FutureBuilder<List<DartCompanyProfile>>(
           key: ValueKey(state.uri.path),
-          session: model.buyerComparison,
-          favorites: model.buyerFavorites,
-          recommendation: state.uri.path == comparisonRecommendationPath,
+          future: model.dartCompanies,
+          builder: (context, snapshot) => BuyerCompareView(
+            session: model.buyerComparison,
+            favorites: model.buyerFavorites,
+            recommendation: state.uri.path == comparisonRecommendationPath,
+            profiles: snapshot.data ?? const [],
+            dartError: snapshot.hasError,
+            dartAccess: model.repository is DartCompanyRepository
+                ? model.repository as DartCompanyRepository
+                : null,
+          ),
         ),
         WorkMenu.showroom => BuyerShowroomView(
           key: ValueKey(state.uri.path),

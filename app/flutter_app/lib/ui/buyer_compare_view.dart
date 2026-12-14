@@ -5,6 +5,8 @@ import '../company_summary/buyer_company_catalog.dart';
 import '../company_summary/buyer_comparison.dart';
 import '../company_summary/dashboard.dart';
 import '../data/buyer_favorites.dart';
+import '../data/dart_company_profile.dart';
+import '../data/models.dart' show WorkspaceException;
 import '../onboarding/components.dart' show blue, navy;
 import 'app.dart' show PageSurface, Panel, StatusLabel;
 import 'buyer_companies_view.dart'
@@ -14,17 +16,88 @@ import 'buyer_favorite_picker.dart';
 
 const _controlColor = Color(0xFFEDF3FC);
 
+class _DartComparisonAccess extends StatefulWidget {
+  const _DartComparisonAccess({
+    required super.key,
+    required this.access,
+    required this.ids,
+    required this.field,
+    required this.children,
+  });
+
+  final DartCompanyRepository access;
+  final List<String> ids;
+  final RevenueField field;
+  final List<Widget> children;
+
+  @override
+  State<_DartComparisonAccess> createState() => _DartComparisonAccessState();
+}
+
+class _DartComparisonAccessState extends State<_DartComparisonAccess> {
+  Future<int?>? _permission;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<int?>(
+    future: _permission,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const LinearProgressIndicator();
+      }
+      if (snapshot.connectionState == ConnectionState.done &&
+          !snapshot.hasError) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (snapshot.data case final remaining?)
+              Text('이번 달 남은 무료 비교 $remaining개 분야'),
+            ...widget.children,
+          ],
+        );
+      }
+      return Panel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (snapshot.error case final WorkspaceException error)
+              Semantics(liveRegion: true, child: Text(error.message))
+            else if (snapshot.hasError)
+              const Text('비교 권한을 확인하지 못했습니다.'),
+            const Text('공시 비교에는 기존 분야별 무료 비교 기준이 적용됩니다.'),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: () => setState(() {
+                _permission = widget.access.authorizeDartComparison(
+                  widget.field.name,
+                  widget.ids,
+                );
+              }),
+              child: const Text('공시 비교 보기'),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
 class BuyerCompareView extends StatefulWidget {
   const BuyerCompareView({
     super.key,
     required this.session,
     required this.favorites,
     required this.recommendation,
+    this.profiles = const [],
+    this.dartError = false,
+    this.dartAccess,
   });
 
   final BuyerComparisonSession session;
   final BuyerFavorites favorites;
   final bool recommendation;
+  final List<DartCompanyProfile> profiles;
+  final bool dartError;
+  final DartCompanyRepository? dartAccess;
 
   @override
   State<BuyerCompareView> createState() => _BuyerCompareViewState();
@@ -32,6 +105,16 @@ class BuyerCompareView extends StatefulWidget {
 
 class _BuyerCompareViewState extends State<BuyerCompareView> {
   BuyerComparisonSession get session => widget.session;
+  bool get _officialSelected =>
+      session.companies.any((row) => row.dartProfile != null);
+  bool get _sampleSelected =>
+      session.companies.any((row) => row.dartProfile == null);
+  List<ComparisonCompany> get _catalog => [
+    if (!_sampleSelected)
+      for (final profile in widget.profiles)
+        ComparisonCompany.fromDart(profile),
+    if (!_officialSelected) ...buyerComparisonCatalog,
+  ];
   bool _editing = false;
   bool _showFavorites = false;
   late var _field = session.recommendation.field;
@@ -81,16 +164,29 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
     final search = session.filter;
     final comparisonField = search.field ?? RevenueField.logistics;
     final atLimit = selection.length >= comparisonLimit;
+    final dartIds =
+        selection
+            .where((row) => row.dartProfile != null)
+            .map((row) => row.id)
+            .toList()
+          ..sort();
 
     return [
-      const _ComparisonPageHeading(
+      _ComparisonPageHeading(
         title: '업체 비교',
         subtitle: '한눈에 읽는 비교표',
         description: '선택한 업체의 재무 규모와 수행 실적을 같은 기준으로 비교합니다.',
+        sourceLabel: _officialSelected
+            ? 'OpenDART 승인 공시'
+            : _sampleSelected || widget.profiles.isEmpty
+            ? '샘플 · 가상 데이터'
+            : '승인 공시 및 샘플',
       ),
       const SizedBox(height: 12),
       _selectionPanel(context, selection),
-      if (_showFavorites) ...[
+      if (widget.dartError)
+        const Text('DART 조회 실패 · 기존 비교 데이터는 계속 이용할 수 있습니다.'),
+      if (_showFavorites && !_officialSelected) ...[
         const SizedBox(height: 12),
         BuyerFavoritePicker(
           favorites: widget.favorites,
@@ -103,18 +199,32 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
         const SizedBox(height: 12),
         ..._picker(context, search, atLimit: atLimit),
       ],
-      if (selection.length >= 2) ...[
+      if (_officialSelected && _sampleSelected)
+        const Text('승인 공시를 비교하려면 샘플 업체를 선택에서 빼세요.')
+      else if (selection.length >= 2) ...[
         const SizedBox(height: 14),
-        BuyerComparisonTable(
-          companies: selection,
-          field: comparisonField,
-          onOpen: _open,
-        ),
-        const SizedBox(height: 12),
-        _ComparisonOpinion(companies: selection, field: comparisonField),
+        if (dartIds.isEmpty)
+          ..._comparisonContent(selection, comparisonField)
+        else if (widget.dartAccess case final access?)
+          _DartComparisonAccess(
+            key: ValueKey((comparisonField, dartIds.join(','))),
+            access: access,
+            ids: dartIds,
+            field: comparisonField,
+            children: _comparisonContent(selection, comparisonField),
+          ),
       ],
     ];
   }
+
+  List<Widget> _comparisonContent(
+    List<ComparisonCompany> selection,
+    RevenueField field,
+  ) => [
+    BuyerComparisonTable(companies: selection, field: field, onOpen: _open),
+    const SizedBox(height: 12),
+    _ComparisonOpinion(companies: selection, field: field),
+  ];
 
   Widget _selectionPanel(
     BuildContext context,
@@ -162,7 +272,7 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
       status: '${selection.length}/$comparisonLimit곳 선택',
       items: pills,
       note: selection.length < 2 ? '업체를 2곳 이상 선택하면 비교표가 표시됩니다.' : null,
-      secondaryAction: !widget.favorites.available
+      secondaryAction: !widget.favorites.available || _officialSelected
           ? null
           : OutlinedButton.icon(
               key: const ValueKey('comparison-open-favorites'),
@@ -300,7 +410,7 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
     required bool atLimit,
   }) {
     final results = search
-        .applyTo(buyerComparisonCatalog.map((row) => row.company))
+        .applyTo(_catalog.map((row) => row.company))
         .map((company) => company.id)
         .toSet();
     return [
@@ -331,7 +441,7 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
             if (results.isEmpty)
               const Text('조건에 맞는 기업이 없습니다.')
             else
-              for (final company in buyerComparisonCatalog.where(
+              for (final company in _catalog.where(
                 (row) => results.contains(row.id),
               )) ...[
                 const Divider(height: 1, color: summaryBorder),
@@ -342,11 +452,7 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(
-                    '${company.company.referenceYear.year}년 전체 매출 '
-                    '${switch (company.company.referenceYear.revenue) {
-                      final revenue? => '${summaryNumber(revenue)}억 원',
-                      null => '미확인',
-                    }}',
+                    '${company.company.referenceSalesLabel}${widget.profiles.isEmpty ? '' : ' · ${company.dartProfile == null ? '샘플 · 가상 데이터' : 'OpenDART 승인 공시'}'}',
                   ),
                   trailing: OutlinedButton(
                     key: ValueKey('comparison-add-${company.id}'),
@@ -565,10 +671,12 @@ class _ComparisonPageHeading extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.description,
+    this.sourceLabel = '샘플 · 가상 데이터',
   });
   final String title;
   final String subtitle;
   final String description;
+  final String sourceLabel;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -606,7 +714,7 @@ class _ComparisonPageHeading extends StatelessWidget {
               ),
             ],
           ),
-          const StatusLabel('샘플 · 가상 데이터', accent: true),
+          StatusLabel(sourceLabel, accent: true),
         ],
       ),
       const SizedBox(height: 4),
@@ -686,6 +794,24 @@ class _ComparisonOpinion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (companies.any((company) => company.dartProfile != null)) {
+      return Panel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            comparisonHeading(context, '종합 의견'),
+            const SizedBox(height: 8),
+            for (final company in companies)
+              if (company.dartProfile case final profile?)
+                Text(
+                  '${company.name} · ${profile.operations.any((row) => row['field'] == field.name) ? '${field.label} 공시 운영 근거 확인' : '${field.label} 운영 근거 미확인'}',
+                ),
+            const SizedBox(height: 6),
+            const Text('발주 전 실제 수행 업무·운영 기간과 함께 재무의 결산기간·연결 범위·통화를 확인하세요.'),
+          ],
+        ),
+      );
+    }
     final sales = _values((company) => company.sales);
     final fieldSales = _values((company) => company.fieldSales(field));
     final shares = _values((company) => company.fieldShare(field));

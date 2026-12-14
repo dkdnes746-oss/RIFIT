@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import '../company_summary/buyer_company_catalog.dart';
 import '../company_summary/buyer_comparison.dart';
 import '../company_summary/dashboard.dart';
+import '../data/dart_company_profile.dart';
 import '../onboarding/components.dart' show blue, navy, selectedFill;
 import 'app.dart' show Panel;
+import 'dart_company_summary.dart' show DartFilingLink;
 
 Widget comparisonHeading(BuildContext context, String title) => Semantics(
   container: true,
@@ -48,7 +50,7 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
     final field = widget.field;
     return [
       for (final metric in ComparisonMetric.values)
-        metric.display(metric.read(company, field)),
+        metric.displayApproved(company, field),
     ];
   }
 
@@ -60,9 +62,21 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
       1.0,
       MediaQuery.textScalerOf(context).scale(14) / 14,
     );
+    final official = widget.companies.any(
+      (company) => company.dartProfile != null,
+    );
+    final references = [
+      for (final company in widget.companies) company.dartProfile?.reference,
+    ];
+    final primary = references.firstOrNull;
+    final sameBasis =
+        primary != null &&
+        references.every((row) => row != null && primary.sameBasis(row));
     final basis = [
       for (final company in widget.companies)
-        if (company.scope == null)
+        if (company.dartProfile case final profile?)
+          '${company.name} · ${profile.reference?.basis ?? 'DART 자료 미확인'}'
+        else if (company.scope == null)
           '${company.name} · 회계 범위 미확인'
         else if (company.scope != comparisonScope)
           '${company.name} · 연결 재무'
@@ -85,15 +99,17 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                 context,
                 '${widget.companies.length}개 업체 핵심 지표',
               ),
-              const Text(
-                '$comparisonYear 회계연도 · 금액 단위: 억 원',
-                style: TextStyle(color: summarySecondary, fontSize: 13),
+              Text(
+                official
+                    ? '금액 · 원화는 억 원, 외화는 원문 통화'
+                    : '$comparisonYear 회계연도 · 금액 단위: 억 원',
+                style: const TextStyle(color: summarySecondary, fontSize: 13),
               ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
-            '별도 재무 기준 · ${widget.field.label}',
+            '${official ? (sameBasis ? '동일 공시 재무 기준' : '공시 기준이 다르거나 미확인 · 개별 수치 표시') : '별도 재무 기준'} · ${widget.field.label}',
             style: const TextStyle(color: summarySecondary, fontSize: 13),
           ),
           if (basis.isNotEmpty) ...[
@@ -103,6 +119,14 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
               style: const TextStyle(color: summarySecondary),
             ),
           ],
+          if (official)
+            for (final company in widget.companies)
+              if (company.dartProfile case final profile?) ...[
+                if (profile.reference case final DartFinancialPeriod reference)
+                  DartFilingLink(filing: reference.filing, lead: company.name),
+                if (profile.reportedSegment(widget.field.name) case final row?)
+                  Text('${company.name} · 공시 매출 항목 ${dartText(row['label'])}'),
+              ],
           const SizedBox(height: 8),
           LayoutBuilder(
             builder: (context, box) {

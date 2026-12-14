@@ -52,6 +52,11 @@ service cloud.firestore {
       }
     }
 
+    // DART identity links, drafts and approved data are served through scoped functions.
+    match /rifitDartLinks/{record=**} { allow read, write: if false; }
+    match /rifitDartCorpCodes/{record=**} { allow read, write: if false; }
+    match /rifitDartProfiles/{record=**} { allow read, write: if false; }
+
     match /rifitUsers/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
     }
