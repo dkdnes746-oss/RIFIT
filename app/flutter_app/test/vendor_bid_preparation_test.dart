@@ -181,8 +181,15 @@ void main() {
     expect(find.text('개인정보 관리 절차서'), findsOneWidget);
     await tap(find.text('입찰 준비 만들기'));
     expect(find.byType(VendorArchiveWorkspace), findsOneWidget);
-    await tap(find.widgetWithText(ExpansionTile, '상담 운영 계획서'));
-    expect(find.widgetWithText(OutlinedButton, '파일 올리기'), findsOneWidget);
+    expect(find.text('서류별로 파일을 올린 뒤, 서류 확인에서 체크하고 저장하세요.'), findsOneWidget);
+    final document = find.byKey(const ValueKey('bid-document-0'));
+    final upload = find.descendant(of: document, matching: find.text('파일 올리기'));
+    final review = find.descendant(of: document, matching: find.text('서류 확인'));
+    expect(upload, findsOneWidget);
+    expect(review, findsOneWidget);
+    expect(find.text('서류 정보 수정'), findsNothing);
+    await tap(review);
+    expect(find.byType(AlertDialog), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

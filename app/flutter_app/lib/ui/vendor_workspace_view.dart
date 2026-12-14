@@ -251,6 +251,17 @@ class _VendorArchiveWorkspaceState extends State<VendorArchiveWorkspace> {
         ],
         const SizedBox(height: 22),
         _ListHeading('구비서류', '${plan.current.length}개'),
+        if (plan.current.any((item) => item.details['method'] != null))
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 12),
+            child: Text(
+              plan.current.any((item) =>
+                  item.details['method'] != null && item.method == RfpMethod.upload)
+                  ? '서류별로 파일을 올린 뒤, 서류 확인에서 체크하고 저장하세요.'
+                  : '서류를 준비한 뒤, 서류 확인에서 확인 내용을 저장하세요.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
         const SizedBox(height: 1),
         Wrap(
           spacing: 8,
@@ -651,12 +662,42 @@ class _RequirementRow extends StatelessWidget {
           (file) => file.kind != FileKind.rfp && file.path != item.attachment,
         )
         .toList();
-    return Material(
-      color: Colors.white,
-      child: ExpansionTile(
+    final uploadAvailable = !generic && item.method == RfpMethod.upload;
+    final actions = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            if (uploadAvailable)
+              OutlinedButton.icon(
+                onPressed: disabled ? null : upload,
+                icon: const Icon(Icons.upload_file_outlined, size: 18),
+                label: Text(file == null ? '파일 올리기' : '파일 교체'),
+              ),
+            TextButton.icon(
+              onPressed: disabled || generic
+                  ? null
+                  : () async {
+                      final review = await reviewRfpItem(context, item);
+                      if (review != null && context.mounted) {
+                        await model.updateVendorWorkflow(archive.id, 'review', review);
+                      }
+                    },
+              icon: const Icon(Icons.fact_check_outlined, size: 18),
+              label: const Text('서류 확인'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final details = ExpansionTile(
         key: PageStorageKey('rfp-item-${archive.id}-${item.id}'),
-        shape: const Border(bottom: BorderSide(color: workspaceLine)),
-        collapsedShape: const Border(bottom: BorderSide(color: workspaceLine)),
+        shape: const Border(),
+        collapsedShape: const Border(),
         tilePadding: const EdgeInsets.symmetric(horizontal: 16),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
@@ -744,56 +785,34 @@ class _RequirementRow extends StatelessWidget {
                 onPressed: disabled ? null : edit,
                 child: const Text('서류 정보 수정'),
               ),
-              if (!generic && item.method == RfpMethod.upload) ...[
-                OutlinedButton(
-                  onPressed: disabled ? null : upload,
-                  child: Text(file == null ? '파일 올리기' : '파일 교체'),
-                ),
-                if (candidate.isNotEmpty)
-                  TextButton(
-                    onPressed: disabled
-                        ? null
-                        : () async {
-                            final selected = await showDialog<ArchiveFile>(
-                              context: context,
-                              builder: (dialog) => SimpleDialog(
-                                title: const Text('업무함 파일 선택'),
-                                children: [
-                                  for (final option in candidate)
-                                    SimpleDialogOption(
-                                      onPressed: () =>
-                                          Navigator.pop(dialog, option),
-                                      child: Text(option.name),
-                                    ),
-                                ],
-                              ),
-                            );
-                            if (selected != null && context.mounted) {
-                              await model.updateVendorWorkflow(
-                                archive.id,
-                                'attach',
-                                {'id': item.id, 'path': selected.path},
-                              );
-                            }
-                          },
-                    child: const Text('기존 파일 연결'),
-                  ),
-              ],
-              TextButton(
-                onPressed: disabled || generic
-                    ? null
-                    : () async {
-                        final review = await reviewRfpItem(context, item);
-                        if (review != null && context.mounted) {
-                          await model.updateVendorWorkflow(
-                            archive.id,
-                            'review',
-                            review,
+              if (uploadAvailable && candidate.isNotEmpty)
+                TextButton(
+                  onPressed: disabled
+                      ? null
+                      : () async {
+                          final selected = await showDialog<ArchiveFile>(
+                            context: context,
+                            builder: (dialog) => SimpleDialog(
+                              title: const Text('업무함 파일 선택'),
+                              children: [
+                                for (final option in candidate)
+                                  SimpleDialogOption(
+                                    onPressed: () => Navigator.pop(dialog, option),
+                                    child: Text(option.name),
+                                  ),
+                              ],
+                            ),
                           );
-                        }
-                      },
-                child: const Text('서류 확인'),
-              ),
+                          if (selected != null && context.mounted) {
+                            await model.updateVendorWorkflow(
+                              archive.id,
+                              'attach',
+                              {'id': item.id, 'path': selected.path},
+                            );
+                          }
+                        },
+                  child: const Text('기존 파일 연결'),
+                ),
               if (file != null)
                 TextButton(
                   onPressed: disabled
@@ -803,6 +822,17 @@ class _RequirementRow extends StatelessWidget {
                 ),
             ],
           ),
+        ],
+    );
+
+    return Material(
+      color: Colors.white,
+      shape: const Border(bottom: BorderSide(color: workspaceLine)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          details,
+          actions,
         ],
       ),
     );
