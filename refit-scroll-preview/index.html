@@ -713,217 +713,233 @@ progress::-moz-progress-bar { background: #699efb; }
   .summary-trend[data-entering] .summary-face { animation: none; }
 }
 
-/* The first screen and the scroll handoff to the existing RFP sample. */
-.flow-hero {
+/* The first screen and the line to the existing RFP sample. */
+.flow-story {
   position: relative;
-  isolation: isolate;
-  display: grid;
-  place-items: center;
-  min-height: clamp(660px, calc(100svh - 83px), 782px);
-  padding: 149px 42px 161px;
-  overflow: hidden;
-  background: radial-gradient(ellipse at 50% 19%, #183252 0%, #122741 42%, #0b1b2d 81%);
+  --route-blue: #79adff;
+  --route-ink: #bdcde2;
+}
+.flow-hero {
+  background: linear-gradient(110deg, #0a1729 6%, #102541 71%, #0b1b2d 100%);
   color: #f3f7ff;
   font-family: "Pretendard Variable", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
 }
-.flow-copy {
-  position: relative;
-  z-index: 2;
-  max-width: 1180px;
-  min-width: 0;
-  text-align: center;
+.flow-layout {
+  display: grid;
+  grid-template-columns: minmax(0, .91fr) minmax(0, 1.09fr);
+  gap: clamp(25px, 4vw, 58px);
+  align-items: center;
+  min-height: clamp(640px, calc(100svh - 76px), 780px);
+  padding-block: 106px 118px;
 }
+.flow-copy { min-width: 0; position: relative; z-index: 1; }
 .flow-copy h1 {
-  font-size: clamp(35px, 4.16vw, 66px);
-  line-height: 1.14;
-  letter-spacing: -.038em;
+  font-size: clamp(40px, 4vw, 62px);
   font-weight: 780;
+  line-height: 1.13;
+  letter-spacing: -.038em;
   word-break: keep-all;
-  text-wrap: balance;
 }
-.flow-copy h1 > span { display: block; }
-.flow-copy h1 > span:first-child { color: #abcbff; }
+.flow-copy h1 span { display: block; }
+.flow-copy h1 span:first-child { color: #adccff; }
 .flow-description {
-  max-width: 670px;
-  margin: 23px auto 0;
+  max-width: 31em;
+  margin-top: 24px;
   color: #d1deef;
-  font-size: clamp(16px, 1.45vw, 20px);
-  line-height: 1.65;
+  font-size: clamp(16px, 1.42vw, 19px);
+  line-height: 1.7;
   word-break: keep-all;
-  text-wrap: pretty;
 }
-.flow-copy .actions {
-  display: flex;
-  justify-content: center;
-  margin: 29px auto 0;
-  gap: 10px;
-}
+.flow-copy .actions { margin-top: 29px; gap: 10px; }
 .flow-copy .button { font-size: 15px; min-height: 50px; }
 .flow-copy .button.primary { background: #245ed9; border-color: #648cf1; }
 .flow-copy .button.primary:hover { background: #1c51c9; }
 .flow-copy .button.secondary { background: #13263f; border-color: #6a829e; }
 .flow-copy .button.secondary:hover { background: #1e3857; }
 
-.flow-badges {
+.flow-diagram {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(170px, auto) minmax(114px, 1fr) auto;
+  gap: 0 22px;
+  align-self: center;
+  min-height: 420px;
+  min-width: 0;
+  padding: 21px 0 32px 13px;
+}
+.flow-branches, .flow-bridge {
   position: absolute;
-  z-index: 1;
   inset: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
   pointer-events: none;
 }
-.flow-anchor {
-  position: absolute;
-  left: var(--badge-x);
-  top: var(--badge-y);
-  width: max-content;
-  transform: translate(-50%, -50%) translate(var(--leave-x, 0px), var(--leave-y, 0px));
-  opacity: var(--badge-opacity, 1);
+.flow-branches path, .flow-bridge path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  stroke-linecap: round;
 }
-.flow-facilities { --badge-x: 22%; --badge-y: 20%; --tilt: -8deg; --duration: 8.6s; --delay: -2s; }
-.flow-contact { --badge-x: 76%; --badge-y: 22%; --tilt: 6deg; --duration: 9.8s; --delay: -4s; }
-.flow-experience { --badge-x: 7%; --badge-y: 53%; --tilt: -6deg; --duration: 8.1s; --delay: -6s; }
-.flow-deadline { --badge-x: 97.2%; --badge-y: 55%; --tilt: 8deg; --duration: 8.9s; --delay: -2.5s; }
-.flow-proof { --badge-x: 25%; --badge-y: 81%; --tilt: 6deg; --duration: 10.1s; --delay: -7s; }
-.flow-logistics { --badge-x: 73%; --badge-y: 79%; --tilt: 0deg; --duration: 9.1s; --delay: -1.6s; }
-.flow-badge {
-  --badge-surface: #203853;
-  --badge-line: #567595;
-  --badge-ink: #e1edfc;
-  --icon-surface: #28486c;
-  --icon-ink: #afceff;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: max-content;
-  padding: 7px 12px 7px 8px;
-  border: 1px solid var(--badge-line);
-  border-radius: 10px;
-  background: var(--badge-surface);
-  color: var(--badge-ink);
-  box-shadow: 0 10px 23px #030a1680;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 660;
-  white-space: nowrap;
-  transform: rotate(var(--tilt));
-  animation: flow-drift var(--duration) ease-in-out var(--delay) infinite;
+.flow-branch-track { stroke: #607eaa; stroke-width: 1; }
+.flow-branch-pulse {
+  stroke: var(--route-blue);
+  stroke-width: 1.5;
+  stroke-dasharray: 13 87;
+  stroke-dashoffset: 114;
+  opacity: 0;
+  animation: flow-trace-branch 5.6s cubic-bezier(.28,.06,.4,.95) infinite;
 }
-.flow-badge-icon {
-  display: grid;
-  width: 29px;
-  height: 29px;
-  place-items: center;
-  border-radius: 6px;
-  background: var(--icon-surface, #2e5893);
-  color: var(--icon-ink, #d5e4ff);
-  flex: none;
+.flow-branch-pulse[data-pulse="supplier"] { animation-delay: .22s; }
+@keyframes flow-trace-branch {
+  0% { opacity: 0; stroke-dashoffset: 114; }
+  14% { opacity: .86; }
+  61% { opacity: .92; }
+  78% { opacity: 0; stroke-dashoffset: 0; }
+  100% { opacity: 0; stroke-dashoffset: 0; }
 }
-.flow-badge-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.flow-contact .flow-badge {
-  --badge-surface: #dce7f5;
-  --badge-line: #eeF4ff;
-  --badge-ink: #243752;
-  --icon-surface: #ccdcef;
-  --icon-ink: #2e5290;
-  font-size: 14px;
-  padding: 8px 14px 8px 9px;
+.flow-stream {
+  position: relative;
+  min-width: 0;
+  align-self: start;
 }
-.flow-experience .flow-badge, .flow-deadline .flow-badge { font-size: 12px; box-shadow: 0 5px 16px #08112066; }
-.flow-experience .flow-badge-icon, .flow-deadline .flow-badge-icon { width: 25px; height: 25px; }
-.flow-proof .flow-badge { --badge-surface: #172e49; --badge-line: #46688d; font-size: 13px; }
-.flow-logistics .flow-badge {
-  --badge-surface: #224778;
-  --badge-line: #6f99d9;
-  --badge-ink: #f1f6ff;
-  --icon-surface: #2e5893;
-  --icon-ink: #d5e4ff;
+.flow-stream-buyer { padding-top: 17px; }
+.flow-stream-supplier { padding-top: 57px; }
+.flow-stream-type {
+  animation: flow-lane-drift 7.7s ease-in-out infinite;
+  will-change: transform;
+}
+.flow-stream-supplier .flow-stream-type { animation-delay: -3.3s; }
+@keyframes flow-lane-drift {
+  0%, 100% { transform: translateY(-2px); }
+  50% { transform: translateY(3px); }
+}
+.flow-role {
+  margin-bottom: 13px;
+  color: #c8d8ed;
   font-size: 15px;
-  padding: 9px 15px 9px 9px;
+  font-weight: 680;
+  line-height: 1.4;
 }
-@keyframes flow-drift {
-  0%, 100% { transform: translateY(-3px) rotate(var(--tilt)); }
-  50% { transform: translateY(4px) rotate(var(--tilt)); }
+.flow-item {
+  color: #f0f6ff;
+  font-size: clamp(20px, 2.04vw, 30px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.028em;
+  word-break: keep-all;
 }
-.flow-hero[data-flow-away] .flow-badge { animation-play-state: paused; }
+.flow-stream-supplier .flow-item { font-size: clamp(20px, 1.8vw, 27px); }
+.flow-note {
+  margin-top: 7px;
+  color: #aabdd7;
+  font-size: 14px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.flow-port {
+  position: relative;
+  display: block;
+  width: 6px;
+  height: 6px;
+  margin-top: 18px;
+  margin-left: 1px;
+  border: 1px solid #8babd6;
+  border-radius: 50%;
+  background: #142945;
+}
+.flow-meeting {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 3;
+  align-self: end;
+  justify-self: center;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+.flow-junction {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: -9px;
+  border: 2px solid #9dc4ff;
+  border-radius: 50%;
+  background: #3568ad;
+}
+.flow-example-label { color: #adc6e7; font-size: 13px; font-weight: 660; line-height: 1.4; }
+.flow-example-title {
+  margin-top: 2px;
+  font-size: clamp(22px, 2vw, 29px);
+  line-height: 1.27;
+  font-weight: 750;
+  letter-spacing: -.03em;
+  color: #deebff;
+  word-break: keep-all;
+}
+.flow-bridge { z-index: 3; }
+.flow-bridge path {
+  stroke: var(--route-blue);
+  stroke-width: 1.4;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.flow-bridge circle { fill: var(--route-blue); opacity: 0; }
+.flow-story[data-diagram-offscreen] .flow-stream-type,
+.flow-story[data-diagram-offscreen] .flow-branch-pulse { animation-play-state: paused; }
 
 .flow-archive { border-top: 1px solid #263d57; }
 .flow-archive .progress-caption { justify-content: flex-start; gap: 5px; }
 .flow-archive .progress-caption strong { font-size: inherit; }
 .flow-archive .rfp-next > span { white-space: nowrap; }
 .flow-archive .rfp-bid-name { font-weight: 700; color: #f1f6ff; }
-.flow-archive .rfp-bid-name[data-flow-landing] { opacity: var(--landing-opacity, 1); }
 
-.flow-traveler {
-  position: fixed;
-  inset: 0 auto auto 0;
-  z-index: 4;
-  pointer-events: none;
-  display: block;
-  width: max-content;
-  color: #f1f6ff;
-  font-family: "Pretendard Variable", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
-  font-size: var(--travel-font, 15px);
-  line-height: var(--travel-line, 20px);
-  font-weight: 700;
-  white-space: nowrap;
-  opacity: var(--travel-opacity, 1);
-}
-.flow-traveler::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -14px -16px -14px -48px;
-  background: #285183;
-  border: 1px solid #81a9e2;
-  border-radius: 10px;
-  box-shadow: 0 12px 27px #050d1d86;
-  opacity: var(--shell-opacity, 1);
-}
-.flow-traveler .flow-badge-icon {
-  position: absolute;
-  left: -38px;
-  top: 50%;
-  transform: translateY(-50%);
-  opacity: var(--shell-opacity, 1);
-}
-
-@media (max-width: 1100px) {
-  .flow-hero { padding-inline: 31px; }
-  .flow-copy h1 { font-size: clamp(33px, 4.25vw, 50px); }
-  .flow-experience { --badge-x: 6%; --badge-y: 61%; }
-  .flow-deadline { --badge-x: 97%; --badge-y: 61%; }
+@media (max-width: 990px) {
+  .flow-layout { gap: 24px; }
+  .flow-copy h1 { font-size: clamp(36px, 4.42vw, 51px); }
+  .flow-diagram { gap: 0 14px; padding-left: 4px; }
 }
 @media (max-width: 760px) {
-  .flow-hero {
-    min-height: max(611px, calc(100svh - 110px));
-    padding: 121px 22px 150px;
-    background: radial-gradient(ellipse at 50% 22%, #183252 0%, #10243b 58%, #0b1b2d 100%);
+  .flow-layout {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+    padding-block: 60px 32px;
+    gap: 40px;
   }
-  .flow-copy h1 { font-size: clamp(30px, 8.8vw, 47px); line-height: 1.17; }
-  .flow-long-title > span { display: block; }
-  .flow-description { font-size: 16px; margin-top: 19px; }
-  .flow-copy .actions { margin-top: 23px; }
-  .flow-copy .button { padding-inline: 12px; min-height: 46px; font-size: 14px; }
-  .flow-experience, .flow-proof, .flow-contact { display: none; }
-  .flow-facilities { --badge-x: 21%; --badge-y: 13%; --tilt: -7deg; }
-  .flow-deadline { --badge-x: 84%; --badge-y: 17%; --tilt: 6deg; }
-  .flow-logistics { --badge-x: 56%; --badge-y: 86%; }
+  .flow-copy h1 { font-size: clamp(32px, 8.8vw, 53px); line-height: 1.17; }
+  .flow-description { margin-top: 17px; }
+  .flow-copy .actions { margin-top: 23px; gap: 8px; }
+  .flow-copy .button { font-size: 14px; padding-inline: 12px; min-height: 46px; }
+  .flow-diagram {
+    grid-template-rows: minmax(122px, auto) minmax(67px, 1fr) auto;
+    min-height: 254px;
+    padding: 0 0 9px 2px;
+  }
+  .flow-stream-buyer { padding-top: 2px; }
+  .flow-stream-supplier { padding-top: 27px; }
+  .flow-role { font-size: 13px; margin-bottom: 7px; }
+  .flow-item, .flow-stream-supplier .flow-item { font-size: clamp(17px, 4.7vw, 25px); }
+  .flow-note { font-size: 12px; margin-top: 6px; }
+  .flow-port { margin-top: 12px; }
+  .flow-meeting { gap: 9px; }
+  .flow-example-title { font-size: clamp(20px, 5vw, 26px); }
   .flow-archive { padding-block-start: 42px; }
   .flow-archive .section-grid { align-items: start; }
   .flow-archive .rfp-card { order: -1; }
 }
-@media (max-width: 355px) {
-  .flow-copy .actions { flex-wrap: wrap; }
+@media (max-width: 350px) {
+  .flow-copy .button { font-size: 13px; min-height: 44px; padding-inline: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .flow-badge { animation: none !important; }
-  .flow-anchor { transform: translate(-50%, -50%); opacity: 1; }
-  .flow-traveler { display: none !important; }
-  .flow-archive .rfp-bid-name[data-flow-landing] { opacity: 1; }
+  .flow-stream-type, .flow-branch-pulse { animation: none !important; }
+  .flow-branch-pulse { opacity: 0; }
+  .flow-bridge path { stroke-dashoffset: 0 !important; }
+  .flow-bridge circle { opacity: 1 !important; }
 }
-
   </style>
 </head>
 <body>
@@ -946,46 +962,56 @@ progress::-moz-progress-bar { background: #699efb; }
     </div>
   </header>
 
-    <svg class="sr-only" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-    <symbol id="flow-icon-operations" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9m-4-15.8 8 4.5"/></symbol>
-    <symbol id="flow-icon-building" viewBox="0 0 24 24"><path d="M3 21h18M6 21V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v16m-8-12h.01M14 9h.01M10 13h.01M14 13h.01M11 21v-4h2v4"/></symbol>
-    <symbol id="flow-icon-headset" viewBox="0 0 24 24"><path d="M4.5 13v-1a7.5 7.5 0 0 1 15 0v1M7.5 12H6a2 2 0 0 0-2 2v1.5a2 2 0 0 0 2 2h1.5V12Zm9 0H18a2 2 0 0 1 2 2v1.5a2 2 0 0 1-2 2h-1.5V12Z"/><path d="M18 18a3 3 0 0 1-3 3h-2"/></symbol>
-    <symbol id="flow-icon-field" viewBox="0 0 24 24"><path d="M9 5H6a1 1 0 0 0-1 1v14h14V6a1 1 0 0 0-1-1h-3M9 3h6v4H9z"/><path d="m8.5 13 2 2L16 10"/></symbol>
-    <symbol id="flow-icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></symbol>
-    <symbol id="flow-icon-proof" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5Zm0 0v5h5M8 11h7m-7 4h5m-5 3h4"/></symbol>
-  </svg>
+    <main id="main">
+    <div class="flow-story" data-flow-story>
+    <section class="flow-hero" aria-labelledby="flow-title">
+      <div class="container flow-layout">
+        <div class="flow-copy">
+          <h1 id="flow-title"><span>민간 입찰로,</span>
+            <span>운영을 맡길 기업과</span> <span>전문 운영사를 잇습니다.</span></h1>
+          <p class="flow-description">발주사는 운영 파트너를 찾고,<br>
+            운영사는 우리 분야에 맞는 공고를 찾습니다.</p>
+          <div class="actions">
+            <a class="button primary" id="hero-company-link" href="#company">기업요약 샘플 보기 <span class="arrow" aria-hidden="true"></span></a>
+            <a class="button secondary" id="hero-rfp-link" href="#rfp-logistics">입찰 업무함 샘플 보기</a>
+          </div>
+        </div>
 
-  <main id="main">
-    <section class="flow-hero" aria-labelledby="flow-title" data-flow-hero>
-      <div class="flow-copy">
-        <h1 id="flow-title"><span>민간 입찰로,</span>
-          <span class="flow-long-title"><span>운영을 맡길 기업과</span> <span>전문 운영사를 잇습니다.</span></span></h1>
-        <p class="flow-description">발주사는 운영 파트너를 찾고, 운영사는 우리 분야에 맞는 공고를 찾습니다.</p>
-        <div class="actions">
-        <a class="button primary" id="hero-company-link" href="#company">기업요약 샘플 보기 <span class="arrow" aria-hidden="true"></span></a>
-        <a class="button secondary" id="hero-rfp-link" href="#rfp-logistics">입찰 업무함 샘플 보기</a>
+        <div class="flow-diagram" data-flow-diagram aria-label="입찰 업무 흐름 예시">
+          <svg class="flow-branches" data-flow-branches aria-hidden="true" preserveAspectRatio="none">
+            <path class="flow-branch-track" data-track="buyer"/>
+            <path class="flow-branch-track" data-track="supplier"/>
+            <path class="flow-branch-pulse" data-pulse="buyer" pathLength="100"/>
+            <path class="flow-branch-pulse" data-pulse="supplier" pathLength="100"/>
+          </svg>
+
+          <div class="flow-stream flow-stream-buyer">
+            <div class="flow-stream-type">
+              <p class="flow-role">운영을 맡길 기업</p>
+              <p class="flow-item">물류센터 운영 공고</p>
+              <p class="flow-note">입찰 일정 · 운영 범위</p>
+            </div>
+            <span class="flow-port" data-flow-port="buyer" aria-hidden="true"></span>
+          </div>
+
+          <div class="flow-stream flow-stream-supplier">
+            <div class="flow-stream-type">
+              <p class="flow-role">전문 운영사</p>
+              <p class="flow-item">시설관리 전문사</p>
+              <p class="flow-note">유사 현장 실적 · 실적증명서</p>
+            </div>
+            <span class="flow-port" data-flow-port="supplier" aria-hidden="true"></span>
+          </div>
+
+          <div class="flow-meeting">
+            <span class="flow-junction" data-flow-junction aria-hidden="true"></span>
+            <div>
+              <p class="flow-example-label">예시 공고</p>
+              <p class="flow-example-title">물류 운영 아웃소싱</p>
+            </div>
+          </div>
+        </div>
       </div>
-      </div>
-      <ul class="flow-badges" aria-label="리핏에서 다루는 입찰 업무">
-        <li class="flow-anchor flow-facilities" data-disperse="-1">
-          <span class="flow-badge"><span class="flow-badge-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#flow-icon-building"></use></svg></span><span class="flow-badge-text">시설관리 용역 공고</span></span>
-        </li>
-        <li class="flow-anchor flow-contact" data-disperse="1">
-          <span class="flow-badge"><span class="flow-badge-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#flow-icon-headset"></use></svg></span><span class="flow-badge-text">고객센터 전문 운영사</span></span>
-        </li>
-        <li class="flow-anchor flow-experience" data-disperse="-1">
-          <span class="flow-badge"><span class="flow-badge-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#flow-icon-field"></use></svg></span><span class="flow-badge-text">유사 현장 실적</span></span>
-        </li>
-        <li class="flow-anchor flow-deadline" data-disperse="1">
-          <span class="flow-badge"><span class="flow-badge-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#flow-icon-clock"></use></svg></span><span class="flow-badge-text">입찰 마감</span></span>
-        </li>
-        <li class="flow-anchor flow-proof" data-disperse="-1">
-          <span class="flow-badge"><span class="flow-badge-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#flow-icon-proof"></use></svg></span><span class="flow-badge-text">실적증명서</span></span>
-        </li>
-        <li class="flow-anchor flow-logistics">
-          <span class="flow-badge" data-flow-origin><span class="flow-badge-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#flow-icon-operations"></use></svg></span><span class="flow-badge-text">물류 운영 아웃소싱</span></span>
-        </li>
-      </ul>
     </section>
 
     <section class="archive section flow-archive" id="archive" aria-labelledby="archive-title">
@@ -1023,6 +1049,11 @@ progress::-moz-progress-bar { background: #699efb; }
         </div>
       </div>
     </section>
+
+      <svg class="flow-bridge" data-flow-bridge aria-hidden="true" preserveAspectRatio="none">
+        <path pathLength="1"/><circle r="3"/>
+      </svg>
+    </div>
 
     <section class="company section" id="company" aria-labelledby="company-title">
       <div class="container section-grid">
@@ -1543,102 +1574,106 @@ if (bidVideo && 'IntersectionObserver' in window && !reducedMotion.matches) {
 
 mountOnboardingSamples(pressed);
 
-function mountScrollHandoff() {
-  const hero = document.querySelector('[data-flow-hero]');
-  const origin = hero.querySelector('[data-flow-origin]');
-  const originLabel = origin.querySelector('.flow-badge-text');
-  const destination = document.querySelector('#rfp-logistics .rfp-bid-name');
-  const otherBadges = [...hero.querySelectorAll('[data-disperse]')];
+function mountFlowConnection() {
+  const story = document.querySelector('[data-flow-story]');
+  const diagram = story.querySelector('[data-flow-diagram]');
+  const junction = diagram.querySelector('[data-flow-junction]');
+  const archive = story.querySelector('#rfp-logistics');
+  const destination = archive.querySelector('.rfp-bid-name');
+  const bridge = story.querySelector('[data-flow-bridge]');
+  const connection = bridge.querySelector('path');
+  const landing = bridge.querySelector('circle');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const traveler = document.createElement('span');
-  traveler.className = 'flow-traveler';
-  traveler.hidden = true;
-  traveler.setAttribute('aria-hidden', 'true');
-  traveler.append(origin.querySelector('.flow-badge-icon').cloneNode(true), originLabel.textContent);
-  document.body.append(traveler);
-
+  const midpoint = (box) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+  const relativeTo = (point, bounds) => ({ x: point.x - bounds.left, y: point.y - bounds.top });
+  const centerIn = (element, bounds) => relativeTo(midpoint(element.getBoundingClientRect()), bounds);
   const clamp = (value) => Math.max(0, Math.min(1, value));
-  const smooth = (value) => value * value * (3 - 2 * value);
-  const mix = (start, end, progress) => start + (end - start) * progress;
-  const titleRange = document.createRange();
-  titleRange.selectNodeContents(destination);
-  let scheduled = false;
+  let scrollFrame = 0;
+  let layoutFrame = 0;
+  let start = 0;
+  let finish = 1;
+  let lead = 0;
 
-  function clearTransfer(arrived = false) {
-    origin.style.visibility = arrived ? 'hidden' : '';
-    destination.removeAttribute('data-flow-landing');
-    traveler.hidden = true;
-  }
-
-  function draw() {
-    scheduled = false;
-    if (reducedMotion.matches) {
-      clearTransfer();
-      for (const badge of otherBadges) {
-        badge.style.removeProperty('--leave-x');
-        badge.style.removeProperty('--leave-y');
-        badge.style.removeProperty('--badge-opacity');
-      }
-      return;
-    }
-
-    const originBounds = originLabel.getBoundingClientRect();
-    const destinationBounds = titleRange.getBoundingClientRect();
-    const viewport = document.documentElement.clientHeight;
-    const scroll = window.scrollY;
-    const destinationY = destinationBounds.top + scroll;
-    const start = Math.max(35, destinationY - viewport * .93);
-    const end = Math.max(start + 120, destinationY - viewport * .55);
-    const progress = clamp((scroll - start) / (end - start));
-    const leaving = smooth(clamp(scroll / end));
-
-    for (const badge of otherBadges) {
-      const direction = Number(badge.dataset.disperse);
-      badge.style.setProperty('--leave-x', `${direction * leaving * Math.min(155, innerWidth * .22)}px`);
-      badge.style.setProperty('--leave-y', `${-18 * leaving}px`);
-      badge.style.setProperty('--badge-opacity', 1 - .95 * leaving);
-    }
-
-    if (progress <= 0 || progress >= 1) {
-      clearTransfer(progress >= 1);
-      return;
-    }
-
-    const travel = smooth(progress);
-    const fade = smooth(clamp((progress - .79) / .21));
-    traveler.style.transform = `translate3d(${mix(originBounds.left, destinationBounds.left, travel)}px, ${mix(originBounds.top, destinationBounds.top, travel)}px, 0)`;
-    traveler.style.setProperty('--travel-font', `${mix(parseFloat(getComputedStyle(originLabel).fontSize), parseFloat(getComputedStyle(destination).fontSize), travel)}px`);
-    traveler.style.setProperty('--travel-line', `${mix(originBounds.height, destinationBounds.height, travel)}px`);
-    traveler.style.setProperty('--travel-opacity', 1 - fade);
-    traveler.style.setProperty('--shell-opacity', 1 - smooth(clamp((progress - .37) / .52)));
-    destination.setAttribute('data-flow-landing', '');
-    destination.style.setProperty('--landing-opacity', fade);
-    origin.style.visibility = 'hidden';
-    traveler.hidden = false;
+  function drawConnection() {
+    scrollFrame = 0;
+    const progress = reducedMotion.matches ? 1 : clamp((scrollY - start) / (finish - start));
+    connection.style.strokeDashoffset = (1 - lead) * (1 - progress);
+    landing.style.opacity = clamp((progress - .96) / .04);
   }
 
   function queueDraw() {
-    if (scheduled) return;
-    scheduled = true;
-    requestAnimationFrame(draw);
+    if (!scrollFrame) scrollFrame = requestAnimationFrame(drawConnection);
+  }
+
+  function measureLayout() {
+    layoutFrame = 0;
+    const stage = story.getBoundingClientRect();
+    const art = diagram.getBoundingClientRect();
+    const card = archive.getBoundingClientRect();
+    const title = destination.getBoundingClientRect();
+    const artJunction = centerIn(junction, art);
+    const linkStart = centerIn(junction, stage);
+    const linkEnd = relativeTo({ x: title.left - 6, y: title.top + title.height / 2 }, stage);
+    const branches = diagram.querySelector('[data-flow-branches]');
+    branches.setAttribute('viewBox', `0 0 ${art.width} ${art.height}`);
+    for (const role of ['buyer', 'supplier']) {
+      const point = centerIn(diagram.querySelector(`[data-flow-port="${role}"]`), art);
+      const distance = artJunction.y - point.y;
+      const bendY = point.y + Math.min(30, distance * .28);
+      const approachX = point.x + (artJunction.x - point.x) * .61;
+      const path = `M ${point.x} ${point.y} V ${bendY} C ${point.x} ${artJunction.y - 9}, ${approachX} ${artJunction.y}, ${artJunction.x} ${artJunction.y}`;
+      branches.querySelector(`[data-track="${role}"]`).setAttribute('d', path);
+      branches.querySelector(`[data-pulse="${role}"]`).setAttribute('d', path);
+    }
+
+    bridge.setAttribute('viewBox', `0 0 ${stage.width} ${stage.height}`);
+    const railX = Math.max(8, card.left - stage.left - 10);
+    const bendY = card.top - stage.top - 28;
+    const direction = Math.sign(railX - linkStart.x) || 1;
+    const leadBend = Math.min(20, Math.abs(railX - linkStart.x) / 3);
+    const tailBend = Math.min(9, linkEnd.x - railX);
+    const rail = [
+      `M ${linkStart.x} ${linkStart.y}`,
+      `V ${bendY - leadBend}`,
+      `Q ${linkStart.x} ${bendY}, ${linkStart.x + direction * leadBend} ${bendY}`,
+      `H ${railX - direction * leadBend}`,
+      `Q ${railX} ${bendY}, ${railX} ${bendY + leadBend}`,
+      `V ${linkEnd.y - tailBend}`,
+      `Q ${railX} ${linkEnd.y}, ${railX + tailBend} ${linkEnd.y}`,
+      `H ${linkEnd.x}`,
+    ];
+    connection.setAttribute('d', rail.join(' '));
+    landing.setAttribute('cx', linkEnd.x);
+    landing.setAttribute('cy', linkEnd.y);
+
+    const viewport = document.documentElement.clientHeight;
+    const landingDocumentY = stage.top + scrollY + linkEnd.y;
+    const junctionDocumentY = stage.top + scrollY + linkStart.y;
+    start = Math.max(0, Math.min(junctionDocumentY - viewport * .71, landingDocumentY - viewport * .89));
+    finish = Math.max(start + 110, landingDocumentY - viewport * .53);
+    lead = Math.min(.08, 25 / Math.max(1, connection.getTotalLength()));
+    queueDraw();
+  }
+
+  function queueLayout() {
+    if (!layoutFrame) layoutFrame = requestAnimationFrame(measureLayout);
   }
 
   window.addEventListener('scroll', queueDraw, { passive: true });
-  window.addEventListener('resize', queueDraw, { passive: true });
+  window.addEventListener('resize', queueLayout, { passive: true });
   reducedMotion.addEventListener('change', queueDraw);
   if ('ResizeObserver' in window) {
-    const layoutObserver = new ResizeObserver(queueDraw);
-    layoutObserver.observe(hero);
-    layoutObserver.observe(destination.closest('.rfp-card'));
+    const layout = new ResizeObserver(queueLayout);
+    for (const target of [story, diagram, archive]) layout.observe(target);
   }
   if ('IntersectionObserver' in window) {
-    const visibility = new IntersectionObserver(([entry]) => hero.toggleAttribute('data-flow-away', !entry.isIntersecting));
-    visibility.observe(hero);
+    const onscreen = new IntersectionObserver(([entry]) => story.toggleAttribute('data-diagram-offscreen', !entry.isIntersecting));
+    onscreen.observe(diagram);
   }
-  document.fonts?.ready.then(queueDraw);
-  queueDraw();
+  document.fonts?.ready.then(queueLayout);
+  queueLayout();
 }
-mountScrollHandoff();
+mountFlowConnection();
 })();
   </script>
 </body>
