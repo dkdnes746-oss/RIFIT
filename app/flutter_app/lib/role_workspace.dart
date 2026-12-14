@@ -33,7 +33,6 @@ import 'ui/workspace_controller.dart';
 import 'ui/workspace_access_view.dart';
 import 'ui/workspace_community.dart';
 import 'ui/workspace_design.dart';
-import 'ui/workspace_reading.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -101,7 +100,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
   late final GoRouter _router = GoRouter(
     initialLocation: _entryRole == null
         ? '/login'
-        : WorkMenu.first(_entryRole!).path,
+        : WorkMenu.first(_entryRole).path,
     redirect: (_, state) {
       final path = state.uri.path;
       if (const {
