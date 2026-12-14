@@ -147,10 +147,11 @@ export function mountRolePreview() {
     const time = active.currentTime;
     for (const video of videos.values()) {
       const source = mobileMedia.matches ? video.dataset.mobile : video.dataset.desktop;
+      const version = video.dataset.demoVideo === 'buyer' ? 'centered-table' : 'smooth-pointer';
       video.pause();
       video.muted = true;
-      video.poster = `./assets/onboarding-tour/${source}.webp?v=smooth-pointer`;
-      video.src = `./assets/onboarding-tour/${source}.mp4?v=smooth-pointer`;
+      video.poster = `./assets/onboarding-tour/${source}.webp?v=${version}`;
+      video.src = `./assets/onboarding-tour/${source}.mp4?v=${version}`;
     }
     active.currentTime = time;
     if (resume) play(active);
