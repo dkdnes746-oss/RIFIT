@@ -733,7 +733,7 @@ progress::-moz-progress-bar { background: #699efb; }
   --role-blue: #7db8ff;
   --role-blue-text: #b9d7ff;
   --role-line: #3d5373;
-  --role-connector-width: clamp(140px, 16vw, 230px);
+  --role-connector-width: clamp(166px, 19.5vw, 280px);
   background: radial-gradient(ellipse at 50% 30%, #172e4e, #0a1728 73%);
   color: var(--role-ink);
   font-family: "Pretendard Variable", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
@@ -786,7 +786,7 @@ progress::-moz-progress-bar { background: #699efb; }
   line-height: 1.65;
   word-break: keep-all;
 }
-.role-switchboard { max-width: 740px; margin: 27px auto 20px; }
+.role-switchboard { max-width: 752px; margin: 27px auto 20px; }
 .role-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--role-connector-width) minmax(0, 1fr);
@@ -796,19 +796,19 @@ progress::-moz-progress-bar { background: #699efb; }
   position: relative;
   z-index: 1;
   display: grid;
-  justify-items: start;
+  justify-items: center;
   align-content: center;
   align-self: stretch;
   gap: 3px;
   min-width: 0;
   min-height: 84px;
-  padding: 12px 16px;
+  padding: 12px;
   border: 1px solid #405675;
   border-radius: 17px;
   background: #12243c;
   color: var(--role-ink);
   box-shadow: 0 7px 17px #050c183f;
-  text-align: left;
+  text-align: center;
   line-height: 1.35;
 }
 .role-choice:hover { border-color: #739bd0; background: #182e4b; }
@@ -826,14 +826,7 @@ progress::-moz-progress-bar { background: #699efb; }
   pointer-events: none;
 }
 .role-rail svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.role-rail path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.role-rail-track { stroke: #6b90bf; stroke-width: 3; }
-.role-rail-light {
-  stroke: #9ac8ff;
-  stroke-width: 4;
-  filter: drop-shadow(0 0 5px #5699ecbc);
-  opacity: 0;
-}
+.role-rail-track { fill: none; stroke: #6b90bf; stroke-width: 3; stroke-linecap: round; }
 .role-rail-point { opacity: 0; }
 .role-demo-stage { scroll-margin-top: calc(var(--role-header-height, 64px) + 16px); }
 .role-demo {
@@ -844,9 +837,14 @@ progress::-moz-progress-bar { background: #699efb; }
   border: 1px solid var(--role-line);
   border-radius: 11px;
   box-shadow: 0 18px 40px #050a15a8;
-  transition: opacity 760ms ease, transform 850ms cubic-bezier(.2, .7, .25, 1);
+  transition: opacity 760ms ease, transform 850ms cubic-bezier(.2, .7, .25, 1), visibility 0s;
 }
-.role-demo.is-waiting { visibility: hidden; opacity: 0; transform: translateY(54px); }
+.role-demo.is-waiting {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(54px);
+  transition-delay: 0s, 0s, 850ms;
+}
 .role-demo-bar {
   display: flex;
   justify-content: space-between;
@@ -894,8 +892,8 @@ progress::-moz-progress-bar { background: #699efb; }
   .role-layout { padding-bottom: 34px; width: calc(100% - 36px); }
   .role-intro h1 { font-size: clamp(29px,9vw,46px); }
   .role-intro p { margin-top: 13px; }
-  .role-switchboard { --role-connector-width: clamp(58px, 19vw, 104px); margin: 23px auto 16px; }
-  .role-choice { min-height: 78px; padding: 10px 12px; }
+  .role-switchboard { --role-connector-width: clamp(65px, 23vw, 126px); margin: 23px auto 16px; }
+  .role-choice { min-height: 78px; padding: 10px 9px; }
   .role-choice > span { font-size: 13px; }
   .role-rail { height: 30px; }
   .role-demo-bar { min-height: 48px; padding-inline: 10px; }
@@ -908,7 +906,7 @@ progress::-moz-progress-bar { background: #699efb; }
 @media (prefers-reduced-motion: reduce) {
   .role-demo, .role-video { transition: none; }
   .role-demo.is-waiting { transform: none; }
-  .role-rail-light, .role-rail-point { visibility: hidden; }
+  .role-rail-point { visibility: hidden; }
 }
   </style>
 </head>
@@ -958,7 +956,6 @@ progress::-moz-progress-bar { background: #699efb; }
                       </radialGradient>
                     </defs>
                     <path class="role-rail-track"/>
-                    <path class="role-rail-light" pathLength="1"/>
                     <g class="role-rail-point">
                     <circle r="21" fill="url(#role-point-glow)"/>
                     <circle r="7.5" fill="#8dc5ff"/>
@@ -1569,7 +1566,6 @@ function mountRolePreview() {
   const rail = preview.querySelector('[data-demo-rail]');
   const railSvg = rail.querySelector('svg');
   const track = rail.querySelector('.role-rail-track');
-  const trace = rail.querySelector('.role-rail-light');
   const point = rail.querySelector('.role-rail-point');
   const label = preview.querySelector('[data-demo-label]');
   const toggle = preview.querySelector('[data-demo-toggle]');
@@ -1578,12 +1574,12 @@ function mountRolePreview() {
   const mobileMedia = matchMedia('(max-width: 680px)');
   let selected = 'buyer';
   let visibleRole = 'buyer';
-  let demoRevealed = false;
+  let demoVisible = false;
+  let resumeOnReveal = true;
   let previousScrollY = window.scrollY;
   const roleTravelDuration = 1180;
   const loopTravelDuration = 2450;
   let travelFrame = 0;
-  let travelDirection = 1;
   let travelPosition = 0;
   let trackLength = 0;
   let railInView = false;
@@ -1591,14 +1587,6 @@ function mountRolePreview() {
   function drawTravel() {
     const position = track.getPointAtLength(trackLength * travelPosition);
     point.setAttribute('transform', `translate(${position.x} ${position.y})`);
-    point.style.opacity = 0.9 + 0.1 * Math.sin(Math.PI * travelPosition);
-
-    const tail = travelPosition - travelDirection * 0.26;
-    const from = Math.max(0, Math.min(tail, travelPosition));
-    const to = Math.min(1, Math.max(tail, travelPosition));
-    trace.style.strokeDasharray = `${to - from} 1`;
-    trace.style.strokeDashoffset = -from;
-    trace.style.opacity = Math.min(1, (to - from) / 0.08);
   }
 
   function placeRail() {
@@ -1622,7 +1610,6 @@ function mountRolePreview() {
     ].join(' ');
     railSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     track.setAttribute('d', path);
-    trace.setAttribute('d', path);
     trackLength = track.getTotalLength();
     if (travelFrame) drawTravel();
   }
@@ -1650,10 +1637,9 @@ function mountRolePreview() {
       video.setAttribute('aria-hidden', String(role !== key));
     }
     label.textContent = role === 'buyer' ? '사용기업 시연' : '공급기업 시연';
-    if (demoRevealed) {
-      next.currentTime = 0;
-      play(next);
-    }
+    resumeOnReveal = true;
+    if (next.src) next.currentTime = 0;
+    if (demoVisible) play(next);
     updateControls();
   }
 
@@ -1662,16 +1648,17 @@ function mountRolePreview() {
     travelFrame = 0;
   }
 
-  function startTravel(direction, duration) {
+  function startTravel(duration) {
     stopTravel();
-    travelDirection = direction;
+    const fromLeft = selected === 'buyer';
     const startedAt = performance.now();
 
     function move(now) {
       const elapsed = Math.min(1, (now - startedAt) / duration);
       const eased = elapsed * elapsed * (3 - 2 * elapsed);
-      travelPosition = direction > 0 ? eased : 1 - eased;
+      travelPosition = fromLeft ? eased : 1 - eased;
       drawTravel();
+      point.style.opacity = Math.min(1, elapsed * 16, (1 - elapsed) * 16);
       if (elapsed < 1) {
         travelFrame = requestAnimationFrame(move);
         return;
@@ -1679,7 +1666,7 @@ function mountRolePreview() {
 
       travelFrame = 0;
       if (visibleRole !== selected) showRole(selected);
-      if (railInView) startTravel(-direction, loopTravelDuration);
+      if (railInView) startTravel(loopTravelDuration);
     }
 
     move(startedAt);
@@ -1694,13 +1681,13 @@ function mountRolePreview() {
     if (reducedMotion.matches) {
       showRole(role);
     } else {
-      startTravel(role === 'buyer' ? 1 : -1, roleTravelDuration);
+      startTravel(roleTravelDuration);
     }
   }
 
   function loadSources() {
     const active = activeVideo();
-    const resume = demoRevealed && !active.paused && !active.ended;
+    const resume = demoVisible && !active.paused && !active.ended;
     const time = active.currentTime;
     for (const video of videos.values()) {
       const source = mobileMedia.matches ? video.dataset.mobile : video.dataset.desktop;
@@ -1715,22 +1702,33 @@ function mountRolePreview() {
   }
 
   function revealDemo() {
-    window.removeEventListener('scroll', revealOnScroll);
-    demoRevealed = true;
-    loadSources();
+    demoVisible = true;
+    if (!activeVideo().src) loadSources();
     demo.classList.remove('is-waiting');
     demo.inert = false;
-    play(activeVideo());
+    if (resumeOnReveal) play(activeVideo());
   }
 
-  function revealOnScroll() {
+  function hideDemo() {
+    demoVisible = false;
+    const video = activeVideo();
+    resumeOnReveal = !video.paused && !video.ended;
+    video.pause();
+    demo.classList.add('is-waiting');
+    demo.inert = true;
+  }
+
+  function updateDemoOnScroll() {
     const scrollY = window.scrollY;
-    const movingDown = scrollY > previousScrollY;
+    const direction = Math.sign(scrollY - previousScrollY);
     previousScrollY = scrollY;
-    if (!movingDown) return;
     const { top, bottom } = stage.getBoundingClientRect();
     const visibleDepth = Math.min(152, window.innerHeight * 0.24);
-    if (top <= window.innerHeight - visibleDepth && bottom > header.offsetHeight) revealDemo();
+    if (demoVisible) {
+      if (direction < 0 && (scrollY === 0 || top >= window.innerHeight - visibleDepth + 36)) hideDemo();
+    } else if (direction > 0 && top <= window.innerHeight - visibleDepth && bottom > header.offsetHeight) {
+      revealDemo();
+    }
   }
 
   function measureHeader() {
@@ -1760,11 +1758,11 @@ function mountRolePreview() {
       stopTravel();
       if (visibleRole !== selected) showRole(selected);
     } else if (railInView) {
-      startTravel(travelDirection, loopTravelDuration);
+      startTravel(loopTravelDuration);
     }
   });
   mobileMedia.addEventListener('change', () => {
-    if (demoRevealed) loadSources();
+    if (activeVideo().src) loadSources();
   });
   new ResizeObserver(placeRail).observe(rail);
   new ResizeObserver(measureHeader).observe(header);
@@ -1773,13 +1771,10 @@ function mountRolePreview() {
   new IntersectionObserver(([entry]) => {
     railInView = entry.isIntersecting;
     if (!railInView && visibleRole === selected) stopTravel();
-    if (railInView && !travelFrame && !reducedMotion.matches) startTravel(travelDirection, loopTravelDuration);
+    if (railInView && !travelFrame && !reducedMotion.matches) startTravel(loopTravelDuration);
   }).observe(rail);
-  if (location.hash === '#role-demo-window') {
-    revealDemo();
-  } else {
-    window.addEventListener('scroll', revealOnScroll, { passive: true });
-  }
+  window.addEventListener('scroll', updateDemoOnScroll, { passive: true });
+  if (location.hash === '#role-demo-window') revealDemo();
 }
 mountRolePreview();
 })();
