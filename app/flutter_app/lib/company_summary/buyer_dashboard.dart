@@ -170,6 +170,7 @@ class BuyerCompanySummary extends StatelessWidget {
               const _BuyerSampleDetails(),
             ] else
               ExpansionTile(
+                key: PageStorageKey('company-case-${company.id}'),
                 initiallyExpanded: true,
                 title: const Text('대표 수행 사례·고객사'),
                 expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
