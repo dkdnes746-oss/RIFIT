@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rifit/data/demo_repository.dart';
 import 'package:rifit/data/models.dart';
 import 'package:rifit/data/vendor_bid_favorites.dart';
-import 'package:rifit/data/vendor_bids.dart';
 import 'package:rifit/role_workspace.dart';
 import 'package:rifit/ui/vendor_bids_view.dart';
 import 'package:rifit/ui/vendor_workspace_view.dart';

@@ -20,6 +20,10 @@ jobs:
       - name: Build the sample-only original workspace
         working-directory: app/flutter_app
         run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/refit-workspace-checks.log"
+          trap 'result=$?; if [ "$result" -ne 0 ]; then printf "\n### Flutter checks\n\n\`\`\`text\n" >> "$GITHUB_STEP_SUMMARY"; tr "\r" "\n" < "$log" | tail -100 >> "$GITHUB_STEP_SUMMARY"; printf "\n\`\`\`\n" >> "$GITHUB_STEP_SUMMARY"; fi' EXIT
+          exec > >(tee "$log") 2>&1
           flutter pub get
           files=(
             lib/data/vendor_bid_favorites.dart lib/data/vendor_bids.dart lib/data/demo_repository.dart
@@ -29,7 +33,7 @@ jobs:
           )
           dart format "${files[@]}" lib/ui/vendor_bid_cards.dart lib/ui/vendor_bid_details.dart
           flutter analyze "${files[@]}"
-          flutter test test/vendor_bid_preparation_test.dart test/vendor_workspace_test.dart \
+          flutter test --reporter expanded test/vendor_bid_preparation_test.dart test/vendor_workspace_test.dart \
             test/role_workspace_test.dart test/workspace_community_test.dart test/vendor_sms_test.dart
           flutter build web --target lib/role_workspace.dart \
             --base-href /RIFIT/refit-blue-community-preview/blue-workspace/ \
