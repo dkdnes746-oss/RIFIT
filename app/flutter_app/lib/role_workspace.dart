@@ -29,6 +29,7 @@ import 'ui/vendor_workspace_history.dart';
 import 'ui/vendor_workspace_view.dart';
 import 'ui/workspace_controller.dart';
 import 'ui/workspace_access_view.dart';
+import 'ui/workspace_community.dart';
 import 'ui/workspace_design.dart';
 import 'ui/workspace_reading.dart';
 
@@ -56,12 +57,12 @@ enum WorkMenu {
   history(CompanyRole.vendor, '입찰 이력', Icons.history_outlined),
   alerts(CompanyRole.vendor, '공고 알림', Icons.notifications_outlined),
   profile(CompanyRole.vendor, companyProfileLabel, Icons.badge_outlined),
-  vendorCommunity(CompanyRole.vendor, '커뮤니티', Icons.chat_bubble_outline),
   companyDeck(
     CompanyRole.vendor,
     vendorCompanyDeckLabel,
     Icons.slideshow_outlined,
-  );
+  ),
+  vendorCommunity(CompanyRole.vendor, '커뮤니티', Icons.chat_bubble_outline);
 
   const WorkMenu(this.role, this.label, this.icon);
   final CompanyRole role;
@@ -514,7 +515,10 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
                 ),
         WorkMenu.consulting => RoleConsulting(model: model),
         WorkMenu.buyerCommunity || WorkMenu.vendorCommunity =>
-          WorkspaceCommunity(role: model.organization!.role),
+          WorkspaceCommunity(
+            key: ValueKey(model.organization!.role),
+            organization: model.organization!,
+          ),
         WorkMenu.inbox ||
         WorkMenu.history => switch (state.pathParameters['id']) {
           'new' => VendorNewPreparation(model: model, back: vendorProgressPath),

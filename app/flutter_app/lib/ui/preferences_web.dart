@@ -23,3 +23,8 @@ void writeDarkMode(bool enabled) {
     // Some browser contexts block persistence; the current theme still works.
   }
 }
+
+String? readCommunityPreview(String key) => web.window.localStorage.getItem(key);
+
+void writeCommunityPreview(String key, String value) =>
+    web.window.localStorage.setItem(key, value);

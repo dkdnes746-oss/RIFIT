@@ -8,3 +8,10 @@ String? readVendorSmsPreview(String key) => _vendorSmsPreviews[key];
 
 void writeVendorSmsPreview(String key, String value) =>
     _vendorSmsPreviews[key] = value;
+
+final _communityPreviews = <String, String>{};
+
+String? readCommunityPreview(String key) => _communityPreviews[key];
+
+void writeCommunityPreview(String key, String value) =>
+    _communityPreviews[key] = value;

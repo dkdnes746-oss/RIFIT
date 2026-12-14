@@ -21,11 +21,11 @@ jobs:
         working-directory: app/flutter_app
         run: |
           flutter pub get
-          dart format lib/ui/workspace_reading.dart test/workspace_community_test.dart
-          flutter analyze lib/ui/workspace_reading.dart test/workspace_community_test.dart
+          dart format lib/ui/workspace_reading.dart lib/ui/workspace_community.dart lib/ui/workspace_community_preview.dart test/workspace_community_test.dart
+          flutter analyze lib/ui/workspace_reading.dart lib/ui/workspace_community.dart lib/ui/workspace_community_preview.dart test/workspace_community_test.dart
           flutter test test/workspace_community_test.dart
           flutter build web --target lib/role_workspace.dart \
-            --base-href /RIFIT/refit-blue-access-preview/blue-workspace/ \
+            --base-href /RIFIT/refit-blue-community-preview/blue-workspace/ \
             --output "$RUNNER_TEMP/preview/blue-workspace" --no-web-resources-cdn \
             --dart-define=REFIT_RFP_REVIEW=true --dart-define=REFIT_PREVIEW_ROLE_ENTRY=true
       - name: Save the preview build for verification
