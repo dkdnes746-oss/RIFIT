@@ -181,7 +181,8 @@ void main() {
     expect(find.text('개인정보 관리 절차서'), findsOneWidget);
     await tap(find.text('입찰 준비 만들기'));
     expect(find.byType(VendorArchiveWorkspace), findsOneWidget);
-    expect(find.text('상담 운영 계획서'), findsOneWidget);
+    await tap(find.widgetWithText(ExpansionTile, '상담 운영 계획서'));
+    expect(find.widgetWithText(OutlinedButton, '파일 올리기'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

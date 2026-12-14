@@ -239,7 +239,10 @@ class DemoRepository implements RifitRepository {
               id: 'bid-document-$index',
               title: title,
               status: RequirementStatus.missing,
-              rfp: const {'sourceRef': '체험용 공고 · 제출서류'},
+              rfp: {
+                'sourceRef': '체험용 공고 · 제출서류',
+                'method': RfpMethod.upload.name,
+              },
             ),
         ],
         workflow: {
