@@ -886,9 +886,9 @@ class _RequirementRowState extends State<_RequirementRow> {
                           ],
                         ),
                         if (_showDetails) ...[
+                          documentTools,
                           const SizedBox(height: 8),
                           details,
-                          documentTools,
                         ],
                       ],
                     );
