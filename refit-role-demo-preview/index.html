@@ -733,7 +733,7 @@ progress::-moz-progress-bar { background: #699efb; }
   --role-blue: #7db8ff;
   --role-blue-text: #b9d7ff;
   --role-line: #3d5373;
-  --role-connector-width: clamp(94px, 10vw, 144px);
+  --role-connector-width: clamp(140px, 16vw, 230px);
   background: radial-gradient(ellipse at 50% 30%, #172e4e, #0a1728 73%);
   color: var(--role-ink);
   font-family: "Pretendard Variable", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
@@ -786,7 +786,7 @@ progress::-moz-progress-bar { background: #699efb; }
   line-height: 1.65;
   word-break: keep-all;
 }
-.role-switchboard { max-width: 598px; margin: 27px auto 20px; }
+.role-switchboard { max-width: 740px; margin: 27px auto 20px; }
 .role-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--role-connector-width) minmax(0, 1fr);
@@ -801,10 +801,10 @@ progress::-moz-progress-bar { background: #699efb; }
   align-self: stretch;
   gap: 3px;
   min-width: 0;
-  min-height: 108px;
+  min-height: 84px;
   padding: 12px 16px;
   border: 1px solid #405675;
-  border-radius: 8px;
+  border-radius: 17px;
   background: #12243c;
   color: var(--role-ink);
   box-shadow: 0 7px 17px #050c183f;
@@ -818,15 +818,7 @@ progress::-moz-progress-bar { background: #699efb; }
   outline-offset: 3px;
 }
 .role-choice strong { font-size: clamp(17px, 1.58vw, 24px); font-weight: 780; letter-spacing: -.025em; }
-.role-choice > span:not(.role-choice-state) { color: var(--role-muted); font-size: 14px; font-weight: 560; word-break: keep-all; }
-.role-choice-state {
-  margin-top: 3px;
-  visibility: hidden;
-  color: var(--role-blue-text);
-  font-size: 12px;
-  font-weight: 740;
-}
-.role-choice[aria-pressed="true"] .role-choice-state { visibility: visible; }
+.role-choice > span { color: var(--role-muted); font-size: 14px; font-weight: 560; word-break: keep-all; }
 .role-rail {
   position: relative;
   z-index: 2;
@@ -835,13 +827,11 @@ progress::-moz-progress-bar { background: #699efb; }
 }
 .role-rail svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .role-rail path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.role-rail-track { stroke: #5a789e; stroke-width: 1.65; }
+.role-rail-track { stroke: #6b90bf; stroke-width: 3; }
 .role-rail-light {
-  stroke: var(--role-blue);
-  stroke-width: 2.25;
-  stroke-dasharray: 1 1;
-  stroke-dashoffset: 1;
-  filter: drop-shadow(0 0 4px #5699ec8c);
+  stroke: #9ac8ff;
+  stroke-width: 4;
+  filter: drop-shadow(0 0 5px #5699ecbc);
   opacity: 0;
 }
 .role-rail-point { opacity: 0; }
@@ -854,9 +844,9 @@ progress::-moz-progress-bar { background: #699efb; }
   border: 1px solid var(--role-line);
   border-radius: 11px;
   box-shadow: 0 18px 40px #050a15a8;
-  transition: opacity 560ms ease, transform 660ms cubic-bezier(.2, .7, .25, 1);
+  transition: opacity 760ms ease, transform 850ms cubic-bezier(.2, .7, .25, 1);
 }
-.role-demo.is-waiting { opacity: 0; transform: translateY(32px); }
+.role-demo.is-waiting { visibility: hidden; opacity: 0; transform: translateY(54px); }
 .role-demo-bar {
   display: flex;
   justify-content: space-between;
@@ -904,9 +894,9 @@ progress::-moz-progress-bar { background: #699efb; }
   .role-layout { padding-bottom: 34px; width: calc(100% - 36px); }
   .role-intro h1 { font-size: clamp(29px,9vw,46px); }
   .role-intro p { margin-top: 13px; }
-  .role-switchboard { --role-connector-width: clamp(38px, 13vw, 58px); margin: 23px auto 16px; }
-  .role-choice { min-height: 98px; padding: 10px 12px; }
-  .role-choice > span:not(.role-choice-state) { font-size: 13px; }
+  .role-switchboard { --role-connector-width: clamp(58px, 19vw, 104px); margin: 23px auto 16px; }
+  .role-choice { min-height: 78px; padding: 10px 12px; }
+  .role-choice > span { font-size: 13px; }
   .role-rail { height: 30px; }
   .role-demo-bar { min-height: 48px; padding-inline: 10px; }
   .role-demo-controls button { padding-inline: 6px; font-size: 12px; }
@@ -957,29 +947,28 @@ progress::-moz-progress-bar { background: #699efb; }
                 <button class="role-choice" type="button" data-demo-choice="buyer" aria-pressed="true" aria-controls="role-demo-window">
                   <strong>사용기업</strong>
                   <span>운영 파트너 찾기</span>
-                  <span class="role-choice-state" aria-hidden="true">선택됨</span>
                 </button>
                 <div class="role-rail" aria-hidden="true" data-demo-rail>
                   <svg preserveAspectRatio="none" focusable="false">
                     <defs>
                       <radialGradient id="role-point-glow">
-                        <stop offset="0%" stop-color="#99caff" stop-opacity=".76"/>
-                        <stop offset="44%" stop-color="#66adff" stop-opacity=".4"/>
+                      <stop offset="0%" stop-color="#d0e7ff" stop-opacity=".94"/>
+                      <stop offset="42%" stop-color="#7abaff" stop-opacity=".56"/>
                         <stop offset="100%" stop-color="#66adff" stop-opacity="0"/>
                       </radialGradient>
                     </defs>
                     <path class="role-rail-track"/>
                     <path class="role-rail-light" pathLength="1"/>
                     <g class="role-rail-point">
-                      <circle r="14" fill="url(#role-point-glow)"/>
-                      <circle r="3.8" fill="#ebf6ff"/>
+                    <circle r="21" fill="url(#role-point-glow)"/>
+                    <circle r="7.5" fill="#8dc5ff"/>
+                    <circle r="5.4" fill="#f5faff"/>
                     </g>
                   </svg>
                 </div>
                 <button class="role-choice" type="button" data-demo-choice="supplier" aria-pressed="false" aria-controls="role-demo-window">
                   <strong>공급기업</strong>
                   <span>입찰공고 찾기</span>
-                  <span class="role-choice-state" aria-hidden="true">선택됨</span>
                 </button>
               </div>
             </div>
@@ -988,7 +977,7 @@ progress::-moz-progress-bar { background: #699efb; }
         </div>
 
         <div class="role-demo-stage" id="role-demo-window">
-          <div class="role-demo">
+          <div class="role-demo is-waiting" inert>
             <div class="role-demo-bar">
               <p class="role-demo-label" data-demo-label aria-live="polite">사용기업 시연</p>
               <div class="role-demo-controls" role="group" aria-label="시연 재생 제어">
@@ -1590,39 +1579,52 @@ function mountRolePreview() {
   let selected = 'buyer';
   let visibleRole = 'buyer';
   let demoRevealed = false;
-  const travelDuration = 1180;
+  let previousScrollY = window.scrollY;
+  const roleTravelDuration = 1180;
+  const loopTravelDuration = 2450;
   let travelFrame = 0;
-  let trailFade;
-  let movingRole = selected;
-  let travelFraction = 0;
-  let traceLength = 0;
+  let travelDirection = 1;
+  let travelPosition = 0;
+  let trackLength = 0;
+  let railInView = false;
 
-  function drawTravel(fraction) {
-    const position = trace.getPointAtLength(traceLength * fraction);
+  function drawTravel() {
+    const position = track.getPointAtLength(trackLength * travelPosition);
     point.setAttribute('transform', `translate(${position.x} ${position.y})`);
-    point.style.opacity = 0.83 + 0.17 * Math.sin(Math.PI * fraction);
-    trace.style.strokeDashoffset = 1 - fraction;
+    point.style.opacity = 0.9 + 0.1 * Math.sin(Math.PI * travelPosition);
+
+    const tail = travelPosition - travelDirection * 0.26;
+    const from = Math.max(0, Math.min(tail, travelPosition));
+    const to = Math.min(1, Math.max(tail, travelPosition));
+    trace.style.strokeDasharray = `${to - from} 1`;
+    trace.style.strokeDashoffset = -from;
+    trace.style.opacity = Math.min(1, (to - from) / 0.08);
   }
 
   function placeRail() {
     const { width, height } = rail.getBoundingClientRect();
     if (width === 0 || height === 0) return;
     const centerY = height / 2;
-    const halfStep = Math.min(11, width / 8);
+    const halfStep = Math.min(14, width / 8);
     const upperY = centerY - halfStep;
     const lowerY = centerY + halfStep;
-    const left = `0 ${upperY}`;
-    const upperBend = `${width / 2 - halfStep} ${upperY}`;
-    const lowerBend = `${width / 2 + halfStep} ${lowerY}`;
-    const right = `${width} ${lowerY}`;
-    const forward = `M ${left} L ${upperBend} L ${lowerBend} L ${right}`;
+    const upperX = width / 2 - halfStep;
+    const lowerX = width / 2 + halfStep;
+    const corner = Math.min(12, halfStep * 0.9);
+    const diagonal = corner / Math.SQRT2;
+    const path = [
+      `M 0 ${upperY}`,
+      `L ${upperX - corner} ${upperY}`,
+      `Q ${upperX} ${upperY} ${upperX + diagonal} ${upperY + diagonal}`,
+      `L ${lowerX - diagonal} ${lowerY - diagonal}`,
+      `Q ${lowerX} ${lowerY} ${lowerX + corner} ${lowerY}`,
+      `L ${width} ${lowerY}`,
+    ].join(' ');
     railSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    track.setAttribute('d', forward);
-    trace.setAttribute('d', movingRole === 'buyer'
-      ? forward
-      : `M ${right} L ${lowerBend} L ${upperBend} L ${left}`);
-    traceLength = trace.getTotalLength();
-    if (travelFrame) drawTravel(travelFraction);
+    track.setAttribute('d', path);
+    trace.setAttribute('d', path);
+    trackLength = track.getTotalLength();
+    if (travelFrame) drawTravel();
   }
 
   function activeVideo() {
@@ -1648,20 +1650,39 @@ function mountRolePreview() {
       video.setAttribute('aria-hidden', String(role !== key));
     }
     label.textContent = role === 'buyer' ? '사용기업 시연' : '공급기업 시연';
-    next.currentTime = 0;
-    if (demoRevealed) play(next);
+    if (demoRevealed) {
+      next.currentTime = 0;
+      play(next);
+    }
     updateControls();
   }
 
-  function cancelMovement() {
+  function stopTravel() {
     cancelAnimationFrame(travelFrame);
     travelFrame = 0;
-    trailFade?.cancel();
-    trailFade = undefined;
-    travelFraction = 0;
-    point.style.opacity = 0;
-    trace.style.opacity = 0;
-    trace.style.strokeDashoffset = 1;
+  }
+
+  function startTravel(direction, duration) {
+    stopTravel();
+    travelDirection = direction;
+    const startedAt = performance.now();
+
+    function move(now) {
+      const elapsed = Math.min(1, (now - startedAt) / duration);
+      const eased = elapsed * elapsed * (3 - 2 * elapsed);
+      travelPosition = direction > 0 ? eased : 1 - eased;
+      drawTravel();
+      if (elapsed < 1) {
+        travelFrame = requestAnimationFrame(move);
+        return;
+      }
+
+      travelFrame = 0;
+      if (visibleRole !== selected) showRole(selected);
+      if (railInView) startTravel(-direction, loopTravelDuration);
+    }
+
+    move(startedAt);
   }
 
   function choose(role) {
@@ -1670,39 +1691,11 @@ function mountRolePreview() {
     for (const choice of choices) {
       choice.setAttribute('aria-pressed', String(choice.dataset.demoChoice === selected));
     }
-    cancelMovement();
-    if (visibleRole === selected) return;
     if (reducedMotion.matches) {
-      showRole(selected);
-      return;
-    }
-
-    movingRole = role;
-    placeRail();
-    trace.style.opacity = 1;
-    drawTravel(0);
-    const startedAt = performance.now();
-
-    function move(now) {
-      const elapsed = Math.min(1, (now - startedAt) / travelDuration);
-      travelFraction = elapsed * elapsed * (3 - 2 * elapsed);
-      drawTravel(travelFraction);
-      if (elapsed < 1) {
-        travelFrame = requestAnimationFrame(move);
-        return;
-      }
-
-      travelFrame = 0;
       showRole(role);
-      point.style.opacity = 0;
-      trace.style.opacity = 0;
-      trailFade = trace.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 370,
-        easing: 'ease-out',
-      });
+    } else {
+      startTravel(role === 'buyer' ? 1 : -1, roleTravelDuration);
     }
-
-    travelFrame = requestAnimationFrame(move);
   }
 
   function loadSources() {
@@ -1722,10 +1715,22 @@ function mountRolePreview() {
   }
 
   function revealDemo() {
+    window.removeEventListener('scroll', revealOnScroll);
     demoRevealed = true;
+    loadSources();
     demo.classList.remove('is-waiting');
     demo.inert = false;
     play(activeVideo());
+  }
+
+  function revealOnScroll() {
+    const scrollY = window.scrollY;
+    const movingDown = scrollY > previousScrollY;
+    previousScrollY = scrollY;
+    if (!movingDown) return;
+    const { top, bottom } = stage.getBoundingClientRect();
+    const visibleDepth = Math.min(152, window.innerHeight * 0.24);
+    if (top <= window.innerHeight - visibleDepth && bottom > header.offsetHeight) revealDemo();
   }
 
   function measureHeader() {
@@ -1751,27 +1756,29 @@ function mountRolePreview() {
     play(video);
   });
   reducedMotion.addEventListener('change', () => {
-    if (!reducedMotion.matches) return;
-    cancelMovement();
-    if (visibleRole !== selected) showRole(selected);
+    if (reducedMotion.matches) {
+      stopTravel();
+      if (visibleRole !== selected) showRole(selected);
+    } else if (railInView) {
+      startTravel(travelDirection, loopTravelDuration);
+    }
   });
-  mobileMedia.addEventListener('change', loadSources);
+  mobileMedia.addEventListener('change', () => {
+    if (demoRevealed) loadSources();
+  });
   new ResizeObserver(placeRail).observe(rail);
   new ResizeObserver(measureHeader).observe(header);
   placeRail();
   measureHeader();
-  loadSources();
-  if ('IntersectionObserver' in window) {
-    demo.classList.add('is-waiting');
-    demo.inert = true;
-    const entrance = new IntersectionObserver(([entry], observer) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      revealDemo();
-    }, { rootMargin: '0px 0px -72px' });
-    entrance.observe(stage);
-  } else {
+  new IntersectionObserver(([entry]) => {
+    railInView = entry.isIntersecting;
+    if (!railInView && visibleRole === selected) stopTravel();
+    if (railInView && !travelFrame && !reducedMotion.matches) startTravel(travelDirection, loopTravelDuration);
+  }).observe(rail);
+  if (location.hash === '#role-demo-window') {
     revealDemo();
+  } else {
+    window.addEventListener('scroll', revealOnScroll, { passive: true });
   }
 }
 mountRolePreview();
