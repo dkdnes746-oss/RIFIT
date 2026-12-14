@@ -12,7 +12,7 @@ function createPilot({ main, icon, escape, options, sampleBadge }, catalog, para
     summary: { title: "제안서 AI 요약", role: "buyer", description: "샘플 제안서의 업무 범위, 인력 운영 계획, 견적을 요약한 예시를 확인합니다." },
   };
   const freshState = () => ({
-    role: "", subscribed: { buyer: false, supplier: false }, favorites: [],
+    role: "", subscribed: { buyer: false, supplier: false }, favorites: [], bidChecklists: {},
     posts: [], comments: {}, proposals: [], alerts: null,
     account: null, signedIn: false, receipts: [], muted: false,
   });
@@ -69,8 +69,10 @@ function createPilot({ main, icon, escape, options, sampleBadge }, catalog, para
     target.textContent = store() ? message : "브라우저 저장 공간을 사용할 수 없어 새로고침하면 기록이 사라집니다.";
   }
 
+  const isBookmarked = (id) => state.favorites.includes(id);
+
   function bookmark(id, compact = false) {
-    const saved = state.favorites.includes(id);
+    const saved = isBookmarked(id);
     return `<button type="button" class="${compact ? "favorite-button" : "button outline favorite-action"}" data-favorite="${escape(id)}" aria-pressed="${saved}" aria-label="${saved ? "공고 찜 해제" : "공고 찜하기"}" title="${saved ? "공고 찜 해제" : "공고 찜하기"}">
       ${icon("bookmark", 19)}${compact ? "" : `<span data-favorite-label>${saved ? "찜 해제" : "찜하기"}</span>`}</button>`;
   }
@@ -81,7 +83,7 @@ function createPilot({ main, icon, escape, options, sampleBadge }, catalog, para
       if (!button) return;
       const id = button.dataset.favorite;
       if (!bidById(id)) return;
-      const saved = !state.favorites.includes(id);
+      const saved = !isBookmarked(id);
       state.favorites = saved ? [...state.favorites, id] : state.favorites.filter((value) => value !== id);
       for (const control of main.querySelectorAll("[data-favorite]")) {
         if (control.dataset.favorite !== id) continue;
@@ -94,6 +96,29 @@ function createPilot({ main, icon, escape, options, sampleBadge }, catalog, para
       remember(saved ? "마이페이지에 공고를 찜했습니다." : "공고 찜을 해제했습니다.", main.querySelector("#feature-status"));
       onChange(button);
     };
+  }
+
+  function bidChecklist(bid) {
+    const checked = new Set(state.bidChecklists[bid.id]);
+    const total = bid.eligibility.length;
+    const count = bid.eligibility.filter((item) => checked.has(item)).length;
+    return `<section class="panel bid-checklist" id="bid-checklist" aria-labelledby="bid-checklist-title">
+      <div class="summary-top"><h2 id="bid-checklist-title">참가 자격 체크리스트</h2><span id="checklist-count">${count}/${total} 확인</span></div>
+      <p>조건을 검토한 항목에 체크하세요. 체크 내용은 이 브라우저에 저장됩니다.</p>
+      <ul>${bid.eligibility.map((item, index) => `<li><label><input type="checkbox" value="${index}"${checked.has(item) ? " checked" : ""}><span>${escape(item)}</span></label></li>`).join("")}</ul>
+      <p class="checklist-status" role="status"></p>
+    </section>`;
+  }
+
+  function useBidChecklist(bid) {
+    const checklist = main.querySelector("#bid-checklist");
+    checklist.addEventListener("change", () => {
+      const checked = [...checklist.querySelectorAll("input:checked")].map((input) => bid.eligibility[input.value]);
+      state.bidChecklists[bid.id] = checked;
+      const progress = `${checked.length}/${bid.eligibility.length} 확인`;
+      checklist.querySelector("#checklist-count").textContent = progress;
+      remember(`${progress} · 이 브라우저에 저장했습니다.`, checklist.querySelector("[role=status]"));
+    });
   }
 
   const status = '<p class="feature-status" id="feature-status" role="status"></p>';
@@ -564,6 +589,6 @@ function createPilot({ main, icon, escape, options, sampleBadge }, catalog, para
     };
   }
 
-  return { bookmark, useBookmarks, companyRating, premiumLink, resources, community, proposals,
+  return { bookmark, isBookmarked, useBookmarks, bidChecklist, useBidChecklist, companyRating, premiumLink, resources, community, proposals,
     premium, profile, status, welcome, login, terms, recover, settings, billing, notices };
 }

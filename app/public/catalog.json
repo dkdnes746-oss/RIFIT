@@ -49,6 +49,15 @@
       "contract": "운영 개시일로부터 12개월",
       "scope": "식품 제조라인에서 완제품의 품질을 점검하고 개별 포장과 출고 준비를 진행합니다.",
       "eligibility": ["식품 제조 현장 도급 운영 경험", "현장 위생 교육 및 안전관리 가능"]
+    },
+    {
+      "id": "gimpo-inspection-reissue", "previousBidId": "gimpo-inspection",
+      "category": "제조공장", "region": "경기",
+      "title": "김포 식품공장 검수·포장 인력 운영 재공고",
+      "issuer": "그린테이블푸드", "location": "경기 김포시 양촌읍", "headcount": 14, "deadlineOffset": 5,
+      "contract": "운영 개시일로부터 12개월",
+      "scope": "식품 제조라인의 완제품 검수, 개별 포장과 출고 준비를 맡을 운영사를 찾습니다.",
+      "eligibility": ["식품 제조 현장 도급 운영 경험", "현장 위생 교육 및 안전관리 가능"]
     }
   ],
   "companies": [

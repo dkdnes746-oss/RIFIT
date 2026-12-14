@@ -87,7 +87,17 @@ function deadlineBadge(days) {
 const categoryClass = { "물류센터": "logistics", "제조공장": "manufacturing", "F&B": "food", "인력파견": "staffing" };
 const categoryBadge = (category) => `<span class="badge category ${categoryClass[category]}">${escape(category)}</span>`;
 const sampleBadge = '<span class="badge sample-badge"><span></span>샘플 데이터</span>';
+const reissueBadge = '<span class="badge reissue-badge">재공고</span>';
 const options = (items, empty) => `<option value="">${empty}</option>${items.map((item) => `<option value="${escape(item)}">${escape(item)}</option>`).join("")}`;
+
+const bidViews = {
+  "": { label: "전체", matches: () => true },
+  open: { label: "접수 중", matches: (bid) => bid.deadlineOffset >= 0 },
+  urgent: { label: "3일 내 마감", matches: (bid) => bid.deadlineOffset >= 0 && bid.deadlineOffset <= 3 },
+  reissued: { label: "접수 중인 재공고", matches: (bid) => Boolean(bid.previousBidId) && bid.deadlineOffset >= 0 },
+  saved: { label: "찜한 공고", matches: (bid) => pilot.isBookmarked(bid.id) },
+  closed: { label: "마감", matches: (bid) => bid.deadlineOffset < 0 },
+};
 
 function home(data) {
   const bid = data.bids[0];
@@ -95,46 +105,75 @@ function home(data) {
   main.innerHTML = `<section class="landing" id="company-intro" aria-labelledby="hero-title">
     <div class="shell landing-grid">
       <div class="landing-intro">
-        <p class="company-kicker"><span class="kicker-line"></span> RIFIT 회사 소개</p>
-        <h1 id="hero-title">좋은 BPO 파트너를<br>만나는 <em>첫 단계.</em></h1>
-        <p class="landing-description">RIFIT은 원청기업의 업체 탐색과 하청기업의 입찰정보 탐색을 연결하는 BPO 정보 플랫폼입니다.</p>
-      </div>
-      <div class="product-preview" aria-label="RIFIT 제품 미리보기">
-        <div class="preview-header"><strong>RIFIT <span>제품 미리보기</span></strong>${sampleBadge}</div>
-        <div class="preview-canvas">
-          <div class="preview-card preview-bid">
-            <div class="preview-card-top"><span class="preview-symbol">${icon("briefcase", 19)}</span><span>민간 입찰공고</span>${deadlineBadge(bid.deadlineOffset)}</div>
-            <strong>${escape(bid.title)}</strong>
-            <p>${icon("pin", 14)} ${escape(bid.location)} <span>·</span> ${bid.headcount}명 규모</p>
-          </div>
-          <div class="preview-card preview-company">
-            <div class="preview-card-top"><span class="preview-symbol">${icon("building", 19)}</span><span>BPO 운영사</span>${categoryBadge(company.category)}</div>
-            <strong>${escape(company.name)}</strong>
-            <p>주력 분야 <span>·</span> ${company.jobs.slice(0, 2).map(escape).join(" / ")}</p>
-          </div>
-        </div>
+        <h1 id="hero-title" lang="en">BPO Partners &amp; <em>Bid Opportunities</em></h1>
+        <p class="landing-description">운영사의 전문 분야와 사업 사례를 살펴보고, 민간 입찰의 참가 자격과 마감일을 확인하세요.</p>
       </div>
       <div class="role-grid" aria-label="기업 유형별 접속">
         <a class="role-card buyer-card" href="/companies?role=buyer" data-home-cta="companies">
           <span class="role-icon">${icon("building", 23)}</span>
-          <div><span class="role-caption">원청기업 · 발주사</span><h2>BPO 업체 찾기</h2><p>필요한 분야의 운영사를 찾고 전문성을 살펴보세요.</p></div>
+          <div><span class="role-caption" lang="en">For Buyers</span><h2>BPO 운영사 찾기</h2><p>분야와 지역으로 검색하고 유사 사업의 운영 사례를 확인하세요.</p></div>
           <span class="role-arrow">${icon("arrow", 20)}</span>
         </a>
         <a class="role-card supplier-card" href="/bids?role=supplier" data-home-cta="bids">
           <span class="role-icon">${icon("briefcase", 23)}</span>
-          <div><span class="role-caption">하청기업 · 운영사</span><h2>입찰공고 찾기</h2><p>우리 회사에 맞는 공고를 찾고 제안서를 준비하세요.</p></div>
+          <div><span class="role-caption" lang="en">For Service Providers</span><h2>입찰공고 찾기</h2><p>업무 범위와 참가 자격을 살펴보고 관심 공고를 저장하세요.</p></div>
           <span class="role-arrow">${icon("arrow", 20)}</span>
+        </a>
+      </div>
+      <nav class="home-bid-shortcuts" aria-label="입찰공고 빠른 보기">
+        <a href="/bids?role=supplier&amp;status=urgent" data-home-cta="bids">${icon("calendar", 17)} 3일 내 마감 공고</a>
+        <a href="/bids?role=supplier&amp;status=reissued" data-home-cta="bids">${icon("reset", 17)} 접수 중인 재공고</a>
+      </nav>
+    </div>
+  </section>
+  <section class="shell landing-section" aria-labelledby="landing-process">
+    <h2 id="landing-process" lang="en">Bid Preparation</h2>
+    <ol class="landing-steps">
+      <li><h3>분야와 지역으로 검색</h3><p>운영 분야와 지역을 선택해 검토할 업체나 공고를 찾습니다.</p></li>
+      <li><h3>운영 사례와 참가 자격 확인</h3><p>운영사의 유사 사업 사례를 살펴보고, 공고별 참가 자격을 점검합니다.</p></li>
+      <li><h3>제안서 준비</h3><p>실무 양식에 운영 인력, 추진 일정, 제출 서류를 정리합니다.</p></li>
+    </ol>
+  </section>
+  <section class="shell landing-section" aria-labelledby="landing-preview">
+    <div class="landing-section-title"><h2 id="landing-preview" lang="en">Bids &amp; Partner Profiles</h2>${sampleBadge}</div>
+    <div class="product-preview">
+      <div class="preview-canvas">
+        <a class="preview-card" href="${detailUrl("bids", bid.id)}">
+          <div class="preview-card-top"><span class="preview-symbol">${icon("briefcase", 19)}</span><span>민간 입찰공고</span>${deadlineBadge(bid.deadlineOffset)}</div>
+          <h3>${escape(bid.title)}</h3>
+          <p>${icon("pin", 14)} ${escape(bid.location)} <span>·</span> ${bid.headcount}명 규모</p>
+        </a>
+        <a class="preview-card" href="${detailUrl("companies", company.id)}">
+          <div class="preview-card-top"><span class="preview-symbol">${icon("building", 19)}</span><span>BPO 운영사</span>${categoryBadge(company.category)}</div>
+          <h3>${escape(company.name)}</h3>
+          <p>주력 분야 <span>·</span> ${company.jobs.slice(0, 2).map(escape).join(" / ")}</p>
         </a>
       </div>
     </div>
   </section>
-  <section class="shell landing-secondary" aria-labelledby="landing-tools">
-    <h2 id="landing-tools">입찰 준비에 필요한 도구</h2>
+  <section class="shell landing-section" aria-labelledby="landing-tools">
+    <h2 id="landing-tools" lang="en">Resources &amp; Tools</h2>
     <div class="tool-links">
-      <a href="/resources"><span class="preview-symbol">${icon("download", 20)}</span><span><strong>아웃소싱 자료실</strong><small>이슈·정책과 실무 양식</small></span>${icon("chevron", 17)}</a>
-      <a href="/community"><span class="preview-symbol">${icon("people", 20)}</span><span><strong>커뮤니티</strong><small>질문과 경험 공유</small></span>${icon("chevron", 17)}</a>
-      <a href="/proposals"><span class="preview-symbol">${icon("briefcase", 20)}</span><span><strong>제안서</strong><small>제출과 검토 체험</small></span>${icon("chevron", 17)}</a>
+      <a href="/resources?tab=forms"><span class="preview-symbol">${icon("download", 20)}</span><span><strong lang="en">Resource Library</strong><small>체크리스트와 제안서 양식</small></span>${icon("chevron", 17)}</a>
+      <a href="/community"><span class="preview-symbol">${icon("people", 20)}</span><span><strong lang="en">Community</strong><small>입찰 관련 질문과 실무 경험 공유</small></span>${icon("chevron", 17)}</a>
+      <a href="/proposals"><span class="preview-symbol">${icon("briefcase", 20)}</span><span><strong lang="en">Proposal Center</strong><small>제안서 제출·검토 절차 체험</small></span>${icon("chevron", 17)}</a>
     </div>
+  </section>
+  <section class="shell landing-section" aria-labelledby="landing-faq">
+    <h2 id="landing-faq" lang="en">FAQ</h2>
+    <div class="landing-faq">
+      <details><summary>어떤 분야를 검색할 수 있나요?</summary><p>물류센터, 제조공장, F&amp;B, 인력파견 분야를 둘러볼 수 있습니다. 목록에서 분야와 지역을 선택해 검색 범위를 좁히세요.</p></details>
+      <details><summary>현재 공고에 실제로 지원할 수 있나요?</summary><p>현재 공고와 운영사 정보는 샘플 데이터입니다. 제안서 메뉴에서 제출 절차를 체험할 수 있습니다.</p></details>
+      <details><summary>저장한 공고는 어디에서 관리하나요?</summary><p>관심 공고는 사용 중인 브라우저에 저장됩니다. 마이페이지나 입찰 목록의 ‘찜한 공고’에서 확인하고 해제할 수 있습니다.</p></details>
+      <details><summary>사전 신청 후 어떤 안내를 받나요?</summary><p>관심 기능이 준비되면 등록한 이메일로 출시 소식을 안내합니다.</p></details>
+    </div>
+  </section>
+  <section class="shell landing-section landing-signup" aria-labelledby="landing-signup">
+    <div>
+      <h2 id="landing-signup" lang="en">Launch Updates</h2>
+      <p class="landing-section-description">입찰공고 또는 BPO 운영사 탐색을 선택하면 출시 소식을 이메일로 받으실 수 있습니다.</p>
+    </div>
+    <a class="button primary" href="${applicationLink("header")}">사전 신청하기 ${icon("arrow", 18)}</a>
   </section>`;
   main.addEventListener("click", (event) => {
     const cta = event.target.closest("[data-home-cta]");
@@ -156,22 +195,23 @@ function filters(data, type) {
       ${isBid ? `<select name="size" aria-label="운영 규모">
         <option value="">운영 규모</option><option value="small">20명 미만</option><option value="medium">20–49명</option><option value="large">50명 이상</option>
       </select>
-      <select name="status" aria-label="마감 상태">
-        <option value="">전체 상태</option><option value="open">접수 중</option><option value="closed">마감</option>
-      </select>` : ""}
+      <select name="sort" aria-label="공고 정렬">
+        <option value="">마감 가까운 순</option><option value="headcount">운영 규모 큰 순</option>
+      </select>
+      <input type="hidden" name="status">` : ""}
     </div>
   </form>`;
 }
 
 function detailUrl(type, id, query) {
-  const returnTo = `/${type}`;
-  const ref = query ? `${returnTo}?${query}` : returnTo;
-  return `/${type}/${id}?${new URLSearchParams({ ref })}`;
+  const selected = query?.toString();
+  const ref = `/${type}${selected ? `?${selected}` : ""}`;
+  return `/${type}/${encodeURIComponent(id)}?${new URLSearchParams({ ref })}`;
 }
 
 function bidCard(bid, query) {
   return `<article class="bid-result"><a class="result-card bid-card" href="${detailUrl("bids", bid.id, query)}">
-    <div class="card-top">${categoryBadge(bid.category)}${deadlineBadge(bid.deadlineOffset)}</div>
+    <div class="card-top"><div class="bid-card-tags">${categoryBadge(bid.category)}${bid.previousBidId ? reissueBadge : ""}</div>${deadlineBadge(bid.deadlineOffset)}</div>
     <div class="card-main">
       <h3>${escape(bid.title)}</h3>
       <p class="issuer">${icon("building", 15)}${escape(bid.issuer)}</p>
@@ -206,7 +246,7 @@ function listing(data, type) {
       <div class="catalog-heading">
         <div class="section-heading">
           <div class="section-title"><h1 id="listing-title">${title}</h1>${sampleBadge}</div>
-          <p>${isBid ? "우리 회사에 맞는 공고를 찾아보세요." : "전문 분야와 운영 지역에 맞는 아웃소싱 업체를 찾아보세요."}</p>
+          <p>${isBid ? "민간 BPO 공고를 분야와 지역으로 좁히고, 마감 일정과 참가 자격을 확인하세요." : "전문 분야와 운영 지역에 맞는 아웃소싱 업체를 찾아보세요."}</p>
         </div>
         <div class="catalog-actions">
           ${isBid ? pilot.premiumLink("alerts", "", "알림 서비스") : ""}
@@ -215,6 +255,9 @@ function listing(data, type) {
         </div>
       </div>
       ${filters(data, type)}
+      ${isBid ? `<div class="bid-views" role="group" aria-label="공고 빠른 필터">
+        ${Object.entries(bidViews).map(([value, { label }]) => `<button type="button" data-bid-view="${value}" aria-pressed="false" aria-controls="results">${label} <span data-view-count></span></button>`).join("")}
+      </div>` : ""}
       <h2 class="sr-only">검색 결과</h2>
       <div class="results-bar">
         <p id="count" role="status"></p>
@@ -226,12 +269,15 @@ function listing(data, type) {
     </section>`;
 
   const form = main.querySelector("#filters");
+  const resultGrid = main.querySelector("#results");
+  const viewButtons = [...main.querySelectorAll("[data-bid-view]")];
   for (const input of form.elements) {
     const value = params.get(input.name);
     if (value && (input.type !== "select-one" || Array.from(input.options).some((option) => option.value === value))) {
       input.value = value.slice(0, 100);
     }
   }
+  if (isBid && !Object.hasOwn(bidViews, form.elements.status.value)) form.elements.status.value = "";
 
   function showResults(updateUrl = false) {
     const values = new FormData(form);
@@ -240,32 +286,41 @@ function listing(data, type) {
     const region = values.get("region");
     const size = values.get("size");
     const status = values.get("status");
-    const items = data[type].filter((item) => {
+    const words = query.toLowerCase().split(/\s+/);
+    const matching = data[type].filter((item) => {
       const terms = isBid ? [item.title, item.issuer, item.location, item.scope] : [item.name, item.description, ...item.jobs];
       const keywords = [...terms, item.category].join(" ").toLowerCase();
       const matchesSize = !size || (size === "small" && item.headcount < 20)
         || (size === "medium" && item.headcount >= 20 && item.headcount < 50)
         || (size === "large" && item.headcount >= 50);
-      return query.toLowerCase().split(/\s+/).every((word) => keywords.includes(word))
+      return words.every((word) => keywords.includes(word))
         && (!category || item.category === category)
         && (!region || (isBid ? item.region === region : item.regions.includes(region)))
-        && matchesSize
-        && (!status || (status === "closed" ? item.deadlineOffset < 0 : item.deadlineOffset >= 0));
+        && matchesSize;
     });
+    let items = matching;
     if (isBid) {
-      items.sort((a, b) => (a.deadlineOffset < 0) - (b.deadlineOffset < 0) || a.deadlineOffset - b.deadlineOffset);
+      for (const button of viewButtons) {
+        const view = button.dataset.bidView;
+        button.setAttribute("aria-pressed", String(view === status));
+        button.querySelector("[data-view-count]").textContent = matching.filter(bidViews[view].matches).length;
+      }
+      items = matching.filter(bidViews[status].matches);
+      const byHeadcount = values.get("sort") === "headcount";
+      items.sort((a, b) => (byHeadcount ? b.headcount - a.headcount : 0)
+        || (a.deadlineOffset < 0) - (b.deadlineOffset < 0) || a.deadlineOffset - b.deadlineOffset);
     }
 
     const selected = new URLSearchParams([...values].filter(([, value]) => value.trim()));
     main.querySelector("#list-apply").href = applicationLink(`${type}-list`, category, region);
     if (updateUrl) history.replaceState(null, "", `${demo ? "#" : ""}${path}${selected.size ? `?${selected}` : ""}`);
-    main.querySelector("#count").innerHTML = `총 <strong>${items.length}</strong>건${isBid ? '<span class="results-order">마감 임박순</span>' : ""}`;
-    main.querySelector("#results").innerHTML = items.length
+    main.querySelector("#count").innerHTML = `총 <strong>${items.length}</strong>건`;
+    resultGrid.innerHTML = items.length
       ? items.map((item) => (isBid ? bidCard(item, selected) : companyCard(item, selected))).join("")
       : `<div class="empty">
         <span class="empty-icon">${icon("search", 25)}</span>
         <h3>검색 결과가 없습니다</h3>
-        <p>검색어를 다시 입력하거나 필터를 초기화해 주세요.</p>
+        <p>${status === "saved" ? "공고에서 찜 버튼을 누르면 이 목록에 표시됩니다. 다른 분야나 지역을 선택해 보세요." : "검색어를 다시 입력하거나 필터를 초기화해 주세요."}</p>
         <button class="button outline" type="button" data-reset>필터 초기화</button>
       </div>`;
   }
@@ -275,13 +330,25 @@ function listing(data, type) {
     event.preventDefault();
     showResults(true);
   });
+  for (const button of viewButtons) {
+    button.addEventListener("click", () => {
+      form.elements.status.value = button.dataset.bidView;
+      showResults(true);
+    });
+  }
   main.addEventListener("click", (event) => {
     if (!event.target.closest("[data-reset]")) return;
     form.reset();
+    if (isBid) form.elements.status.value = "";
     showResults(true);
     form.elements.q.focus();
   });
-  if (isBid) pilot.useBookmarks();
+  if (isBid) pilot.useBookmarks((button) => {
+    showResults();
+    const bookmarks = [...resultGrid.querySelectorAll("[data-favorite]")];
+    const activeView = viewButtons.find((control) => control.dataset.bidView === form.elements.status.value);
+    (bookmarks.find((control) => control.dataset.favorite === button.dataset.favorite) ?? bookmarks[0] ?? activeView).focus();
+  });
   showResults();
   track("catalog_entry", type);
 }
@@ -307,19 +374,39 @@ function detailHeader(type, category, title, subtitle) {
 
 const rows = (fields) => fields.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value ?? "미공개")}</dd></div>`).join("");
 
-function bidDetail(bid) {
+function bidHistory(bid, bids) {
+  const previous = bids.find((item) => item.id === bid.previousBidId);
+  const next = bids.find((item) => item.previousBidId === bid.id);
+  if (!previous && !next) return "";
+  return `<section class="panel bid-history" aria-labelledby="bid-history-title">
+    <h2 id="bid-history-title">이전 공고와 재공고</h2>
+    <ol>${[previous, bid, next].filter(Boolean).map((item) => {
+      const current = item.id === bid.id;
+      const label = item.previousBidId ? "재공고" : "이전 공고";
+      const title = current ? `<strong>${escape(item.title)}</strong>` : `<a href="${detailUrl("bids", item.id)}">${escape(item.title)} ${icon("arrow", 16)}</a>`;
+      return `<li${current ? ' aria-current="step"' : ""}>
+        <div class="bid-history-meta"><span>${label}${current ? " · 현재 보는 공고" : ""}</span>${deadlineBadge(item.deadlineOffset)}</div>
+        ${title}<span class="bid-history-date">${dueDate(item.deadlineOffset)} 마감</span>
+      </li>`;
+    }).join("")}</ol>
+  </section>`;
+}
+
+function bidDetail(bid, bids) {
   main.innerHTML = `<article class="shell detail">
     ${detailHeader("bids", bid.category, bid.title, bid.issuer)}
     <div class="detail-layout">
       <div class="detail-blocks">
         <section class="panel"><h2>업무 범위</h2><p>${escape(bid.scope)}</p></section>
-        <section class="panel"><h2>참가 자격</h2><ul>${bid.eligibility.map((item) => `<li>${escape(item)}</li>`).join("")}</ul></section>
+        ${pilot.bidChecklist(bid)}
+        ${bidHistory(bid, bids)}
       </div>
       <aside class="panel summary">
         <div class="summary-top"><h2>공고 주요 정보</h2>${deadlineBadge(bid.deadlineOffset)}</div>
         <dl class="key-values">${rows([
           ["발주사", bid.issuer], ["근무 지역", bid.location], ["운영 규모", `${bid.headcount}명`],
           ["계약 기간", bid.contract], ["마감일", dueDate(bid.deadlineOffset)],
+          ...(bid.previousBidId ? [["공고 유형", "재공고"]] : []),
         ])}</dl>
         <div class="page-actions">
           ${pilot.bookmark(bid.id)}
@@ -332,6 +419,7 @@ function bidDetail(bid) {
     </div>
   </article>`;
   pilot.useBookmarks();
+  pilot.useBidChecklist(bid);
   track("detail_view", "bids");
 }
 
@@ -520,7 +608,7 @@ async function start() {
     notFound(flow);
     return;
   }
-  if (flow === "bids") bidDetail(item);
+  if (flow === "bids") bidDetail(item, data.bids);
   else companyDetail(item);
 }
 

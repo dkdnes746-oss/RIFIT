@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="리핏에서 민간 BPO 운영사를 찾고 입찰공고와 제안요청서(RFP)를 검토하세요.">
+  <meta name="theme-color" content="#19212d">
+  <title>리핏 | 민간 BPO 워크스페이스</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/rfp-preview.css">
+  <script src="/rfp-preview.js" defer></script>
+</head>
+<body>
+  <a href="#main" class="skip">본문 바로가기</a>
+  <div class="workspace">
+    <div class="rail-zone" id="rail-zone">
+      <aside class="rail" id="workspace-rail" inert>
+        <div class="rail-heading">
+          <a class="brand" href="/rfp-preview" aria-label="리핏 워크스페이스 홈">
+            <img src="/mark.svg" width="32" height="32" alt="">
+            <span>RIFIT<small>BPO Workspace</small></span>
+          </a>
+          <button type="button" class="icon-button" id="close-rail" aria-label="메뉴 닫기"><span data-icon="close"></span></button>
+        </div>
+        <nav aria-label="워크스페이스 메뉴">
+          <a href="/rfp-preview?view=welcome" data-view="welcome"><span data-icon="home"></span><span>시작 안내</span></a>
+          <a href="/rfp-preview?view=market" data-view="market"><span data-icon="building"></span><span>운영사 탐색</span></a>
+          <a href="/rfp-preview?view=bids" data-view="bids"><span data-icon="briefcase"></span><span>입찰공고</span></a>
+          <a href="/rfp-preview?view=archive" data-view="archive"><span data-icon="archive"></span><span>RFP 보관함</span><span class="nav-count" data-document-count hidden></span></a>
+        </nav>
+        <a class="site-home" href="/">리핏 메인 <span data-icon="arrow"></span></a>
+      </aside>
+    </div>
+    <div class="workspace-main">
+      <header class="context-bar">
+        <div class="context-location">
+          <button type="button" class="icon-button" id="open-rail" aria-label="메뉴 열기" aria-expanded="false" aria-controls="workspace-rail">
+            <span data-icon="menu"></span>
+          </button>
+          <span id="current-view"></span>
+        </div>
+        <button type="button" class="button button-light search-trigger" id="open-search" aria-label="통합 검색" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" disabled>
+          <span data-icon="search"></span><span class="search-trigger-label">통합 검색</span>
+          <kbd aria-hidden="true" id="search-key">Ctrl K</kbd>
+        </button>
+      </header>
+      <main id="main" tabindex="-1" aria-busy="true">
+        <p class="loading">리핏을 불러오는 중입니다.</p>
+        <noscript><p class="loading">워크스페이스를 보려면 JavaScript를 켜주세요.</p></noscript>
+      </main>
+    </div>
+  </div>
+  <dialog class="search-dialog" id="workspace-search" aria-label="워크스페이스 통합 검색">
+    <div class="quick-head">
+      <label class="search-box"><span data-icon="search"></span><span class="sr-only">통합 검색어</span>
+        <input id="quick-query" type="search" placeholder="운영사, 입찰공고, RFP 검색" maxlength="80" autocomplete="off" autofocus>
+      </label>
+      <button type="button" class="icon-button" id="close-search" aria-label="검색 닫기"><span data-icon="close"></span></button>
+    </div>
+    <p class="sr-only" id="quick-count" role="status"></p>
+    <div id="quick-results"></div>
+  </dialog>
+  <div class="toast" id="notice" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

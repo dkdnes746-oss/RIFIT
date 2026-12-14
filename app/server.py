@@ -29,6 +29,10 @@ ASSETS = {
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/catalog.json": ("catalog.json", "application/json; charset=utf-8"),
     "/mark.svg": ("mark.svg", "image/svg+xml"),
+    "/warehouse.webp": ("warehouse.webp", "image/webp"),
+    "/rfp-preview": ("rfp-preview.html", "text/html; charset=utf-8"),
+    "/rfp-preview.css": ("rfp-preview.css", "text/css; charset=utf-8"),
+    "/rfp-preview.js": ("rfp-preview.js", "text/javascript; charset=utf-8"),
 }
 ROUTES = {
     "/", "/bids", "/companies", "/apply", "/privacy",

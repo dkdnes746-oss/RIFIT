@@ -1,0 +1,234 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rifit/data/demo_repository.dart';
+import 'package:rifit/data/models.dart';
+import 'package:rifit/data/workspace_account.dart';
+import 'package:rifit/role_workspace.dart';
+
+const buyer = AccountWorkspace(
+  id: 'qa-buyer',
+  name: '테스트 리핏',
+  role: CompanyRole.buyer,
+  pending: false,
+);
+const vendor = AccountWorkspace(
+  id: 'qa-vendor',
+  name: '테스트 리핏',
+  role: CompanyRole.vendor,
+  pending: false,
+);
+const pending = AccountWorkspace(
+  id: 'qa-pending',
+  name: '승인 전 기업',
+  role: CompanyRole.vendor,
+  pending: true,
+);
+
+void main() {
+  testWidgets('multi-workspace selection lists roles after login', (
+    tester,
+  ) async {
+    final repo = _AccountReview(workspaces: [buyer, vendor, pending]);
+    final router = await _open(tester, repo, const Size(1440, 900));
+    router.go(WorkMenu.rfp.path);
+    await tester.pumpAndSettle();
+    await _tap(tester, '로그인');
+    expect(find.text('업무 공간 선택'), findsOneWidget);
+    expect(find.text('테스트 리핏 · 사용기업'), findsOneWidget);
+    expect(find.text('테스트 리핏 · 공급기업'), findsOneWidget);
+    expect(find.textContaining('승인 대기'), findsOneWidget);
+    expect(repo.selected, isNull);
+    await _tap(tester, '테스트 리핏 · 공급기업');
+    expect(router.routeInformationProvider.value.uri.path, WorkMenu.inbox.path);
+    expect(repo.selected, vendor);
+    expect(find.byKey(const ValueKey('role-menu-rfp')), findsNothing);
+  });
+
+  testWidgets('mobile signup checks email, fields and registers once', (
+    tester,
+  ) async {
+    final repo = _AccountReview(emailVerified: false);
+    final router = await _open(tester, repo, const Size(390, 844));
+    await _tap(tester, '계정이 없으신가요? 회원가입');
+    expect(router.routeInformationProvider.value.uri.path, '/signup');
+    expect(find.text('리핏 계정 만들기'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '회원가입'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, '회원가입'))
+          .onPressed,
+      isNull,
+    );
+    await _tap(tester, '필수 · Google 계정 정보 사용 확인');
+    await _tap(tester, '회원가입');
+    expect(find.text('이메일 확인'), findsOneWidget);
+    expect(find.text('새 기업 등록'), findsNothing);
+    repo.emailVerified = true;
+    await _tap(tester, '이메일 상태 다시 확인');
+    await _tap(tester, '새 기업 등록');
+    await _tap(tester, '기업 등록');
+    expect(find.text('회사명을 두 글자 이상 입력하세요.'), findsOneWidget);
+    expect(find.text('기업 역할을 선택하세요.'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField), 'QA Sample');
+    await tester.tap(find.byType(DropdownButtonFormField<CompanyRole>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('사용기업').last);
+    await tester.pumpAndSettle();
+    await _tap(tester, '기업 등록');
+    expect(repo.registrations, 1);
+    expect(
+      router.routeInformationProvider.value.uri.path,
+      WorkMenu.companies.path,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'invite link survives signup/login and requires explicit acceptance',
+    (tester) async {
+      final repo = _AccountReview();
+      final router = await _open(tester, repo, const Size(390, 844));
+      router.go('/invite?invite=VALID');
+      await tester.pumpAndSettle();
+      await _tap(tester, '계정이 없으신가요? 회원가입');
+      expect(
+        router.routeInformationProvider.value.uri.queryParameters['invite'],
+        'VALID',
+      );
+      await _tap(tester, '이미 계정이 있으신가요? 로그인');
+      await _tap(tester, '로그인');
+      expect(router.routeInformationProvider.value.uri.path, '/invite');
+      expect(find.text('VALID'), findsOneWidget);
+      expect(repo.acceptances, 0);
+      await _tap(tester, '초대 확인');
+      expect(find.textContaining('테스트 리핏 · 공급기업'), findsOneWidget);
+      expect(repo.acceptances, 0);
+      await _tap(tester, '초대 수락');
+      expect(repo.acceptances, 1);
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        WorkMenu.inbox.path,
+      );
+      router.go('/invite?invite=VALID');
+      await tester.pumpAndSettle();
+      await _tap(tester, '초대 확인');
+      expect(find.text('이미 사용된 초대입니다.'), findsOneWidget);
+      expect(find.text('초대 수락'), findsNothing);
+    },
+  );
+
+  testWidgets('expired invite and approval pending do not grant access', (
+    tester,
+  ) async {
+    final repo = _AccountReview(workspaces: [pending]);
+    final router = await _open(tester, repo, const Size(390, 844));
+    router.go('/invite?invite=EXPIRED');
+    await tester.pumpAndSettle();
+    await _tap(tester, '로그인');
+    await _tap(tester, '초대 확인');
+    expect(find.text('만료된 초대입니다.'), findsOneWidget);
+    expect(find.text('초대 수락'), findsNothing);
+    await _tap(tester, '계정 화면으로 돌아가기');
+    expect(find.text('기업 소속 승인 대기'), findsOneWidget);
+    router.go(WorkMenu.inbox.path);
+    await tester.pumpAndSettle();
+    expect(find.text('기업 소속 승인 대기'), findsOneWidget);
+    expect(repo.selected, isNull);
+    expect(find.byKey(const ValueKey('role-menu-inbox')), findsNothing);
+  });
+}
+
+Future<GoRouter> _open(
+  WidgetTester tester,
+  _AccountReview repo,
+  Size size,
+) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await repo.signOut();
+  await tester.pumpWidget(RoleWorkspaceApp(repository: () async => repo));
+  await tester.pumpAndSettle();
+  return GoRouter.of(tester.element(find.text('리핏에 로그인')));
+}
+
+Future<void> _tap(WidgetTester tester, String label) async {
+  final control = find.text(label);
+  await tester.ensureVisible(control);
+  await tester.tap(control);
+  await tester.pumpAndSettle();
+}
+
+class _AccountReview extends DemoRepository
+    implements WorkspaceAccountRepository {
+  _AccountReview({
+    this.emailVerified = true,
+    List<AccountWorkspace> workspaces = const [],
+  }) : workspaces = [...workspaces];
+
+  bool emailVerified;
+  final List<AccountWorkspace> workspaces;
+  AccountWorkspace? selected;
+  int registrations = 0;
+  int acceptances = 0;
+
+  @override
+  bool get isDemo => false;
+
+  @override
+  Future<WorkspaceAccount> readAccount({bool refreshEmail = false}) async =>
+      WorkspaceAccount(emailVerified: emailVerified, workspaces: workspaces);
+
+  @override
+  Future<void> selectAccountWorkspace(String id) async {
+    selected = workspaces.singleWhere(
+      (entry) => entry.id == id && !entry.pending,
+    );
+  }
+
+  @override
+  Future<WorkspaceData> loadWorkspace() async {
+    final company = selected;
+    return company == null
+        ? const WorkspaceData()
+        : WorkspaceData(
+            organization: Organization(
+              id: company.id,
+              name: company.name,
+              role: company.role,
+              access: 'member',
+              plan: 'free',
+              hasPublishedRfp: false,
+            ),
+          );
+  }
+
+  @override
+  Future<void> createWorkspace(String name, CompanyRole role) async {
+    registrations++;
+    workspaces.add(
+      AccountWorkspace(
+        id: 'registered',
+        name: name,
+        role: role,
+        pending: false,
+      ),
+    );
+  }
+
+  @override
+  Future<WorkspaceInvite> inspectWorkspaceInvite(String code) async {
+    if (code == 'EXPIRED') throw const WorkspaceException('만료된 초대입니다.');
+    if (acceptances > 0) throw const WorkspaceException('이미 사용된 초대입니다.');
+    return const WorkspaceInvite(name: '테스트 리핏', role: CompanyRole.vendor);
+  }
+
+  @override
+  Future<void> joinWorkspace(String code) async {
+    await inspectWorkspaceInvite(code);
+    acceptances++;
+    workspaces.add(vendor);
+  }
+}
