@@ -16,9 +16,8 @@ class DemoRepository implements RifitRepository {
   DemoRepository({
     CompanyRole role = CompanyRole.vendor,
     VendorBidFavorites? vendorBidFavorites,
-    VendorBidPreparations? vendorBidPreparations,
-  }) : vendorBidFavorites = vendorBidFavorites ?? VendorBidFavorites(),
-       _vendorBidPreparations = vendorBidPreparations {
+    this.vendorBidPreparations,
+  }) : vendorBidFavorites = vendorBidFavorites ?? VendorBidFavorites() {
     _organization = _makeOrg('리핏 예시 워크스페이스', role);
     if (role == CompanyRole.vendor) _opened.addAll(vendorWorkspaceSamples());
   }
@@ -49,7 +48,7 @@ class DemoRepository implements RifitRepository {
   final _sessions = StreamController<String?>.broadcast();
   final _saved = <String>{};
   final VendorBidFavorites vendorBidFavorites;
-  final VendorBidPreparations? _vendorBidPreparations;
+  final VendorBidPreparations? vendorBidPreparations;
   final _storedPreparationIds = <String>{};
   final _alerts = <BidKind>{BidKind.public};
   final _opened = <String, Archive>{
@@ -250,7 +249,7 @@ class DemoRepository implements RifitRepository {
           'phase': 'initial',
         },
       );
-    final store = _vendorBidPreparations;
+    final store = vendorBidPreparations;
     if (store == null) return _opened.putIfAbsent(archiveId, () => build(null));
     final saved = await store.update(archiveId, (current) => build(current ?? _opened[archiveId]));
     _storedPreparationIds.add(saved.id);
@@ -292,7 +291,7 @@ class DemoRepository implements RifitRepository {
   }
 
   Future<void> _restorePreparations() async {
-    final store = _vendorBidPreparations;
+    final store = vendorBidPreparations;
     if (store == null) return;
     try {
       for (final archive in await store.list()) {
@@ -323,7 +322,7 @@ class DemoRepository implements RifitRepository {
     if (orgId != _organization.id || !_signedIn) throw missing;
     if (_organization.role == CompanyRole.vendor &&
         (_storedPreparationIds.contains(archiveId) || !_opened.containsKey(archiveId))) {
-      final restored = await _vendorBidPreparations?.find(archiveId);
+      final restored = await vendorBidPreparations?.find(archiveId);
       if (restored != null) {
         _storedPreparationIds.add(archiveId);
         return _opened[archiveId] = restored;
@@ -338,7 +337,7 @@ class DemoRepository implements RifitRepository {
     PreparedBidUpload? upload,
   }) async {
     final cached = await loadArchive(_organization.id, id);
-    final store = _vendorBidPreparations;
+    final store = vendorBidPreparations;
     if (store != null && _storedPreparationIds.contains(id)) {
       _opened[id] = await store.update(
         id,
@@ -548,7 +547,7 @@ class DemoRepository implements RifitRepository {
       return bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes);
     }
     if (_uploads[file.path] case final bytes?) return bytes;
-    if (_vendorBidPreparations case final store?
+    if (vendorBidPreparations case final store?
         when _organization.role == CompanyRole.vendor &&
             _signedIn &&
             _storedPreparationIds.any((id) => _opened[id]!.files.any((entry) => entry.path == file.path))) {

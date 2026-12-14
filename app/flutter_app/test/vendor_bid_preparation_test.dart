@@ -156,7 +156,15 @@ void main() {
     final history = find.byKey(const ValueKey(vendorHistoryPath));
     expect(progress, findsOneWidget);
     expect(history, findsOneWidget);
-    await tap(workspace);
+    final profile = find.byKey(const ValueKey('role-menu-profile'));
+    final expandedY = tester.getTopLeft(profile).dy;
+    await tester.tap(workspace);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final animatingY = tester.getTopLeft(profile).dy;
+    await tester.pumpAndSettle();
+    expect(animatingY, lessThan(expandedY));
+    expect(animatingY, greaterThan(tester.getTopLeft(profile).dy));
     expect(bids, findsOneWidget);
     expect(progress, findsNothing);
     expect(history, findsNothing);
