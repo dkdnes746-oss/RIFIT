@@ -55,6 +55,7 @@ class WorkspaceController extends ChangeNotifier {
   BuyerAssistantSession buyerAssistant = BuyerAssistantSession();
   bool buyerAssistantOpen = false;
   bool vendorWorkspaceExpanded = true;
+  bool buyerComparisonExpanded = true;
   List<Json>? matches;
 
   bool get isDemo => repository.isDemo;
@@ -74,6 +75,11 @@ class WorkspaceController extends ChangeNotifier {
 
   void toggleVendorWorkspace() {
     vendorWorkspaceExpanded = !vendorWorkspaceExpanded;
+    _notify();
+  }
+
+  void toggleBuyerComparison() {
+    buyerComparisonExpanded = !buyerComparisonExpanded;
     _notify();
   }
 

@@ -31,6 +31,8 @@ jobs:
             lib/role_workspace.dart lib/ui/preferences_stub.dart lib/ui/preferences_web.dart
             lib/ui/vendor_bids_view.dart lib/ui/vendor_workspace_files.dart lib/ui/workspace_controller.dart
             lib/ui/vendor_workspace_forms.dart lib/ui/vendor_workspace_view.dart
+            lib/ui/buyer_compare_view.dart lib/ui/buyer_comparison_table.dart lib/ui/buyer_contract_reviews.dart
+            lib/ui/buyer_rfp_browser_web.dart lib/ui/buyer_rfp_document.dart lib/ui/buyer_rfp_view.dart
             test/vendor_bid_preparation_test.dart test/role_workspace_test.dart test/vendor_workspace_test.dart
           )
           dart format "${files[@]}" lib/ui/vendor_bid_cards.dart lib/ui/vendor_bid_details.dart

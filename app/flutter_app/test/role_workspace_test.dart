@@ -526,7 +526,15 @@ void main() {
       expectBrandHeader();
       await tester.tap(find.byTooltip('업무 메뉴 열기'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('role-menu-compare')));
+      final comparisonMenu = find.byKey(const ValueKey('role-menu-compare'));
+      final directMenu = find.byKey(const ValueKey(comparisonDirectPath));
+      await tester.tap(comparisonMenu);
+      await tester.pumpAndSettle();
+      expect(directMenu, findsNothing);
+      await tester.tap(comparisonMenu);
+      await tester.pumpAndSettle();
+      expect(directMenu, findsOneWidget);
+      await tester.tap(directMenu);
       await tester.pumpAndSettle();
       expect(find.text(comparisonDirectLabel), findsOneWidget);
       expectBrandHeader();
@@ -558,7 +566,7 @@ void main() {
       expect(find.textContaining('미확인'), findsWidgets);
       expect(find.byKey(const ValueKey('role-menu-inbox')), findsNothing);
 
-      await tester.tap(find.byKey(const ValueKey('role-menu-compare')));
+      await tester.tap(find.byKey(const ValueKey(comparisonDirectPath)));
       await tester.pumpAndSettle();
       expect(find.text(comparisonDirectLabel), findsWidgets);
       await tester.tap(find.byKey(const ValueKey('role-menu-rfp')));

@@ -23,7 +23,7 @@ external JSPromise<JSString?> _read(JSString id);
 external JSPromise<JSUint8Array> _readFile(JSString id, JSString fileId);
 
 @JS('refitRfpReview.save')
-external JSPromise<JSAny?> _save(JSString record, JSArray<JSUint8Array?> files);
+external JSPromise<JSString> _save(JSString record, JSArray<JSUint8Array?> files);
 
 @JS('refitRfpReview.checkFormat')
 external JSPromise<JSAny?> _checkFormat(JSUint8Array bytes, JSString format);
@@ -72,11 +72,11 @@ class _BrowserRfpStore implements BuyerRfpStore {
     BuyerRfpRecord record,
     List<Uint8List?> files,
   ) async {
-    await _save(
+    final saved = await _save(
       jsonEncode(record.toJson()).toJS,
       [for (final bytes in files) bytes?.toJS].toJS,
     ).toDart;
-    return record;
+    return BuyerRfpRecord.fromJson(jsonDecode(saved.toDart) as Map<String, dynamic>);
   }
 }
 

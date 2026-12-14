@@ -107,8 +107,8 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
           LayoutBuilder(
             builder: (context, box) {
               final labelWidth = box.maxWidth < 490
-                  ? math.min(115.0, box.maxWidth * .40)
-                  : 172.0;
+                  ? math.min(136.0, box.maxWidth * .43)
+                  : 190.0;
               final available = box.maxWidth - labelWidth;
               final fixedMinimum = 145.0 * math.min(textScale, 1.6);
               final columnsWidth = math.max(
@@ -117,7 +117,47 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
               );
               final overflow = columnsWidth > available + 1;
               final dataWidth = columnsWidth / widget.companies.length;
-              final height = (box.maxWidth < 490 ? 50.0 : 42.0) * textScale;
+              final baseHeight = (box.maxWidth < 490 ? 48.0 : 44.0) * textScale;
+              final baseStyle = DefaultTextStyle.of(context).style;
+              final labelStyle = baseStyle.copyWith(color: navy, fontWeight: FontWeight.w700);
+              final headerStyle = baseStyle.copyWith(fontWeight: FontWeight.w800);
+              const shareRow = ComparisonMetric.fieldShare;
+              final shareIndex = shareRow.index;
+
+              TextStyle valueStyle(int row) => baseStyle.copyWith(
+                color: row == shareIndex ? blue : summaryText,
+                fontWeight: row == shareIndex ? FontWeight.w800 : FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              );
+
+              double measure(String value, TextStyle style, double width) {
+                final painter = TextPainter(
+                  text: TextSpan(text: value, style: style),
+                  textDirection: Directionality.of(context),
+                  textScaler: MediaQuery.textScalerOf(context),
+                )..layout(maxWidth: width);
+                final height = painter.height.ceilToDouble();
+                painter.dispose();
+                return height;
+              }
+
+              final headerHeight = widget.companies.fold(
+                math.max(baseHeight, 50.0),
+                (height, company) => math.max(
+                  height,
+                  measure(company.name, headerStyle, dataWidth - 32) + 16,
+                ),
+              );
+              final rowHeights = [
+                for (final (row, label) in rows.indexed)
+                  values.fold(
+                    math.max(baseHeight, measure(label, labelStyle, labelWidth - 16) + 16),
+                    (height, column) => math.max(
+                      height,
+                      measure(column[row], valueStyle(row), dataWidth - 24) + 16,
+                    ),
+                  ),
+              ];
 
               Widget cell(
                 Widget child, {
@@ -125,22 +165,22 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                 bool label = false,
                 bool number = false,
               }) => Container(
-                height: height,
-                alignment: number
+                height: row == -1 ? headerHeight : rowHeights[row],
+                alignment: row == -1 && !label
+                    ? Alignment.center
+                    : number
                     ? Alignment.centerRight
                     : Alignment.centerLeft,
                 padding: EdgeInsets.symmetric(horizontal: label ? 8 : 12),
                 decoration: BoxDecoration(
                   color: switch (row) {
                     -1 => const Color(0xFFEAF1FA),
-                    3 => selectedFill,
+                    _ when row == shareIndex => selectedFill,
                     _ => Colors.white,
                   },
                   border: Border(
                     bottom: const BorderSide(color: summaryBorder),
-                    right: label
-                        ? const BorderSide(color: summaryBorder)
-                        : BorderSide.none,
+                    right: const BorderSide(color: summaryBorder),
                   ),
                 ),
                 child: child,
@@ -165,7 +205,10 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                   ],
                   DecoratedBox(
                     decoration: const BoxDecoration(
-                      border: Border(top: BorderSide(color: summaryBorder)),
+                      border: Border(
+                        top: BorderSide(color: summaryBorder),
+                        left: BorderSide(color: summaryBorder),
+                      ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -188,10 +231,7 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                                 cell(
                                   Text(
                                     label,
-                                    style: const TextStyle(
-                                      color: navy,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                                    style: labelStyle,
                                   ),
                                   row: index,
                                   label: true,
@@ -240,9 +280,8 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                                                 ),
                                                 child: Text(
                                                   company.name,
-                                                  style: const TextStyle(
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
+                                                  textAlign: TextAlign.center,
+                                                  style: headerStyle,
                                                 ),
                                               ),
                                               row: -1,
@@ -261,17 +300,7 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                                                     textAlign: row < 5
                                                         ? TextAlign.right
                                                         : TextAlign.left,
-                                                    style: TextStyle(
-                                                      color: row == 3
-                                                          ? blue
-                                                          : summaryText,
-                                                      fontWeight: row == 3
-                                                          ? FontWeight.w800
-                                                          : FontWeight.w600,
-                                                      fontFeatures: const [
-                                                        FontFeature.tabularFigures(),
-                                                      ],
-                                                    ),
+                                                    style: valueStyle(row),
                                                   ),
                                                 ),
                                                 row: row,

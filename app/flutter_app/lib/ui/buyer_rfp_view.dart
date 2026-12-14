@@ -69,6 +69,8 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
   String? _error;
   String? _status;
   BuyerRfpStore get _store => widget.store!;
+  bool get _updatingRegistration =>
+      widget.demo && _record?.registeredAt != null;
 
   @override
   void initState() {
@@ -300,7 +302,7 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
     });
     String? reading;
     try {
-      if (register) {
+      if (register && !_updatingRegistration) {
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
@@ -338,7 +340,7 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
         id: _id,
         title: title,
         updatedAt: DateTime.now(),
-        registeredAt: register ? _registrationAttempt : null,
+        registeredAt: register ? _record?.registeredAt ?? _registrationAttempt : null,
         version: _record?.version,
         files: [for (final item in valid) item.file!],
       );
@@ -398,12 +400,13 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
 
   Widget _page(BuildContext context) {
     final isList = !widget.editing && widget.recordId == null;
-    final editing = widget.editing && _record?.registeredAt == null;
+    final editing = widget.editing &&
+        (_record?.registeredAt == null || _updatingRegistration);
     final record = _record;
     final title = isList
         ? '내 RFP·발주 관리'
         : editing
-        ? 'RFP 등록'
+        ? (_updatingRegistration ? 'RFP 수정' : 'RFP 등록')
         : '등록본 다시 열기';
     return PageSurface(
       children: [
@@ -550,14 +553,19 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                OutlinedButton(
-                  onPressed: _busy ? null : () => _save(register: false),
-                  child: const Text('임시저장'),
-                ),
+                if (!_updatingRegistration)
+                  OutlinedButton(
+                    onPressed: _busy ? null : () => _save(register: false),
+                    child: const Text('임시저장'),
+                  ),
                 FilledButton.icon(
                   onPressed: _busy ? null : () => _save(register: true),
                   icon: const Icon(Icons.lock_outline, size: 18),
-                  label: Text(_busy ? '처리 중' : '확인 후 등록'),
+                  label: Text(_busy
+                      ? '처리 중'
+                      : _updatingRegistration
+                      ? '수정 저장'
+                      : '확인 후 등록'),
                 ),
               ],
             ),
@@ -747,18 +755,26 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
         if (record.registeredAt case final date?)
           Text('등록 시각 ${_rfpDate(date)}'),
         Text('첨부 ${record.files.length}개'),
+        if (widget.demo && record.registeredAt != null) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => context.go(_draftPath(record.id)),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: const Text('RFP 수정'),
+          ),
+        ],
       ],
     ),
   );
 
   Widget _columns(Widget left, Widget right) => LayoutBuilder(
     builder: (context, size) => size.maxWidth >= 720
-        ? Table(
-            defaultVerticalAlignment:
-                TableCellVerticalAlignment.intrinsicHeight,
-            columnWidths: const {1: FixedColumnWidth(16)},
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TableRow(children: [left, const SizedBox.shrink(), right]),
+              Expanded(child: left),
+              const SizedBox(width: 16),
+              Expanded(child: right),
             ],
           )
         : Column(

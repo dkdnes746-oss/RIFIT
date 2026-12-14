@@ -18,6 +18,7 @@ import 'main.dart' show initializeRepository;
 import 'ui/buyer_assistant_chat.dart';
 import 'ui/buyer_compare_view.dart';
 import 'ui/buyer_companies_view.dart';
+import 'ui/buyer_contract_reviews.dart';
 import 'ui/buyer_rfp_browser.dart';
 import 'ui/buyer_rfp_view.dart';
 import 'ui/buyer_showroom_view.dart';
@@ -53,6 +54,7 @@ enum WorkMenu {
   rfp(CompanyRole.buyer, 'RFP등록', Icons.assignment_outlined),
   showroom(CompanyRole.buyer, buyerShowroomLabel, Icons.storefront_outlined),
   consulting(CompanyRole.buyer, 'BPO Consulting', Icons.forum_outlined),
+  buyerReviews(CompanyRole.buyer, '계약·후기', Icons.rate_review_outlined),
   buyerCommunity(CompanyRole.buyer, '커뮤니티', Icons.chat_bubble_outline),
   bids(CompanyRole.vendor, '입찰 공고', Icons.list_alt_outlined),
   inbox(CompanyRole.vendor, 'Workspace', Icons.inventory_2_outlined),
@@ -528,6 +530,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
                   justSaved: state.uri.queryParameters['saved'] == '1',
                 ),
         WorkMenu.consulting => RoleConsulting(model: model),
+        WorkMenu.buyerReviews => BuyerContractReviews(demo: model.isDemo),
         WorkMenu.buyerCommunity || WorkMenu.vendorCommunity =>
           WorkspaceCommunity(
             key: ValueKey(model.organization!.role),
@@ -804,7 +807,9 @@ class _WorkShellState extends State<_WorkShell> {
       context.go(path);
     }
 
-    final workspaceExpanded = model.vendorWorkspaceExpanded;
+    bool expanded(WorkMenu menu) => menu == WorkMenu.inbox
+        ? model.vendorWorkspaceExpanded
+        : model.buyerComparisonExpanded;
     final menuDuration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 220);
@@ -847,7 +852,8 @@ class _WorkShellState extends State<_WorkShell> {
           (menu) =>
               menu.role == organization.role &&
               menu != WorkMenu.history &&
-              menu != WorkMenu.alerts,
+              menu != WorkMenu.alerts &&
+              (menu != WorkMenu.buyerReviews || model.isDemo),
         )) ...[
           ListTile(
             key: ValueKey('role-menu-${menu.name}'),
@@ -860,26 +866,28 @@ class _WorkShellState extends State<_WorkShell> {
                 menu != WorkMenu.inbox,
             leading: Icon(menu.icon, size: 20),
             title: Text(menu.label),
-            trailing: menu == WorkMenu.inbox
+            trailing: menu == WorkMenu.inbox || menu == WorkMenu.compare
                 ? AnimatedRotation(
-                    turns: workspaceExpanded ? .5 : 0,
+                    turns: expanded(menu) ? .5 : 0,
                     duration: menuDuration,
                     curve: Curves.easeInOutCubic,
                     child: Icon(
                       Icons.expand_more,
-                      semanticLabel: workspaceExpanded ? '펼쳐짐' : '접힘',
+                      semanticLabel: expanded(menu) ? '펼쳐짐' : '접힘',
                     ),
                   )
                 : null,
-            onTap: menu == WorkMenu.inbox
-                ? model.toggleVendorWorkspace
-                : () => navigate(navContext, menu.path),
+            onTap: switch (menu) {
+              WorkMenu.inbox => model.toggleVendorWorkspace,
+              WorkMenu.compare => model.toggleBuyerComparison,
+              _ => () => navigate(navContext, menu.path),
+            },
           ),
-          if (menu == WorkMenu.inbox)
+          if (menu == WorkMenu.inbox || menu == WorkMenu.compare)
             TweenAnimationBuilder<double>(
               duration: menuDuration,
               curve: Curves.easeInOutCubic,
-              tween: Tween(end: workspaceExpanded ? 1.0 : 0.0),
+              tween: Tween(end: expanded(menu) ? 1.0 : 0.0),
               builder: (context, progress, child) => progress == 0
                   ? const SizedBox.shrink()
                   : ClipRect(
@@ -890,19 +898,24 @@ class _WorkShellState extends State<_WorkShell> {
                       ),
                     ),
               child: ExcludeSemantics(
-                excluding: !workspaceExpanded,
+                excluding: !expanded(menu),
                 child: ExcludeFocus(
-                  excluding: !workspaceExpanded,
+                  excluding: !expanded(menu),
                   child: IgnorePointer(
-                    ignoring: !workspaceExpanded,
+                    ignoring: !expanded(menu),
                     child: Padding(
                       padding: const EdgeInsets.only(left: 18),
                       child: Column(
                         children: [
-                          for (final (label, path, active) in [
-                            ('RFP 진행 현황', vendorProgressPath, selected == WorkMenu.inbox),
-                            ('입찰 이력', vendorHistoryPath, selected == WorkMenu.history),
-                          ])
+                          for (final (label, path, active) in menu == WorkMenu.inbox
+                              ? [
+                                  ('RFP 진행 현황', vendorProgressPath, selected == WorkMenu.inbox),
+                                  ('입찰 이력', vendorHistoryPath, selected == WorkMenu.history),
+                                ]
+                              : [
+                                  (comparisonDirectLabel, comparisonDirectPath, selected == WorkMenu.compare && !widget.comparisonRecommendation),
+                                  (comparisonRecommendationLabel, comparisonRecommendationPath, selected == WorkMenu.compare && widget.comparisonRecommendation),
+                                ])
                             ListTile(
                               key: ValueKey(path),
                               shape: RoundedRectangleBorder(
@@ -921,33 +934,6 @@ class _WorkShellState extends State<_WorkShell> {
                 ),
               ),
             ),
-          if (menu == WorkMenu.compare)
-            for (final (label, path, active) in [
-              (
-                comparisonDirectLabel,
-                comparisonDirectPath,
-                !widget.comparisonRecommendation,
-              ),
-              (
-                comparisonRecommendationLabel,
-                comparisonRecommendationPath,
-                widget.comparisonRecommendation,
-              ),
-            ])
-              Padding(
-                padding: const EdgeInsets.only(left: 18),
-                child: ListTile(
-                  key: ValueKey(path),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  selected: selected == WorkMenu.compare && active,
-                  minLeadingWidth: 20,
-                  leading: const Icon(Icons.chevron_right, size: 16),
-                  title: Text(label, style: const TextStyle(fontSize: 14)),
-                  onTap: () => navigate(navContext, path),
-                ),
-              ),
         ],
         const Divider(height: 24, color: Color(0xFF496682)),
         if (widget.onAdmin != null && !widget.inspection)

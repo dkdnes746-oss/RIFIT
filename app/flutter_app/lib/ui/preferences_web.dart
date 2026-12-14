@@ -36,3 +36,11 @@ String? readVendorBidFavorites() =>
 
 void writeVendorBidFavorites(String value) =>
     web.window.localStorage.setItem(_vendorBidFavoritesKey, value);
+
+const _buyerContractReviewKey = 'rifit.buyer-contract-reviews.preview.v1';
+
+String? readBuyerContractReviews() =>
+    web.window.localStorage.getItem(_buyerContractReviewKey);
+
+void writeBuyerContractReviews(String value) =>
+    web.window.localStorage.setItem(_buyerContractReviewKey, value);

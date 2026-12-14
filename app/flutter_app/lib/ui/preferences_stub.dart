@@ -19,3 +19,9 @@ void writeCommunityPreview(String key, String value) =>
 String? readVendorBidFavorites() => null;
 
 void writeVendorBidFavorites(String value) {}
+
+String? _buyerContractReviews;
+
+String? readBuyerContractReviews() => _buyerContractReviews;
+
+void writeBuyerContractReviews(String value) => _buyerContractReviews = value;

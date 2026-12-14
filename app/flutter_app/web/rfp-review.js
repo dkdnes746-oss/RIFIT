@@ -64,11 +64,13 @@
       const files = transaction.objectStore('files');
       const request = records.get(record.id);
       transaction.onabort = () => reject(transaction.error ?? new Error('Storage interrupted'));
-      transaction.oncomplete = resolve;
+      let saved;
+      transaction.oncomplete = () => resolve(JSON.stringify(saved));
       request.onsuccess = () => {
         const previous = request.result;
-        if (previous?.registeredAt) {
-          if (previous.registeredAt !== record.registeredAt) transaction.abort();
+        if ((previous?.version ?? null) !== (record.version ?? null) ||
+            (previous?.registeredAt && Date.parse(previous.registeredAt) !== Date.parse(record.registeredAt))) {
+          transaction.abort();
           return;
         }
         const previousIds = new Set(previous?.files.map((file) => file.id) ?? []);
@@ -83,7 +85,8 @@
         for (const [index, file] of record.files.entries()) {
           if (!previousIds.has(file.id)) files.put(byteArrays[index], record.id + '/' + file.id);
         }
-        records.put(record);
+        saved = { ...record, version: crypto.randomUUID() };
+        records.put(saved);
       };
     });
   }
@@ -325,8 +328,10 @@
     },
     async readFile(id, fileId) {
       const bytes = await get('files', id + '/' + fileId);
-      if (!bytes) throw new Error('Saved file was not found');
-      return bytes;
+      if (bytes instanceof Uint8Array) return bytes;
+      if (bytes instanceof ArrayBuffer) return new Uint8Array(bytes);
+      if (bytes instanceof Blob) return new Uint8Array(await bytes.arrayBuffer());
+      throw new Error('Saved file was not found');
     },
     save,
   });

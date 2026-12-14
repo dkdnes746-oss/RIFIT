@@ -726,8 +726,8 @@ class _ComparisonOpinion extends StatelessWidget {
                 TextSpan(
                   text:
                       '확인된 업체 간 해당 분야 매출액의 최고·최저 차이는 '
-                      '${summaryNumber(_spread(fieldSales))}억 원이고, 비중의 차이는 '
-                      '${summaryNumber(_spread(shares))}%p입니다.',
+                      '${summaryNumber(_spread(fieldSales))}억 원입니다. '
+                      '${shares.length > 1 ? '비중의 차이는 ${summaryNumber(_spread(shares))}%입니다.' : ''}',
                 ),
             ],
           ]),
@@ -737,7 +737,7 @@ class _ComparisonOpinion extends StatelessWidget {
             if (margins.length > 1)
               TextSpan(
                 text:
-                    '확인된 업체 간 영업이익률의 최고·최저 차이는 ${_spread(margins).toStringAsFixed(2)}%p입니다. ',
+                    '확인된 업체 간 영업이익률의 최고·최저 차이는 ${_spread(margins).toStringAsFixed(2)}%입니다. ',
               ),
             const TextSpan(
               text:
