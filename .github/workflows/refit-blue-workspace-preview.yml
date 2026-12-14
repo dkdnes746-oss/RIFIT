@@ -1,0 +1,35 @@
+name: Build original REFIT Blue workspace preview
+
+on:
+  push:
+    branches: [codex/refit-blue-workspace-preview-build]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: subosito/flutter-action@835556bdbcaad4a6dc140fd68af2662b10a53df4
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+      - name: Build the sample-only original workspace
+        working-directory: app/flutter_app
+        run: |
+          flutter pub get
+          flutter build web --target lib/role_workspace.dart \
+            --base-href /RIFIT/refit-blue-access-preview/blue-workspace/ \
+            --output "$RUNNER_TEMP/preview/blue-workspace" --no-web-resources-cdn \
+            --dart-define=REFIT_RFP_REVIEW=true --dart-define=REFIT_PREVIEW_ROLE_ENTRY=true
+      - name: Save the preview build for verification
+        run: |
+          export GIT_INDEX_FILE="$RUNNER_TEMP/refit-preview-index"
+          export GIT_WORK_TREE="$RUNNER_TEMP/preview"
+          git add -- blue-workspace
+          tree=$(git write-tree)
+          revision=$(git -c user.name='RIFIT Preview CI' -c user.email='github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -m "Build workspace preview for $GITHUB_SHA")
+          git push origin "$revision:refs/heads/codex/refit-blue-workspace-preview-artifact"

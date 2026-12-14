@@ -40,6 +40,7 @@ const navy = Color(0xFF17365D);
 const blue = Color(0xFF2563EB);
 const mist = Color(0xFFF4F7FB);
 const _rfpReviewBuild = bool.fromEnvironment('REFIT_RFP_REVIEW');
+const _previewRoleEntry = bool.fromEnvironment('REFIT_PREVIEW_ROLE_ENTRY');
 const _privateRfpLive = bool.fromEnvironment('REFIT_BUYER_RFP_LIVE');
 
 enum WorkMenu {
@@ -88,8 +89,13 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
   String? _inspectionId;
   final _modelsChanged = ValueNotifier<int>(0);
   bool _unavailable = false;
+  late final CompanyRole? _entryRole = _rfpReviewBuild && _previewRoleEntry
+      ? parseRole(Uri.base.queryParameters['role'])
+      : null;
   late final GoRouter _router = GoRouter(
-    initialLocation: '/login',
+    initialLocation: _entryRole == null
+        ? '/login'
+        : WorkMenu.first(_entryRole!).path,
     redirect: (_, state) {
       final path = state.uri.path;
       if (const {
@@ -153,7 +159,15 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
   @override
   void initState() {
     super.initState();
-    if (!_rfpReviewBuild) _connect();
+    final role = _entryRole;
+    if (role != null) {
+      _sample = WorkspaceController(
+        DemoRepository(role: role),
+        prefetchBids: role == CompanyRole.vendor,
+      );
+    } else if (!_rfpReviewBuild) {
+      _connect();
+    }
   }
 
   Future<void> _connect() async {
