@@ -639,7 +639,7 @@ class _Overview extends StatelessWidget {
   }
 }
 
-class _RequirementRow extends StatelessWidget {
+class _RequirementRow extends StatefulWidget {
   const _RequirementRow({
     super.key,
     required this.item,
@@ -657,7 +657,15 @@ class _RequirementRow extends StatelessWidget {
   final VoidCallback upload;
 
   @override
+  State<_RequirementRow> createState() => _RequirementRowState();
+}
+
+class _RequirementRowState extends State<_RequirementRow> {
+  var _showDetails = false;
+
+  @override
   Widget build(BuildContext context) {
+    final _RequirementRow(:item, :archive, :disabled, :model, :edit, :upload) = widget;
     final source = archive.files
         .where((file) => file.path == item.sourcePath)
         .firstOrNull;
@@ -680,10 +688,7 @@ class _RequirementRow extends StatelessWidget {
         )
         .toList();
     final uploadAvailable = !generic && item.method == RfpMethod.upload;
-    final actions = Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      children: [
+    final actions = <Widget>[
         if (uploadAvailable)
           OutlinedButton.icon(
             onPressed: disabled ? null : upload,
@@ -702,8 +707,7 @@ class _RequirementRow extends StatelessWidget {
           icon: const Icon(Icons.fact_check_outlined, size: 18),
           label: const Text('서류 확인'),
         ),
-      ],
-    );
+    ];
 
     final completed = item.status == RfpStatus.complete;
     final needsAttention =
@@ -758,8 +762,6 @@ class _RequirementRow extends StatelessWidget {
               StatusLabel(item.application.label),
           ],
         ),
-        const SizedBox(height: 7),
-        Text('원문 · $origin · $reference', style: text.bodySmall),
       ],
     );
     final details = Column(
@@ -769,6 +771,7 @@ class _RequirementRow extends StatelessWidget {
         const SizedBox(height: 4),
         Text('제출 기한 · ${rfpDate(item.deadline)}', style: text.bodySmall),
         Text('담당자 · $assignee', style: text.bodySmall),
+        Text('원문 · $origin · $reference', style: text.bodySmall),
         if (item.method == RfpMethod.upload)
           Text('연결 파일 · ${file?.name ?? '등록 전'}', style: text.bodySmall),
         if (item.evidence case final evidence? when evidence.isNotEmpty)
@@ -849,15 +852,18 @@ class _RequirementRow extends StatelessWidget {
                       children: [
                         Expanded(child: summary),
                         const SizedBox(width: 16),
-                        Expanded(child: details),
-                        const SizedBox(width: 16),
                         SizedBox(
                           width: 244,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [actions, documentTools],
+                            children: [
+                              Wrap(spacing: 8, runSpacing: 6, children: actions),
+                              documentTools,
+                            ],
                           ),
                         ),
+                        const SizedBox(width: 16),
+                        Expanded(child: details),
                       ],
                     )
                   : Column(
@@ -865,10 +871,25 @@ class _RequirementRow extends StatelessWidget {
                       children: [
                         summary,
                         const SizedBox(height: 8),
-                        actions,
-                        const SizedBox(height: 8),
-                        details,
-                        documentTools,
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            ...actions,
+                            Semantics(
+                              expanded: _showDetails,
+                              child: TextButton(
+                                onPressed: () => setState(() => _showDetails = !_showDetails),
+                                child: Text(_showDetails ? '상세 접기' : '상세'),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_showDetails) ...[
+                          const SizedBox(height: 8),
+                          details,
+                          documentTools,
+                        ],
                       ],
                     );
             },
