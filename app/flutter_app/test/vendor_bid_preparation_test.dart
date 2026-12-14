@@ -139,6 +139,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     Future<void> tap(Finder finder) async {
+      expect(finder, findsOneWidget);
       await tester.ensureVisible(finder);
       await tester.pumpAndSettle();
       await tester.tap(finder);
@@ -194,7 +195,7 @@ void main() {
     await tap(review);
     expect(find.byType(AlertDialog), findsOneWidget);
     await tap(find.text('취소'));
-    await tap(find.text('RFP 진행 현황으로'));
+    await tap(progress);
     final preparedBid = find.byKey(const ValueKey('progress-sample-contact'));
     final progressList = find.byKey(const PageStorageKey('vendor-progress-list'));
     await tester.scrollUntilVisible(
