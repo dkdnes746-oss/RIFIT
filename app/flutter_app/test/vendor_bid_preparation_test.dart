@@ -193,6 +193,12 @@ void main() {
     await tap(find.text('취소'));
     await tap(find.text('RFP 진행 현황으로'));
     final preparedBid = find.byKey(const ValueKey('progress-sample-contact'));
+    final progressList = find.byKey(const PageStorageKey('vendor-progress-list'));
+    await tester.scrollUntilVisible(
+      preparedBid,
+      160,
+      scrollable: find.descendant(of: progressList, matching: find.byType(Scrollable)),
+    );
     await tap(preparedBid);
     final archive = find.byType(VendorArchiveWorkspace);
     expect(tester.widget<VendorArchiveWorkspace>(archive).embedded, isTrue);
