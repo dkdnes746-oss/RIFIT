@@ -7,7 +7,7 @@
   <title>기업정보 대시보드 | REFIT</title>
   <link rel="icon" href="../../../assets/refit-icon.png" type="image/png">
   <link rel="stylesheet" href="../../../assets/pretendard/pretendard.css">
-  <link rel="stylesheet" href="../../workspace.css">
+  <link rel="stylesheet" href="../../workspace.css?v=3">
 </head>
 <body>
   <a class="skip" href="#main">본문 바로가기</a>
@@ -22,13 +22,29 @@
   <main id="main" tabindex="-1">
     <section class="wrap interior workspace" aria-labelledby="buyer-title">
       <div class="workspace-heading">
-        <a class="back-link" href="../"><span class="arrow arrow-back" aria-hidden="true"></span> 역할 선택으로 돌아가기</a>
+        <a class="back-link" href="../"><span class="arrow arrow-back" aria-hidden="true"></span> 기업별 기능으로 돌아가기</a>
         <span class="sample-label">사용기업 · 샘플 데이터</span>
       </div>
       <h1 id="buyer-title" tabindex="-1">기업정보 대시보드</h1>
       <p class="lead">운영업체의 실적을 같은 기준으로 비교하세요.</p>
-      <div class="workspace-panel">
-        <div class="panel-head"><h2>물류 운영 업체 비교</h2><p>2025년 실적</p></div>
+      <section class="workspace-panel" aria-labelledby="company-overview">
+        <div class="panel-head"><h2 id="company-overview">샘플 물류 A</h2><p>2025년 실적</p></div>
+        <dl class="company-metrics">
+          <div><dt>매출액</dt><dd>742억 원</dd></div>
+          <div><dt>영업이익</dt><dd>29.7억 원</dd></div>
+          <div><dt>물류 매출 비중</dt><dd>60%</dd></div>
+        </dl>
+        <details class="disclosure">
+          <summary>샘플 물류 A 매출 추이 보기</summary>
+          <dl class="bar-table">
+            <div><dt>2023년</dt><dd><span aria-hidden="true" style="--bar:77.5%"></span><strong>620억 원</strong></dd></div>
+            <div><dt>2024년</dt><dd><span aria-hidden="true" style="--bar:86%"></span><strong>688억 원</strong></dd></div>
+            <div><dt>2025년</dt><dd><span aria-hidden="true" style="--bar:92.75%"></span><strong>742억 원</strong></dd></div>
+          </dl>
+        </details>
+      </section>
+      <section class="workspace-panel" id="compare" tabindex="-1" aria-labelledby="compare-title">
+        <div class="panel-head"><h2 id="compare-title">물류 운영 업체 비교</h2><p>2025년 실적</p></div>
         <table>
           <caption class="visually-hidden">2025년 물류 운영 업체 비교</caption>
           <thead><tr><th scope="col">비교 항목</th><th scope="col">샘플 물류 A</th><th scope="col">샘플 물류 B</th></tr></thead>
@@ -38,15 +54,7 @@
             <tr><th scope="row">물류 매출 비중</th><td>60%</td><td>70%</td></tr>
           </tbody>
         </table>
-        <details class="disclosure">
-          <summary>샘플 물류 A 매출 추이 보기</summary>
-          <dl class="bar-table">
-            <div><dt>2023년</dt><dd><span aria-hidden="true" style="--bar:77.5%"></span><strong>620억 원</strong></dd></div>
-            <div><dt>2024년</dt><dd><span aria-hidden="true" style="--bar:86%"></span><strong>688억 원</strong></dd></div>
-            <div><dt>2025년</dt><dd><span aria-hidden="true" style="--bar:92.75%"></span><strong>742억 원</strong></dd></div>
-          </dl>
-        </details>
-      </div>
+      </section>
     </section>
   </main>
 </body>

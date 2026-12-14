@@ -70,7 +70,7 @@ h1 { font-size: clamp(32px, 5.3vw, 56px); line-height: 1.12; font-weight: 760; l
 .roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 34px; }
 .role {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto auto 1fr;
   gap: 12px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -147,3 +147,21 @@ progress { width: 100%; margin: 8px 0 11px; height: 10px; accent-color: #7da9ff;
   .checklist label { gap: 8px; }
 }
 .trial-footer { margin-top: 22px; }
+
+.role-features { list-style: none; padding: 0; margin: 4px 0 0; align-self: start; }
+.role-features li + li { margin-top: 8px; }
+.role-features .role-link { margin: 0; }
+.company-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; border-top: 1px solid var(--line); padding: 14px 20px; }
+.company-metrics dt, .rfp-result dt { color: var(--muted); font-size: 14px; }
+.company-metrics dd { margin-top: 5px; font-size: clamp(15px, 2.6vw, 24px); font-weight: 730; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#compare { scroll-margin-top: 16px; }
+.rfp-form, .rfp-result { width: min(100%, 640px); padding: clamp(16px, 4vw, 26px); }
+.rfp-form, .rfp-field, .rfp-result, .rfp-result dl { display: grid; gap: 16px; }
+.rfp-field { gap: 8px; }
+.rfp-field label { font-weight: 700; }
+.rfp-field input, .rfp-field textarea { width: 100%; min-height: 48px; padding: 11px 12px; border: 1px solid #6689b2; border-radius: 8px; background: var(--ink); color: inherit; font: inherit; line-height: 1.5; }
+.rfp-field textarea { resize: vertical; }
+.rfp-field ::placeholder { color: var(--muted); }
+.rfp .button { font-family: inherit; justify-self: start; cursor: pointer; }
+.rfp .button:disabled { opacity: .6; cursor: default; }
+.rfp-result dd { margin-top: 5px; white-space: pre-wrap; overflow-wrap: anywhere; }

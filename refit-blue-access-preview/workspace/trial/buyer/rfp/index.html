@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#091525">
+  <title>RFP 등록 | REFIT</title>
+  <link rel="icon" href="../../../../assets/refit-icon.png" type="image/png">
+  <link rel="stylesheet" href="../../../../assets/pretendard/pretendard.css">
+  <link rel="stylesheet" href="../../../workspace.css?v=3">
+  <script src="./rfp.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">본문 바로가기</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../../../../" aria-label="리핏 홈">
+        <img src="../../../../assets/refit-lockup.png" width="110" height="31" alt="">
+      </a>
+      <a class="header-link" href="../../../../">홈으로</a>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="wrap interior workspace rfp" aria-labelledby="rfp-title">
+      <div class="workspace-heading">
+        <a class="back-link" href="../../"><span class="arrow arrow-back" aria-hidden="true"></span> 기업별 기능으로 돌아가기</a>
+        <span class="sample-label">사용기업 · 샘플 등록</span>
+      </div>
+      <h1 id="rfp-title">RFP 등록</h1>
+      <p class="lead" id="rfp-instructions">사업명과 업무 범위를 입력해 제안요청서 등록을 체험하세요. 내용은 이 화면에만 표시됩니다.</p>
+      <form class="workspace-panel rfp-form" id="rfp-form" aria-describedby="rfp-instructions" autocomplete="off">
+        <div class="rfp-field">
+          <label for="rfp-name">RFP 제목</label>
+          <input type="text" id="rfp-name" name="title" placeholder="예: 물류센터 운영 지원…" maxlength="80" required>
+        </div>
+        <div class="rfp-field">
+          <label for="rfp-scope">업무 범위</label>
+          <textarea id="rfp-scope" name="scope" rows="5" maxlength="1600" placeholder="예: 피킹·포장, 입출고, 주간 재고 보고…" required></textarea>
+        </div>
+        <button type="submit" class="button button-primary" id="register" disabled>샘플 RFP 등록</button>
+        <noscript><p class="help">등록을 체험하려면 자바스크립트를 켜 주세요.</p></noscript>
+      </form>
+      <section class="workspace-panel rfp-result" id="rfp-result" aria-labelledby="rfp-result-title" hidden>
+        <h2 id="rfp-result-title" tabindex="-1">샘플 RFP를 등록했습니다</h2>
+        <dl>
+          <div><dt>RFP 제목</dt><dd id="result-name"></dd></div>
+          <div><dt>업무 범위</dt><dd id="result-scope"></dd></div>
+        </dl>
+        <button type="button" class="button button-secondary" id="edit-rfp">내용 수정</button>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

@@ -4,6 +4,7 @@ const routes = new Map(
 const unavailable = document.getElementById('unknown');
 const main = document.getElementById('main');
 const sampleAliases = new Map([
+  ['/login', './trial/?entry=login'],
   ['/sample', './trial/'],
   ['/work/buyer/companies', './trial/buyer/'],
   ['/work/vendor/inbox', './trial/vendor/'],
