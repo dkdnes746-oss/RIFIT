@@ -5,8 +5,8 @@ const unavailable = document.getElementById('unknown');
 const main = document.getElementById('main');
 const sampleAliases = new Map([
   ['/sample', './trial/'],
-  ['/work/buyer/companies', './trial/buyer/'],
-  ['/work/vendor/inbox', './trial/vendor/'],
+  ['/work/buyer/companies', 'https://rifit-fb9a1-blue.web.app/workspace/#/work/buyer/companies'],
+  ['/work/vendor/inbox', 'https://rifit-fb9a1-blue.web.app/workspace/#/work/vendor/inbox'],
 ]);
 
 function showRoute({ focus = false } = {}) {
