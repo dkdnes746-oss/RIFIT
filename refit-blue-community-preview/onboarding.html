@@ -14,8 +14,8 @@
   <link rel="icon" href="./assets/refit-icon.png" type="image/png">
   <link rel="stylesheet" href="./assets/pretendard/pretendard.css?v=20261209-18">
   <link rel="stylesheet" href="./style.css?v=9">
-  <link rel="stylesheet" href="./role-preview.css?v=1">
-  <script type="module" src="./onboarding-home.js?v=1"></script>
+  <link rel="stylesheet" href="./role-preview.css?v=2">
+  <script type="module" src="./onboarding-home.js?v=2"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -79,16 +79,17 @@
               </div>
             </div>
           </div>
-          <a class="role-scroll-link" href="#role-demo-window">시연 보기 <span aria-hidden="true"></span></a>
+          <button class="role-scroll-link" type="button" data-demo-open aria-expanded="false" aria-controls="role-demo-window">시연 보기 <span aria-hidden="true"></span></button>
         </div>
 
         <div class="role-demo-stage" id="role-demo-window">
-          <div class="role-demo is-waiting" inert>
+          <div class="role-demo is-waiting" role="region" aria-labelledby="role-demo-label" inert>
             <div class="role-demo-bar">
-              <p class="role-demo-label" data-demo-label aria-live="polite">사용기업 시연</p>
+              <p class="role-demo-label" id="role-demo-label" aria-live="polite">사용기업 시연</p>
               <div class="role-demo-controls" role="group" aria-label="시연 재생 제어">
                 <button type="button" data-demo-toggle>일시정지</button>
                 <button type="button" data-demo-replay>다시 보기</button>
+                <button type="button" class="role-demo-close" data-demo-close aria-label="시연 닫기"><span aria-hidden="true">×</span></button>
               </div>
             </div>
             <div class="role-screen">

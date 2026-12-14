@@ -1,8 +1,11 @@
 export function mountRolePreview() {
   const preview = document.querySelector('[data-role-preview]');
   const header = document.querySelector('.site-header');
+  const opening = preview.querySelector('.role-opening');
   const stage = preview.querySelector('#role-demo-window');
   const demo = stage.querySelector('.role-demo');
+  const open = preview.querySelector('[data-demo-open]');
+  const close = demo.querySelector('[data-demo-close]');
   const choices = Array.from(preview.querySelectorAll('[data-demo-choice]'));
   const videos = new Map(Array.from(preview.querySelectorAll('[data-demo-video]'), (video) => [video.dataset.demoVideo, video]));
   const rail = preview.querySelector('[data-demo-rail]');
@@ -10,7 +13,7 @@ export function mountRolePreview() {
   const track = rail.querySelector('.role-rail-track');
   const trail = rail.querySelector('.role-rail-trail');
   const point = rail.querySelector('.role-rail-point');
-  const label = preview.querySelector('[data-demo-label]');
+  const label = demo.querySelector('#role-demo-label');
   const toggle = preview.querySelector('[data-demo-toggle]');
   const replay = preview.querySelector('[data-demo-replay]');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -19,7 +22,9 @@ export function mountRolePreview() {
   let visibleRole = 'buyer';
   let demoVisible = false;
   let resumeOnReveal = true;
-  let previousScrollY = window.scrollY;
+  let previousScrollY = Math.max(0, window.scrollY);
+  let scrollRun = 0;
+  let autoRevealBlocked = false;
   const roleTravelDuration = 1180;
   const loopTravelDuration = 2450;
   let travelFrame = 0;
@@ -154,31 +159,50 @@ export function mountRolePreview() {
   }
 
   function revealDemo() {
+    if (demoVisible) return;
     demoVisible = true;
     if (!activeVideo().src) loadSources();
+    stage.classList.add('is-open');
     demo.classList.remove('is-waiting');
     demo.inert = false;
+    open.setAttribute('aria-expanded', 'true');
     if (resumeOnReveal) play(activeVideo());
   }
 
   function hideDemo() {
+    if (!demoVisible) return;
     demoVisible = false;
     const video = activeVideo();
     resumeOnReveal = !video.paused && !video.ended;
     video.pause();
+    if (demo.contains(document.activeElement)) open.focus({ preventScroll: true });
+    stage.classList.remove('is-open');
     demo.classList.add('is-waiting');
     demo.inert = true;
+    open.setAttribute('aria-expanded', 'false');
+  }
+
+  function dismissDemo() {
+    autoRevealBlocked = true;
+    hideDemo();
   }
 
   function updateDemoOnScroll() {
-    const scrollY = window.scrollY;
-    const direction = Math.sign(scrollY - previousScrollY);
+    const scrollY = Math.max(0, window.scrollY);
+    const delta = scrollY - previousScrollY;
     previousScrollY = scrollY;
-    const { top, bottom } = stage.getBoundingClientRect();
-    const visibleDepth = Math.min(152, window.innerHeight * 0.24);
-    if (demoVisible) {
-      if (direction < 0 && (scrollY === 0 || top >= window.innerHeight - visibleDepth + 36)) hideDemo();
-    } else if (direction > 0 && top <= window.innerHeight - visibleDepth && bottom > header.offsetHeight) {
+    if (!delta) return;
+    scrollRun = Math.sign(scrollRun) === Math.sign(delta) ? scrollRun + delta : delta;
+
+    if (scrollRun <= -18 || (delta < 0 && scrollY === 0)) {
+      autoRevealBlocked = false;
+      hideDemo();
+    }
+
+    const openingIsVisible = opening.getBoundingClientRect().bottom > window.innerHeight * 0.48;
+    if (!openingIsVisible) {
+      hideDemo();
+    } else if (!demoVisible && !autoRevealBlocked && scrollRun >= 52 && scrollY >= 52) {
       revealDemo();
     }
   }
@@ -188,6 +212,17 @@ export function mountRolePreview() {
   }
 
   for (const choice of choices) choice.addEventListener('click', () => choose(choice.dataset.demoChoice));
+  open.addEventListener('click', () => {
+    revealDemo();
+    close.focus({ preventScroll: true });
+  });
+  close.addEventListener('click', dismissDemo);
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && demoVisible) dismissDemo();
+  });
+  document.addEventListener('click', event => {
+    if (event.target.closest('a[href^="#"]')) dismissDemo();
+  });
   for (const video of videos.values()) {
     for (const event of ['play', 'pause', 'ended']) video.addEventListener(event, updateControls);
   }
