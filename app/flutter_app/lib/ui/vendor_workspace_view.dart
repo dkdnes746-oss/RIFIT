@@ -221,26 +221,43 @@ class _VendorArchiveWorkspaceState extends State<VendorArchiveWorkspace> {
       else ...[
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: Column(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  archive.title,
-                  style: const TextStyle(
-                    fontFamily: 'Pretendard',
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                    color: _navy,
-                  ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        archive.title,
+                        style: const TextStyle(
+                          fontFamily: 'Pretendard',
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: _navy,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      plan.agency,
+                      style: const TextStyle(fontFamily: 'Pretendard', fontSize: 14),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                plan.agency,
-                style: const TextStyle(fontFamily: 'Pretendard', fontSize: 14),
-              ),
+              if (widget.embedded && !widget.history) ...[
+                const SizedBox(width: 12),
+                OutlinedButton.icon(
+                  onPressed: work
+                      ? null
+                      : () => context.push<void>(vendorArchivePath(archive.id), extra: true),
+                  icon: const Icon(Icons.open_in_full, size: 16),
+                  label: const Text('업무함 열기'),
+                ),
+              ],
             ],
           ),
         ),

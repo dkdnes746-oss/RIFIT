@@ -190,6 +190,16 @@ void main() {
     expect(find.text('서류 정보 수정'), findsNothing);
     await tap(review);
     expect(find.byType(AlertDialog), findsOneWidget);
+    await tap(find.text('취소'));
+    await tap(find.text('RFP 진행 현황으로'));
+    final preparedBid = find.byKey(const ValueKey('progress-sample-contact'));
+    await tap(preparedBid);
+    final archive = find.byType(VendorArchiveWorkspace);
+    expect(tester.widget<VendorArchiveWorkspace>(archive).embedded, isTrue);
+    await tap(find.text('업무함 열기'));
+    expect(tester.widget<VendorArchiveWorkspace>(archive).embedded, isFalse);
+    await tap(find.text('RFP 진행 현황으로'));
+    expect(tester.widget<VendorArchiveWorkspace>(archive).embedded, isTrue);
     expect(tester.takeException(), isNull);
   });
 }
