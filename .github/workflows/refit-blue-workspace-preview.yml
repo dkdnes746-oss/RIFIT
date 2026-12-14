@@ -22,7 +22,6 @@ jobs:
         run: |
           set -o pipefail
           log="$RUNNER_TEMP/refit-workspace-checks.log"
-          trap 'result=$?; if [ "$result" -ne 0 ]; then printf "\n### Flutter checks\n\n\`\`\`text\n" >> "$GITHUB_STEP_SUMMARY"; tr "\r" "\n" < "$log" | tail -100 >> "$GITHUB_STEP_SUMMARY"; printf "\n\`\`\`\n" >> "$GITHUB_STEP_SUMMARY"; fi' EXIT
           exec > >(tee "$log") 2>&1
           flutter pub get
           files=(
@@ -39,6 +38,18 @@ jobs:
             --base-href /RIFIT/refit-blue-community-preview/blue-workspace/ \
             --output "$RUNNER_TEMP/preview/blue-workspace" --no-web-resources-cdn \
             --dart-define=REFIT_RFP_REVIEW=true --dart-define=REFIT_PREVIEW_ROLE_ENTRY=true
+      - name: Report Flutter check failures
+        if: failure()
+        run: |
+          python - <<'PYTHON'
+          from pathlib import Path
+          import os
+          log = Path(os.environ["RUNNER_TEMP"]) / "refit-workspace-checks.log"
+          if log.exists():
+              details = "\n".join(log.read_text().splitlines()[-65:])
+              encoded = details.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::error title=Flutter check details::{encoded}")
+          PYTHON
       - name: Save the preview build for verification
         run: |
           git fetch origin refs/heads/codex/refit-blue-workspace-preview-artifact
