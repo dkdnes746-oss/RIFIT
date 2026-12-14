@@ -720,7 +720,7 @@ void main() {
     expect(find.text('입찰 등록'), findsNothing);
     await tester.tap(find.text('로그인'));
     await tester.pumpAndSettle();
-    expect(router.routeInformationProvider.value.uri.path, WorkMenu.inbox.path);
+    expect(router.routeInformationProvider.value.uri.path, WorkMenu.bids.path);
     expect(find.text('이 계정에 부여된 공급기업 권한으로 이동했습니다.'), findsOneWidget);
     expect(find.byKey(const ValueKey('role-menu-rfp')), findsNothing);
     expect(find.text('BPO 기업 샘플'), findsNothing);
