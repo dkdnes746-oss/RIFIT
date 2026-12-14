@@ -705,166 +705,175 @@ class _RequirementRow extends StatelessWidget {
       ],
     );
 
-    final details = ExpansionTile(
-        key: PageStorageKey('rfp-item-${archive.id}-${item.id}'),
-        shape: const Border(),
-        collapsedShape: const Border(),
-        tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-        expandedCrossAxisAlignment: CrossAxisAlignment.start,
-        leading: Icon(
-          item.status == RfpStatus.complete
-              ? Icons.check_circle_outline
-              : item.status == RfpStatus.supplement ||
-                    item.status == RfpStatus.recheck
-              ? Icons.error_outline
-              : Icons.radio_button_unchecked,
-          size: 19,
-          color: item.status == RfpStatus.complete
-              ? const Color(0xFF268057)
-              : item.status == RfpStatus.supplement ||
-                    item.status == RfpStatus.recheck
-              ? const Color(0xFF8A4C13)
-              : workspaceMuted,
-        ),
-        title: Text(
-          item.title,
-          style: const TextStyle(
-            fontFamily: 'Pretendard',
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: _navy,
-          ),
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 5, bottom: 7),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '원문 · $origin · $reference',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              Text('담당자 · $assignee'),
-              const SizedBox(height: 5),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  WorkspaceStatus(
-                    item.status.label,
-                    tone: switch (item.status) {
-                      RfpStatus.complete => WorkspaceStatusTone.complete,
-                      RfpStatus.supplement ||
-                      RfpStatus.recheck => WorkspaceStatusTone.attention,
-                      _ => WorkspaceStatusTone.neutral,
-                    },
-                  ),
-                  StatusLabel(item.obligation.label),
-                  StatusLabel(item.method.label),
-                  if (item.obligation == RfpObligation.conditional)
-                    StatusLabel(item.application.label),
-                  if (item.note?.isNotEmpty == true) Text(item.note!),
-                ],
-              ),
-            ],
-          ),
-        ),
-        children: [
-          if (source != null)
-            TextButton(
-              onPressed: disabled
-                  ? null
-                  : () => vendorDocumentPreview(context, model, source),
-              child: const Text('원문 파일 보기'),
+    final completed = item.status == RfpStatus.complete;
+    final needsAttention =
+        item.status == RfpStatus.supplement || item.status == RfpStatus.recheck;
+    final text = Theme.of(context).textTheme;
+    final summary = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              completed
+                  ? Icons.check_circle_outline
+                  : needsAttention
+                  ? Icons.error_outline
+                  : Icons.radio_button_unchecked,
+              size: 19,
+              color: completed
+                  ? const Color(0xFF268057)
+                  : needsAttention
+                  ? const Color(0xFF8A4C13)
+                  : workspaceMuted,
             ),
-          Text('제출 단계 · ${item.phase.label}'),
-          Text('제출 기한 · ${rfpDate(item.deadline)}'),
-          if (item.evidence?.isNotEmpty == true)
-            Text('확인 근거 · ${item.evidence}'),
-          if (item.method == RfpMethod.upload)
-            Text('연결 파일 · ${file?.name ?? '등록 전'}')
-          else
-            const Text('이 항목의 증빙·준비 상태는 담당자가 직접 확인합니다.'),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 7,
-            runSpacing: 6,
-            children: [
-              TextButton(
-                onPressed: disabled ? null : edit,
-                child: const Text('서류 정보 수정'),
+            const SizedBox(width: 8),
+            Expanded(
+              child: ExcludeSemantics(
+                child: Text(
+                  item.title,
+                  style: text.titleMedium?.copyWith(color: _navy),
+                ),
               ),
-              if (uploadAvailable && candidate.isNotEmpty)
-                TextButton(
-                  onPressed: disabled
-                      ? null
-                      : () async {
-                          final selected = await showDialog<ArchiveFile>(
-                            context: context,
-                            builder: (dialog) => SimpleDialog(
-                              title: const Text('업무함 파일 선택'),
-                              children: [
-                                for (final option in candidate)
-                                  SimpleDialogOption(
-                                    onPressed: () => Navigator.pop(dialog, option),
-                                    child: Text(option.name),
-                                  ),
-                              ],
-                            ),
-                          );
-                          if (selected != null && context.mounted) {
-                            await model.updateVendorWorkflow(
-                              archive.id,
-                              'attach',
-                              {'id': item.id, 'path': selected.path},
-                            );
-                          }
-                        },
-                  child: const Text('기존 파일 연결'),
-                ),
-              if (file != null)
-                TextButton(
-                  onPressed: disabled
-                      ? null
-                      : () => vendorDocumentPreview(context, model, file),
-                  child: const Text('연결 파일 보기'),
-                ),
-            ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 7),
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            WorkspaceStatus(
+              item.status.label,
+              tone: completed
+                  ? WorkspaceStatusTone.complete
+                  : needsAttention
+                  ? WorkspaceStatusTone.attention
+                  : WorkspaceStatusTone.neutral,
+            ),
+            StatusLabel(item.obligation.label),
+            StatusLabel(item.method.label),
+            if (item.obligation == RfpObligation.conditional)
+              StatusLabel(item.application.label),
+          ],
+        ),
+        const SizedBox(height: 7),
+        Text('원문 · $origin · $reference', style: text.bodySmall),
+      ],
+    );
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('제출 단계 · ${item.phase.label}', style: text.bodyMedium),
+        const SizedBox(height: 4),
+        Text('제출 기한 · ${rfpDate(item.deadline)}', style: text.bodySmall),
+        Text('담당자 · $assignee', style: text.bodySmall),
+        if (item.method == RfpMethod.upload)
+          Text('연결 파일 · ${file?.name ?? '등록 전'}', style: text.bodySmall),
+        if (item.evidence case final evidence? when evidence.isNotEmpty)
+          Text('확인 근거 · $evidence', style: text.bodySmall),
+        if (item.note case final note? when note.isNotEmpty)
+          Text(note, style: text.bodySmall),
+      ],
+    );
+    final documentTools = Wrap(
+      spacing: 4,
+      runSpacing: 2,
+      children: [
+        TextButton(
+          onPressed: disabled ? null : edit,
+          child: const Text('서류 정보 수정'),
+        ),
+        if (source != null)
+          TextButton(
+            onPressed: disabled
+                ? null
+                : () => vendorDocumentPreview(context, model, source),
+            child: const Text('원문 파일 보기'),
           ),
-        ],
+        if (uploadAvailable && candidate.isNotEmpty)
+          TextButton(
+            onPressed: disabled
+                ? null
+                : () async {
+                    final selected = await showDialog<ArchiveFile>(
+                      context: context,
+                      builder: (dialog) => SimpleDialog(
+                        title: const Text('업무함 파일 선택'),
+                        children: [
+                          for (final option in candidate)
+                            SimpleDialogOption(
+                              onPressed: () => Navigator.pop(dialog, option),
+                              child: Text(option.name),
+                            ),
+                        ],
+                      ),
+                    );
+                    if (selected != null && context.mounted) {
+                      await model.updateVendorWorkflow(
+                        archive.id,
+                        'attach',
+                        {'id': item.id, 'path': selected.path},
+                      );
+                    }
+                  },
+            child: const Text('기존 파일 연결'),
+          ),
+        if (file != null)
+          TextButton(
+            onPressed: disabled
+                ? null
+                : () => vendorDocumentPreview(context, model, file),
+            child: const Text('연결 파일 보기'),
+          ),
+      ],
     );
 
-    return Material(
-      color: Colors.white,
-      shape: const Border(bottom: BorderSide(color: workspaceLine)),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final inline = constraints.maxWidth >= 580 &&
-              MediaQuery.textScalerOf(context).scale(16) <= 20;
-          return inline
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: details),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 6, 16, 6),
-                      child: actions,
-                    ),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    details,
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: actions,
-                    ),
-                  ],
-                );
-        },
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: item.title,
+      child: Material(
+        color: Colors.white,
+        shape: const Border(bottom: BorderSide(color: workspaceLine)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final wide = constraints.maxWidth >= 620 &&
+                  MediaQuery.textScalerOf(context).scale(16) <= 20;
+              return wide
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: summary),
+                        const SizedBox(width: 16),
+                        Expanded(child: details),
+                        const SizedBox(width: 16),
+                        SizedBox(
+                          width: 244,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [actions, documentTools],
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        summary,
+                        const SizedBox(height: 8),
+                        actions,
+                        const SizedBox(height: 8),
+                        details,
+                        documentTools,
+                      ],
+                    );
+            },
+          ),
+        ),
       ),
     );
   }

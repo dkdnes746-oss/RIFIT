@@ -223,20 +223,15 @@ void main() {
             .duration,
         Duration.zero,
       );
-      final price = find.widgetWithText(ExpansionTile, '가격제안서 및 산출내역서');
+      final row = find.byKey(const ValueKey('c-price'));
       final pageScroll = find
           .descendant(
             of: find.byType(VendorArchiveWorkspace),
             matching: find.byType(Scrollable),
           )
           .first;
-      await tester.scrollUntilVisible(price, 300, scrollable: pageScroll);
-      await tap(price);
-      final row = find.ancestor(
-        of: price,
-        matching: find.byKey(const ValueKey('c-price')),
-      );
       final check = find.descendant(of: row, matching: find.text('서류 확인'));
+      await tester.scrollUntilVisible(check, 300, scrollable: pageScroll);
       await tap(check);
       await tap(find.text('서식·유효기간·필수 기재사항을 확인했습니다.'));
       await tap(find.widgetWithText(FilledButton, '저장'));

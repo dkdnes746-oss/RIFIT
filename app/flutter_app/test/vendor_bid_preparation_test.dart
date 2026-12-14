@@ -191,7 +191,13 @@ void main() {
     final documentTitle = find.descendant(of: document, matching: find.text('상담 운영 계획서'));
     expect(tester.getCenter(upload).dx, greaterThan(tester.getCenter(documentTitle).dx));
     expect((tester.getCenter(upload).dy - tester.getCenter(documentTitle).dy).abs(), lessThan(24));
-    expect(find.text('서류 정보 수정'), findsNothing);
+    final stage = find.descendant(of: document, matching: find.text('제출 단계 · 입찰 접수'));
+    expect(stage, findsOneWidget);
+    expect(tester.getCenter(stage).dx, greaterThan(tester.getCenter(documentTitle).dx));
+    expect(find.descendant(of: document, matching: find.text('제출 기한 · 미확인')), findsOneWidget);
+    expect(find.descendant(of: document, matching: find.text('연결 파일 · 등록 전')), findsOneWidget);
+    expect(find.descendant(of: document, matching: find.text('서류 정보 수정')), findsOneWidget);
+    expect(find.descendant(of: document, matching: find.byType(ExpansionTile)), findsNothing);
     await tap(review);
     expect(find.byType(AlertDialog), findsOneWidget);
     await tap(find.text('취소'));
