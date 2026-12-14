@@ -1,8 +1,42 @@
 part of 'vendor_bids_view.dart';
 
+class _BidFavoriteButton extends StatelessWidget {
+  const _BidFavoriteButton({
+    required this.model,
+    required this.notice,
+    this.showLabel = false,
+  });
+
+  final WorkspaceController model;
+  final VendorBidNotice notice;
+  final bool showLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final saved = model.isVendorBidFavorite(notice);
+    final icon = Icon(saved ? Icons.bookmark : Icons.bookmark_border);
+    final label = saved ? '찜 해제' : '찜하기';
+    final onPressed = model.busy
+        ? null
+        : () => model.toggleVendorBidFavorite(notice);
+    if (showLabel) {
+      return OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: icon,
+        label: Text(label),
+      );
+    }
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: '$label · ${notice.title}',
+      icon: icon,
+      isSelected: saved,
+    );
+  }
+}
+
 class _NoticeCard extends StatefulWidget {
   const _NoticeCard({
-    super.key,
     required this.notice,
     required this.selected,
     required this.open,

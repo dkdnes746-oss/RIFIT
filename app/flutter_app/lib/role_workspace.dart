@@ -12,6 +12,7 @@ import 'data/firebase_repository.dart';
 import 'data/models.dart';
 import 'data/platform_admin.dart';
 import 'data/repository.dart';
+import 'data/vendor_bid_favorites.dart';
 import 'main.dart' show initializeRepository;
 import 'ui/buyer_assistant_chat.dart';
 import 'ui/buyer_compare_view.dart';
@@ -21,6 +22,7 @@ import 'ui/buyer_rfp_view.dart';
 import 'ui/buyer_showroom_view.dart';
 import 'ui/company_views.dart' show CompareView, RfpEntry;
 import 'ui/platform_admin_view.dart';
+import 'ui/preferences.dart';
 import 'ui/role_views.dart';
 import 'ui/vendor_bids_view.dart';
 import 'ui/vendor_company_deck_view.dart';
@@ -71,7 +73,7 @@ enum WorkMenu {
   String get path => '/work/${role.name}/$name';
   static WorkMenu first(CompanyRole role) => switch (role) {
     CompanyRole.buyer => companies,
-    CompanyRole.vendor => inbox,
+    CompanyRole.vendor => bids,
   };
 }
 
@@ -166,7 +168,15 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     final role = _entryRole;
     if (role != null) {
       _sample = WorkspaceController(
-        DemoRepository(role: role),
+        DemoRepository(
+          role: role,
+          vendorBidFavorites: _previewRoleEntry
+              ? VendorBidFavorites(
+                  read: readVendorBidFavorites,
+                  write: writeVendorBidFavorites,
+                )
+              : null,
+        ),
         prefetchBids: role == CompanyRole.vendor,
       );
     } else if (!_rfpReviewBuild) {
@@ -299,7 +309,15 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     final previous = _sample;
     if (previous?.organization?.role != role) {
       _sample = WorkspaceController(
-        DemoRepository(role: role),
+        DemoRepository(
+          role: role,
+          vendorBidFavorites: _previewRoleEntry
+              ? VendorBidFavorites(
+                  read: readVendorBidFavorites,
+                  write: writeVendorBidFavorites,
+                )
+              : null,
+        ),
         prefetchBids: role == CompanyRole.vendor,
       );
       _modelsChanged.value++;
@@ -841,9 +859,19 @@ class _WorkShellState extends State<_WorkShell> {
                 menu != WorkMenu.inbox,
             leading: Icon(menu.icon, size: 20),
             title: Text(menu.label),
-            onTap: () => navigate(navContext, menu.path),
+            trailing: menu == WorkMenu.inbox
+                ? Icon(
+                    model.vendorWorkspaceExpanded
+                        ? Icons.expand_less
+                        : Icons.expand_more,
+                    semanticLabel: model.vendorWorkspaceExpanded ? '펼쳐짐' : '접힘',
+                  )
+                : null,
+            onTap: menu == WorkMenu.inbox
+                ? model.toggleVendorWorkspace
+                : () => navigate(navContext, menu.path),
           ),
-          if (menu == WorkMenu.inbox)
+          if (menu == WorkMenu.inbox && model.vendorWorkspaceExpanded)
             for (final (label, path, active) in [
               ('RFP 진행 현황', vendorProgressPath, selected == WorkMenu.inbox),
               ('입찰 이력', vendorHistoryPath, selected == WorkMenu.history),

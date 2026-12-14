@@ -6,11 +6,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/buyer_rfp_record.dart';
 import '../data/models.dart';
+import '../data/vendor_bids.dart';
 import '../data/vendor_workspace.dart';
 import 'app.dart' show PageHeading, PageSurface, Panel;
 import 'buyer_rfp_browser.dart';
 import 'buyer_rfp_document.dart';
 import 'workspace_controller.dart';
+import 'vendor_bids_view.dart' show vendorBidsPath;
 
 Future<List<PlatformFile>> pickVendorFiles() =>
     FilePicker.pickFiles(type: FileType.any);
@@ -145,6 +147,7 @@ class _VendorNewPreparationState extends State<VendorNewPreparation> {
   final _title = TextEditingController();
   final _agency = TextEditingController();
   final _pending = <VendorPendingDocument>[];
+  VendorBidNotice? _linkedBid;
   DateTime? _deadline;
   String? _id;
   String? _error;
@@ -155,6 +158,70 @@ class _VendorNewPreparationState extends State<VendorNewPreparation> {
     _title.dispose();
     _agency.dispose();
     super.dispose();
+  }
+
+  Future<void> _chooseFavorite() async {
+    final bids = widget.model.favoriteVendorNotices;
+    final result = await showDialog<VendorBidNotice>(
+      context: context,
+      builder: (dialog) => SimpleDialog(
+        title: const Text('찜한 공고 선택'),
+        children: [
+          if (bids.isEmpty) ...[
+            const Padding(
+              padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
+              child: Text('입찰 공고에서 찜한 공고를 불러올 수 있습니다.'),
+            ),
+            SimpleDialogOption(
+              onPressed: () {
+                Navigator.of(dialog).pop();
+                context.go(vendorBidsPath);
+              },
+              child: const Text('입찰 공고로 이동'),
+            ),
+          ],
+          for (final bid in bids)
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+              title: Text(bid.title),
+              subtitle: Text('${bid.agency} · ${bid.status.label}'),
+              enabled: bid.status.active,
+              onTap: bid.status.active ? () => Navigator.of(dialog).pop(bid) : null,
+            ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(dialog).pop(),
+            child: const Text('닫기'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && result != null) {
+      setState(() {
+        _linkedBid = result;
+        _error = null;
+      });
+    }
+  }
+
+  Future<void> _saveLinkedBid(VendorBidNotice bid) async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final id = await widget.model.prepareVendorBid(
+        (bid.kind, bid.id),
+        fromFavorites: true,
+      );
+      if (!mounted) return;
+      if (id == null) {
+        setState(() => _error = widget.model.error ?? '입찰 준비를 만들지 못했습니다.');
+        return;
+      }
+      context.go(vendorArchivePath(id));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   Future<void> _choose() async {
@@ -230,7 +297,61 @@ class _VendorNewPreparationState extends State<VendorNewPreparation> {
           label: const Text('RFP 진행 현황으로'),
         ),
       ),
-      const PageHeading('새 입찰 준비', '공고 정보를 입력하고 공고문·RFP·첨부서식을 함께 등록하세요.'),
+      const PageHeading('새 입찰 준비', '찜한 공고를 불러오거나 공고 정보를 직접 입력하세요.'),
+      if (widget.model.isDemo && _id == null)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            icon: const Icon(Icons.bookmark_border),
+            onPressed: _saving ? null : _chooseFavorite,
+            label: Text(_linkedBid == null ? '찜한 공고 불러오기' : '다른 찜한 공고 선택'),
+          ),
+        ),
+      if (_linkedBid case final bid?)
+        Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(bid.title, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Text('발주처  ${bid.agency}'),
+              Text('제출 마감  ${rfpDate(bid.deadline)}'),
+              const SizedBox(height: 16),
+              Text('불러온 구비서류', style: Theme.of(context).textTheme.titleMedium),
+              if (bid.requiredDocuments.isEmpty)
+                const Text('공고에 등록된 제출서류 목록이 없습니다. 준비를 만든 뒤 원문을 확인하고 구비서류를 직접 추가할 수 있습니다.'),
+              for (final title in bid.requiredDocuments)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.description_outlined),
+                  title: Text(title),
+                ),
+              if (_error case final message?)
+                Text(message, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton(
+                    onPressed: _saving ? null : () => _saveLinkedBid(bid),
+                    child: Text(_saving ? '저장 중' : '입찰 준비 만들기'),
+                  ),
+                  TextButton(
+                    onPressed: _saving
+                        ? null
+                        : () => setState(() {
+                            _linkedBid = null;
+                            _error = null;
+                          }),
+                    child: const Text('직접 입력으로 돌아가기'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        )
+      else
       Panel(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

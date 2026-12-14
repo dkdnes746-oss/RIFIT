@@ -108,9 +108,9 @@ void main() {
 
       await tap(find.text('로그인 없이 샘플 체험'));
       await tap(find.text('공급기업 샘플 체험'));
-      expect(find.text('새 입찰 준비'), findsOneWidget);
+      expect(find.text('새 입찰 준비'), findsNothing);
       final router = GoRouter.of(
-        tester.element(find.byType(VendorProgressView)),
+        tester.element(find.text('나라장터 미연동 · 체험용')),
       );
       if (width < 820) await tap(find.byTooltip('업무 메뉴 열기'));
       expect(find.text('Workspace'), findsOneWidget);

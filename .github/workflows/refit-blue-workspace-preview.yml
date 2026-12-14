@@ -21,9 +21,16 @@ jobs:
         working-directory: app/flutter_app
         run: |
           flutter pub get
-          dart format lib/ui/workspace_reading.dart lib/ui/workspace_community.dart lib/ui/workspace_community_preview.dart test/workspace_community_test.dart
-          flutter analyze lib/ui/workspace_reading.dart lib/ui/workspace_community.dart lib/ui/workspace_community_preview.dart test/workspace_community_test.dart
-          flutter test test/workspace_community_test.dart
+          files=(
+            lib/data/vendor_bid_favorites.dart lib/data/vendor_bids.dart lib/data/demo_repository.dart
+            lib/role_workspace.dart lib/ui/preferences_stub.dart lib/ui/preferences_web.dart
+            lib/ui/vendor_bids_view.dart lib/ui/vendor_workspace_files.dart lib/ui/workspace_controller.dart
+            test/vendor_bid_preparation_test.dart test/role_workspace_test.dart test/vendor_workspace_test.dart
+          )
+          dart format "${files[@]}" lib/ui/vendor_bid_cards.dart lib/ui/vendor_bid_details.dart
+          flutter analyze "${files[@]}"
+          flutter test test/vendor_bid_preparation_test.dart test/vendor_workspace_test.dart \
+            test/role_workspace_test.dart test/workspace_community_test.dart test/vendor_sms_test.dart
           flutter build web --target lib/role_workspace.dart \
             --base-href /RIFIT/refit-blue-community-preview/blue-workspace/ \
             --output "$RUNNER_TEMP/preview/blue-workspace" --no-web-resources-cdn \

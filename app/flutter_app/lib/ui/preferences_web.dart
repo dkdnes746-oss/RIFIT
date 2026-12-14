@@ -28,3 +28,11 @@ String? readCommunityPreview(String key) => web.window.localStorage.getItem(key)
 
 void writeCommunityPreview(String key, String value) =>
     web.window.localStorage.setItem(key, value);
+
+const _vendorBidFavoritesKey = 'rifit.vendor-bid-favorites.preview.v1';
+
+String? readVendorBidFavorites() =>
+    web.window.localStorage.getItem(_vendorBidFavoritesKey);
+
+void writeVendorBidFavorites(String value) =>
+    web.window.localStorage.setItem(_vendorBidFavoritesKey, value);

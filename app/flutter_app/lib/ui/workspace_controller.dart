@@ -6,7 +6,10 @@ import 'package:flutter/foundation.dart';
 import '../company_summary/buyer_comparison.dart';
 import '../company_summary/buyer_assistant.dart';
 import '../data/buyer_favorites.dart';
+import '../data/demo_repository.dart';
 import '../data/models.dart';
+import '../data/vendor_bid_favorites.dart';
+import '../data/vendor_bids.dart';
 import '../data/repository.dart';
 import '../data/workspace_account.dart';
 
@@ -51,6 +54,7 @@ class WorkspaceController extends ChangeNotifier {
   final buyerFavorites = BuyerFavorites();
   BuyerAssistantSession buyerAssistant = BuyerAssistantSession();
   bool buyerAssistantOpen = false;
+  bool vendorWorkspaceExpanded = true;
   List<Json>? matches;
 
   bool get isDemo => repository.isDemo;
@@ -66,6 +70,57 @@ class WorkspaceController extends ChangeNotifier {
     }
     buyerAssistantOpen = open;
     _notify();
+  }
+
+  void toggleVendorWorkspace() {
+    vendorWorkspaceExpanded = !vendorWorkspaceExpanded;
+    _notify();
+  }
+
+  DemoRepository? get _vendorDemo => switch (repository) {
+    final DemoRepository demo when organization?.role == CompanyRole.vendor =>
+      demo,
+    _ => null,
+  };
+
+  List<VendorBidNotice> get favoriteVendorNotices =>
+      _vendorDemo?.favoriteVendorNotices ?? const [];
+
+  bool isVendorBidFavorite(VendorBidNotice notice) =>
+      _vendorDemo?.vendorBidFavorites.items.contains((notice.kind, notice.id)) ??
+      false;
+
+  Future<bool> toggleVendorBidFavorite(VendorBidNotice bid) =>
+      _perform(() async {
+        final demo = _vendorDemo;
+        if (demo == null) {
+          throw const WorkspaceException('공급기업의 시안에서 공고를 찜할 수 있습니다.');
+        }
+        try {
+          final saved = demo.vendorBidFavorites.toggle(bid);
+          notice = saved ? '공고를 찜했습니다.' : '공고 찜을 해제했습니다.';
+        } catch (_) {
+          throw const WorkspaceException('찜 상태를 저장하지 못했습니다. 브라우저에서 저장을 허용한 뒤 다시 시도하세요.');
+        }
+      });
+
+  Future<String?> prepareVendorBid(
+    VendorBidKey key, {
+    required bool fromFavorites,
+  }) async {
+    String? id;
+    await _perform(() async {
+      final session = _session;
+      final demo = _vendorDemo;
+      if (demo == null) {
+        throw const WorkspaceException('선택한 공고로 준비를 시작할 수 없습니다.');
+      }
+      final archive = await demo.prepareVendorBid(key, fromFavorites: fromFavorites);
+      if (session != _session) return;
+      _putArchive(archive);
+      id = archive.id;
+    });
+    return id;
   }
 
   (String, String)? get vendorSmsScope {

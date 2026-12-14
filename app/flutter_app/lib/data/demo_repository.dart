@@ -4,13 +4,17 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'models.dart';
+import 'vendor_bid_favorites.dart';
 import 'vendor_bids.dart';
 import 'vendor_workspace.dart';
 import 'vendor_workspace_demo.dart';
 import 'repository.dart';
 
 class DemoRepository implements RifitRepository {
-  DemoRepository({CompanyRole role = CompanyRole.vendor}) {
+  DemoRepository({
+    CompanyRole role = CompanyRole.vendor,
+    VendorBidFavorites? vendorBidFavorites,
+  }) : vendorBidFavorites = vendorBidFavorites ?? VendorBidFavorites() {
     _organization = _makeOrg('리핏 예시 워크스페이스', role);
     if (role == CompanyRole.vendor) _opened.addAll(vendorWorkspaceSamples());
   }
@@ -40,6 +44,7 @@ class DemoRepository implements RifitRepository {
   ];
   final _sessions = StreamController<String?>.broadcast();
   final _saved = <String>{};
+  final VendorBidFavorites vendorBidFavorites;
   final _alerts = <BidKind>{BidKind.public};
   final _opened = <String, Archive>{
     'logistics': Archive(
@@ -192,6 +197,56 @@ class DemoRepository implements RifitRepository {
         .firstOrNull;
     if (notice == null) throw const WorkspaceException('열람할 수 없는 공고입니다.');
     return notice;
+  }
+
+  List<VendorBidNotice> get favoriteVendorNotices {
+    final keys = vendorBidFavorites.items;
+    return [
+      for (final kind in BidKind.values)
+        if (kind == BidKind.public || vendorBidDemoSubscription)
+          for (final notice in sampleVendorBids(kind))
+            if (keys.contains((kind, notice.id))) notice,
+    ];
+  }
+
+  Future<Archive> prepareVendorBid(
+    VendorBidKey key, {
+    required bool fromFavorites,
+  }) async {
+    final (kind, noticeId) = key;
+    final notice = await vendorBidDetail(kind, noticeId);
+    if (fromFavorites && !vendorBidFavorites.items.contains(key)) {
+      throw const WorkspaceException('찜한 공고를 다시 선택하세요.');
+    }
+    if (!notice.status.active) {
+      throw const WorkspaceException('마감되거나 취소된 공고는 입찰 준비를 시작할 수 없습니다.');
+    }
+    final existing = _opened[noticeId];
+    final archiveId = existing == null || existing.workflow['bidId'] == noticeId
+        ? noticeId
+        : 'bid-${kind.name}-$noticeId';
+    return _opened.putIfAbsent(
+      archiveId,
+      () => Archive(
+        id: archiveId,
+        title: notice.title,
+        requirements: [
+          for (final (index, title) in notice.requiredDocuments.indexed)
+            Requirement(
+              id: 'bid-document-$index',
+              title: title,
+              status: RequirementStatus.missing,
+              rfp: const {'sourceRef': '체험용 공고 · 제출서류'},
+            ),
+        ],
+        workflow: {
+          'agency': notice.agency,
+          'deadline': notice.deadline?.toUtc().toIso8601String(),
+          'bidId': noticeId,
+          'phase': 'initial',
+        },
+      ),
+    );
   }
 
   @override

@@ -15,3 +15,7 @@ String? readCommunityPreview(String key) => _communityPreviews[key];
 
 void writeCommunityPreview(String key, String value) =>
     _communityPreviews[key] = value;
+
+String? readVendorBidFavorites() => null;
+
+void writeVendorBidFavorites(String value) {}

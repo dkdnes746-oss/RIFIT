@@ -94,13 +94,18 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
         .showSnackBar(const SnackBar(content: Text('공고 원문을 열지 못했습니다.')));
   }
 
-  Future<void> _start(Bid bid) async {
+  Future<void> _start(VendorBidNotice notice, Bid bid) async {
     if (_starting) return;
     setState(() => _starting = true);
     try {
-      if (await widget.model.openArchive(bid, vendorWorkspace: true) &&
-          mounted) {
-        context.go('/archive/${Uri.encodeComponent(bid.id)}');
+      final model = widget.model;
+      final id = model.isDemo
+          ? await model.prepareVendorBid((notice.kind, notice.id), fromFavorites: false)
+          : await model.openArchive(bid, vendorWorkspace: true)
+          ? bid.id
+          : null;
+      if (id != null && mounted) {
+        context.go('/archive/${Uri.encodeComponent(id)}');
       }
     } finally {
       if (mounted) setState(() => _starting = false);
@@ -286,6 +291,17 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
           ),
         ),
       ),
+      if (widget.model.isDemo) ...[
+        const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: _BidFavoriteButton(
+            model: widget.model,
+            notice: notice,
+            showLabel: true,
+          ),
+        ),
+      ],
       const SizedBox(height: 12),
       _DetailField(listing, notice.agency),
       _DetailField('업무 분야', notice.field),
@@ -330,6 +346,14 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
               ],
             ),
           ),
+      if (notice.requiredDocuments.isNotEmpty) ...[
+        section('제출서류'),
+        for (final document in notice.requiredDocuments)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(document),
+          ),
+      ],
       section('제출 일정'),
       _DetailField('입찰 제출 마감', date),
       if (registration != null)
@@ -397,7 +421,7 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
               icon: const Icon(Icons.inventory_2_outlined, size: 18),
               onPressed: _starting || widget.model.busy
                   ? null
-                  : () => _start(bid),
+                  : () => _start(notice, bid),
               label: Text(_starting ? 'Workspace 여는 중' : 'Workspace에서 준비 시작'),
             ),
         ],

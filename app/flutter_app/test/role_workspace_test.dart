@@ -166,7 +166,7 @@ void main() {
     );
     router.go('$buyerShowroomPath/sample-logistics-a');
     await tester.pumpAndSettle();
-    expect(router.routeInformationProvider.value.uri.path, WorkMenu.inbox.path);
+    expect(router.routeInformationProvider.value.uri.path, WorkMenu.bids.path);
     expect(find.text('유료 홍보 · 공급기업 제공'), findsNothing);
   });
 
@@ -583,8 +583,8 @@ void main() {
     (tester) async {
       _resize(tester, const Size(360, 860));
       await _openSample(tester, '공급기업');
-      expect(find.text('RFP 진행 현황'), findsWidgets);
-      expect(find.text('새 입찰 준비'), findsOneWidget);
+      expect(find.byType(VendorBidsView), findsOneWidget);
+      expect(find.text('새 입찰 준비'), findsNothing);
       await tester.tap(find.byTooltip('업무 메뉴 열기'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('role-menu-companies')), findsNothing);

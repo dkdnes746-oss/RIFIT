@@ -80,6 +80,7 @@ class VendorBidNotice {
     this.eligibility = const [],
     this.sourceUrl,
     this.attachments = const [],
+    this.requiredDocuments = const [],
     this.corrected = false,
     this.changeNotice,
     this.previousDeadline,
@@ -134,6 +135,7 @@ class VendorBidNotice {
   final List<String> eligibility;
   final Uri? sourceUrl;
   final List<VendorBidAttachment> attachments;
+  final List<String> requiredDocuments;
   final bool corrected;
   final String? changeNotice;
   final DateTime? previousDeadline;
@@ -244,6 +246,16 @@ abstract interface class VendorBidCatalog {
   Future<VendorBidAlertsData> vendorBidAlerts();
   Future<void> saveVendorBidInterests(List<String> fields);
 }
+
+const _sampleRequiredDocuments = <String, List<String>>{
+  'logistics': ['유사 물류센터 운영 실적증명서', '현장 인력 배치 계획서'],
+  'sample-contact': ['상담 운영 계획서', '개인정보 관리 절차서'],
+  'sample-facility-reissue': ['시설관리 수행 실적증명서', '교대 근무 계획서'],
+  'sample-manufacture': ['작업 안전 관리 계획서', '운영 일정표'],
+  'sample-health': ['안내 인력 교육 계획서'],
+  'sample-private-logistics': ['물류 운영 실적증명서', '피크 기간 물류 운영 계획서'],
+  'sample-private-contact': ['고객센터 운영 실적증명서', '상담 인력 교육 계획서'],
+};
 
 List<VendorBidNotice> sampleVendorBids(BidKind kind, {DateTime? currentTime}) {
   final today = (currentTime ?? DateTime.now()).toUtc().add(
@@ -485,6 +497,7 @@ List<VendorBidNotice> sampleVendorBids(BidKind kind, {DateTime? currentTime}) {
         originalId: originalId,
         supersededBy: supersededBy,
         eligibility: eligibility,
+        requiredDocuments: _sampleRequiredDocuments[id] ?? const [],
         sample: true,
       ),
   ];
