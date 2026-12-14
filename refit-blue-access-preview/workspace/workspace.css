@@ -146,3 +146,4 @@ progress { width: 100%; margin: 8px 0 11px; height: 10px; accent-color: #7da9ff;
   .panel-head, .disclosure, .deadline { padding-inline: 13px; }
   .checklist label { gap: 8px; }
 }
+.trial-footer { margin-top: 22px; }
