@@ -1564,15 +1564,19 @@ function mountRolePreview() {
     const { width, height } = rail.getBoundingClientRect();
     if (width === 0 || height === 0) return;
     const centerY = height / 2;
-    const bendY = centerY + Math.min(12, width * 0.19);
-    const left = `0 ${centerY}`;
-    const bend = `${width / 2} ${bendY}`;
-    const right = `${width} ${centerY}`;
+    const halfStep = Math.min(11, width / 8);
+    const upperY = centerY - halfStep;
+    const lowerY = centerY + halfStep;
+    const left = `0 ${upperY}`;
+    const upperBend = `${width / 2 - halfStep} ${upperY}`;
+    const lowerBend = `${width / 2 + halfStep} ${lowerY}`;
+    const right = `${width} ${lowerY}`;
+    const forward = `M ${left} L ${upperBend} L ${lowerBend} L ${right}`;
     railSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    track.setAttribute('d', `M ${left} L ${bend} L ${right}`);
+    track.setAttribute('d', forward);
     trace.setAttribute('d', movingRole === 'buyer'
-      ? `M ${left} L ${bend} L ${right}`
-      : `M ${right} L ${bend} L ${left}`);
+      ? forward
+      : `M ${right} L ${lowerBend} L ${upperBend} L ${left}`);
     traceLength = trace.getTotalLength();
     if (travelFrame) drawTravel(travelFraction);
   }
