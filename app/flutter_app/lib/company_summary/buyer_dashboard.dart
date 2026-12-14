@@ -20,25 +20,36 @@ String _buyerNumber(double? value, String unit) => switch (value) {
 class BuyerCompanySummary extends StatelessWidget {
   const BuyerCompanySummary({
     super.key,
-    this.companyName = buyerSampleCompanyName,
+    this.company = buyerLogisticsCompany,
+    this.specialty,
+    this.project,
   });
-  final String companyName;
+
+  final BuyerCompanyRecord company;
+  final String? specialty;
+  final String? project;
 
   @override
   Widget build(BuildContext context) {
-    final years = companySummarySample.years;
-    final latest = years.last;
-    final previous = years[years.length - 2];
-    final total = latest.revenue!;
-    final share = buyerSampleLogisticsRevenue / total;
-    final shareLabel = '${(share * 100).toStringAsFixed(0)}%';
+    final years = company.summary.years;
+    final latest = years.lastOrNull;
+    final previous = years.length < 2 ? null : years[years.length - 2];
+    final isLogisticsSample = identical(company.summary, companySummarySample);
+    final focus = isLogisticsSample
+        ? '물류 운영 아웃소싱'
+        : specialty ?? company.supplier?.expertise;
+    final caseSummary = company.supplier?.performance ?? project;
+    final field = company.fieldRevenues.keys
+        .where((field) => company.revenueShare(field) != null)
+        .firstOrNull;
+    final evidence = company.supplier?.source ?? '체험용 가상 데이터';
     final kpis = [
       for (final metric in _buyerMetrics)
         _BuyerKpi(
           label: metric.label,
           unit: metric.unit,
-          value: metric.select(latest)!,
-          previous: metric.select(previous)!,
+          value: latest == null ? null : metric.select(latest),
+          previous: previous == null ? null : metric.select(previous),
         ),
     ];
 
@@ -46,26 +57,46 @@ class BuyerCompanySummary extends StatelessWidget {
       builder: (context, constraints) {
         final narrow = constraints.maxWidth < 670;
         final charts = [
-          _BuyerRevenueShare(year: latest.year, total: total, share: share),
-          _CompanyTrendChart(
-            title: '매출액 추이',
-            immediate: true,
-            data: [
-              for (final year in years) (year: year.year, value: year.revenue),
-            ],
-            kind: _TrendKind.revenue,
-          ),
+          if (field != null && latest != null)
+            _BuyerRevenueShare(
+              year: latest.year,
+              total: latest.revenue!,
+              field: field.label,
+              amount: company.fieldRevenues[field]!.amount,
+              share: company.revenueShare(field)! / 100,
+            )
+          else
+            const _BuyerMissingChart(
+              title: '전체 매출 중 분야별 비중',
+              message: '분야별 매출 비중 미확인',
+            ),
+          if (years.isEmpty)
+            const _BuyerMissingChart(title: '매출액 추이', message: '연도별 매출 미확인')
+          else
+            _CompanyTrendChart(
+              title: '매출액 추이',
+              immediate: true,
+              data: [
+                for (final year in years.skip(math.max(0, years.length - 3)))
+                  (year: year.year, value: year.revenue),
+              ],
+              kind: _TrendKind.revenue,
+            ),
         ];
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _BuyerSummaryHeader(companyName),
+            _BuyerSummaryHeader(
+              companyName: company.name,
+              specialty: focus,
+              isSample: company.summary.isSample,
+            ),
             const SizedBox(height: 22),
-            _buyerHeading('${latest.year}년 핵심 재무'),
-            const Text(
-              '출처 · 체험용 가상 데이터',
-              style: TextStyle(color: summarySecondary, fontSize: 13),
+            _buyerHeading(latest == null ? '핵심 재무' : '${latest.year}년 핵심 재무'),
+            Text(
+              '출처 · $evidence',
+              style: const TextStyle(color: summarySecondary, fontSize: 13),
             ),
             const SizedBox(height: 10),
             if (narrow) ...[
@@ -110,38 +141,63 @@ class BuyerCompanySummary extends StatelessWidget {
             const SizedBox(height: 22),
             _buyerHeading('종합 의견'),
             const SizedBox(height: 6),
-            Text(
-              '물류 운영 매출은 ${summaryNumber(buyerSampleLogisticsRevenue)}억 원으로 전사 매출의 $shareLabel를 차지합니다. '
-              '대표 사례는 물류센터 2곳에서 입고 검수·피킹·포장을 12개월간 수행한 건입니다.',
-            ),
-            const SizedBox(height: 4),
-            const Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(text: '전사 매출은 전년 대비 7.85% 늘었지만 '),
-                  TextSpan(
-                    text: '영업이익은 8.33% 감소',
-                    style: TextStyle(
-                      color: _buyerAttention,
-                      fontWeight: FontWeight.w800,
+            if (isLogisticsSample) ...[
+              const Text(
+                '물류 운영 매출은 445.2억 원으로 전사 매출의 60%를 차지합니다. '
+                '대표 사례는 물류센터 2곳에서 입고 검수·피킹·포장을 12개월간 수행한 건입니다.',
+              ),
+              const SizedBox(height: 4),
+              const Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: '전사 매출은 전년 대비 7.85% 늘었지만 '),
+                    TextSpan(
+                      text: '영업이익은 8.33% 감소',
+                      style: TextStyle(
+                        color: _buyerAttention,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  TextSpan(text: '했습니다. 물류 운영 부문의 수익성은 별도 손익 자료가 없어 미확인입니다.'),
+                    TextSpan(text: '했습니다. 물류 운영 부문의 수익성은 별도 손익 자료가 없어 미확인입니다.'),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                '발주 전 유사 현장의 실적증명서로 업무 범위와 운영 규모를 대조하고, 인건비 등 주요 비용 내역으로 전사 이익 감소 원인을 점검하세요.',
+              ),
+            ] else ...[
+              Text('전문 업무 · ${focus ?? '미확인'}'),
+              Text('수행 사례 · ${caseSummary ?? '미확인'}'),
+            ],
+            const SizedBox(height: 16),
+            if (isLogisticsSample)
+              const _BuyerSampleDetails()
+            else
+              ExpansionTile(
+                initiallyExpanded: true,
+                title: const Text('대표 수행 사례·고객사'),
+                expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                children: [
+                  Text('수행 사례 · ${caseSummary ?? '미확인'}'),
+                  const Text('고객사 · 미확인'),
                 ],
               ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              '발주 전 유사 현장의 실적증명서로 업무 범위와 운영 규모를 대조하고, 인건비 등 주요 비용 내역으로 전사 이익 감소 원인을 점검하세요.',
-            ),
-            const SizedBox(height: 16),
-            const _BuyerSampleDetails(),
-            _BuyerFinancialDetails(years: years, narrow: narrow),
-            const SizedBox(height: 14),
-            const Text(
-              '고객사명·수행 사례·재무 수치는 모두 체험용 가상 데이터입니다.',
-              style: TextStyle(color: summarySecondary, fontSize: 13),
-            ),
+            if (years.isNotEmpty)
+              _BuyerFinancialDetails(
+                years: years,
+                narrow: narrow,
+                source: company.supplier?.source,
+                verifiedAt: company.supplier?.verifiedAt,
+              ),
+            if (company.summary.isSample) ...[
+              const SizedBox(height: 14),
+              const Text(
+                '고객사명·수행 사례·재무 수치는 모두 체험용 가상 데이터입니다.',
+                style: TextStyle(color: summarySecondary, fontSize: 13),
+              ),
+            ],
           ],
         );
       },
@@ -168,8 +224,14 @@ Widget _buyerCard({
 }) => Container(decoration: summaryCard(), padding: padding, child: child);
 
 class _BuyerSummaryHeader extends StatelessWidget {
-  const _BuyerSummaryHeader(this.companyName);
+  const _BuyerSummaryHeader({
+    required this.companyName,
+    required this.specialty,
+    required this.isSample,
+  });
   final String companyName;
+  final String? specialty;
+  final bool isSample;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -199,13 +261,14 @@ class _BuyerSummaryHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 5),
-            const Text(
-              '주력 업무 · 물류 운영 아웃소싱',
-              style: TextStyle(color: summarySecondary),
+            Text(
+              '주력 업무 · ${specialty ?? '미확인'}',
+              style: const TextStyle(color: summarySecondary),
             ),
           ],
         ),
-        const _Badge('샘플 · 가상 데이터', foreground: navy, background: selectedFill),
+        if (isSample)
+          const _Badge('샘플 · 가상 데이터', foreground: navy, background: selectedFill),
       ],
     ),
   );
@@ -221,20 +284,20 @@ class _BuyerKpi extends StatelessWidget {
 
   final String label;
   final String unit;
-  final double value;
-  final double previous;
+  final double? value;
+  final double? previous;
 
   @override
   Widget build(BuildContext context) {
-    final change = unit == '%'
-        ? value - previous
-        : (value - previous) / previous * 100;
-    final sign = change < 0 ? '−' : '+';
-    final direction = unit == '%'
-        ? '상승'
-        : change < 0
-        ? '감소'
-        : '증가';
+    final current = value;
+    final baseline = previous;
+    final change = current == null || baseline == null
+        ? null
+        : unit == '%'
+        ? current - baseline
+        : baseline == 0
+        ? null
+        : (current - baseline) / baseline * 100;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: Wrap(
@@ -265,8 +328,9 @@ class _BuyerKpi extends StatelessWidget {
                         color: navy,
                       ),
                     ),
-                    TextSpan(
-                      text: ' $unit',
+                    if (current != null)
+                      TextSpan(
+                        text: ' $unit',
                       style: const TextStyle(
                         color: navy,
                         fontWeight: FontWeight.w600,
@@ -275,14 +339,17 @@ class _BuyerKpi extends StatelessWidget {
                   ],
                 ),
               ),
-              Text(
-                '$sign${change.abs().toStringAsFixed(2)}${unit == '%' ? '%p' : '%'} $direction',
-                style: TextStyle(
-                  color: change < 0 ? _buyerAttention : const Color(0xFF244E91),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+              if (change != null)
+                Text(
+                  '${change < 0 ? '−' : '+'}${change.abs().toStringAsFixed(2)}'
+                  '${unit == '%' ? '%p' : '%'} '
+                  '${change < 0 ? '감소' : unit == '%' ? '상승' : '증가'}',
+                  style: TextStyle(
+                    color: change < 0 ? _buyerAttention : const Color(0xFF244E91),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
             ],
           ),
         ],
@@ -291,15 +358,38 @@ class _BuyerKpi extends StatelessWidget {
   }
 }
 
+class _BuyerMissingChart extends StatelessWidget {
+  const _BuyerMissingChart({required this.title, required this.message});
+
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => _buyerCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buyerHeading(title),
+        const SizedBox(height: 8),
+        Text(message, style: const TextStyle(color: summarySecondary)),
+      ],
+    ),
+  );
+}
+
 class _BuyerRevenueShare extends StatelessWidget {
   const _BuyerRevenueShare({
     required this.year,
     required this.total,
+    required this.field,
+    required this.amount,
     required this.share,
   });
 
   final int year;
   final double total;
+  final String field;
+  final double amount;
   final double share;
 
   @override
@@ -308,7 +398,7 @@ class _BuyerRevenueShare extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buyerHeading('전체 매출 중 물류 운영 비중'),
+        _buyerHeading('전체 매출 중 $field 비중'),
         const SizedBox(height: 4),
         Text(
           '$year년 전체 매출 ${summaryNumber(total)}억 원',
@@ -334,9 +424,9 @@ class _BuyerRevenueShare extends StatelessWidget {
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const Text(
-                          '물류 운영',
-                          style: TextStyle(
+                        Text(
+                          field,
+                          style: const TextStyle(
                             color: summarySecondary,
                             fontSize: 12,
                           ),
@@ -352,15 +442,15 @@ class _BuyerRevenueShare extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _BuyerShareItem(
-                  '물류 운영',
-                  buyerSampleLogisticsRevenue,
+                  field,
+                  amount,
                   share,
                   _buyerLogisticsColor,
                 ),
                 const SizedBox(height: 10),
                 _BuyerShareItem(
                   '기타 사업',
-                  total - buyerSampleLogisticsRevenue,
+                  total - amount,
                   1 - share,
                   _buyerOtherColor,
                 ),
@@ -487,10 +577,17 @@ class _BuyerSampleDetails extends StatelessWidget {
 }
 
 class _BuyerFinancialDetails extends StatelessWidget {
-  const _BuyerFinancialDetails({required this.years, required this.narrow});
+  const _BuyerFinancialDetails({
+    required this.years,
+    required this.narrow,
+    this.source,
+    this.verifiedAt,
+  });
 
   final List<CompanyFinancialYear> years;
   final bool narrow;
+  final String? source;
+  final String? verifiedAt;
 
   @override
   Widget build(BuildContext context) => ExpansionTile(
@@ -537,9 +634,9 @@ class _BuyerFinancialDetails extends StatelessWidget {
           ],
         ),
       const SizedBox(height: 8),
-      const Text(
-        '실제 출처 · 미확인   /   기준일 · 미확인',
-        style: TextStyle(color: summarySecondary, fontSize: 13),
+      Text(
+        '출처 · ${source ?? '미확인'}   /   기준일 · ${verifiedAt ?? '미확인'}',
+        style: const TextStyle(color: summarySecondary, fontSize: 13),
       ),
     ],
   );

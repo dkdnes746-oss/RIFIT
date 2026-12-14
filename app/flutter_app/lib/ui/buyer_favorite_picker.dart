@@ -101,15 +101,16 @@ class _BuyerFavoritePickerState extends State<BuyerFavoritePicker> {
                         controlAffinity: ListTileControlAffinity.leading,
                         title: Text(company.name),
                         subtitle: Text(
-                          [
-                            company.specialty ?? '전문 분야 미확인',
-                            if (company.comparable == null &&
-                                company.name != '열람할 수 없는 기업')
-                              '열람할 수 없는 기업',
-                            if (company.comparable case final option?
-                                when session.contains(option))
-                              '이미 추가됨',
-                          ].join(' · '),
+                          company.comparable == null
+                              ? '연결된 기업 정보를 찾을 수 없습니다'
+                              : [
+                                  company.specialty ?? '전문 분야 미확인',
+                                  if (company.comparable!
+                                      .company.summary.years.isEmpty)
+                                    '재무 미확인',
+                                  if (session.contains(company.comparable!))
+                                    '이미 추가됨',
+                                ].join(' · '),
                         ),
                         value:
                             _picked.contains(id) &&

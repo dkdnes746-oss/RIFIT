@@ -163,14 +163,10 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                 Widget child, {
                 required int row,
                 bool label = false,
-                bool number = false,
+                bool centered = false,
               }) => Container(
                 height: row == -1 ? headerHeight : rowHeights[row],
-                alignment: row == -1 && !label
-                    ? Alignment.center
-                    : number
-                    ? Alignment.centerRight
-                    : Alignment.centerLeft,
+                alignment: centered ? Alignment.center : Alignment.centerLeft,
                 padding: EdgeInsets.symmetric(horizontal: label ? 8 : 12),
                 decoration: BoxDecoration(
                   color: switch (row) {
@@ -285,7 +281,7 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                                                 ),
                                               ),
                                               row: -1,
-                                              number: true,
+                                              centered: true,
                                             ),
                                             for (final (row, value)
                                                 in values[column].indexed)
@@ -297,14 +293,16 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                                                       '${company.name}, ${rows[row]}, $value',
                                                   child: Text(
                                                     value,
-                                                    textAlign: row < 5
-                                                        ? TextAlign.right
+                                                    textAlign: ComparisonMetric.values[row]
+                                                            .isFinancial
+                                                        ? TextAlign.center
                                                         : TextAlign.left,
                                                     style: valueStyle(row),
                                                   ),
                                                 ),
                                                 row: row,
-                                                number: row < 5,
+                                                centered: ComparisonMetric
+                                                    .values[row].isFinancial,
                                               ),
                                           ],
                                         ),

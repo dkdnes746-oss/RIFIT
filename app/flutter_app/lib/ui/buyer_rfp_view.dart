@@ -29,12 +29,14 @@ class BuyerRfpView extends StatefulWidget {
     required this.demo,
     this.recordId,
     this.justSaved = false,
+    this.registeredId,
   });
   final BuyerRfpStore? store;
   final bool editing;
   final bool demo;
   final String? recordId;
   final bool justSaved;
+  final String? registeredId;
 
   @override
   State<BuyerRfpView> createState() => _BuyerRfpViewState();
@@ -346,8 +348,15 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
       );
       final savedRecord = await _store.save(record, bytes);
       if (!mounted) return;
-      if (register) {
-        context.go('${_detailPath(_id)}?saved=1');
+      if (_updatingRegistration && register) {
+        context.go('${_detailPath(savedRecord.id)}?saved=1');
+      } else if (register) {
+        context.go(
+          Uri(
+            path: buyerRfpListPath,
+            queryParameters: {'registered': savedRecord.id},
+          ).toString(),
+        );
       } else {
         setState(() {
           _record = savedRecord;
@@ -484,6 +493,14 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
           ],
         ),
         const SizedBox(height: 12),
+        if (_records.any(
+          (record) =>
+              record.id == widget.registeredId && record.registeredAt != null,
+        ))
+          Semantics(
+            liveRegion: true,
+            child: const Text('RFP를 등록했습니다. 목록에서 등록본을 열 수 있습니다.'),
+          ),
         if (_records.isEmpty)
           const Text('저장한 RFP가 없습니다. RFP 등록에서 문서를 첨부해 보세요.'),
         for (final record in _records) ...[
@@ -492,7 +509,7 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
             contentPadding: EdgeInsets.zero,
             title: Text(record.title.isEmpty ? '제목 없는 임시저장' : record.title),
             subtitle: Text(
-              '${record.registeredAt == null ? '임시저장' : '비공개 등록본'} · 첨부 ${record.files.length}개\n'
+              '${record.registeredAt == null ? '임시저장' : record.id == widget.registeredId ? '방금 등록' : '비공개 등록본'} · 첨부 ${record.files.length}개\n'
               '${_rfpDate(record.registeredAt ?? record.updatedAt)}',
             ),
             trailing: const Icon(Icons.chevron_right),

@@ -528,6 +528,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
                       state.uri.path.endsWith('/edit'),
                   recordId: state.pathParameters['rfpId'],
                   justSaved: state.uri.queryParameters['saved'] == '1',
+                  registeredId: state.uri.queryParameters['registered'],
                 ),
         WorkMenu.consulting => RoleConsulting(model: model),
         WorkMenu.buyerReviews => BuyerContractReviews(demo: model.isDemo),

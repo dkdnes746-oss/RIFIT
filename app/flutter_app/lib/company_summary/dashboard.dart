@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../onboarding/components.dart'
     show blue, mist, navy, paper, selectedFill;
+import 'buyer_company_catalog.dart';
 import 'data.dart';
 
 part 'trend_chart.dart';

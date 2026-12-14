@@ -1,5 +1,6 @@
 import '../company_summary/buyer_company_catalog.dart';
 import '../company_summary/buyer_comparison.dart';
+import '../company_summary/data.dart';
 
 const buyerShowroomPath = '/work/buyer/showroom';
 const buyerShowroomDetailPath = '$buyerShowroomPath/:promotionId';
@@ -112,23 +113,40 @@ showroomCompany(String companyId) {
   final comparable = buyerComparisonCatalog
       .where((company) => company.id == companyId)
       .firstOrNull;
+  final promotion = buyerShowroomSamples
+      .where((entry) => entry.companyId == companyId)
+      .firstOrNull;
   final record =
       comparable?.company ??
       buyerCompanyCatalog
           .where((company) => company.id == companyId)
-          .firstOrNull;
-  final promotion = buyerShowroomSamples
-      .where((entry) => entry.companyId == companyId)
-      .firstOrNull;
+          .firstOrNull ??
+      (promotion == null
+          ? null
+          : BuyerCompanyRecord(
+              id: companyId,
+              name: promotion.company,
+              summary: const CompanySummaryData(years: [], isSample: true),
+            ));
   final fields = comparable?.work.keys.map((field) => field.label).join(' · ');
   return (
-    name: record?.name ?? promotion?.company ?? '열람할 수 없는 기업',
+    name: record?.name ?? '열람할 수 없는 기업',
     specialty: fields != null && fields.isNotEmpty
         ? fields
         : record?.supplier?.expertise ?? promotion?.fieldLabel,
     comparable:
         comparable ??
-        (record == null ? null : ComparisonCompany(company: record)),
+        (record == null
+            ? null
+            : ComparisonCompany(
+                company: record,
+                project: promotion == null
+                    ? null
+                    : '${promotion.caseTitle} · ${promotion.scale} · ${promotion.duration}',
+                work: promotion == null
+                    ? const {}
+                    : {promotion.field: promotion.tasks},
+              )),
     dashboard: record == null
         ? null
         : Uri(

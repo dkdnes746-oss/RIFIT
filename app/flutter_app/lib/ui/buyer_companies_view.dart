@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../company_summary/buyer_company_catalog.dart';
 import '../company_summary/buyer_comparison.dart';
 import '../company_summary/dashboard.dart';
-import 'app.dart' show PageHeading, PageSurface, Panel, StatusLabel;
+import '../data/buyer_showroom.dart';
+import 'app.dart' show PageHeading, PageSurface, Panel;
 import 'browser_back_stub.dart'
     if (dart.library.js_interop) 'browser_back_web.dart';
 import 'workspace_reading.dart';
@@ -41,14 +42,12 @@ class RoleCompanyDashboard extends StatelessWidget {
     final filter = BuyerCompanyFilter.fromQuery(query);
     final hasSearch = query['search'] == '1' || query.containsKey('company');
     final comparisonRoute = comparisonReturnPath(location);
-    final comparison = buyerComparisonCatalog
-        .where((company) => company.id == query['company'])
-        .firstOrNull;
-    final selection =
-        buyerCompanyCatalog
-            .where((company) => company.id == query['company'])
-            .firstOrNull ??
-        comparison?.company;
+    final companyId = query['company'];
+    final comparison = companyId == null
+        ? null
+        : showroomCompany(companyId).comparable;
+    final selection = comparison?.company;
+    final tasks = comparison?.work.values.expand((items) => items).join(' · ');
     final searchTheme = buyerSearchTheme(context);
 
     void search(BuyerCompanyFilter next) =>
@@ -96,12 +95,15 @@ class RoleCompanyDashboard extends StatelessWidget {
               ),
             ),
           ),
-        if (!hasSearch || selection?.id == buyerLogisticsCompany.id)
+        if (!hasSearch)
           const BuyerCompanySummary()
-        else if (selection?.id == logisticsComparisonA.id)
-          BuyerCompanySummary(companyName: selection!.name)
         else if (selection != null)
-          _OtherCompanySummary(company: selection, comparison: comparison)
+          BuyerCompanySummary(
+            key: ValueKey(selection.id),
+            company: selection,
+            specialty: tasks?.isNotEmpty == true ? tasks : null,
+            project: comparison?.project,
+          )
         else
           Theme(
             data: searchTheme,
@@ -332,6 +334,8 @@ class _CompanyResults extends StatelessWidget {
                 ?.copyWith(color: summaryText, fontWeight: FontWeight.w700),
           ),
         ),
+        if (companies.isNotEmpty && companies.every((company) => company.summary.isSample))
+          const Text('체험용 예시 기업', style: TextStyle(color: summarySecondary)),
         const SizedBox(height: 10),
         if (companies.isEmpty) ...[
           const Text('조건에 맞는 기업이 없습니다'),
@@ -372,53 +376,4 @@ class _CompanyResults extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _OtherCompanySummary extends StatelessWidget {
-  const _OtherCompanySummary({required this.company, this.comparison});
-  final BuyerCompanyRecord company;
-  final ComparisonCompany? comparison;
-
-  @override
-  Widget build(BuildContext context) {
-    final supplier = company.supplier;
-    final work = comparison?.work.values.expand((items) => items).join('·');
-    final shares = [
-      for (final field in company.fieldRevenues.keys)
-        if (company.revenueShare(field) case final share?)
-          '${field.label} ${summaryNumber(share)}%',
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const StatusLabel('샘플 · 가상 데이터'),
-              const SizedBox(height: 8),
-              Semantics(
-                header: true,
-                child: Text(
-                  company.name,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-              ),
-              Text('전문 업무 · ${supplier?.expertise ?? work ?? '미확인'}'),
-              Text(
-                '수행 사례 · ${supplier?.performance ?? comparison?.project ?? '미확인'}',
-              ),
-              Text(
-                shares.isEmpty
-                    ? '분야별 매출 비중 미확인'
-                    : '분야별 매출 비중 · ${shares.join(' / ')}',
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        CompanySummaryDashboard(data: company.summary),
-      ],
-    );
-  }
 }

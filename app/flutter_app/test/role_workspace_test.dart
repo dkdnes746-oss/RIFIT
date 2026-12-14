@@ -84,6 +84,31 @@ void main() {
     expect(saved.companies.map((company) => company.id), beforeSaved);
   });
 
+  test('saved showroom profiles compare using their published data', () {
+    final promotion = buyerShowroomSamples.singleWhere(
+      (entry) => entry.id == 'sample-manufacturing',
+    );
+    final profile = showroomCompany(promotion.companyId);
+    final company = profile.comparable!;
+    final field = promotion.field;
+
+    expect(company.name, promotion.company);
+    expect(profile.dashboard?.queryParameters['company'], company.id);
+    expect(
+      ComparisonMetric.experience.read(company, field).text,
+      contains(promotion.caseTitle),
+    );
+    expect(
+      ComparisonMetric.work.read(company, field).text,
+      promotion.tasks.join('·'),
+    );
+    expect(
+      ComparisonMetric.sales.display(ComparisonMetric.sales.read(company, field)),
+      '미확인',
+    );
+    expect(showroomCompany('unknown-company').comparable, isNull);
+  });
+
   testWidgets(
     'buyer showroom combines filters, returns and opens the same company',
     (tester) async {
@@ -459,6 +484,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('sample-operator-2')));
       await tester.pumpAndSettle();
       expect(find.text('예시 운영사 B'), findsOneWidget);
+      expect(find.text('2025년 핵심 재무'), findsOneWidget);
+      expect(find.text('분야별 매출 비중 미확인'), findsOneWidget);
       expect(find.text('예시 운영사 A'), findsNothing);
       await tester.tap(find.text('검색 결과로 돌아가기'));
       await tester.pumpAndSettle();
