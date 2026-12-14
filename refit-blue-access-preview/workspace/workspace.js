@@ -5,8 +5,8 @@ const unavailable = document.getElementById('unknown');
 const main = document.getElementById('main');
 const sampleAliases = new Map([
   ['/sample', './trial/'],
-  ['/work/buyer/companies', '../blue-workspace/?role=buyer#/work/buyer/companies'],
-  ['/work/vendor/inbox', '../blue-workspace/?role=vendor#/work/vendor/inbox'],
+  ['/work/buyer/companies', '../blue-workspace/?role=buyer&v=9#/work/buyer/companies'],
+  ['/work/vendor/inbox', '../blue-workspace/?role=vendor&v=9#/work/vendor/inbox'],
 ]);
 
 function showRoute({ focus = false } = {}) {

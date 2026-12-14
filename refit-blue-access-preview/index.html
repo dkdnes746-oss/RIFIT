@@ -13,8 +13,8 @@
   <meta property="og:description" content="리핏은 HR BPO 운영사 비교, 공공·민간 입찰 탐색, RFP 준비와 이력 관리를 연결합니다.">
   <link rel="icon" href="./assets/refit-icon.png" type="image/png">
   <link rel="stylesheet" href="./assets/pretendard/pretendard.css?v=20261209-18">
-  <link rel="stylesheet" href="./style.css?v=20261211-1">
-  <script type="module" src="./home.js?v=20261211-1"></script>
+  <link rel="stylesheet" href="./style.css?v=9">
+  <script type="module" src="./home.js?v=9"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -28,10 +28,9 @@
         <a href="#bids">입찰 정보</a>
         <a href="#archive">RFP 관리</a>
         <a id="nav-news-link" href="#news">News</a>
-        <a id="nav-community-link" href="#community">커뮤니티</a>
       </nav>
       <div class="header-actions">
-        <a class="header-login" href="./workspace/?v=8#/login">로그인</a>
+        <a class="header-login" href="./workspace/?v=9#/login">로그인</a>
         <a class="header-login header-signup" href="./workspace/#/signup">회원가입</a>
       </div>
     </div>
@@ -142,7 +141,7 @@
             </div>
 
             <div class="summary-actions">
-              <a class="summary-detail-trigger" id="company-dashboard-link" href="./blue-workspace/?role=buyer#/work/buyer/companies">사용기업 로그인</a>
+              <a class="summary-detail-trigger" id="company-dashboard-link" href="./blue-workspace/?role=buyer&amp;v=9#/work/buyer/companies">사용기업 로그인</a>
             </div>
           </div>
         </article>
@@ -269,20 +268,13 @@
         </div>
       </div>
     </section>
-    <section class="reading section" id="reading" aria-label="News 및 커뮤니티">
+    <section class="reading section" id="reading" aria-label="News">
       <div class="container reading-layout">
-        <div class="reading-grid" id="reading-widgets">
+        <div id="reading-widgets">
           <section class="reading-widget" aria-labelledby="news-widget-title" data-reading-widget="news">
             <header class="reading-widget-header">
               <div><h2 id="news-widget-title" data-route-heading tabindex="-1">News</h2><p>리핏이 정리하는 업계 소식·가이드</p></div>
               <a class="reading-all" id="news-all-link" href="#news" aria-label="News 전체 보기">전체 보기 <span class="arrow" aria-hidden="true"></span></a>
-            </header>
-            <ul class="reading-list"></ul>
-          </section>
-          <section class="reading-widget" aria-labelledby="community-widget-title" data-reading-widget="community">
-            <header class="reading-widget-header">
-              <div><h2 id="community-widget-title">커뮤니티</h2><p>사용기업과 공급기업의 실무 질문·사례</p></div>
-              <a class="reading-all" id="community-all-link" href="#community" aria-label="커뮤니티 전체 보기">전체 보기 <span class="arrow" aria-hidden="true"></span></a>
             </header>
             <ul class="reading-list"></ul>
           </section>

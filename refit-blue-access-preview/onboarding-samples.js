@@ -22,26 +22,6 @@ const readingGroups = {
       },
     ],
   },
-  community: {
-    name: '커뮤니티',
-    articles: [
-      {
-        slug: 'logistics-reference', category: '입찰·RFP', author: '공급기업',
-        title: '다른 사업장의 물류 실적도 제출할 수 있나요?',
-        body: ['같은 법인이 다른 사업장에서 수행한 물류 운영 실적이 있습니다. 현재 공고는 유사 업무의 실적증명서를 요구하는데, 실제 수행 범위와 계약 주체를 어떤 기준으로 확인하시는지 궁금합니다.'],
-      },
-      {
-        slug: 'proposal-comparison', category: '실무 Q&A', author: '사용기업',
-        title: '협력사 제안서, 어떤 항목부터 비교하시나요?',
-        body: ['제안서마다 인력 배치와 견적 항목을 나누는 방식이 다릅니다. 저희는 먼저 업무 범위와 포함 비용을 맞춰 보고 있습니다. 유사 실적이나 교대 인력 계획은 어느 단계에서 비교하시나요?'],
-      },
-      {
-        slug: 'bid-handover', category: '현장 운영', author: '공급기업',
-        title: '담당자 변경 시 입찰서류 어떻게 인계하시나요?',
-        body: ['담당자가 바뀌는 시기에 제출한 제안서 버전과 견적 근거를 찾느라 시간이 걸렸습니다. 지금은 공고별로 마감, 최종 제출 파일, 미완료 업무를 한 곳에 적고 있습니다. 함께 남겨 두면 좋은 항목이 있을까요?'],
-      },
-    ],
-  },
 };
 
 function readSession(key) {
@@ -140,13 +120,9 @@ function element(tag, className, text) {
 function articleMeta(article) {
   const meta = element('div', 'sample-meta');
   meta.append(element('span', 'reading-category', article.category));
-  if (article.date) {
-    const date = element('time', '', article.date.replaceAll('-', '.'));
-    date.dateTime = article.date;
-    meta.append(date);
-  } else {
-    meta.append(element('span', '', article.author));
-  }
+  const date = element('time', '', article.date.replaceAll('-', '.'));
+  date.dateTime = article.date;
+  meta.append(date);
   meta.append(element('span', 'sample-label', '예시 콘텐츠'));
   return meta;
 }
@@ -194,7 +170,7 @@ function mountReadingPanels() {
       rows.append(articleRow(groupId, article, 'list'));
       const detail = readingPanel(`${groupId}-${article.slug}`, article.title, `${group.name} 목록으로 돌아가기`, `#${groupId}`);
       const content = element('div', 'reading-body');
-      content.append(element('h3', '', article.source ? '요약' : '질문·사례'));
+      content.append(element('h3', '', '요약'));
       for (const paragraph of article.body) content.append(element('p', '', paragraph));
       if (article.source) {
         const source = element('dl', 'reading-source');
@@ -218,7 +194,7 @@ function mountSampleNavigation(panels) {
   const rfpReturn = document.getElementById('rfp-return');
   const reading = document.getElementById('reading');
   const widgets = document.getElementById('reading-widgets');
-  const readingNav = [...document.querySelectorAll('#nav-news-link, #nav-community-link')];
+  const readingNav = [...document.querySelectorAll('#nav-news-link')];
   const readingById = new Map(panels.map(panel => [panel.id, panel]));
   const targets = new Map([bidList, bidDetail, rfp, reading, ...panels].map(panel => [panel.id, panel]));
 

@@ -1,5 +1,5 @@
 import { mountScene } from './scene.js';
-import { mountOnboardingSamples } from './onboarding-samples.js?v=20261209-9';
+import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
 
 const features = {
   company: { label: '기업요약', description: '전문 분야와 3개년 재무 흐름을 한 화면에서 비교합니다.', deck: 2 },
