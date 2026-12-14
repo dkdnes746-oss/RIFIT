@@ -1003,54 +1003,65 @@ progress::-moz-progress-bar { background: #699efb; }
 .role-preview-actions .button.secondary { color: var(--role-ink); background: #12243c; border-color: #597394; }
 .role-preview-actions .button.secondary:hover { background: #1b3657; }
 
-.role-hero[data-headline-theme="ivory"] {
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) {
   color-scheme: light;
   --role-ink: #132e50;
   --role-muted: #445773;
   --role-blue: #2c5e9c;
   --role-blue-text: #22538c;
   --role-line: #c7cbd2;
+  --role-panel-surface: #fdfaf3;
+  --role-card-surface: #fffaf1;
+  --role-selection-ink: #fffaf2;
+}
+.role-hero[data-headline-theme="ivory"] {
   background: radial-gradient(ellipse at 50% 32%, #f9f6ef, #f4eee3 80%);
 }
-.role-hero[data-headline-theme="ivory"] .role-effect-toolbar,
-.role-hero[data-headline-theme="ivory"] .role-demo { background: #fdfaf3; }
-.role-hero[data-headline-theme="ivory"] .role-demo { box-shadow: 0 18px 40px #213b5c26; }
-.role-hero[data-headline-theme="ivory"] .role-effect-toolbar button:hover,
-.role-hero[data-headline-theme="ivory"] .role-demo-controls button:hover { background: #eaf0f8; }
-.role-hero[data-headline-theme="ivory"] .role-effect-toolbar button[aria-pressed="true"] {
+.role-hero[data-headline-theme="white"] {
+  --role-panel-surface: #f8fafc;
+  --role-card-surface: #fff;
+  --role-selection-ink: #fff;
+  background: #fff;
+}
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) .role-effect-toolbar,
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) .role-demo { background: var(--role-panel-surface); }
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) .role-demo { box-shadow: 0 18px 40px #213b5c26; }
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) .role-effect-toolbar button:hover,
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) .role-demo-controls button:hover { background: #eaf0f8; }
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) .role-effect-toolbar button[aria-pressed="true"] {
   border-color: #a3b6cf;
   background: #e1eaf6;
 }
-.role-hero[data-headline-theme="ivory"] :is(.role-choice, .role-preview-actions .button.secondary) {
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) :is(.role-choice, .role-preview-actions .button.secondary) {
   border-color: #aebccf;
-  background: #fffaf1;
+  background: var(--role-card-surface);
   box-shadow: 0 7px 17px #233d5f14;
 }
-.role-hero[data-headline-theme="ivory"] :is(.role-choice, .role-preview-actions .button.secondary):hover {
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) :is(.role-choice, .role-preview-actions .button.secondary):hover {
   border-color: #7e9cbe;
   background: #eaf0f8;
 }
-.role-hero[data-headline-theme="ivory"] :is(.role-choice[aria-pressed="true"], .role-preview-actions .button.primary) {
-  color: #fffaf2;
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) :is(.role-choice[aria-pressed="true"], .role-preview-actions .button.primary) {
+  color: var(--role-selection-ink);
   border-color: #18385f;
   background: #18385f;
 }
-.role-hero[data-headline-theme="ivory"] .role-choice[aria-pressed="true"] > span { color: #cfdbec; }
-.role-hero[data-headline-theme="ivory"] .role-rail-track { stroke: #6583aa; }
-.role-hero[data-headline-theme="ivory"] .role-rail-trail { stroke: #5489cf; }
-.role-hero[data-headline-theme="ivory"] .role-rail-point circle:nth-of-type(2) { fill: #376bab; }
-.role-hero[data-headline-theme="ivory"] .role-headline-light { opacity: .63; }
-.role-hero[data-headline-theme="ivory"] [data-headline-effect="meet"] .role-headline-light { opacity: 1; }
-.role-hero[data-headline-theme="ivory"] [data-headline-effect="meet"] .role-headline-light::before,
-.role-hero[data-headline-theme="ivory"] [data-headline-effect="meet"] .role-headline-light::after {
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) .role-choice[aria-pressed="true"] > span { color: #cfdbec; }
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) .role-rail-track { stroke: #6583aa; }
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) .role-rail-trail { stroke: #5489cf; }
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) .role-rail-point circle:nth-of-type(2) { fill: #376bab; }
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) .role-headline-light { opacity: .63; }
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) [data-headline-effect="meet"] .role-headline-light { opacity: 1; }
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) [data-headline-effect="meet"] .role-headline-light::before,
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) [data-headline-effect="meet"] .role-headline-light::after {
   inset: 0;
   mask-image: none;
   opacity: .56;
   transform: translate(var(--role-light-end-x), var(--role-light-end-y)) rotate(var(--role-light-angle)) scale(1.44, .82);
   filter: blur(clamp(9px, 1.7vw, 22px)) hue-rotate(var(--role-light-hue));
-  animation: role-light-ivory-meet 2550ms cubic-bezier(.35, .12, .22, 1) both;
+  animation: role-light-meet-soft 2550ms cubic-bezier(.35, .12, .22, 1) both;
 }
-.role-hero[data-headline-theme="ivory"] [data-headline-effect="meet"] .role-headline-light::before {
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) [data-headline-effect="meet"] .role-headline-light::before {
   --role-light-start-x: -27%;
   --role-light-start-y: 8%;
   --role-light-end-x: -14%;
@@ -1059,7 +1070,7 @@ progress::-moz-progress-bar { background: #699efb; }
   --role-light-hue: 16deg;
   background: radial-gradient(ellipse 25% 29% at 50% 51%, #7da7e2bf, #a4bfe9a3 38%, #bdcff02d 72%, transparent 100%);
 }
-.role-hero[data-headline-theme="ivory"] [data-headline-effect="meet"] .role-headline-light::after {
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) [data-headline-effect="meet"] .role-headline-light::after {
   --role-light-start-x: 27%;
   --role-light-start-y: -9%;
   --role-light-end-x: 14%;
@@ -1068,7 +1079,7 @@ progress::-moz-progress-bar { background: #699efb; }
   --role-light-hue: -9deg;
   background: radial-gradient(ellipse 24% 28% at 50% 49%, #a490d2bc, #c0afe29c 37%, #d0c2e92e 72%, transparent 100%);
 }
-@keyframes role-light-ivory-meet {
+@keyframes role-light-meet-soft {
   0%, 20% {
     opacity: .88;
     transform: translate(var(--role-light-start-x), var(--role-light-start-y)) scale(.82, .9);
@@ -1080,7 +1091,7 @@ progress::-moz-progress-bar { background: #699efb; }
     filter: blur(clamp(9px, 1.7vw, 22px)) hue-rotate(var(--role-light-hue));
   }
 }
-.role-hero[data-headline-theme="ivory"] [data-headline-effect="white"] h1 { text-shadow: none; }
+.role-hero:is([data-headline-theme="ivory"], [data-headline-theme="white"]) [data-headline-effect="white"] h1 { text-shadow: none; }
 
 @media (max-width: 760px) {
   .role-layout { padding-bottom: 34px; width: calc(100% - 36px); }
@@ -1140,6 +1151,7 @@ progress::-moz-progress-bar { background: #699efb; }
             <div class="role-effect-themes" role="group" aria-label="배경 색상">
               <button type="button" data-effect-theme="navy" aria-pressed="true">네이비</button>
               <button type="button" data-effect-theme="ivory" aria-pressed="false">아이보리</button>
+              <button type="button" data-effect-theme="white" aria-pressed="false">흰색</button>
             </div>
           </div>
           <div class="role-opening-content">
