@@ -299,18 +299,21 @@ class FirebaseRepository
       data.data()!,
       member.data()?['access'] as String? ?? 'member',
     );
-    final archives = await org
-        .collection('archives')
-        .orderBy('updatedAt', descending: true)
-        .limit(50)
-        .get();
+    final archives = organization.role == CompanyRole.vendor
+        ? (await org
+                  .collection('archives')
+                  .orderBy('updatedAt', descending: true)
+                  .limit(50)
+                  .get())
+              .docs
+              .map((doc) => Archive.fromJson(doc.id, doc.data()))
+              .toList(growable: false)
+        : const <Archive>[];
     final saved = await org.collection('saved').limit(150).get();
     final settings = await org.collection('settings').doc('alerts').get();
     return WorkspaceData(
       organization: organization,
-      archives: archives.docs
-          .map((doc) => Archive.fromJson(doc.id, doc.data()))
-          .toList(growable: false),
+      archives: archives,
       saved: saved.docs.map((doc) => doc.id).toSet(),
       alertKinds: (settings.data()?['kinds'] as List? ?? const [])
           .map((kind) => BidKind.values.byName(kind as String))
