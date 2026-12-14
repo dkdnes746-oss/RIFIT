@@ -4,22 +4,17 @@ const routes = new Map(
 const unavailable = document.getElementById('unknown');
 const main = document.getElementById('main');
 const sampleAliases = new Map([
-  ['/login', './trial/?entry=login'],
+  ['/login', './trial/'],
   ['/sample', './trial/'],
-  ['/work/buyer/companies', './trial/buyer/'],
+  ['/work/buyer/companies', './trial/#overview'],
   ['/work/vendor/inbox', './trial/vendor/'],
 ]);
 
 function showRoute({ focus = false } = {}) {
-  const [path, query] = (location.hash.slice(1) || '/login').split('?');
+  const [path] = (location.hash.slice(1) || '/login').split('?');
   const legacySample = sampleAliases.get(path);
   if (legacySample) {
-    const destination = new URL(legacySample, location.href);
-    const entry = new URLSearchParams(query).get('entry');
-    if (path === '/sample' && (entry === 'login' || entry === 'signup')) {
-      destination.searchParams.set('entry', entry);
-    }
-    location.replace(destination);
+    location.replace(legacySample);
     return;
   }
   const section = routes.get(path) ?? unavailable;
