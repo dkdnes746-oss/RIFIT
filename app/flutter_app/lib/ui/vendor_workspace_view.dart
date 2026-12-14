@@ -274,7 +274,7 @@ class _VendorArchiveWorkspaceState extends State<VendorArchiveWorkspace> {
             child: Text(
               plan.current.any((item) =>
                   item.details['method'] != null && item.method == RfpMethod.upload)
-                  ? '서류별로 파일을 올린 뒤, 서류 확인에서 체크하고 저장하세요.'
+                  ? '파일을 올린 뒤 서류 확인에서 체크하고 저장하세요.'
                   : '서류를 준비한 뒤, 서류 확인에서 확인 내용을 저장하세요.',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
@@ -680,35 +680,29 @@ class _RequirementRow extends StatelessWidget {
         )
         .toList();
     final uploadAvailable = !generic && item.method == RfpMethod.upload;
-    final actions = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            if (uploadAvailable)
-              OutlinedButton.icon(
-                onPressed: disabled ? null : upload,
-                icon: const Icon(Icons.upload_file_outlined, size: 18),
-                label: Text(file == null ? '파일 올리기' : '파일 교체'),
-              ),
-            TextButton.icon(
-              onPressed: disabled || generic
-                  ? null
-                  : () async {
-                      final review = await reviewRfpItem(context, item);
-                      if (review != null && context.mounted) {
-                        await model.updateVendorWorkflow(archive.id, 'review', review);
-                      }
-                    },
-              icon: const Icon(Icons.fact_check_outlined, size: 18),
-              label: const Text('서류 확인'),
-            ),
-          ],
+    final actions = Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      children: [
+        if (uploadAvailable)
+          OutlinedButton.icon(
+            onPressed: disabled ? null : upload,
+            icon: const Icon(Icons.upload_file_outlined, size: 18),
+            label: Text(file == null ? '파일 올리기' : '파일 교체'),
+          ),
+        TextButton.icon(
+          onPressed: disabled || generic
+              ? null
+              : () async {
+                  final review = await reviewRfpItem(context, item);
+                  if (review != null && context.mounted) {
+                    await model.updateVendorWorkflow(archive.id, 'review', review);
+                  }
+                },
+          icon: const Icon(Icons.fact_check_outlined, size: 18),
+          label: const Text('서류 확인'),
         ),
-      ),
+      ],
     );
 
     final details = ExpansionTile(
@@ -845,12 +839,32 @@ class _RequirementRow extends StatelessWidget {
     return Material(
       color: Colors.white,
       shape: const Border(bottom: BorderSide(color: workspaceLine)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          details,
-          actions,
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final inline = constraints.maxWidth >= 580 &&
+              MediaQuery.textScalerOf(context).scale(16) <= 20;
+          return inline
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: details),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 6, 16, 6),
+                      child: actions,
+                    ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    details,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: actions,
+                    ),
+                  ],
+                );
+        },
       ),
     );
   }
