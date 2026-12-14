@@ -1045,9 +1045,10 @@ progress::-moz-progress-bar { background: #699efb; }
 .role-hero[data-headline-theme="ivory"] [data-headline-effect="meet"] .role-headline-light::after {
   inset: 0;
   mask-image: none;
-  transform: translate(var(--role-light-end-x), var(--role-light-end-y)) rotate(var(--role-light-angle)) scale(1.24, .76);
-  filter: blur(clamp(6px, 1.1vw, 14px)) hue-rotate(var(--role-light-hue));
-  animation: role-light-ivory-meet 2900ms cubic-bezier(.35, .12, .22, 1) both;
+  opacity: .56;
+  transform: translate(var(--role-light-end-x), var(--role-light-end-y)) rotate(var(--role-light-angle)) scale(1.44, .82);
+  filter: blur(clamp(9px, 1.7vw, 22px)) hue-rotate(var(--role-light-hue));
+  animation: role-light-ivory-meet 2550ms cubic-bezier(.35, .12, .22, 1) both;
 }
 .role-hero[data-headline-theme="ivory"] [data-headline-effect="meet"] .role-headline-light::before {
   --role-light-start-x: -27%;
@@ -1069,12 +1070,14 @@ progress::-moz-progress-bar { background: #699efb; }
 }
 @keyframes role-light-ivory-meet {
   0%, 20% {
+    opacity: .88;
     transform: translate(var(--role-light-start-x), var(--role-light-start-y)) scale(.82, .9);
     filter: blur(3px) hue-rotate(0deg);
   }
   100% {
-    transform: translate(var(--role-light-end-x), var(--role-light-end-y)) rotate(var(--role-light-angle)) scale(1.24, .76);
-    filter: blur(clamp(6px, 1.1vw, 14px)) hue-rotate(var(--role-light-hue));
+    opacity: .56;
+    transform: translate(var(--role-light-end-x), var(--role-light-end-y)) rotate(var(--role-light-angle)) scale(1.44, .82);
+    filter: blur(clamp(9px, 1.7vw, 22px)) hue-rotate(var(--role-light-hue));
   }
 }
 .role-hero[data-headline-theme="ivory"] [data-headline-effect="white"] h1 { text-shadow: none; }
