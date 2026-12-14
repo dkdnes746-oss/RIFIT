@@ -716,11 +716,12 @@ progress::-moz-progress-bar { background: #699efb; }
 /* The first screen and the line to the existing RFP sample. */
 .flow-story {
   position: relative;
-  --route-blue: #79adff;
+  --route-blue: #a6cdff;
   --route-ink: #bdcde2;
+  --route-energy: .55;
 }
 .flow-hero {
-  background: linear-gradient(110deg, #0a1729 6%, #102541 71%, #0b1b2d 100%);
+  background: linear-gradient(106deg, #0a1729 6%, #0d2037 71%, #0b1b2d 100%);
   color: #f3f7ff;
   font-family: "Pretendard Variable", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
 }
@@ -729,8 +730,8 @@ progress::-moz-progress-bar { background: #699efb; }
   grid-template-columns: minmax(0, .91fr) minmax(0, 1.09fr);
   gap: clamp(25px, 4vw, 58px);
   align-items: center;
-  min-height: clamp(640px, calc(100svh - 76px), 780px);
-  padding-block: 106px 118px;
+  min-height: clamp(610px, calc(100svh - 125px), 745px);
+  padding-block: 94px 104px;
 }
 .flow-copy { min-width: 0; position: relative; z-index: 1; }
 .flow-copy h1 {
@@ -761,12 +762,22 @@ progress::-moz-progress-bar { background: #699efb; }
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: minmax(170px, auto) minmax(114px, 1fr) auto;
+  grid-template-rows: minmax(139px, auto) minmax(66px, 1fr) auto;
   gap: 0 22px;
   align-self: center;
-  min-height: 420px;
+  min-height: 323px;
   min-width: 0;
-  padding: 21px 0 32px 13px;
+  padding: 17px 0 26px 13px;
+  isolation: isolate;
+}
+.flow-diagram::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -24% 0 -24%;
+  background: radial-gradient(ellipse 44% 42% at 36% 67%, #407cb65b, #25508228 45%, transparent 74%);
+  opacity: var(--route-energy);
+  pointer-events: none;
 }
 .flow-branches, .flow-bridge {
   position: absolute;
@@ -782,11 +793,11 @@ progress::-moz-progress-bar { background: #699efb; }
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-.flow-branch-track { stroke: #607eaa; stroke-width: 1; }
+.flow-branch-track { stroke: #58799f; stroke-width: 1; }
 .flow-branch-pulse {
   stroke: var(--route-blue);
-  stroke-width: 1.5;
-  stroke-dasharray: 13 87;
+  stroke-width: 1.45;
+  stroke-dasharray: 9 91;
   stroke-dashoffset: 114;
   opacity: 0;
   animation: flow-trace-branch 5.6s cubic-bezier(.28,.06,.4,.95) infinite;
@@ -804,8 +815,8 @@ progress::-moz-progress-bar { background: #699efb; }
   min-width: 0;
   align-self: start;
 }
-.flow-stream-buyer { padding-top: 17px; }
-.flow-stream-supplier { padding-top: 57px; }
+.flow-stream-buyer { padding-top: 11px; }
+.flow-stream-supplier { padding-top: 29px; }
 .flow-stream-type {
   animation: flow-lane-drift 7.7s ease-in-out infinite;
   will-change: transform;
@@ -843,8 +854,8 @@ progress::-moz-progress-bar { background: #699efb; }
   display: block;
   width: 6px;
   height: 6px;
-  margin-top: 18px;
-  margin-left: 1px;
+  margin-top: 15px;
+  margin-left: 23px;
   border: 1px solid #8babd6;
   border-radius: 50%;
   background: #142945;
@@ -854,9 +865,10 @@ progress::-moz-progress-bar { background: #699efb; }
   grid-column: 1 / -1;
   grid-row: 3;
   align-self: end;
-  justify-self: center;
+  justify-self: start;
   display: flex;
   align-items: flex-start;
+  margin-inline-start: clamp(53px, 10vw, 142px);
   gap: 14px;
   min-width: 0;
 }
@@ -867,9 +879,10 @@ progress::-moz-progress-bar { background: #699efb; }
   width: 9px;
   height: 9px;
   margin-top: -9px;
-  border: 2px solid #9dc4ff;
+  border: 1px solid #d2e7ff;
   border-radius: 50%;
-  background: #3568ad;
+  background: #9bc0ff;
+  box-shadow: 0 0 4px #a7ccff, 0 0 15px #6aafffba;
 }
 .flow-example-label { color: #adc6e7; font-size: 13px; font-weight: 660; line-height: 1.4; }
 .flow-example-title {
@@ -883,12 +896,24 @@ progress::-moz-progress-bar { background: #699efb; }
 }
 .flow-bridge { z-index: 3; }
 .flow-bridge path {
-  stroke: var(--route-blue);
-  stroke-width: 1.4;
+  stroke: url(#flow-route-ink);
+  stroke-width: 1.15;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
 }
-.flow-bridge circle { fill: var(--route-blue); opacity: 0; }
+.flow-bridge .flow-route-light {
+  stroke: var(--route-blue);
+  stroke-width: 1.6;
+  stroke-dasharray: .105 1;
+  stroke-dashoffset: .105;
+  filter: drop-shadow(0 0 3px #5797f7ad);
+  opacity: 0;
+}
+.flow-bridge circle {
+  fill: #bfdbff;
+  filter: drop-shadow(0 0 3px #5797f7);
+  opacity: 0;
+}
 .flow-story[data-diagram-offscreen] .flow-stream-type,
 .flow-story[data-diagram-offscreen] .flow-branch-pulse { animation-play-state: paused; }
 
@@ -915,17 +940,17 @@ progress::-moz-progress-bar { background: #699efb; }
   .flow-copy .actions { margin-top: 23px; gap: 8px; }
   .flow-copy .button { font-size: 14px; padding-inline: 12px; min-height: 46px; }
   .flow-diagram {
-    grid-template-rows: minmax(122px, auto) minmax(67px, 1fr) auto;
-    min-height: 254px;
+    grid-template-rows: minmax(110px, auto) minmax(57px, 1fr) auto;
+    min-height: 229px;
     padding: 0 0 9px 2px;
   }
   .flow-stream-buyer { padding-top: 2px; }
-  .flow-stream-supplier { padding-top: 27px; }
+  .flow-stream-supplier { padding-top: 24px; }
   .flow-role { font-size: 13px; margin-bottom: 7px; }
   .flow-item, .flow-stream-supplier .flow-item { font-size: clamp(17px, 4.7vw, 25px); }
   .flow-note { font-size: 12px; margin-top: 6px; }
-  .flow-port { margin-top: 12px; }
-  .flow-meeting { gap: 9px; }
+  .flow-port { margin-top: 11px; margin-left: 14px; }
+  .flow-meeting { gap: 9px; margin-inline-start: clamp(47px, 14vw, 83px); }
   .flow-example-title { font-size: clamp(20px, 5vw, 26px); }
   .flow-archive { padding-block-start: 42px; }
   .flow-archive .section-grid { align-items: start; }
@@ -937,7 +962,8 @@ progress::-moz-progress-bar { background: #699efb; }
 @media (prefers-reduced-motion: reduce) {
   .flow-stream-type, .flow-branch-pulse { animation: none !important; }
   .flow-branch-pulse { opacity: 0; }
-  .flow-bridge path { stroke-dashoffset: 0 !important; }
+  .flow-bridge .flow-route { stroke-dashoffset: 0 !important; }
+  .flow-bridge .flow-route-light { opacity: 0 !important; }
   .flow-bridge circle { opacity: 1 !important; }
 }
   </style>
@@ -1051,7 +1077,12 @@ progress::-moz-progress-bar { background: #699efb; }
     </section>
 
       <svg class="flow-bridge" data-flow-bridge aria-hidden="true" preserveAspectRatio="none">
-        <path pathLength="1"/><circle r="3"/>
+        <defs><linearGradient id="flow-route-ink" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#82adf0" stop-opacity=".72"/>
+          <stop offset=".58" stop-color="#628bc4" stop-opacity=".45"/>
+          <stop offset="1" stop-color="#92c3ff" stop-opacity=".88"/>
+        </linearGradient></defs>
+        <path class="flow-route" pathLength="1"/><path class="flow-route-light" pathLength="1"/><circle r="2.5"/>
       </svg>
     </div>
 
@@ -1581,9 +1612,11 @@ function mountFlowConnection() {
   const archive = story.querySelector('#rfp-logistics');
   const destination = archive.querySelector('.rfp-bid-name');
   const bridge = story.querySelector('[data-flow-bridge]');
-  const connection = bridge.querySelector('path');
+  const connection = bridge.querySelector('.flow-route');
+  const movingLight = bridge.querySelector('.flow-route-light');
   const landing = bridge.querySelector('circle');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const lightLength = .105;
   const midpoint = (box) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
   const relativeTo = (point, bounds) => ({ x: point.x - bounds.left, y: point.y - bounds.top });
   const centerIn = (element, bounds) => relativeTo(midpoint(element.getBoundingClientRect()), bounds);
@@ -1597,7 +1630,11 @@ function mountFlowConnection() {
   function drawConnection() {
     scrollFrame = 0;
     const progress = reducedMotion.matches ? 1 : clamp((scrollY - start) / (finish - start));
-    connection.style.strokeDashoffset = (1 - lead) * (1 - progress);
+    const drawn = lead + (1 - lead) * progress;
+    connection.style.strokeDashoffset = 1 - drawn;
+    movingLight.style.strokeDashoffset = lightLength - drawn;
+    movingLight.style.opacity = reducedMotion.matches ? 0 : Math.min(clamp(progress * 9), clamp((1 - progress) * 12));
+    story.style.setProperty('--route-energy', reducedMotion.matches ? .55 : .55 + .37 * Math.sin(Math.PI * progress));
     landing.style.opacity = clamp((progress - .96) / .04);
   }
 
@@ -1619,30 +1656,34 @@ function mountFlowConnection() {
     for (const role of ['buyer', 'supplier']) {
       const point = centerIn(diagram.querySelector(`[data-flow-port="${role}"]`), art);
       const distance = artJunction.y - point.y;
-      const bendY = point.y + Math.min(30, distance * .28);
-      const approachX = point.x + (artJunction.x - point.x) * .61;
-      const path = `M ${point.x} ${point.y} V ${bendY} C ${point.x} ${artJunction.y - 9}, ${approachX} ${artJunction.y}, ${artJunction.x} ${artJunction.y}`;
+      const side = Math.sign(artJunction.x - point.x) || 1;
+      const shoulder = point.y + Math.min(11, distance * .16);
+      const curve = Math.min(7, Math.abs(artJunction.x - point.x) / 4);
+      const path = [
+        `M ${point.x} ${point.y}`,
+        `V ${shoulder}`,
+        `Q ${point.x} ${shoulder + curve}, ${point.x + side * curve} ${shoulder + curve * 2}`,
+        `L ${artJunction.x - side * curve} ${artJunction.y - 4}`,
+        `Q ${artJunction.x - side * 3} ${artJunction.y}, ${artJunction.x} ${artJunction.y}`,
+      ].join(' ');
       branches.querySelector(`[data-track="${role}"]`).setAttribute('d', path);
       branches.querySelector(`[data-pulse="${role}"]`).setAttribute('d', path);
     }
 
     bridge.setAttribute('viewBox', `0 0 ${stage.width} ${stage.height}`);
     const railX = Math.max(8, card.left - stage.left - 10);
-    const bendY = card.top - stage.top - 28;
-    const direction = Math.sign(railX - linkStart.x) || 1;
-    const leadBend = Math.min(20, Math.abs(railX - linkStart.x) / 3);
-    const tailBend = Math.min(9, linkEnd.x - railX);
+    const span = linkEnd.y - linkStart.y;
+    const approachY = card.top - stage.top - 14;
+    const tail = Math.min(11, linkEnd.x - railX);
     const rail = [
       `M ${linkStart.x} ${linkStart.y}`,
-      `V ${bendY - leadBend}`,
-      `Q ${linkStart.x} ${bendY}, ${linkStart.x + direction * leadBend} ${bendY}`,
-      `H ${railX - direction * leadBend}`,
-      `Q ${railX} ${bendY}, ${railX} ${bendY + leadBend}`,
-      `V ${linkEnd.y - tailBend}`,
-      `Q ${railX} ${linkEnd.y}, ${railX + tailBend} ${linkEnd.y}`,
+      `C ${linkStart.x} ${linkStart.y + span * .47}, ${railX} ${approachY - 53}, ${railX} ${approachY}`,
+      `V ${linkEnd.y - tail}`,
+      `Q ${railX} ${linkEnd.y}, ${railX + tail} ${linkEnd.y}`,
       `H ${linkEnd.x}`,
-    ];
-    connection.setAttribute('d', rail.join(' '));
+    ].join(' ');
+    connection.setAttribute('d', rail);
+    movingLight.setAttribute('d', rail);
     landing.setAttribute('cx', linkEnd.x);
     landing.setAttribute('cy', linkEnd.y);
 
