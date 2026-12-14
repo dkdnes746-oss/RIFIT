@@ -163,10 +163,9 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                 Widget child, {
                 required int row,
                 bool label = false,
-                bool centered = false,
               }) => Container(
                 height: row == -1 ? headerHeight : rowHeights[row],
-                alignment: centered ? Alignment.center : Alignment.centerLeft,
+                alignment: Alignment.center,
                 padding: EdgeInsets.symmetric(horizontal: label ? 8 : 12),
                 decoration: BoxDecoration(
                   color: switch (row) {
@@ -218,6 +217,7 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                               cell(
                                 const Text(
                                   '비교 항목',
+                                  textAlign: TextAlign.center,
                                   style: TextStyle(fontWeight: FontWeight.w800),
                                 ),
                                 row: -1,
@@ -227,6 +227,7 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                                 cell(
                                   Text(
                                     label,
+                                    textAlign: TextAlign.center,
                                     style: labelStyle,
                                   ),
                                   row: index,
@@ -281,7 +282,6 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                                                 ),
                                               ),
                                               row: -1,
-                                              centered: true,
                                             ),
                                             for (final (row, value)
                                                 in values[column].indexed)
@@ -293,16 +293,11 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                                                       '${company.name}, ${rows[row]}, $value',
                                                   child: Text(
                                                     value,
-                                                    textAlign: ComparisonMetric.values[row]
-                                                            .isFinancial
-                                                        ? TextAlign.center
-                                                        : TextAlign.left,
+                                                    textAlign: TextAlign.center,
                                                     style: valueStyle(row),
                                                   ),
                                                 ),
                                                 row: row,
-                                                centered: ComparisonMetric
-                                                    .values[row].isFinancial,
                                               ),
                                           ],
                                         ),

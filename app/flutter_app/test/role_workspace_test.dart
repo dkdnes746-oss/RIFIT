@@ -234,6 +234,7 @@ void main() {
 
       expect(find.text('3개 업체 핵심 지표'), findsOneWidget);
       expect(find.text('기업 검색'), findsNothing);
+      _expectCenteredComparisonCells(tester);
       for (final name in ['샘플 물류 A', '샘플 물류 B', '샘플 물류 C']) {
         await tester.tap(find.byTooltip('$name 제거'));
         await tester.pumpAndSettle();
@@ -360,6 +361,7 @@ void main() {
       expect(find.text('추천 업체 2곳'), findsOneWidget);
       expect(find.text('추천 조건'), findsOneWidget);
       expect(find.byKey(const ValueKey('recommendation-field')), findsNothing);
+      _expectCenteredComparisonCells(tester);
       final scroller = find.byKey(
         const ValueKey('comparison-horizontal-scroll'),
       );
@@ -803,6 +805,22 @@ class _AccountFixture extends DemoRepository {
   _AccountFixture(CompanyRole role) : super(role: role);
   @override
   bool get isDemo => false;
+}
+
+void _expectCenteredComparisonCells(WidgetTester tester) {
+  for (final key in [
+    'comparison-fixed-column',
+    'comparison-horizontal-scroll',
+  ]) {
+    final cells = find.descendant(
+      of: find.byKey(ValueKey(key)),
+      matching: find.byType(Text),
+    );
+    expect(cells, findsWidgets);
+    for (final cell in tester.widgetList<Text>(cells)) {
+      expect(cell.textAlign, TextAlign.center, reason: cell.data);
+    }
+  }
 }
 
 Finder get _verticalPage => find
