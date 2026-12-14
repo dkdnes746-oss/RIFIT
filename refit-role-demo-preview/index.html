@@ -725,29 +725,21 @@ progress::-moz-progress-bar { background: #699efb; }
   .flow-archive .rfp-card { order: -1; }
 }
 
-/* Role choices and the real product recordings share one stage. */
+/* Role choices and the product recordings share one stage. */
 .role-hero {
-  color-scheme: light;
-  --role-paper: #f8f7f3;
-  --role-ink: #142238;
-  --role-muted: #4e5d70;
-  --role-blue: #245ed9;
-  --role-blue-text: #1749aa;
-  --role-line: #d3dce9;
-  --role-card-width: clamp(163px, 16vw, 215px);
-  background: var(--role-paper);
+  color-scheme: dark;
+  --role-ink: #f2f6ff;
+  --role-muted: #b6c7df;
+  --role-blue: #7db8ff;
+  --role-blue-text: #b9d7ff;
+  --role-line: #3d5373;
+  --role-connector-width: clamp(94px, 10vw, 144px);
+  background: radial-gradient(ellipse at 50% 30%, #172e4e, #0a1728 73%);
   color: var(--role-ink);
   font-family: "Pretendard Variable", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
 }
-.role-layout { padding-block: clamp(49px, 6vw, 84px) 61px; }
-.role-columns {
-  display: grid;
-  grid-template-columns: var(--role-card-width) minmax(0,1fr) var(--role-card-width);
-  grid-template-areas: "buyer copy supplier";
-  gap: clamp(20px, 3vw, 44px);
-  align-items: center;
-}
-.role-intro { grid-area: copy; text-align: center; min-width: 0; }
+.role-layout { padding-block: clamp(42px, 4.9vw, 72px) 55px; }
+.role-intro { max-width: 780px; margin-inline: auto; text-align: center; }
 .role-intro h1 {
   color: var(--role-ink);
   font-size: clamp(35px, 4.13vw, 60px);
@@ -758,37 +750,40 @@ progress::-moz-progress-bar { background: #699efb; }
 }
 .role-intro h1 span { display: block; }
 .role-intro p {
-  max-width: 33em;
+  max-width: 35em;
   margin: 17px auto 0;
   color: var(--role-muted);
   font-size: clamp(15px, 1.35vw, 18px);
   line-height: 1.65;
   word-break: keep-all;
 }
-.role-choice-buyer { grid-area: buyer; }
-.role-choice-supplier { grid-area: supplier; }
+.role-switchboard { max-width: 598px; margin: 27px auto 20px; }
+.role-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--role-connector-width) minmax(0, 1fr);
+  align-items: center;
+}
 .role-choice {
+  position: relative;
+  z-index: 1;
   display: grid;
   justify-items: start;
   align-content: center;
+  align-self: stretch;
   gap: 3px;
   min-width: 0;
-  min-height: 120px;
-  padding: 14px 17px;
-  border: 1px solid #bcc9db;
+  min-height: 108px;
+  padding: 12px 16px;
+  border: 1px solid #405675;
   border-radius: 8px;
-  background: #fff;
+  background: #12243c;
   color: var(--role-ink);
-  box-shadow: 0 6px 17px #23334d0b;
+  box-shadow: 0 7px 17px #050c183f;
   text-align: left;
   line-height: 1.35;
 }
-.role-choice:hover { border-color: #6d8cbb; background: #f5f8ff; }
-.role-choice[aria-pressed="true"] {
-  border-color: var(--role-blue);
-  outline: 1px solid var(--role-blue);
-  outline-offset: -2px;
-}
+.role-choice:hover { border-color: #739bd0; background: #182e4b; }
+.role-choice[aria-pressed="true"] { border-color: var(--role-blue); background: #1b3657; }
 .role-choice:focus-visible, .role-demo-controls button:focus-visible, .role-preview-actions a:focus-visible {
   outline: 2px solid var(--role-blue-text);
   outline-offset: 3px;
@@ -803,42 +798,32 @@ progress::-moz-progress-bar { background: #699efb; }
   font-weight: 740;
 }
 .role-choice[aria-pressed="true"] .role-choice-state { visibility: visible; }
-
 .role-rail {
   position: relative;
-  height: 1px;
-  margin: 20px calc(var(--role-card-width) / 2) 24px;
-  background: var(--role-line);
+  z-index: 2;
+  height: 37px;
   pointer-events: none;
 }
+.role-rail svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.role-rail path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.role-rail-track { stroke: #5a789e; stroke-width: 1.65; }
 .role-rail-light {
-  position: absolute;
-  inset: 0;
-  background: #6799f4;
-  transform: scaleX(0);
+  stroke: var(--role-blue);
+  stroke-width: 2.25;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  filter: drop-shadow(0 0 4px #5699ec8c);
   opacity: 0;
 }
-.role-rail-point {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 7px;
-  height: 7px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: var(--role-blue);
-  box-shadow: 0 0 9px #6399ff72;
-  opacity: 0;
-}
-
+.role-rail-point { opacity: 0; }
 .role-demo {
   width: min(100%, 1040px);
   margin: 0 auto;
   overflow: hidden;
-  background: white;
-  border: 1px solid #bac9da;
+  background: #12243c;
+  border: 1px solid var(--role-line);
   border-radius: 11px;
-  box-shadow: 0 18px 42px #182d4f16;
+  box-shadow: 0 18px 40px #050a15a8;
 }
 .role-demo-bar {
   display: flex;
@@ -862,7 +847,7 @@ progress::-moz-progress-bar { background: #699efb; }
   font-weight: 660;
   white-space: nowrap;
 }
-.role-demo-controls button:hover { background: #edf3fd; }
+.role-demo-controls button:hover { background: #1b3657; }
 .role-screen { position: relative; background: #eef3fa; aspect-ratio: 1360 / 820; }
 .role-video {
   position: absolute;
@@ -878,25 +863,19 @@ progress::-moz-progress-bar { background: #699efb; }
 .role-video.is-visible { opacity: 1; z-index: 1; }
 .role-preview-actions .actions { justify-content: center; margin: 23px auto 0; }
 .role-preview-actions .button { min-height: 45px; font-size: 14px; }
-.role-preview-actions .button.primary { color: #fff; background: var(--role-blue); border-color: var(--role-blue); }
-.role-preview-actions .button.primary:hover { background: var(--role-blue-text); }
-.role-preview-actions .button.secondary { color: var(--role-ink); background: white; border-color: #a8b7cc; }
-.role-preview-actions .button.secondary:hover { background: #edf3fd; }
+.role-preview-actions .button.primary { color: #fff; background: #245ed9; border-color: #245ed9; }
+.role-preview-actions .button.primary:hover { background: #1749aa; }
+.role-preview-actions .button.secondary { color: var(--role-ink); background: #12243c; border-color: #597394; }
+.role-preview-actions .button.secondary:hover { background: #1b3657; }
 
 @media (max-width: 760px) {
-  .role-layout { padding-block: 40px 34px; width: calc(100% - 36px); }
-  .role-columns {
-    grid-template-columns: repeat(2,minmax(0,1fr));
-    grid-template-areas: "copy copy" "buyer supplier";
-    align-items: stretch;
-    gap: 12px 10px;
-  }
-  .role-intro { margin-bottom: 10px; }
+  .role-layout { padding-block: 36px 34px; width: calc(100% - 36px); }
   .role-intro h1 { font-size: clamp(29px,9vw,46px); }
   .role-intro p { margin-top: 13px; }
-  .role-choice { min-height: 106px; padding: 11px 12px; }
+  .role-switchboard { --role-connector-width: clamp(38px, 13vw, 58px); margin: 23px auto 16px; }
+  .role-choice { min-height: 98px; padding: 10px 12px; }
   .role-choice > span:not(.role-choice-state) { font-size: 13px; }
-  .role-rail { margin: 15px calc(25% - 2.5px) 19px; }
+  .role-rail { height: 30px; }
   .role-demo-bar { min-height: 48px; padding-inline: 10px; }
   .role-demo-controls button { padding-inline: 6px; font-size: 12px; }
   .role-preview-actions .actions { display: flex; }
@@ -907,17 +886,6 @@ progress::-moz-progress-bar { background: #699efb; }
 @media (prefers-reduced-motion: reduce) {
   .role-video { transition: none; }
   .role-rail-light, .role-rail-point { visibility: hidden; }
-}
-
-.flow-archive { border-top: 1px solid #263d57; }
-.flow-archive .progress-caption { justify-content: flex-start; gap: 5px; }
-.flow-archive .progress-caption strong { font-size: inherit; }
-.flow-archive .rfp-next > span { white-space: nowrap; }
-.flow-archive .rfp-bid-name { font-weight: 700; color: #f1f6ff; }
-@media (max-width: 760px) {
-  .flow-archive { padding-block-start: 42px; }
-  .flow-archive .section-grid { align-items: start; }
-  .flow-archive .rfp-card { order: -1; }
 }
   </style>
 </head>
@@ -944,26 +912,41 @@ progress::-moz-progress-bar { background: #699efb; }
     <main id="main">
     <section class="role-hero" aria-labelledby="role-hero-title">
       <div class="container role-layout" data-role-preview>
-        <div class="role-columns" role="group" aria-label="역할별 체험 선택">
-          <div class="role-intro">
-            <h1 id="role-hero-title"><span>기업을 잇고,</span> <span>입찰 기록을 남깁니다.</span></h1>
-            <p>민간 입찰공고와 제안서를 관리하고, 지난 서류도 다시 확인하는 곳. 리핏.</p>
-          </div>
-          <button class="role-choice role-choice-buyer" type="button" data-demo-choice="buyer" aria-pressed="true" aria-controls="role-demo-window">
-            <strong>사용기업</strong>
-            <span>운영 파트너 찾기</span>
-            <span class="role-choice-state" aria-hidden="true">선택됨</span>
-          </button>
-          <button class="role-choice role-choice-supplier" type="button" data-demo-choice="supplier" aria-pressed="false" aria-controls="role-demo-window">
-            <strong>공급기업</strong>
-            <span>입찰공고 찾기</span>
-            <span class="role-choice-state" aria-hidden="true">선택됨</span>
-          </button>
+        <div class="role-intro">
+          <h1 id="role-hero-title"><span>기업을 잇고,</span> <span>입찰 기록을 남깁니다.</span></h1>
+          <p>민간 입찰공고와 제안서를 관리하고, 지난 서류도 다시 확인하는 곳. 리핏.</p>
         </div>
 
-        <div class="role-rail" aria-hidden="true" data-demo-rail>
-          <i class="role-rail-light"></i>
-          <i class="role-rail-point"></i>
+        <div class="role-switchboard">
+          <div class="role-columns" role="group" aria-label="역할별 체험 선택">
+            <button class="role-choice" type="button" data-demo-choice="buyer" aria-pressed="true" aria-controls="role-demo-window">
+              <strong>사용기업</strong>
+              <span>운영 파트너 찾기</span>
+              <span class="role-choice-state" aria-hidden="true">선택됨</span>
+            </button>
+            <div class="role-rail" aria-hidden="true" data-demo-rail>
+              <svg preserveAspectRatio="none" focusable="false">
+                <defs>
+                  <radialGradient id="role-point-glow">
+                    <stop offset="0%" stop-color="#99caff" stop-opacity=".76"/>
+                    <stop offset="44%" stop-color="#66adff" stop-opacity=".4"/>
+                    <stop offset="100%" stop-color="#66adff" stop-opacity="0"/>
+                  </radialGradient>
+                </defs>
+                <path class="role-rail-track"/>
+                <path class="role-rail-light" pathLength="1"/>
+                <g class="role-rail-point">
+                  <circle r="14" fill="url(#role-point-glow)"/>
+                  <circle r="3.8" fill="#ebf6ff"/>
+                </g>
+              </svg>
+            </div>
+            <button class="role-choice" type="button" data-demo-choice="supplier" aria-pressed="false" aria-controls="role-demo-window">
+              <strong>공급기업</strong>
+              <span>입찰공고 찾기</span>
+              <span class="role-choice-state" aria-hidden="true">선택됨</span>
+            </button>
+          </div>
         </div>
 
         <div class="role-demo" id="role-demo-window">
@@ -1552,6 +1535,8 @@ function mountRolePreview() {
   const choices = Array.from(preview.querySelectorAll('[data-demo-choice]'));
   const videos = new Map(Array.from(preview.querySelectorAll('[data-demo-video]'), (video) => [video.dataset.demoVideo, video]));
   const rail = preview.querySelector('[data-demo-rail]');
+  const railSvg = rail.querySelector('svg');
+  const track = rail.querySelector('.role-rail-track');
   const trace = rail.querySelector('.role-rail-light');
   const point = rail.querySelector('.role-rail-point');
   const label = preview.querySelector('[data-demo-label]');
@@ -1561,8 +1546,36 @@ function mountRolePreview() {
   const mobileMedia = matchMedia('(max-width: 680px)');
   let selected = 'buyer';
   let visibleRole = 'buyer';
-  let transitionId = 0;
-  let railAnimations = [];
+  const travelDuration = 1180;
+  let travelFrame = 0;
+  let trailFade;
+  let movingRole = selected;
+  let travelFraction = 0;
+  let traceLength = 0;
+
+  function drawTravel(fraction) {
+    const position = trace.getPointAtLength(traceLength * fraction);
+    point.setAttribute('transform', `translate(${position.x} ${position.y})`);
+    point.style.opacity = 0.83 + 0.17 * Math.sin(Math.PI * fraction);
+    trace.style.strokeDashoffset = 1 - fraction;
+  }
+
+  function placeRail() {
+    const { width, height } = rail.getBoundingClientRect();
+    if (width === 0 || height === 0) return;
+    const centerY = height / 2;
+    const bendY = centerY + Math.min(12, width * 0.19);
+    const left = `0 ${centerY}`;
+    const bend = `${width / 2} ${bendY}`;
+    const right = `${width} ${centerY}`;
+    railSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    track.setAttribute('d', `M ${left} L ${bend} L ${right}`);
+    trace.setAttribute('d', movingRole === 'buyer'
+      ? `M ${left} L ${bend} L ${right}`
+      : `M ${right} L ${bend} L ${left}`);
+    traceLength = trace.getTotalLength();
+    if (travelFrame) drawTravel(travelFraction);
+  }
 
   function activeVideo() {
     return videos.get(visibleRole);
@@ -1593,9 +1606,14 @@ function mountRolePreview() {
   }
 
   function cancelMovement() {
-    transitionId += 1;
-    for (const animation of railAnimations) animation.cancel();
-    railAnimations = [];
+    cancelAnimationFrame(travelFrame);
+    travelFrame = 0;
+    trailFade?.cancel();
+    trailFade = undefined;
+    travelFraction = 0;
+    point.style.opacity = 0;
+    trace.style.opacity = 0;
+    trace.style.strokeDashoffset = 1;
   }
 
   function choose(role) {
@@ -1611,33 +1629,32 @@ function mountRolePreview() {
       return;
     }
 
-    const requestId = transitionId;
-    const toRight = role === 'buyer';
-    trace.style.transformOrigin = toRight ? 'left' : 'right';
-    const timing = { duration: 680, easing: 'cubic-bezier(.23, .65, .33, 1)', fill: 'both' };
-    const travel = point.animate([
-      { left: toRight ? '0%' : '100%', opacity: 1 },
-      { left: toRight ? '100%' : '0%', opacity: 1 },
-    ], timing);
-    const illuminate = trace.animate([
-      { transform: 'scaleX(0)', opacity: 1 },
-      { transform: 'scaleX(1)', opacity: 1 },
-    ], timing);
-    railAnimations = [travel, illuminate];
+    movingRole = role;
+    placeRail();
+    trace.style.opacity = 1;
+    drawTravel(0);
+    const startedAt = performance.now();
 
-    Promise.all([travel.finished, illuminate.finished]).then(() => {
-      if (requestId !== transitionId) return;
+    function move(now) {
+      const elapsed = Math.min(1, (now - startedAt) / travelDuration);
+      travelFraction = elapsed * elapsed * (3 - 2 * elapsed);
+      drawTravel(travelFraction);
+      if (elapsed < 1) {
+        travelFrame = requestAnimationFrame(move);
+        return;
+      }
+
+      travelFrame = 0;
       showRole(role);
-      travel.cancel();
-      illuminate.cancel();
-      const settle = trace.animate([
-        { transform: 'scaleX(1)', opacity: 1 },
-        { transform: 'scaleX(1)', opacity: 0 },
-      ], { duration: 260, easing: 'ease-out' });
-      railAnimations = [settle];
-    }).catch(() => {
-      // Rapid switches cancel the current decoration before beginning the new one.
-    });
+      point.style.opacity = 0;
+      trace.style.opacity = 0;
+      trailFade = trace.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 370,
+        easing: 'ease-out',
+      });
+    }
+
+    travelFrame = requestAnimationFrame(move);
   }
 
   function loadSources() {
@@ -1680,6 +1697,8 @@ function mountRolePreview() {
     if (visibleRole !== selected) showRole(selected);
   });
   mobileMedia.addEventListener('change', loadSources);
+  new ResizeObserver(placeRail).observe(rail);
+  placeRail();
   loadSources();
 }
 mountRolePreview();
