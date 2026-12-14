@@ -5,7 +5,7 @@ const unavailable = document.getElementById('unknown');
 const main = document.getElementById('main');
 const sampleAliases = new Map([
   ['/sample', './trial/'],
-  ['/work/buyer/companies', './trial/#overview'],
+  ['/work/buyer/companies', './trial/buyer/'],
   ['/work/vendor/inbox', './trial/vendor/'],
 ]);
 

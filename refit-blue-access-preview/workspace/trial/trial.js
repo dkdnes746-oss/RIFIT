@@ -1,5 +1,5 @@
 const main = document.getElementById('main');
-const tabs = [...document.querySelectorAll('.trial-nav a')];
+const tabs = [...document.querySelectorAll('.trial-menu a')];
 const panels = [...main.querySelectorAll('[data-summary]')];
 
 function showSummary({ focus = false } = {}) {
@@ -10,8 +10,8 @@ function showSummary({ focus = false } = {}) {
     else tab.removeAttribute('aria-current');
   }
   if (focus) {
-    selected.querySelector('h1').focus({ preventScroll: true });
-    window.scrollTo(0, 0);
+    selected.querySelector('.summary-title').focus({ preventScroll: true });
+    selected.querySelector('.summary-title').scrollIntoView({ block: 'nearest' });
   }
 }
 
