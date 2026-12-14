@@ -1,7 +1,6 @@
 export function mountRolePreview() {
   const preview = document.querySelector('[data-role-preview]');
   const header = document.querySelector('.site-header');
-  const opening = preview.querySelector('.role-opening');
   const stage = preview.querySelector('#role-demo-window');
   const demo = stage.querySelector('.role-demo');
   const open = preview.querySelector('[data-demo-open]');
@@ -22,9 +21,9 @@ export function mountRolePreview() {
   let visibleRole = 'buyer';
   let demoVisible = false;
   let resumeOnReveal = true;
-  let previousScrollY = Math.max(0, window.scrollY);
-  let scrollRun = 0;
   let autoRevealBlocked = false;
+  let touchStart;
+  let touchHandled = false;
   const roleTravelDuration = 1180;
   const loopTravelDuration = 2450;
   let travelFrame = 0;
@@ -161,11 +160,12 @@ export function mountRolePreview() {
   function revealDemo() {
     if (demoVisible) return;
     demoVisible = true;
-    if (!activeVideo().src) loadSources();
+    document.documentElement.classList.add('role-demo-scroll-locked');
     stage.classList.add('is-open');
     demo.classList.remove('is-waiting');
     demo.inert = false;
     open.setAttribute('aria-expanded', 'true');
+    if (!activeVideo().src) loadSources();
     if (resumeOnReveal) play(activeVideo());
   }
 
@@ -176,6 +176,7 @@ export function mountRolePreview() {
     resumeOnReveal = !video.paused && !video.ended;
     video.pause();
     if (demo.contains(document.activeElement)) open.focus({ preventScroll: true });
+    document.documentElement.classList.remove('role-demo-scroll-locked');
     stage.classList.remove('is-open');
     demo.classList.add('is-waiting');
     demo.inert = true;
@@ -187,24 +188,19 @@ export function mountRolePreview() {
     hideDemo();
   }
 
-  function updateDemoOnScroll() {
-    const scrollY = Math.max(0, window.scrollY);
-    const delta = scrollY - previousScrollY;
-    previousScrollY = scrollY;
-    if (!delta) return;
-    scrollRun = Math.sign(scrollRun) === Math.sign(delta) ? scrollRun + delta : delta;
-
-    if (scrollRun <= -18 || (delta < 0 && scrollY === 0)) {
+  function handleScrollIntent(event, delta) {
+    if (event.defaultPrevented || !event.cancelable || !delta) return false;
+    if (delta < 0) {
       autoRevealBlocked = false;
+      if (!demoVisible) return false;
+      event.preventDefault();
       hideDemo();
+      return true;
     }
-
-    const openingIsVisible = opening.getBoundingClientRect().bottom > window.innerHeight * 0.48;
-    if (!openingIsVisible) {
-      hideDemo();
-    } else if (!demoVisible && !autoRevealBlocked && scrollRun >= 52 && scrollY >= 52) {
-      revealDemo();
-    }
+    if (!demoVisible && (autoRevealBlocked || window.scrollY > 2)) return false;
+    event.preventDefault();
+    revealDemo();
+    return true;
   }
 
   function measureHeader() {
@@ -217,11 +213,42 @@ export function mountRolePreview() {
     close.focus({ preventScroll: true });
   });
   close.addEventListener('click', dismissDemo);
+  window.addEventListener('wheel', event => {
+    if (!event.ctrlKey && Math.abs(event.deltaY) > Math.abs(event.deltaX)) handleScrollIntent(event, event.deltaY);
+  }, { passive: false });
+  window.addEventListener('touchstart', event => {
+    touchStart = event.touches.length === 1 ? event.touches[0] : undefined;
+    touchHandled = false;
+  }, { passive: true });
+  window.addEventListener('touchmove', event => {
+    if (!touchStart || event.touches.length !== 1 || !event.cancelable) return;
+    if (touchHandled) {
+      event.preventDefault();
+      return;
+    }
+    const touch = event.touches[0];
+    const delta = touchStart.clientY - touch.clientY;
+    if (Math.abs(delta) >= 3 && Math.abs(delta) > Math.abs(touchStart.clientX - touch.clientX)) {
+      touchHandled = handleScrollIntent(event, delta);
+    }
+  }, { passive: false });
   window.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && demoVisible) dismissDemo();
+    if (event.key === 'Escape' && demoVisible) {
+      dismissDemo();
+      return;
+    }
+    const focused = document.activeElement;
+    if (event.ctrlKey || event.metaKey || event.altKey || focused?.closest('input, textarea, select, [contenteditable]')) return;
+    if (event.key === ' ' && !focused?.closest('button, a')) handleScrollIntent(event, event.shiftKey ? -1 : 1);
+    if (['ArrowDown', 'PageDown'].includes(event.key)) handleScrollIntent(event, 1);
+    if (['ArrowUp', 'PageUp', 'Home'].includes(event.key)) handleScrollIntent(event, -1);
   });
   document.addEventListener('click', event => {
-    if (event.target.closest('a[href^="#"]')) dismissDemo();
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor) return;
+    const href = anchor.getAttribute('href');
+    autoRevealBlocked = href !== '#' && href !== '#main';
+    hideDemo();
   });
   for (const video of videos.values()) {
     for (const event of ['play', 'pause', 'ended']) video.addEventListener(event, updateControls);
@@ -260,6 +287,5 @@ export function mountRolePreview() {
     if (!railInView && visibleRole === selected) stopTravel();
     if (railInView && !travelFrame && !reducedMotion.matches) startTravel(loopTravelDuration);
   }).observe(rail);
-  window.addEventListener('scroll', updateDemoOnScroll, { passive: true });
   if (location.hash === '#role-demo-window') revealDemo();
 }

@@ -1,4 +1,4 @@
-import { mountRolePreview } from './role-preview.js?v=2';
+import { mountRolePreview } from './role-preview.js?v=3';
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
 
 function pressed(buttons, selected) {
