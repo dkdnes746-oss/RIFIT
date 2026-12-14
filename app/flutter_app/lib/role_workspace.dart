@@ -13,6 +13,7 @@ import 'data/models.dart';
 import 'data/platform_admin.dart';
 import 'data/repository.dart';
 import 'data/vendor_bid_favorites.dart';
+import 'data/vendor_bid_preparations_browser.dart';
 import 'main.dart' show initializeRepository;
 import 'ui/buyer_assistant_chat.dart';
 import 'ui/buyer_compare_view.dart';
@@ -166,18 +167,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     super.initState();
     final role = _entryRole;
     if (role != null) {
-      _sample = WorkspaceController(
-        DemoRepository(
-          role: role,
-          vendorBidFavorites: _previewRoleEntry
-              ? VendorBidFavorites(
-                  read: readVendorBidFavorites,
-                  write: writeVendorBidFavorites,
-                )
-              : null,
-        ),
-        prefetchBids: role == CompanyRole.vendor,
-      );
+      _sample = _newSample(role);
     } else if (!_rfpReviewBuild) {
       _connect();
     }
@@ -304,21 +294,28 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     ),
   );
 
+  WorkspaceController _newSample(CompanyRole role) {
+    final vendor = role == CompanyRole.vendor;
+    final persistentPreview = vendor && _previewRoleEntry;
+    return WorkspaceController(
+      DemoRepository(
+        role: role,
+        vendorBidFavorites: persistentPreview
+            ? VendorBidFavorites(
+                read: readVendorBidFavorites,
+                write: writeVendorBidFavorites,
+              )
+            : null,
+        vendorBidPreparations: persistentPreview ? browserVendorBidPreparations() : null,
+      ),
+      prefetchBids: vendor,
+    );
+  }
+
   void _startSample(CompanyRole role, {Uri? origin}) {
     final previous = _sample;
     if (previous?.organization?.role != role) {
-      _sample = WorkspaceController(
-        DemoRepository(
-          role: role,
-          vendorBidFavorites: _previewRoleEntry
-              ? VendorBidFavorites(
-                  read: readVendorBidFavorites,
-                  write: writeVendorBidFavorites,
-                )
-              : null,
-        ),
-        prefetchBids: role == CompanyRole.vendor,
-      );
+      _sample = _newSample(role);
       _modelsChanged.value++;
       if (previous != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
@@ -807,6 +804,11 @@ class _WorkShellState extends State<_WorkShell> {
       context.go(path);
     }
 
+    final workspaceExpanded = model.vendorWorkspaceExpanded;
+    final menuDuration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
+
     Widget navigationList(BuildContext navContext) => ListView(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 9),
       children: [
@@ -859,36 +861,66 @@ class _WorkShellState extends State<_WorkShell> {
             leading: Icon(menu.icon, size: 20),
             title: Text(menu.label),
             trailing: menu == WorkMenu.inbox
-                ? Icon(
-                    model.vendorWorkspaceExpanded
-                        ? Icons.expand_less
-                        : Icons.expand_more,
-                    semanticLabel: model.vendorWorkspaceExpanded ? '펼쳐짐' : '접힘',
+                ? AnimatedRotation(
+                    turns: workspaceExpanded ? .5 : 0,
+                    duration: menuDuration,
+                    curve: Curves.easeInOutCubic,
+                    child: Icon(
+                      Icons.expand_more,
+                      semanticLabel: workspaceExpanded ? '펼쳐짐' : '접힘',
+                    ),
                   )
                 : null,
             onTap: menu == WorkMenu.inbox
                 ? model.toggleVendorWorkspace
                 : () => navigate(navContext, menu.path),
           ),
-          if (menu == WorkMenu.inbox && model.vendorWorkspaceExpanded)
-            for (final (label, path, active) in [
-              ('RFP 진행 현황', vendorProgressPath, selected == WorkMenu.inbox),
-              ('입찰 이력', vendorHistoryPath, selected == WorkMenu.history),
-            ])
-              Padding(
-                padding: const EdgeInsets.only(left: 18),
-                child: ListTile(
-                  key: ValueKey(path),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(9),
+          if (menu == WorkMenu.inbox)
+            TweenAnimationBuilder<double>(
+              duration: menuDuration,
+              curve: Curves.easeInOutCubic,
+              tween: Tween(end: workspaceExpanded ? 1.0 : 0.0),
+              builder: (context, progress, child) => progress == 0
+                  ? const SizedBox.shrink()
+                  : ClipRect(
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        heightFactor: progress,
+                        child: Opacity(opacity: progress, child: child),
+                      ),
+                    ),
+              child: ExcludeSemantics(
+                excluding: !workspaceExpanded,
+                child: ExcludeFocus(
+                  excluding: !workspaceExpanded,
+                  child: IgnorePointer(
+                    ignoring: !workspaceExpanded,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 18),
+                      child: Column(
+                        children: [
+                          for (final (label, path, active) in [
+                            ('RFP 진행 현황', vendorProgressPath, selected == WorkMenu.inbox),
+                            ('입찰 이력', vendorHistoryPath, selected == WorkMenu.history),
+                          ])
+                            ListTile(
+                              key: ValueKey(path),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              selected: active,
+                              minLeadingWidth: 20,
+                              leading: const Icon(Icons.chevron_right, size: 16),
+                              title: Text(label, style: const TextStyle(fontSize: 14)),
+                              onTap: () => navigate(navContext, path),
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
-                  selected: active,
-                  minLeadingWidth: 20,
-                  leading: const Icon(Icons.chevron_right, size: 16),
-                  title: Text(label, style: const TextStyle(fontSize: 14)),
-                  onTap: () => navigate(navContext, path),
                 ),
               ),
+            ),
           if (menu == WorkMenu.compare)
             for (final (label, path, active) in [
               (

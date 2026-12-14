@@ -21,12 +21,22 @@ class _BidFavoriteButton extends StatelessWidget {
         : () => model.toggleVendorBidFavorite(notice);
     if (showLabel) {
       return OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          backgroundColor: saved ? workspaceSelection : Colors.white,
+          foregroundColor: workspaceNavy,
+          side: const BorderSide(color: workspaceLine),
+        ),
         onPressed: onPressed,
         icon: icon,
         label: Text(label),
       );
     }
     return IconButton(
+      style: IconButton.styleFrom(
+        backgroundColor: saved ? workspaceSelection : Colors.transparent,
+        foregroundColor: saved ? workspaceBlue : workspaceMuted,
+        hoverColor: workspaceSelection,
+      ),
       onPressed: onPressed,
       tooltip: '$label · ${notice.title}',
       icon: icon,

@@ -12,6 +12,7 @@ import 'app.dart' show PageHeading, PageSurface, Panel;
 import 'buyer_rfp_browser.dart';
 import 'buyer_rfp_document.dart';
 import 'workspace_controller.dart';
+import 'workspace_design.dart';
 import 'vendor_bids_view.dart' show vendorBidsPath;
 
 Future<List<PlatformFile>> pickVendorFiles() =>
@@ -165,7 +166,9 @@ class _VendorNewPreparationState extends State<VendorNewPreparation> {
     final result = await showDialog<VendorBidNotice>(
       context: context,
       builder: (dialog) => SimpleDialog(
-        title: const Text('찜한 공고 선택'),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        title: const Text('찜한 공고 선택', style: TextStyle(color: workspaceNavy)),
         children: [
           if (bids.isEmpty) ...[
             const Padding(
@@ -297,16 +300,25 @@ class _VendorNewPreparationState extends State<VendorNewPreparation> {
           label: const Text('RFP 진행 현황으로'),
         ),
       ),
-      const PageHeading('새 입찰 준비', '찜한 공고를 불러오거나 공고 정보를 직접 입력하세요.'),
+      const PageHeading(
+        '새 입찰 준비',
+        '찜한 공고를 불러오거나 직접 입력한 뒤, 입찰 준비를 만들면 RFP 진행 현황에 등록됩니다.',
+      ),
       if (widget.model.isDemo && _id == null)
         Align(
           alignment: Alignment.centerLeft,
           child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              backgroundColor: workspaceSelection,
+              foregroundColor: workspaceNavy,
+              side: const BorderSide(color: workspaceLine),
+            ),
             icon: const Icon(Icons.bookmark_border),
             onPressed: _saving ? null : _chooseFavorite,
             label: Text(_linkedBid == null ? '찜한 공고 불러오기' : '다른 찜한 공고 선택'),
           ),
         ),
+      if (widget.model.isDemo && _id == null) const SizedBox(height: 12),
       if (_linkedBid case final bid?)
         Panel(
           child: Column(

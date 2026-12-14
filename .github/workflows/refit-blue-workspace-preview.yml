@@ -25,9 +25,12 @@ jobs:
           exec > >(tee "$log") 2>&1
           flutter pub get
           files=(
-            lib/data/vendor_bid_favorites.dart lib/data/vendor_bids.dart lib/data/demo_repository.dart
+            lib/data/vendor_bid_favorites.dart lib/data/vendor_bids.dart lib/data/demo_repository.dart lib/data/models.dart
+            lib/data/vendor_bid_preparations.dart lib/data/vendor_bid_preparations_browser.dart
+            lib/data/vendor_bid_preparations_stub.dart lib/data/vendor_bid_preparations_web.dart
             lib/role_workspace.dart lib/ui/preferences_stub.dart lib/ui/preferences_web.dart
             lib/ui/vendor_bids_view.dart lib/ui/vendor_workspace_files.dart lib/ui/workspace_controller.dart
+            lib/ui/vendor_workspace_forms.dart
             test/vendor_bid_preparation_test.dart test/role_workspace_test.dart test/vendor_workspace_test.dart
           )
           dart format "${files[@]}" lib/ui/vendor_bid_cards.dart lib/ui/vendor_bid_details.dart

@@ -196,9 +196,9 @@ Future<Json?> editRfpItem(
 
 Future<Json?> reviewRfpItem(BuildContext context, RfpItem item) async {
   final evidence = TextEditingController(text: item.evidence ?? '');
-  final note = TextEditingController();
-  var checked = false;
-  var complete = true;
+  final note = TextEditingController(text: item.note ?? '');
+  var checked = item.status == RfpStatus.complete;
+  var complete = item.status != RfpStatus.supplement;
   final physical = item.method != RfpMethod.upload;
   try {
     return await showDialog<Json>(

@@ -209,26 +209,33 @@ class _VendorBidsViewState extends State<VendorBidsView> {
         final notices = page.notices;
         Widget card(int index) {
           final notice = notices[index];
-          return Row(
+          final selected = split && notice.id == _selectedId;
+          return ColoredBox(
             key: ValueKey(notice.id),
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _NoticeCard(
-                  notice: notice,
-                  selected: split && notice.id == _selectedId,
-                  open: () {
-                    if (split) {
-                      setState(() => _selectedId = notice.id);
-                    } else {
-                      _openDetail(notice.id);
-                    }
-                  },
+            color: selected ? workspaceSelection : Theme.of(context).colorScheme.surface,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _NoticeCard(
+                    notice: notice,
+                    selected: selected,
+                    open: () {
+                      if (split) {
+                        setState(() => _selectedId = notice.id);
+                      } else {
+                        _openDetail(notice.id);
+                      }
+                    },
+                  ),
                 ),
-              ),
-              if (widget.model.isDemo)
-                _BidFavoriteButton(model: widget.model, notice: notice),
-            ],
+                if (widget.model.isDemo)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6, right: 6),
+                    child: _BidFavoriteButton(model: widget.model, notice: notice),
+                  ),
+              ],
+            ),
           );
         }
 

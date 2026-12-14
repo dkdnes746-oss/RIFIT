@@ -1,13 +1,84 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rifit/data/demo_repository.dart';
 import 'package:rifit/data/models.dart';
 import 'package:rifit/data/vendor_bid_favorites.dart';
+import 'package:rifit/data/vendor_bid_preparations.dart';
 import 'package:rifit/role_workspace.dart';
 import 'package:rifit/ui/vendor_bids_view.dart';
 import 'package:rifit/ui/vendor_workspace_view.dart';
 
+class _PreviewStorage implements VendorBidPreparations {
+  final _archives = <String, String>{};
+  final _files = <String, Uint8List>{};
+
+  Archive _decode(String id) =>
+      Archive.fromJson(id, jsonDecode(_archives[id]!) as Json);
+
+  @override
+  Future<List<Archive>> list() async => _archives.keys.map(_decode).toList();
+
+  @override
+  Future<Archive?> find(String id) async =>
+      _archives.containsKey(id) ? _decode(id) : null;
+
+  @override
+  Future<Archive> update(
+    String id,
+    Archive Function(Archive? current) edit, {
+    PreparedBidUpload? upload,
+  }) async {
+    final archive = edit(_archives.containsKey(id) ? _decode(id) : null);
+    _archives[id] = jsonEncode(archive.toJson());
+    if (upload != null) _files[upload.path] = upload.bytes;
+    return archive;
+  }
+
+  @override
+  Future<Uint8List?> readFile(String path) async => _files[path];
+}
+
 void main() {
+  test('saved preparation restores its completed items, files and original deadline', () async {
+    final storage = _PreviewStorage();
+    final favorites = VendorBidFavorites();
+    final repo = DemoRepository(vendorBidFavorites: favorites, vendorBidPreparations: storage);
+    final bid = await repo.vendorBidDetail(BidKind.public, 'sample-contact');
+    favorites.toggle(bid);
+    final created = await repo.prepareVendorBid((bid.kind, bid.id), fromFavorites: true);
+    final item = created.requirements.first;
+    final bytes = Uint8List.fromList([37, 80, 68, 70, 45]);
+    final file = await repo.uploadVendorDocument(created.id, '샘플.pdf', FileKind.other, bytes);
+    await repo.updateVendorWorkflow(created.id, 'attach', {'id': item.id, 'path': file.path});
+    await repo.updateVendorWorkflow(created.id, 'review', {
+      'id': item.id,
+      'checked': true,
+      'complete': true,
+    });
+    await repo.signOut();
+
+    final resumed = DemoRepository(vendorBidFavorites: favorites, vendorBidPreparations: storage);
+    final entries = (await resumed.loadWorkspace()).archives.where((archive) => archive.id == created.id);
+    final archive = entries.single;
+    expect(archive.workflow, created.workflow);
+    expect(archive.requirements.map((item) => item.title), bid.requiredDocuments);
+    expect(archive.completed, 1);
+    expect(archive.requirements.first.rfp['state'], 'complete');
+    expect(archive.requirements.first.rfp['attachment'], file.path);
+    expect(archive.files.single.name, file.name);
+    expect(await resumed.download(archive.files.single), bytes);
+
+    final reopened = await resumed.prepareVendorBid((bid.kind, bid.id), fromFavorites: true);
+    expect(reopened.id, created.id);
+    expect(reopened.completed, 1);
+
+    final buyer = DemoRepository(role: CompanyRole.buyer, vendorBidPreparations: storage);
+    expect((await buyer.loadWorkspace()).archives, isEmpty);
+  });
+
   test('favorites can be restored with their source and used once per bid', () async {
     String? storage;
     VendorBidFavorites favorites() => VendorBidFavorites(

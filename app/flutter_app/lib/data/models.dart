@@ -285,6 +285,25 @@ class Archive {
     submissionVersions: versions ?? submissionVersions,
   );
 
+  Json toJson() => {
+    'id': id,
+    'title': title,
+    'requirements': requirements.map((item) => item.toJson()).toList(),
+    'files': files.map((file) => file.toJson()).toList(),
+    'assigneeName': assignee,
+    'assignments': [
+      for (final assignment in assignments)
+        {
+          'name': assignment.name,
+          'date': assignment.date.toUtc().toIso8601String(),
+          'previous': assignment.previous,
+        },
+    ],
+    'submittedAt': submittedAt?.toUtc().toIso8601String(),
+    'workflow': workflow,
+    'submissionVersions': submissionVersions,
+  };
+
   int get completed => requirements
       .where((item) => item.status == RequirementStatus.complete)
       .length;

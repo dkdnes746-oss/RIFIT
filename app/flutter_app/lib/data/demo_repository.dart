@@ -3,8 +3,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
 
+import 'buyer_rfp_record.dart' show newRfpId;
 import 'models.dart';
 import 'vendor_bid_favorites.dart';
+import 'vendor_bid_preparations.dart';
 import 'vendor_bids.dart';
 import 'vendor_workspace.dart';
 import 'vendor_workspace_demo.dart';
@@ -14,7 +16,9 @@ class DemoRepository implements RifitRepository {
   DemoRepository({
     CompanyRole role = CompanyRole.vendor,
     VendorBidFavorites? vendorBidFavorites,
-  }) : vendorBidFavorites = vendorBidFavorites ?? VendorBidFavorites() {
+    VendorBidPreparations? vendorBidPreparations,
+  }) : vendorBidFavorites = vendorBidFavorites ?? VendorBidFavorites(),
+       _vendorBidPreparations = vendorBidPreparations {
     _organization = _makeOrg('리핏 예시 워크스페이스', role);
     if (role == CompanyRole.vendor) _opened.addAll(vendorWorkspaceSamples());
   }
@@ -45,6 +49,8 @@ class DemoRepository implements RifitRepository {
   final _sessions = StreamController<String?>.broadcast();
   final _saved = <String>{};
   final VendorBidFavorites vendorBidFavorites;
+  final VendorBidPreparations? _vendorBidPreparations;
+  final _storedPreparationIds = <String>{};
   final _alerts = <BidKind>{BidKind.public};
   final _opened = <String, Archive>{
     'logistics': Archive(
@@ -225,9 +231,7 @@ class DemoRepository implements RifitRepository {
     final archiveId = existing == null || existing.workflow['bidId'] == noticeId
         ? noticeId
         : 'bid-${kind.name}-$noticeId';
-    return _opened.putIfAbsent(
-      archiveId,
-      () => Archive(
+    Archive build(Archive? existing) => existing ?? Archive(
         id: archiveId,
         title: notice.title,
         requirements: [
@@ -245,8 +249,12 @@ class DemoRepository implements RifitRepository {
           'bidId': noticeId,
           'phase': 'initial',
         },
-      ),
-    );
+      );
+    final store = _vendorBidPreparations;
+    if (store == null) return _opened.putIfAbsent(archiveId, () => build(null));
+    final saved = await store.update(archiveId, (current) => build(current ?? _opened[archiveId]));
+    _storedPreparationIds.add(saved.id);
+    return _opened[saved.id] = saved;
   }
 
   @override
@@ -283,24 +291,64 @@ class DemoRepository implements RifitRepository {
       ..addAll(fields.where(vendorBidFields.contains));
   }
 
+  Future<void> _restorePreparations() async {
+    final store = _vendorBidPreparations;
+    if (store == null) return;
+    try {
+      for (final archive in await store.list()) {
+        _storedPreparationIds.add(archive.id);
+        _opened[archive.id] = archive;
+      }
+    } catch (_) {
+      // Keep the sample workspace usable when the browser blocks local data.
+    }
+  }
+
   @override
-  Future<WorkspaceData> loadWorkspace() async => _signedIn
-      ? WorkspaceData(
-          organization: _organization,
-          saved: Set.unmodifiable(_saved),
-          archives: _organization.role == CompanyRole.vendor
-              ? List.unmodifiable(_opened.values)
-              : const [],
-          alertKinds: Set.unmodifiable(_alerts),
-        )
-      : const WorkspaceData();
+  Future<WorkspaceData> loadWorkspace() async {
+    if (!_signedIn) return const WorkspaceData();
+    final vendor = _organization.role == CompanyRole.vendor;
+    if (vendor) await _restorePreparations();
+    return WorkspaceData(
+      organization: _organization,
+      saved: Set.unmodifiable(_saved),
+      archives: vendor ? List.unmodifiable(_opened.values) : const [],
+      alertKinds: Set.unmodifiable(_alerts),
+    );
+  }
+
   @override
   Future<Archive> loadArchive(String orgId, String archiveId) async {
-    final archive = _opened[archiveId];
-    if (orgId != _organization.id || archive == null || !_signedIn) {
-      throw const WorkspaceException('입찰 보관함을 찾을 수 없습니다.');
+    const missing = WorkspaceException('입찰 보관함을 찾을 수 없습니다.');
+    if (orgId != _organization.id || !_signedIn) throw missing;
+    if (_organization.role == CompanyRole.vendor &&
+        (_storedPreparationIds.contains(archiveId) || !_opened.containsKey(archiveId))) {
+      final restored = await _vendorBidPreparations?.find(archiveId);
+      if (restored != null) {
+        _storedPreparationIds.add(archiveId);
+        return _opened[archiveId] = restored;
+      }
     }
-    return archive;
+    return _opened[archiveId] ?? (throw missing);
+  }
+
+  Future<void> _editVendorArchive(
+    String id,
+    Archive Function(Archive archive) edit, {
+    PreparedBidUpload? upload,
+  }) async {
+    final cached = await loadArchive(_organization.id, id);
+    final store = _vendorBidPreparations;
+    if (store != null && _storedPreparationIds.contains(id)) {
+      _opened[id] = await store.update(
+        id,
+        (current) => edit(current ?? (throw const WorkspaceException('저장된 입찰 준비를 찾을 수 없습니다.'))),
+        upload: upload,
+      );
+      return;
+    }
+    _opened[id] = edit(cached);
+    if (upload != null) _uploads[upload.path] = upload.bytes;
   }
 
   @override
@@ -423,6 +471,7 @@ class DemoRepository implements RifitRepository {
     if (orgId != _organization.id) {
       throw const WorkspaceException('열람할 수 없는 회사입니다.');
     }
+    await _restorePreparations();
     return _opened.values.toList(growable: false);
   }
 
@@ -433,8 +482,10 @@ class DemoRepository implements RifitRepository {
     Json input,
   ) async {
     _requireVendor();
-    final archive = await loadArchive(_organization.id, archiveId);
-    _opened[archiveId] = changeDemoWorkflow(archive, action, input);
+    await _editVendorArchive(
+      archiveId,
+      (archive) => changeDemoWorkflow(archive, action, input),
+    );
   }
 
   @override
@@ -446,17 +497,15 @@ class DemoRepository implements RifitRepository {
     String? readingIssue,
   }) async {
     _requireVendor();
-    final archive = await loadArchive(_organization.id, archiveId);
     if (bytes.isEmpty ||
         bytes.length > 8 * 1024 * 1024 ||
-        !rfpUploadExtensions.contains(name.split('.').last.toLowerCase()) ||
-        archive.files.length >= 40) {
+        !rfpUploadExtensions.contains(name.split('.').last.toLowerCase())) {
       throw const WorkspaceException(
         '8MB 이하의 PDF, DOCX, XLSX 파일을 확인하세요. 보관함은 최대 40개를 지원합니다.',
       );
     }
     final now = DateTime.now();
-    final path = 'local-vws-${now.microsecondsSinceEpoch}-${_uploads.length}';
+    final path = 'local-vws-${newRfpId()}';
     final file = ArchiveFile(
       path: path,
       name: name,
@@ -464,14 +513,19 @@ class DemoRepository implements RifitRepository {
       uploadedAt: now,
       readingIssue: readingIssue,
     );
-    _uploads[path] = Uint8List.fromList(bytes);
-    _opened[archiveId] = archive
-        .withFile(file)
-        .withPlanning(
-          plan: kind == FileKind.rfp
-              ? {...archive.workflow, 'confirmed': false}
-              : archive.workflow,
-        );
+    await _editVendorArchive(
+      archiveId,
+      (archive) {
+        if (archive.files.length >= 40) {
+          throw const WorkspaceException('보관함은 최대 40개를 지원합니다.');
+        }
+        final updated = archive.withFile(file);
+        return kind == FileKind.rfp
+            ? updated.withPlanning(plan: {...archive.workflow, 'confirmed': false})
+            : updated;
+      },
+      upload: (path: path, bytes: Uint8List.fromList(bytes)),
+    );
     return file;
   }
 
@@ -493,8 +547,14 @@ class DemoRepository implements RifitRepository {
       final bytes = await rootBundle.load('assets/rfp/review-example.pdf');
       return bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes);
     }
-    return _uploads[file.path] ??
-        (throw const WorkspaceException('예시 파일은 제출 이력의 형태만 보여줍니다.'));
+    if (_uploads[file.path] case final bytes?) return bytes;
+    if (_vendorBidPreparations case final store?
+        when _organization.role == CompanyRole.vendor &&
+            _signedIn &&
+            _storedPreparationIds.any((id) => _opened[id]!.files.any((entry) => entry.path == file.path))) {
+      if (await store.readFile(file.path) case final bytes?) return bytes;
+    }
+    throw const WorkspaceException('파일을 열 수 없습니다.');
   }
 
   @override
