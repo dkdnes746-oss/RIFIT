@@ -733,7 +733,7 @@ progress::-moz-progress-bar { background: #699efb; }
   --role-blue: #7db8ff;
   --role-blue-text: #b9d7ff;
   --role-line: #3d5373;
-  --role-connector-width: clamp(166px, 19.5vw, 280px);
+  --role-connector-width: clamp(188px, 26vw, 372px);
   background: radial-gradient(ellipse at 50% 30%, #172e4e, #0a1728 73%);
   color: var(--role-ink);
   font-family: "Pretendard Variable", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
@@ -747,6 +747,33 @@ progress::-moz-progress-bar { background: #699efb; }
   padding-block: 24px 15px;
 }
 .role-opening-content { grid-row: 2; }
+.role-effect-toolbar {
+  grid-area: 1 / 1;
+  align-self: start;
+  justify-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px 5px;
+  padding: 4px;
+  border: 1px solid var(--role-line);
+  border-radius: 12px;
+  background: #0d1b2d;
+}
+.role-effect-toolbar button {
+  min-height: 44px;
+  padding-inline: 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--role-muted);
+  font-size: 13px;
+  font-weight: 680;
+  white-space: nowrap;
+}
+.role-effect-toolbar button:hover { color: var(--role-ink); background: #182e4b; }
+.role-effect-toolbar button[aria-pressed="true"] { color: var(--role-ink); border-color: #52739d; background: #1b3657; }
+.role-effect-toolbar [data-effect-replay] { color: var(--role-blue-text); }
 .role-scroll-link {
   grid-row: 3;
   align-self: end;
@@ -768,7 +795,77 @@ progress::-moz-progress-bar { background: #699efb; }
   border-width: 0 1px 1px 0;
   transform: translateY(-2px) rotate(45deg);
 }
-.role-intro { max-width: 780px; margin-inline: auto; text-align: center; }
+.role-intro { position: relative; isolation: isolate; max-width: 780px; margin-inline: auto; text-align: center; }
+.role-headline-light {
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  top: 38%;
+  height: clamp(218px, 25vw, 326px);
+  transform: translateY(-50%);
+  overflow: clip;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse 50% 53% at 50% 50%, #000 50%, transparent 100%);
+}
+.role-headline-light::before, .role-headline-light::after { content: ""; position: absolute; inset: 0; }
+
+.role-intro[data-headline-effect="spread"] .role-headline-light::before {
+  background: radial-gradient(ellipse 51% 46% at 48% 48%, #4d92e6a8, #2a67be6e 46%, #2a67be00 100%);
+  animation: role-light-spread 2300ms cubic-bezier(.17, .68, .29, 1) both;
+}
+@keyframes role-light-spread {
+  0% { opacity: 0.13; transform: scale(.45, .65); }
+  55% { opacity: 1; }
+  100% { opacity: .86; transform: scale(1); }
+}
+.role-intro[data-headline-effect="sweep"] .role-headline-light::before {
+  background: linear-gradient(115deg, transparent 30%, #2464bc14 37%, #427fd07a 47%, #83b8ffbf 51%, #4e85c981 55%, transparent 66%);
+  mask-image: radial-gradient(ellipse 50% 52% at 50% 47%, #000 30%, transparent 100%);
+  opacity: .73;
+  transform: translateX(16%);
+  animation: role-light-sweep 2400ms cubic-bezier(.18, .61, .28, 1) both;
+}
+@keyframes role-light-sweep {
+  0% { opacity: 0; transform: translateX(-62%); }
+  52% { opacity: .94; }
+  100% { opacity: .73; transform: translateX(16%); }
+}
+.role-intro[data-headline-effect="meet"] .role-headline-light::before {
+  inset: 8% 26% 4% 0;
+  background: radial-gradient(ellipse 55% 47% at 37% 60%, #387bdfb0, #1b54ac68 44%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50%, #000 57%, transparent 100%);
+  transform: translateX(11%);
+  animation: role-light-meet-left 2450ms cubic-bezier(.25, .65, .28, 1) both;
+}
+.role-intro[data-headline-effect="meet"] .role-headline-light::after {
+  inset: 3% 0 12% 26%;
+  background: radial-gradient(ellipse 54% 45% at 65% 41%, #61a5ecc2, #2e70be5e 44%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50%, #000 57%, transparent 100%);
+  transform: translateX(-12%);
+  animation: role-light-meet-right 2450ms cubic-bezier(.25, .65, .28, 1) both;
+}
+@keyframes role-light-meet-left {
+  from { opacity: .14; transform: translateX(-25%); }
+  to { opacity: 1; transform: translateX(11%); }
+}
+@keyframes role-light-meet-right {
+  from { opacity: .14; transform: translateX(25%); }
+  to { opacity: 1; transform: translateX(-12%); }
+}
+.role-intro[data-headline-effect="white"] .role-headline-light::before {
+  background: radial-gradient(ellipse 25% 48% at 72% 33%, #fff 0%, #ecf6ffd9 13%, #adcfff89 34%, #77abeb40 63%, transparent 100%);
+  transform-origin: 72% 33%;
+  animation: role-light-white 2240ms cubic-bezier(.2, .7, .21, 1) both;
+}
+.role-intro[data-headline-effect="white"] .role-headline-light::after {
+  background: radial-gradient(ellipse 54% 40% at 63% 39%, #b6d5ff38, transparent 100%);
+  animation: role-light-white 2240ms cubic-bezier(.2, .7, .21, 1) both;
+}
+.role-intro[data-headline-effect="white"] h1 { text-shadow: 0 2px 8px #0a1728ba, 0 0 14px #0a1728aa; }
+@keyframes role-light-white {
+  from { opacity: .09; transform: scale(.52); }
+  to { opacity: 1; transform: scale(1); }
+}
 .role-intro h1 {
   color: var(--role-ink);
   font-size: clamp(35px, 4.13vw, 60px);
@@ -786,7 +883,7 @@ progress::-moz-progress-bar { background: #699efb; }
   line-height: 1.65;
   word-break: keep-all;
 }
-.role-switchboard { max-width: 752px; margin: 27px auto 20px; }
+.role-switchboard { max-width: 844px; margin: clamp(56px, 5.4vw, 80px) auto 12px; }
 .role-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--role-connector-width) minmax(0, 1fr);
@@ -826,8 +923,10 @@ progress::-moz-progress-bar { background: #699efb; }
   pointer-events: none;
 }
 .role-rail svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.role-rail-track { fill: none; stroke: #6b90bf; stroke-width: 3; stroke-linecap: round; }
-.role-rail-point { opacity: 0; }
+.role-rail-track, .role-rail-trail { fill: none; stroke-linecap: round; }
+.role-rail-track { stroke: #6b90bf; stroke-width: 3; }
+.role-rail-trail { stroke: #b5d8ff; stroke-width: 3.5; }
+.role-rail-point, .role-rail-trail { opacity: 0; }
 .role-demo-stage { scroll-margin-top: calc(var(--role-header-height, 64px) + 16px); }
 .role-demo {
   width: min(100%, 1040px);
@@ -892,7 +991,7 @@ progress::-moz-progress-bar { background: #699efb; }
   .role-layout { padding-bottom: 34px; width: calc(100% - 36px); }
   .role-intro h1 { font-size: clamp(29px,9vw,46px); }
   .role-intro p { margin-top: 13px; }
-  .role-switchboard { --role-connector-width: clamp(65px, 23vw, 126px); margin: 23px auto 16px; }
+  .role-switchboard { --role-connector-width: clamp(78px, 29.5vw, 156px); margin: 56px auto 12px; }
   .role-choice { min-height: 78px; padding: 10px 9px; }
   .role-choice > span { font-size: 13px; }
   .role-rail { height: 30px; }
@@ -906,7 +1005,10 @@ progress::-moz-progress-bar { background: #699efb; }
 @media (prefers-reduced-motion: reduce) {
   .role-demo, .role-video { transition: none; }
   .role-demo.is-waiting { transform: none; }
-  .role-rail-point { visibility: hidden; }
+  .role-rail-point, .role-rail-trail { visibility: hidden; }
+  .role-intro[data-headline-effect] .role-headline-light::before,
+  .role-intro[data-headline-effect] .role-headline-light::after { animation: none; transition-property: none; }
+  .role-effect-toolbar [data-effect-replay] { display: none; }
 }
   </style>
 </head>
@@ -934,8 +1036,16 @@ progress::-moz-progress-bar { background: #699efb; }
     <section class="role-hero" aria-labelledby="role-hero-title">
       <div class="container role-layout" data-role-preview>
         <div class="role-opening">
+          <div class="role-effect-toolbar" role="group" aria-label="제목 조명 시안" hidden>
+            <button type="button" data-effect="spread" aria-pressed="true">푸른 확산</button>
+            <button type="button" data-effect="sweep" aria-pressed="false">사선 조명</button>
+            <button type="button" data-effect="meet" aria-pressed="false">두 빛의 만남</button>
+            <button type="button" data-effect="white" aria-pressed="false">화이트 조명</button>
+            <button type="button" data-effect-replay>효과 다시 보기</button>
+          </div>
           <div class="role-opening-content">
             <div class="role-intro">
+              <div class="role-headline-light" aria-hidden="true" hidden></div>
               <h1 id="role-hero-title"><span>기업을 잇고,</span> <span>입찰 기록을 남깁니다.</span></h1>
               <p>민간 입찰공고와 제안서를 관리하고, 지난 서류도 다시 확인하는 곳. 리핏.</p>
             </div>
@@ -950,16 +1060,17 @@ progress::-moz-progress-bar { background: #699efb; }
                   <svg preserveAspectRatio="none" focusable="false">
                     <defs>
                       <radialGradient id="role-point-glow">
-                      <stop offset="0%" stop-color="#d0e7ff" stop-opacity=".94"/>
-                      <stop offset="42%" stop-color="#7abaff" stop-opacity=".56"/>
+                        <stop offset="0%" stop-color="#d0e7ff" stop-opacity=".94"/>
+                        <stop offset="42%" stop-color="#7abaff" stop-opacity=".56"/>
                         <stop offset="100%" stop-color="#66adff" stop-opacity="0"/>
                       </radialGradient>
                     </defs>
                     <path class="role-rail-track"/>
+                    <path class="role-rail-trail" pathLength="1"/>
                     <g class="role-rail-point">
-                    <circle r="21" fill="url(#role-point-glow)"/>
-                    <circle r="7.5" fill="#8dc5ff"/>
-                    <circle r="5.4" fill="#f5faff"/>
+                      <circle r="21" fill="url(#role-point-glow)"/>
+                      <circle r="7.5" fill="#8dc5ff"/>
+                      <circle r="5.4" fill="#f5faff"/>
                     </g>
                   </svg>
                 </div>
@@ -983,12 +1094,12 @@ progress::-moz-progress-bar { background: #699efb; }
               </div>
             </div>
             <div class="role-screen">
-              <video class="role-video is-visible" data-demo-video="buyer" aria-label="운영사를 찾고 유사 수행 실적을 비교하는 사용기업 체험판 녹화"
+              <video class="role-video is-visible" data-demo-video="buyer" aria-label="사용기업 업무 탭을 처음부터 순서대로 보여주는 체험판 녹화"
                 data-desktop="buyer-desktop" data-mobile="buyer-mobile"
-                poster="./assets/buyer-desktop.webp" muted playsinline preload="auto"></video>
-              <video class="role-video" data-demo-video="supplier" aria-hidden="true" aria-label="입찰공고, 제출서류와 이전 제출 제안서를 확인하는 공급기업 체험판 녹화"
+                poster="./assets/buyer-desktop.webp?v=tab-tour" muted playsinline loop preload="auto"></video>
+              <video class="role-video" data-demo-video="supplier" aria-hidden="true" aria-label="공급기업 업무 탭을 처음부터 순서대로 보여주는 체험판 녹화"
                 data-desktop="supplier-desktop" data-mobile="supplier-mobile"
-                muted playsinline preload="metadata"></video>
+                muted playsinline loop preload="metadata"></video>
             </div>
           </div>
         </div>
@@ -1556,6 +1667,37 @@ if (bidVideo && 'IntersectionObserver' in window && !reducedMotion.matches) {
 
 mountOnboardingSamples(pressed);
 
+function mountHeadlineEffects() {
+  if (new URLSearchParams(window.location.search).get('effects') !== 'compare') return;
+  const toolbar = document.querySelector('.role-effect-toolbar');
+  const intro = document.querySelector('.role-intro');
+  const light = intro.querySelector('.role-headline-light');
+  const choices = [...toolbar.querySelectorAll('[data-effect]')];
+  const replay = toolbar.querySelector('[data-effect-replay]');
+  intro.dataset.headlineEffect = choices[0].dataset.effect;
+  toolbar.hidden = false;
+  light.hidden = false;
+
+  function replayEffect() {
+    for (const animation of light.getAnimations({ subtree: true })) {
+      animation.currentTime = 0;
+      animation.play();
+    }
+  }
+
+  for (const choice of choices) {
+    choice.addEventListener('click', () => {
+      if (intro.dataset.headlineEffect === choice.dataset.effect) {
+        replayEffect();
+      } else {
+        intro.dataset.headlineEffect = choice.dataset.effect;
+        pressed(choices, choice);
+      }
+    });
+  }
+  replay.addEventListener('click', replayEffect);
+}
+
 function mountRolePreview() {
   const preview = document.querySelector('[data-role-preview]');
   const header = document.querySelector('.site-header');
@@ -1566,6 +1708,7 @@ function mountRolePreview() {
   const rail = preview.querySelector('[data-demo-rail]');
   const railSvg = rail.querySelector('svg');
   const track = rail.querySelector('.role-rail-track');
+  const trail = rail.querySelector('.role-rail-trail');
   const point = rail.querySelector('.role-rail-point');
   const label = preview.querySelector('[data-demo-label]');
   const toggle = preview.querySelector('[data-demo-toggle]');
@@ -1587,6 +1730,12 @@ function mountRolePreview() {
   function drawTravel() {
     const position = track.getPointAtLength(trackLength * travelPosition);
     point.setAttribute('transform', `translate(${position.x} ${position.y})`);
+    const trailDistance = Math.min(24 / trackLength, 0.23);
+    const trailEnd = selected === 'buyer'
+      ? Math.max(0, travelPosition - trailDistance)
+      : Math.min(1, travelPosition + trailDistance);
+    trail.style.strokeDasharray = `${Math.abs(travelPosition - trailEnd)} 1`;
+    trail.style.strokeDashoffset = -Math.min(travelPosition, trailEnd);
   }
 
   function placeRail() {
@@ -1610,6 +1759,7 @@ function mountRolePreview() {
     ].join(' ');
     railSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     track.setAttribute('d', path);
+    trail.setAttribute('d', path);
     trackLength = track.getTotalLength();
     if (travelFrame) drawTravel();
   }
@@ -1658,7 +1808,9 @@ function mountRolePreview() {
       const eased = elapsed * elapsed * (3 - 2 * elapsed);
       travelPosition = fromLeft ? eased : 1 - eased;
       drawTravel();
-      point.style.opacity = Math.min(1, elapsed * 16, (1 - elapsed) * 16);
+      const opacity = Math.min(1, elapsed * 16, (1 - elapsed) * 16);
+      point.style.opacity = opacity;
+      trail.style.opacity = opacity * 0.58;
       if (elapsed < 1) {
         travelFrame = requestAnimationFrame(move);
         return;
@@ -1693,8 +1845,8 @@ function mountRolePreview() {
       const source = mobileMedia.matches ? video.dataset.mobile : video.dataset.desktop;
       video.pause();
       video.muted = true;
-      video.poster = './assets/' + source + '.webp';
-      video.src = './assets/' + source + '.mp4';
+      video.poster = `./assets/${source}.webp?v=tab-tour`;
+      video.src = `./assets/${source}.mp4?v=tab-tour`;
     }
     active.currentTime = time;
     if (resume) play(active);
@@ -1776,6 +1928,7 @@ function mountRolePreview() {
   window.addEventListener('scroll', updateDemoOnScroll, { passive: true });
   if (location.hash === '#role-demo-window') revealDemo();
 }
+mountHeadlineEffects();
 mountRolePreview();
 })();
   </script>
