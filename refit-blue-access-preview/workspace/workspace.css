@@ -147,6 +147,11 @@ progress { width: 100%; margin: 8px 0 11px; height: 10px; accent-color: #7da9ff;
 }
 .trial-nav a:hover { color: #fff; }
 .trial-nav a[aria-current="location"] { border-bottom-color: var(--accent); color: #f4f8ff; }
+.role-menus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+.role-menus article { padding: clamp(16px, 4vw, 30px); }
+.role-menus h2 { font-size: 26px; letter-spacing: -.025em; }
+.role-menus ul { display: grid; gap: 8px; list-style: none; padding: 0; margin: 16px 0 0; }
+.role-menus .button { justify-content: space-between; width: 100%; min-height: 46px; }
 .trial-view { scroll-margin-top: 14px; }
 .trial-view > h1 { width: fit-content; margin-top: 0; }
 .trial-view > .workspace-panel { margin-top: 25px; }
@@ -176,6 +181,7 @@ progress { width: 100%; margin: 8px 0 11px; height: 10px; accent-color: #7da9ff;
 .summary-list time, .summary-list li > :nth-child(2) { color: var(--muted); font-size: 14px; }
 .summary-list time { white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (max-width: 580px) {
+  .role-menus { grid-template-columns: minmax(0, 1fr); }
   .trial-nav { gap: 0 6px; }
   .trial-nav a { padding-inline: 3px; font-size: 13px; }
   .summary-rows > div, .summary-list li { padding-inline: 13px; }
