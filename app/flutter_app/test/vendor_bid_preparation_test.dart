@@ -206,7 +206,17 @@ void main() {
     await tap(preparedBid);
     final archive = find.byType(VendorArchiveWorkspace);
     expect(tester.widget<VendorArchiveWorkspace>(archive).embedded, isTrue);
-    await tap(find.text('업무함 열기'));
+    final page = find.byKey(const PageStorageKey(vendorProgressPath));
+    final pageScroll = find.descendant(of: page, matching: find.byType(Scrollable)).first;
+    tester.state<ScrollableState>(pageScroll).position.jumpTo(0);
+    await tester.pumpAndSettle();
+    final openWorkspace = find.ancestor(
+      of: find.text('업무함 열기'),
+      matching: find.byWidgetPredicate((widget) => widget is OutlinedButton),
+    );
+    expect(openWorkspace.hitTestable(), findsOneWidget);
+    await tester.tap(openWorkspace);
+    await tester.pumpAndSettle();
     expect(tester.widget<VendorArchiveWorkspace>(archive).embedded, isFalse);
     await tap(find.text('RFP 진행 현황으로'));
     expect(tester.widget<VendorArchiveWorkspace>(archive).embedded, isTrue);
