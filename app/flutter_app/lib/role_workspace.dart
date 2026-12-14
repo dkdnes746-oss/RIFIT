@@ -30,6 +30,7 @@ import 'ui/vendor_workspace_view.dart';
 import 'ui/workspace_controller.dart';
 import 'ui/workspace_access_view.dart';
 import 'ui/workspace_design.dart';
+import 'ui/workspace_reading.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -49,11 +50,13 @@ enum WorkMenu {
   rfp(CompanyRole.buyer, 'RFP등록', Icons.assignment_outlined),
   showroom(CompanyRole.buyer, buyerShowroomLabel, Icons.storefront_outlined),
   consulting(CompanyRole.buyer, 'BPO Consulting', Icons.forum_outlined),
+  buyerCommunity(CompanyRole.buyer, '커뮤니티', Icons.chat_bubble_outline),
   bids(CompanyRole.vendor, '입찰 공고', Icons.list_alt_outlined),
   inbox(CompanyRole.vendor, 'Workspace', Icons.inventory_2_outlined),
   history(CompanyRole.vendor, '입찰 이력', Icons.history_outlined),
   alerts(CompanyRole.vendor, '공고 알림', Icons.notifications_outlined),
   profile(CompanyRole.vendor, companyProfileLabel, Icons.badge_outlined),
+  vendorCommunity(CompanyRole.vendor, '커뮤니티', Icons.chat_bubble_outline),
   companyDeck(
     CompanyRole.vendor,
     vendorCompanyDeckLabel,
@@ -510,6 +513,8 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
                   justSaved: state.uri.queryParameters['saved'] == '1',
                 ),
         WorkMenu.consulting => RoleConsulting(model: model),
+        WorkMenu.buyerCommunity || WorkMenu.vendorCommunity =>
+          WorkspaceCommunity(role: model.organization!.role),
         WorkMenu.inbox ||
         WorkMenu.history => switch (state.pathParameters['id']) {
           'new' => VendorNewPreparation(model: model, back: vendorProgressPath),

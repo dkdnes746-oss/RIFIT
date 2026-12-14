@@ -21,15 +21,20 @@ jobs:
         working-directory: app/flutter_app
         run: |
           flutter pub get
+          dart format lib/ui/workspace_reading.dart test/workspace_community_test.dart
+          flutter analyze lib/ui/workspace_reading.dart test/workspace_community_test.dart
+          flutter test test/workspace_community_test.dart
           flutter build web --target lib/role_workspace.dart \
             --base-href /RIFIT/refit-blue-access-preview/blue-workspace/ \
             --output "$RUNNER_TEMP/preview/blue-workspace" --no-web-resources-cdn \
             --dart-define=REFIT_RFP_REVIEW=true --dart-define=REFIT_PREVIEW_ROLE_ENTRY=true
       - name: Save the preview build for verification
         run: |
+          git fetch origin refs/heads/codex/refit-blue-workspace-preview-artifact
+          parent=$(git rev-parse FETCH_HEAD)
           export GIT_INDEX_FILE="$RUNNER_TEMP/refit-preview-index"
           export GIT_WORK_TREE="$RUNNER_TEMP/preview"
           git add -- blue-workspace
           tree=$(git write-tree)
-          revision=$(git -c user.name='RIFIT Preview CI' -c user.email='github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -m "Build workspace preview for $GITHUB_SHA")
+          revision=$(git -c user.name='RIFIT Preview CI' -c user.email='github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$parent" -m "Build workspace preview for $GITHUB_SHA")
           git push origin "$revision:refs/heads/codex/refit-blue-workspace-preview-artifact"
