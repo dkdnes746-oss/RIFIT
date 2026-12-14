@@ -139,9 +139,9 @@ class BuyerCompanySummary extends StatelessWidget {
                 ],
               ),
             const SizedBox(height: 22),
-            _buyerHeading('종합 의견'),
-            const SizedBox(height: 6),
             if (isLogisticsSample) ...[
+              _buyerHeading('종합 의견'),
+              const SizedBox(height: 6),
               const Text(
                 '물류 운영 매출은 445.2억 원으로 전사 매출의 60%를 차지합니다. '
                 '대표 사례는 물류센터 2곳에서 입고 검수·피킹·포장을 12개월간 수행한 건입니다.',
@@ -166,14 +166,9 @@ class BuyerCompanySummary extends StatelessWidget {
               const Text(
                 '발주 전 유사 현장의 실적증명서로 업무 범위와 운영 규모를 대조하고, 인건비 등 주요 비용 내역으로 전사 이익 감소 원인을 점검하세요.',
               ),
-            ] else ...[
-              Text('전문 업무 · ${focus ?? '미확인'}'),
-              Text('수행 사례 · ${caseSummary ?? '미확인'}'),
-            ],
-            const SizedBox(height: 16),
-            if (isLogisticsSample)
-              const _BuyerSampleDetails()
-            else
+              const SizedBox(height: 16),
+              const _BuyerSampleDetails(),
+            ] else
               ExpansionTile(
                 initiallyExpanded: true,
                 title: const Text('대표 수행 사례·고객사'),
@@ -331,11 +326,11 @@ class _BuyerKpi extends StatelessWidget {
                     if (current != null)
                       TextSpan(
                         text: ' $unit',
-                      style: const TextStyle(
-                        color: navy,
-                        fontWeight: FontWeight.w600,
+                        style: const TextStyle(
+                          color: navy,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
