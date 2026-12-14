@@ -6,7 +6,7 @@ const main = document.getElementById('main');
 const sampleAliases = new Map([
   ['/sample', './trial/'],
   ['/work/buyer/companies', '../blue-workspace/?role=buyer&v=9#/work/buyer/companies'],
-  ['/work/vendor/bids', '../blue-workspace/?role=vendor&v=12#/work/vendor/bids'],
+  ['/work/vendor/bids', '../blue-workspace/?role=vendor&v=13#/work/vendor/bids'],
   ['/work/vendor/inbox', '../blue-workspace/?role=vendor&v=9#/work/vendor/inbox'],
 ]);
 
