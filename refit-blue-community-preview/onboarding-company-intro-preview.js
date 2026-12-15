@@ -273,10 +273,17 @@ function mountCompanyCircuit(root) {
     frame = requestAnimationFrame(tick);
   }
 
-  function select(index) {
-    if (index === selected) return;
+  function restartRole({ resumeMotion = false } = {}) {
     cancelAnimationFrame(frame);
     setCircuitArrival(false);
+    chapterPreview.startRole();
+    time = reducedMotion.matches ? duration : 0;
+    refreshGeometry();
+    if (context && !reducedMotion.matches && (resumeMotion || playback !== 'paused')) start();
+  }
+
+  function select(index) {
+    if (index === selected) return;
     selected = index;
     board.dataset.role = roles[index];
     for (const [tabIndex, tab] of tabs.entries()) {
@@ -286,14 +293,14 @@ function mountCompanyCircuit(root) {
       panels[tabIndex].hidden = !active;
     }
     selectFullDemoRole(roles[index]);
-    chapterPreview.startRole();
-    time = reducedMotion.matches ? duration : 0;
-    refreshGeometry();
-    if (context && !reducedMotion.matches && playback !== 'paused') start();
+    restartRole();
   }
 
   for (const [index, tab] of tabs.entries()) {
-    tab.addEventListener('click', () => select(index));
+    tab.addEventListener('click', () => {
+      if (index === selected) restartRole({ resumeMotion: true });
+      else select(index);
+    });
     tab.addEventListener('keydown', event => {
       const next = { ArrowLeft: 1 - index, ArrowRight: 1 - index, Home: 0, End: 1 }[event.key];
       if (next === undefined) return;
