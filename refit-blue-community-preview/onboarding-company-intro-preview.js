@@ -77,6 +77,13 @@ function mountCompanyCircuit(root) {
   const canvas = board.querySelector('canvas');
   const context = canvas.getContext('2d');
   const control = board.querySelector('[data-circuit-motion]');
+  // These pins follow the silhouette of the 64px REFIT icon.
+  const markPins = {
+    left: [[3, 13], [3, 23], [3, 32], [3, 41], [3, 50]],
+    right: [[54, 19], [54, 32], [43, 45]],
+    top: [[15, 4], [25, 4], [37, 5], [48, 9]],
+    bottom: [[15, 59], [24, 46], [37, 59], [49, 59]],
+  };
   const colors = ['#b2c9ff', '#98ffe4'];
   const roles = ['buyer', 'supplier'];
   const duration = 3.35;
@@ -199,13 +206,12 @@ function mountCompanyCircuit(root) {
     context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     context.lineJoin = context.lineCap = 'round';
 
-    const chip = hub.getBoundingClientRect();
-    const left = chip.left - box.left;
-    const right = chip.right - box.left;
-    const top = chip.top - box.top;
-    const bottom = chip.bottom - box.top;
-    const x = (left + right) / 2;
-    const y = (top + bottom) / 2;
+    const mark = hub.getBoundingClientRect();
+    const markPoint = ([x, y]) => [
+      mark.left - box.left + x / 64 * mark.width,
+      mark.top - box.top + y / 64 * mark.height,
+    ];
+    const [centerX] = markPoint([32, 32]);
     const color = colors[selected];
 
     feeds = cards.map((node, index) => {
@@ -213,28 +219,28 @@ function mountCompanyCircuit(root) {
       const contact = node.querySelector('.company-circuit__contact').getBoundingClientRect();
       const endX = contact.left + contact.width / 2 - box.left;
       const endY = contact.top + contact.height / 2 - box.top;
-      const startY = y + (index - 1) * chip.height * .2;
-      const span = card.left - box.left - right;
-      const elbow = right + span * (.22 + index * .14);
-      const middleX = right + span * .82;
+      const [startX, startY] = markPoint(markPins.right[index]);
+      const span = card.left - box.left - startX;
+      const elbow = startX + span * (.22 + index * .14);
+      const middleX = startX + span * .82;
       const middleY = startY + (endY - startY) * .62 + (index - 1) * 5;
-      const route = track([[right, startY], [elbow, startY], [elbow, middleY],
+      const route = track([[startX, startY], [elbow, startY], [elbow, middleY],
         [middleX, middleY], [middleX, endY], [endX, endY]]);
       return { route, color, start: .43 + index * .38 + selected * .1, node };
     });
 
-    const bus = Array.from({ length: 5 }, (_, index) => {
+    const bus = markPins.left.map((pin, index) => {
+      const [endX, endY] = markPoint(pin);
       const startY = height * (.16 + index * .16);
-      const pinY = y + (index - 2) * chip.height * .143;
-      const bend = left - (left + 2) * (.34 + index * .09);
-      return { path: track([[-2, startY], [bend, startY], [bend, pinY], [left, pinY]]), color };
+      const bend = endX - (endX + 2) * (.34 + index * .09);
+      return { path: track([[-2, startY], [bend, startY], [bend, endY], [endX, endY]]), color };
     });
-    const branches = [top, bottom].flatMap((edge, side) => Array.from({ length: 4 }, (_, index) => {
-      const pin = x + (index - 1.5) * chip.height * .18;
+    const branches = [markPins.top, markPins.bottom].flatMap((pins, side) => pins.map((pin, index) => {
+      const [endX, endY] = markPoint(pin);
       const outerY = side === 0 ? -2 : height + 2;
-      const spread = (index - 1.5) * Math.min(width * .062, 49);
-      const bend = edge + (outerY - edge) * (.39 + index * .075);
-      const path = track([[x + spread, outerY], [x + spread, bend], [pin, bend], [pin, edge]]);
+      const outerX = centerX + (index - 1.5) * Math.min(width * .062, 49);
+      const bend = endY + (outerY - endY) * (.39 + index * .075);
+      const path = track([[outerX, outerY], [outerX, bend], [endX, bend], [endX, endY]]);
       return { path, color };
     }));
     circuit = [...bus, ...branches];

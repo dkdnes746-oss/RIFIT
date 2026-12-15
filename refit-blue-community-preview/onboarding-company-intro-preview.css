@@ -128,38 +128,28 @@
 }
 .company-circuit__board canvas { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 .company-circuit__hub {
+  --hub-outline: #a9baff;
+  --hub-glow: #829cff70;
   position: absolute;
   left: 26%;
   top: 50%;
-  width: 12%;
-  max-width: 97px;
-  aspect-ratio: 1;
+  width: clamp(36px, 8%, 65px);
   translate: -50% -50%;
-  display: grid;
-  place-items: center;
-  border: 1px solid #c9d2ffcb;
-  border-radius: 17%;
-  background: linear-gradient(145deg, #313d72, #1c254a);
-  box-shadow: inset 0 0 20px #9baeff19, 0 0 34px #6879ff48;
-}
-.company-circuit__hub::before {
-  content: "";
-  position: absolute;
-  width: 72%;
-  aspect-ratio: 1;
-  border: 1px solid #c4d1ff3d;
-  border-radius: 11%;
 }
 .company-circuit__hub img {
   display: block;
-  width: 46%;
+  width: 100%;
   height: auto;
-  filter: brightness(0) invert(1);
+  filter: brightness(0) invert(1)
+    drop-shadow(1px 0 0 var(--hub-outline))
+    drop-shadow(-1px 0 0 var(--hub-outline))
+    drop-shadow(0 1px 0 var(--hub-outline))
+    drop-shadow(0 -1px 0 var(--hub-outline))
+    drop-shadow(0 0 10px var(--hub-glow));
 }
 .company-circuit__board[data-role="supplier"] .company-circuit__hub {
-  border-color: #a8f4e7bd;
-  background: linear-gradient(145deg, #2b585e, #1d343f);
-  box-shadow: inset 0 0 20px #9bffdf24, 0 0 34px #55d9b343;
+  --hub-outline: #83e9d4;
+  --hub-glow: #6aeac670;
 }
 .company-circuit__panel { position: absolute; inset: 0; }
 .company-circuit__panel[hidden], .company-circuit__motion[hidden] { display: none; }
@@ -259,7 +249,7 @@
   .company-circuit__eyebrow { margin-bottom: 8px; }
   .company-circuit__summary { font-size: 14px; margin-block: 11px 15px; }
   .company-circuit__board { aspect-ratio: 1 / 1.04; border-radius: 13px; }
-  .company-circuit__hub { left: 23%; width: 15%; }
+  .company-circuit__hub { left: 23%; width: clamp(33px, 11%, 58px); }
   .company-circuit__end { left: 45%; }
   .company-circuit__end a { padding: 8px 7px 8px 19px; border-radius: 8px; }
   .company-circuit__end p { margin-top: 3px; }
