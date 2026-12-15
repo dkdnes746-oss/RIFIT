@@ -15,8 +15,8 @@
   <link rel="stylesheet" href="./assets/pretendard/pretendard.css?v=20261209-18">
   <link rel="stylesheet" href="./style.css?v=9">
   <link rel="stylesheet" href="./role-preview.css?v=4">
-  <link rel="stylesheet" href="./onboarding-company-intro-preview.css">
-  <script type="module" src="./onboarding-company-intro-preview.js"></script>
+  <link rel="stylesheet" href="./onboarding-company-intro-preview.css?v=chapter-preview">
+  <script type="module" src="./onboarding-company-intro-preview.js?v=chapter-preview"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -60,17 +60,17 @@
             <section id="circuit-buyer-panel" class="company-circuit__panel" role="tabpanel" aria-labelledby="circuit-buyer-tab" tabindex="0">
               <ul class="company-circuit__ends">
                 <li class="company-circuit__end">
-                  <a href="./blue-workspace/?role=buyer&amp;v=company-intro#/rfp/register">
+                  <a href="./blue-workspace/?role=buyer&amp;v=company-intro#/rfp/register" data-circuit-clip="buyer-rfp" aria-controls="circuit-chapter" aria-expanded="false">
                     <i class="company-circuit__contact" aria-hidden="true"></i><h2>RFP 등록</h2><p>필요한 운영 조건과 제안요청서를 등록합니다.</p>
                   </a>
                 </li>
                 <li class="company-circuit__end">
-                  <a href="./blue-workspace/?role=buyer&amp;v=company-intro#/work/buyer/compare">
+                  <a href="./blue-workspace/?role=buyer&amp;v=company-intro#/work/buyer/compare" data-circuit-clip="buyer-compare" aria-controls="circuit-chapter" aria-expanded="false">
                     <i class="company-circuit__contact" aria-hidden="true"></i><h2>업체 비교</h2><p>운영사의 수행 실적과 재무 지표를 비교합니다.</p>
                   </a>
                 </li>
                 <li class="company-circuit__end">
-                  <a href="./blue-workspace/?role=buyer&amp;v=company-intro#/work/buyer/rfp">
+                  <a href="./blue-workspace/?role=buyer&amp;v=company-intro#/work/buyer/rfp" data-circuit-clip="buyer-records" aria-controls="circuit-chapter" aria-expanded="false">
                     <i class="company-circuit__contact" aria-hidden="true"></i><h2>내 RFP·발주 관리</h2><p>등록한 요청과 첨부 서류를 확인합니다.</p>
                   </a>
                 </li>
@@ -80,21 +80,32 @@
             <section id="circuit-supplier-panel" class="company-circuit__panel" data-role="supplier" role="tabpanel" aria-labelledby="circuit-supplier-tab" tabindex="0" hidden>
               <ul class="company-circuit__ends">
                 <li class="company-circuit__end">
-                  <a href="./blue-workspace/?role=vendor&amp;v=company-intro#/work/vendor/bids">
+                  <a href="./blue-workspace/?role=vendor&amp;v=company-intro#/work/vendor/bids" data-circuit-clip="supplier-bids" aria-controls="circuit-chapter" aria-expanded="false">
                     <i class="company-circuit__contact" aria-hidden="true"></i><h2>입찰공고 찾기</h2><p>우리 분야에 맞는 공고를 확인합니다.</p>
                   </a>
                 </li>
                 <li class="company-circuit__end">
-                  <a href="./blue-workspace/?role=vendor&amp;v=company-intro#/work/vendor/inbox">
+                  <a href="./blue-workspace/?role=vendor&amp;v=company-intro#/work/vendor/inbox" data-circuit-clip="supplier-preparation" aria-controls="circuit-chapter" aria-expanded="false">
                     <i class="company-circuit__contact" aria-hidden="true"></i><h2>입찰 준비</h2><p>업무함에서 제출서류를 준비하고 확인합니다.</p>
                   </a>
                 </li>
                 <li class="company-circuit__end">
-                  <a href="./blue-workspace/?role=vendor&amp;v=company-intro#/work/vendor/history">
+                  <a href="./blue-workspace/?role=vendor&amp;v=company-intro#/work/vendor/history" data-circuit-clip="supplier-history" aria-controls="circuit-chapter" aria-expanded="false">
                     <i class="company-circuit__contact" aria-hidden="true"></i><h2>입찰 이력</h2><p>지난 입찰과 제출 자료를 다시 확인합니다.</p>
                   </a>
                 </li>
               </ul>
+            </section>
+            <section class="circuit-chapter" id="circuit-chapter" aria-labelledby="circuit-chapter-heading" hidden>
+              <div class="circuit-chapter__header">
+                <h2 id="circuit-chapter-heading"><button type="button" data-circuit-replay></button></h2>
+                <button class="circuit-chapter__close" type="button" aria-label="시연 닫기" data-circuit-close><span aria-hidden="true">×</span></button>
+              </div>
+              <div class="circuit-chapter__screen">
+                <video muted playsinline preload="none" disablepictureinpicture disableremoteplayback></video>
+                <p class="circuit-chapter__status" role="status" hidden></p>
+              </div>
+              <a class="circuit-chapter__link" data-circuit-workspace>업무 화면 열기 <span aria-hidden="true">↗</span></a>
             </section>
             <button class="company-circuit__motion" data-circuit-motion type="button" hidden>모션 멈춤</button>
           </div>
