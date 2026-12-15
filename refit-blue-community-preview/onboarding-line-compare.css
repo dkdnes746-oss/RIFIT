@@ -1,0 +1,59 @@
+.line-comparison .role-layout { position: relative; }
+.line-comparison__controls {
+  position: absolute;
+  top: 14px;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.line-comparison__options {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #d9e2ed;
+  border-radius: 11px;
+  background: #f3f6fa;
+}
+.line-comparison__controls button {
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--role-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 670;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.line-comparison__options [aria-pressed="true"] { color: white; background: var(--role-ink); }
+.line-comparison__replay:hover { background: #f0f4f9; }
+.line-comparison__controls button:focus-visible { outline: 2px solid #22538c; outline-offset: 2px; }
+.line-comparison .role-journey__full { display: inline-flex; align-items: center; }
+.line-comparison .role-journey__line [data-line-active] path { stroke: #3169aa; stroke-width: 2.35; }
+.line-comparison .role-journey__line [data-line-guides] path { stroke: #a9bdd7; }
+
+@media (max-width: 900px) {
+  .line-comparison .role-layout { padding-top: 14px; }
+  .line-comparison__controls { position: static; flex-wrap: wrap; }
+  .line-comparison .role-journey__stage { height: 240px; }
+  .line-comparison .role-journey__chapters {
+    position: absolute;
+    inset: 10px 0 12px;
+    grid-auto-rows: 48px;
+    align-content: space-between;
+    gap: 12px;
+    padding: 0 0 0 clamp(118px, 44vw, 238px);
+  }
+  .line-comparison .role-journey__chapter .role-journey__card {
+    margin: 0;
+    border: 1px solid #d9e4f1;
+    background: #f2f6fb;
+  }
+  .line-comparison .role-journey__chapter h2 { transform: none; }
+  .line-comparison .role-journey__chapter h2 button { width: 100%; text-align: center; }
+  .line-comparison .role-journey__stop { left: -10px; }
+}

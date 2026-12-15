@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071322">
+  <title>리핏 | 연결선 시안 비교</title>
+  <link rel="icon" href="./assets/refit-icon.png" type="image/png">
+  <link rel="stylesheet" href="./assets/pretendard/pretendard.css?v=20261209-18">
+  <link rel="stylesheet" href="./style.css?v=9">
+  <link rel="stylesheet" href="./role-preview.css?v=4">
+  <link rel="stylesheet" href="./role-journey.css?v=aligned-cards">
+  <link rel="stylesheet" href="./onboarding-line-compare.css">
+  <script type="module" src="./onboarding-line-compare.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문 바로가기</a>
+  <header class="site-header">
+    <div class="header-inner container">
+      <a class="brand" href="./onboarding-journey.html" aria-label="리핏 온보딩">
+        <img src="./assets/refit-lockup.png" width="110" height="31" alt="REFIT HR BPO PLATFORM">
+      </a>
+      <nav aria-label="주 메뉴">
+        <a href="./onboarding-journey.html#company">기업요약</a>
+        <a href="./onboarding-journey.html#bids">입찰 정보</a>
+        <a href="./onboarding-journey.html#archive">RFP 관리</a>
+        <a href="./onboarding-journey.html#news">News</a>
+      </nav>
+      <div class="header-actions">
+        <a class="header-login" href="./workspace/?v=14#/login">로그인</a>
+        <a class="header-login header-signup" href="./workspace/#/signup">회원가입</a>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    <section class="role-hero role-hero--journey line-comparison" aria-labelledby="role-hero-title">
+      <div class="container role-layout">
+        <div class="line-comparison__controls">
+          <div class="line-comparison__options" role="group" aria-label="연결선 시안">
+            <button type="button" aria-pressed="true" data-line-option="a">A · 둥근 분기</button>
+            <button type="button" aria-pressed="false" data-line-option="b">B · 긴 직선</button>
+            <button type="button" aria-pressed="false" data-line-option="c">C · 사선 분기</button>
+          </div>
+          <button class="line-comparison__replay" type="button" data-line-replay>다시 보기</button>
+        </div>
+        <div class="role-journey" data-comparison-journey>
+          <div class="role-journey__intro role-intro">
+            <div class="role-headline-light" aria-hidden="true"></div>
+            <h1 id="role-hero-title"><span>기업을 잇고,</span> <span>입찰 기록을 남깁니다.</span></h1>
+            <p>민간 입찰공고와 제안서를 관리하고, 지난 서류도 다시 확인하는 곳. 리핏.</p>
+            <div class="role-journey__actions">
+              <div class="role-journey__choices" role="group" aria-label="시연할 기업 유형">
+                <button type="button" aria-pressed="true" data-line-role="buyer">사용기업</button>
+                <button type="button" aria-pressed="false" data-line-role="supplier">공급기업</button>
+              </div>
+              <a class="role-journey__full" href="./onboarding-journey.html#role-demo-window">전체 시연 보기</a>
+            </div>
+          </div>
+          <svg class="role-journey__line" width="100%" height="100%" aria-hidden="true" focusable="false">
+            <g data-line-guides></g>
+            <g data-line-active></g>
+            <circle r="5" data-line-point visibility="hidden"></circle>
+          </svg>
+          <div class="role-journey__stage">
+            <ol class="role-journey__chapters" data-line-chapters aria-label="업무별 시연"></ol>
+          </div>
+          <template data-line-chapter>
+            <li class="role-journey__chapter">
+              <span class="role-journey__stop" aria-hidden="true"></span>
+              <div class="role-journey__card"><h2><button type="button"></button></h2></div>
+            </li>
+          </template>
+        </div>
+        <div class="role-preview-actions">
+          <div class="actions">
+            <a class="button primary" href="./onboarding-journey.html#company">기업요약 샘플 보기 <span class="arrow" aria-hidden="true"></span></a>
+            <a class="button secondary" href="./onboarding-journey.html#rfp-logistics">입찰 업무함 샘플 보기</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
