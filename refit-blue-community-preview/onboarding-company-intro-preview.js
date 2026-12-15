@@ -70,11 +70,12 @@ mountCompanyCircuit(document.querySelector('[data-company-circuit]'));
 function mountCompanyCircuit(root) {
   const tabs = [...root.querySelectorAll('[role="tab"]')];
   const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+  const hero = root.closest('.role-hero--company-intro');
   const board = root.querySelector('.company-circuit__board');
   let circuitArrived = false;
   const chapterPreview = mountCircuitChapterPreview(board, () => circuitArrived);
   const hub = board.querySelector('.company-circuit__hub');
-  const canvas = board.querySelector('canvas');
+  const canvas = hero.querySelector('.company-circuit__traces');
   const context = canvas.getContext('2d');
   const control = board.querySelector('[data-circuit-motion]');
   // These pins follow the silhouette of the 64px REFIT icon.
@@ -307,7 +308,9 @@ function mountCompanyCircuit(root) {
     return;
   }
 
-  new ResizeObserver(refreshGeometry).observe(board);
+  const geometryObserver = new ResizeObserver(refreshGeometry);
+  geometryObserver.observe(hero);
+  geometryObserver.observe(board);
   document.fonts.ready.then(refreshGeometry);
   control.addEventListener('click', () => {
     if (playback === 'playing') {

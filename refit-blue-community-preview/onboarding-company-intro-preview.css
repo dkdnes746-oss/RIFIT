@@ -1,7 +1,39 @@
 .role-hero--company-intro {
-  background: #0d0f1b;
+  --hero-light: #292e60;
+  --hero-mid: #151d35;
+  --hero-dots: #bac7ff67;
+  position: relative;
+  background:
+    linear-gradient(90deg, #040407 0%, #050509 23%, #06070ce8 35%, #06070c24 61%, transparent 79%),
+    radial-gradient(ellipse at 71% 48%, var(--hero-light), var(--hero-mid) 48%, #090d16 88%);
+}
+.role-hero--company-intro:has(.company-circuit__board[data-role="supplier"]) {
+  --hero-light: #20444c;
+  --hero-mid: #112731;
+  --hero-dots: #a4f4e450;
+}
+.role-hero--company-intro::before,
+.company-circuit__traces {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.role-hero--company-intro::before {
+  content: "";
+  background-image: radial-gradient(circle, var(--hero-dots) .55px, transparent .9px);
+  background-size: 16px 16px;
+  mask-image: radial-gradient(ellipse at 72% 53%, #000b 3%, transparent 68%);
+}
+.company-circuit__traces {
+  mask-image: linear-gradient(90deg, transparent 12%, #0002 31%, #000b 48%, #000 58%);
+}
+.role-hero--company-intro:has(.company-circuit__board[data-chapter-open]) .company-circuit__traces {
+  opacity: .28;
 }
 .role-hero--company-intro .role-layout {
+  position: relative;
   padding-block: clamp(32px, 6svh, 62px) clamp(22px, 4svh, 42px);
   min-height: calc(100svh - var(--role-header-height, 73px));
 }
@@ -105,28 +137,8 @@
 .company-circuit__board {
   position: relative;
   min-width: 0;
-  isolation: isolate;
-  overflow: hidden;
   aspect-ratio: 680 / 540;
-  border: 1px solid #323a65;
-  border-radius: 18px;
-  background: radial-gradient(ellipse at 28% 49%, #292960 0%, #181a37 39%, #101227 78%);
 }
-.company-circuit__board[data-role="supplier"] {
-  border-color: #32545d;
-  background: radial-gradient(ellipse at 28% 49%, #1c3b47 0%, #142c37 39%, #101a2a 78%);
-}
-.company-circuit__board::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  opacity: .47;
-  background-image: radial-gradient(circle, #bbc5ff7a .55px, transparent .8px);
-  background-size: 15px 15px;
-  mask-image: radial-gradient(ellipse at 48% 50%, #000 12%, transparent 81%);
-}
-.company-circuit__board canvas { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 .company-circuit__hub {
   --hub-outline: #a9baff;
   --hub-glow: #829cff70;
@@ -235,11 +247,24 @@
 .role-hero--company-intro .role-preview-actions .button.secondary:hover { background: #283658; }
 
 @media (min-width: 901px) and (min-height: 600px) {
-  .company-circuit__board {
-    max-height: calc(100svh - var(--role-header-height, 73px) - clamp(32px, 6svh, 62px) - clamp(22px, 4svh, 42px) - clamp(16px, 3svh, 24px) - 47px);
+  .role-hero--company-intro .role-layout {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
   }
+  .company-circuit__board { height: 100%; aspect-ratio: auto; }
 }
 @media (max-width: 900px) {
+  .role-hero--company-intro {
+    background:
+      linear-gradient(180deg, #040407, #050509 24%, #06070cd9 43%, transparent 66%),
+      radial-gradient(ellipse at 47% 77%, var(--hero-light), var(--hero-mid) 52%, #090d16 88%);
+  }
+  .role-hero--company-intro::before {
+    mask-image: radial-gradient(ellipse at 48% 73%, #000b 3%, transparent 61%);
+  }
+  .company-circuit__traces {
+    mask-image: linear-gradient(180deg, transparent 19%, #0002 46%, #000 64%);
+  }
   .company-circuit { grid-template-columns: 1fr; gap: 25px; }
   .company-circuit__intro h1 { font-size: clamp(39px, 6.8vw, 58px); }
   .company-circuit__summary { margin-block: 14px 19px; }
@@ -248,7 +273,7 @@
   .company-circuit { gap: 19px; }
   .company-circuit__eyebrow { margin-bottom: 8px; }
   .company-circuit__summary { font-size: 14px; margin-block: 11px 15px; }
-  .company-circuit__board { aspect-ratio: 1 / 1.04; border-radius: 13px; }
+  .company-circuit__board { aspect-ratio: 1 / 1.04; }
   .company-circuit__hub { left: 23%; width: clamp(33px, 11%, 58px); }
   .company-circuit__end { left: 45%; }
   .company-circuit__end a { padding: 8px 7px 8px 19px; border-radius: 8px; }
@@ -263,7 +288,7 @@
   .company-circuit__end:nth-child(3) { --row: 79%; }
 }
 
-.company-circuit__board[data-chapter-open] .company-circuit__motion {
+.company-circuit__board[data-chapter-open] :is(.company-circuit__motion, .company-circuit__hub, .company-circuit__panel) {
   visibility: hidden;
 }
 
@@ -275,7 +300,6 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 12px;
   padding: clamp(12px, 1.45vw, 22px);
-  background: #15192c;
   color: var(--circuit-ink);
   scroll-margin-top: calc(var(--role-header-height, 100px) + 12px);
 }
@@ -287,10 +311,6 @@
 .circuit-chapter[hidden],
 .circuit-chapter__status[hidden] {
   display: none;
-}
-
-.company-circuit__board[data-role="supplier"] .circuit-chapter {
-  background: #14252f;
 }
 
 .circuit-chapter__header {
@@ -350,9 +370,7 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border: 1px solid #454e6b;
-  border-radius: 9px;
-  background: #0d1423;
+  border-radius: 6px;
 }
 
 .circuit-chapter__screen video {
