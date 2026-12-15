@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { AggregateField, FieldPath, FieldValue } from 'firebase-admin/firestore';
 
 import { validBidSubscription } from './vendor_bids.mjs';
+import { adminAlias, usesAdminAlias } from './admin_auth.mjs';
 
 export const inspectionCollections = {
   public: 'rifitInspectionBids',
@@ -31,11 +32,14 @@ export function platformAdminHandlers({ db, account, need }) {
   const roles = (value) => need(allowedRoles.includes(value), 'invalid-argument', '기업 유형을 확인하세요.');
   const validId = (value) => need(typeof value === 'string' &&
     /^[A-Za-z0-9_-]{1,110}$/.test(value), 'invalid-argument', '기업 주소를 확인하세요.');
-  const hasGrant = async (uid) => (await grants.doc(uid).get()).get('active') === true;
+  const hasGrant = async (uid, viaAlias = false) => {
+    const grant = await grants.doc(uid).get();
+    return grant.get('active') === true && (!viaAlias || grant.get('loginAlias') === adminAlias);
+  };
 
   async function requireAdmin(req) {
     const uid = account(req);
-    need(await hasGrant(uid), 'permission-denied', '활성 플랫폼 관리자 권한이 필요합니다.');
+    need(await hasGrant(uid, usesAdminAlias(req)), 'permission-denied', '활성 플랫폼 관리자 권한이 필요합니다.');
     return uid;
   }
 

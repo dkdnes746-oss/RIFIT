@@ -8,6 +8,7 @@ import '../company_summary/buyer_assistant.dart';
 import '../data/buyer_favorites.dart';
 import '../data/dart_company_profile.dart';
 import '../data/models.dart';
+import '../data/platform_admin.dart';
 import '../data/repository.dart';
 import '../data/workspace_account.dart';
 
@@ -298,6 +299,17 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<bool> signIn() => _perform(repository.signIn);
   Future<bool> signOut() => _perform(repository.signOut);
+
+  Future<bool> signInAsAdmin(String alias, String password) => _perform(
+    () => (repository as AdminCredentialsRepository).signInAsAdmin(
+      alias,
+      password,
+    ),
+  );
+
+  Future<bool> resetAdminPassword(String alias) => _perform(
+    () => (repository as AdminCredentialsRepository).resetAdminPassword(alias),
+  );
 
   void _applyWorkspace(WorkspaceData data) {
     final previous = organization;

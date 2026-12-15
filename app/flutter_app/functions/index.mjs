@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 
 import { GoogleGenAI, Type } from '@google/genai';
 import { initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import { FieldPath, FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { defineSecret } from 'firebase-functions/params';
@@ -22,6 +23,7 @@ import { dartCollections, dartProfileHandlers } from './dart_profiles.mjs';
 import { openDartClient } from './opendart_api.mjs';
 import { hrNewsHandlers } from './hr_news.mjs';
 import { hrNewsCollectors } from './hr_news_sources.mjs';
+import { adminAuthHandlers, adminAuthError, firebasePasswordApi, usesAdminAlias } from './admin_auth.mjs';
 
 initializeApp();
 const db = getFirestore();
@@ -38,7 +40,10 @@ const users = db.collection('rifitUsers');
 const orgs = db.collection('rifitOrgs');
 const bids = db.collection('rifitBids');
 const invites = db.collection('rifitInvites');
-const platform = platformAdminHandlers({ db, account, need });
+const platform = platformAdminHandlers({ db, account: platformAccount, need });
+const adminAuth = adminAuthHandlers({ db, auth: getAuth(), need,
+  api: () => firebasePasswordApi(process.env.RIFIT_ADMIN_AUTH_API_KEY?.trim()),
+});
 
 function need(condition, code, message) {
   if (!condition) throw new HttpsError(code, message);
@@ -68,6 +73,10 @@ function account(req) {
   return uid;
 }
 
+function platformAccount(req) {
+  return usesAdminAlias(req) ? req.auth.uid : account(req);
+}
+
 function memberName(req) {
   return typeof req.auth?.token.name === 'string' && req.auth.token.name.trim()
     ? req.auth.token.name.trim().slice(0, 80) : '팀원';
@@ -94,6 +103,10 @@ function accessStatus(member) {
 }
 
 export const workspaceAccount = callable(async (req) => {
+  if (usesAdminAlias(req)) {
+    need(await platform.hasGrant(req.auth.uid, true), 'permission-denied', adminAuthError);
+    return { emailVerified: true, workspaces: [], platformAdmin: true, adminSession: true };
+  }
   const uid = account(req);
   const profile = (await users.doc(uid).get()).data();
   const ids = workspaceIds(profile);
@@ -111,6 +124,8 @@ export const workspaceAccount = callable(async (req) => {
   };
 });
 
+export const signInPlatformAdmin = callable(adminAuth.signIn, { maxInstances: 2, timeoutSeconds: 15 });
+export const resetPlatformAdminPassword = callable(adminAuth.reset, { maxInstances: 2, timeoutSeconds: 15 });
 export const platformAdminOverview = callable(platform.overview);
 export const platformAdminCompany = callable(platform.detail);
 export const startPlatformInspection = callable(platform.start);

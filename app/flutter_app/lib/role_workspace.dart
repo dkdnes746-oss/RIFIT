@@ -225,24 +225,30 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
       listenable: live,
       builder: (context, _) {
         if (live.loadingAccount) return loading;
-        if (!live.signedIn) return _access(context, state, live);
         final repository = live.repository;
-        if (live.account?.platformAdmin != true ||
+        if (!live.signedIn ||
+            live.isDemo ||
+            live.accountLoadFailed ||
+            live.account?.platformAdmin != true ||
             repository is! PlatformAdminRepository) {
-          return _inspectionBlocked('활성 플랫폼 관리자 권한이 필요합니다.');
+          return _access(context, state, live);
         }
         final platform = repository as PlatformAdminRepository;
+        final adminOnly = live.account?.adminSession == true;
         return Scaffold(
           appBar: _workspaceHeader(
             actions: [
               TextButton(
-                onPressed: () => context.go('/login'),
-                child: const Text('업무 공간으로'),
+                onPressed: live.busy
+                    ? null
+                    : () async {
+                        if (adminOnly && !await live.signOut()) return;
+                        if (mounted) _router.go('/login');
+                      },
+                child: Text(adminOnly ? '일반 로그인으로' : '업무 공간으로'),
               ),
               TextButton(
-                onPressed: () async {
-                  if (await live.signOut() && mounted) _router.go('/login');
-                },
+                onPressed: live.busy ? null : () => live.signOut(),
                 child: const Text('로그아웃'),
               ),
             ],

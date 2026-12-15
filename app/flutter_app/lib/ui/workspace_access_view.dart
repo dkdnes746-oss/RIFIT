@@ -2,7 +2,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import '../data/platform_admin.dart';
 import '../data/workspace_account.dart';
+import 'admin_login_form.dart';
 import 'workspace_controller.dart';
 
 const _navy = Color(0xFF17365D);
@@ -80,12 +82,28 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
   @override
   Widget build(BuildContext context) {
     final (title, description, content) = _contents(context);
-    if (_model?.signedIn != true && widget.path != '/sample') {
+    final admin = widget.path == '/admin';
+    if (admin || (_model?.signedIn != true && widget.path != '/sample')) {
       return _CredentialPage(
         title: title,
         description: description,
         onHome: widget.onHome,
         content: content,
+        beforeTitle: admin || (widget.path == '/login' && widget.invite == null)
+            ? SegmentedButton<bool>(
+                showSelectedIcon: false,
+                expandedInsets: EdgeInsets.zero,
+                segments: const [
+                  ButtonSegment(value: false, label: Text('일반 로그인')),
+                  ButtonSegment(value: true, label: Text('관리자 로그인')),
+                ],
+                selected: {admin},
+                onSelectionChanged: _busy
+                    ? null
+                    : (selection) =>
+                          context.go(selection.single ? '/admin' : '/login'),
+              )
+            : null,
       );
     }
     return Scaffold(
@@ -167,6 +185,28 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
   (String, String, List<Widget>) _contents(BuildContext context) {
     final model = _model;
     final account = model?.account;
+    if (widget.path == '/admin') {
+      return (
+        '리핏 관리자 로그인',
+        '플랫폼 운영 권한이 등록된 계정으로 접속하세요.',
+        [
+          if (model?.signedIn == true && model?.isDemo != true) ...[
+            _credentialNote(adminLoginError),
+            if (model!.accountLoadFailed)
+              FilledButton(
+                onPressed: _busy ? null : () => model.refreshAccount(),
+                child: const Text('관리자 권한 다시 확인'),
+              ),
+            _signOut(context, model),
+          ] else if (widget.unavailable ||
+              widget.preview ||
+              model?.repository is! AdminCredentialsRepository)
+            _credentialNote('현재 관리자 인증을 사용할 수 없습니다.')
+          else
+            AdminLoginForm(model: model!, onGoogleSignIn: widget.onSignIn),
+        ],
+      );
+    }
     if (widget.path == '/sample') {
       return (
         '리핏 샘플 체험',
@@ -189,6 +229,13 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
     }
     if (model?.signedIn != true || model == null) {
       return _credentials(context, signup: widget.path == '/signup');
+    }
+    if (account?.adminSession == true && !model.accountLoadFailed) {
+      return (
+        '플랫폼 관리자 계정',
+        '현재 로그인은 플랫폼 운영에 사용됩니다.',
+        [_signOut(context, model)],
+      );
     }
     if (model.accountLoadFailed) {
       return (
@@ -547,12 +594,14 @@ class _CredentialPage extends StatelessWidget {
     required this.description,
     required this.onHome,
     required this.content,
+    this.beforeTitle,
   });
 
   final String title;
   final String description;
   final VoidCallback onHome;
   final List<Widget> content;
+  final Widget? beforeTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -603,7 +652,15 @@ class _CredentialPage extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                SizedBox(height: split ? 78 : 42),
+                                SizedBox(
+                                  height: beforeTitle == null
+                                      ? (split ? 78 : 42)
+                                      : 32,
+                                ),
+                                if (beforeTitle != null) ...[
+                                  beforeTitle!,
+                                  const SizedBox(height: 24),
+                                ],
                                 Semantics(
                                   header: true,
                                   child: Text(

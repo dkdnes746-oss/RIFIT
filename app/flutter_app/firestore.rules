@@ -2,7 +2,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isMember(orgId) {
-      return request.auth != null && activeMembership(orgId, request.auth.uid);
+      return request.auth != null && !request.auth.token.get('rifitAdminAlias', false) &&
+        activeMembership(orgId, request.auth.uid);
     }
 
     function activeMembership(orgId, uid) {
@@ -15,15 +16,23 @@ service cloud.firestore {
     }
 
     function inspectionGrant(id, uid) {
-      let grant = get(/databases/$(database)/documents/rifitPlatformAdmins/$(uid));
       let org = get(/databases/$(database)/documents/rifitInspectionOrgs/$(id));
-      return grant != null && grant.data is map && grant.data.active == true &&
+      return platformGrant(uid) &&
         org != null && org.data is map && org.data.ownerUid == uid;
     }
 
+    function platformGrant(uid) {
+      let grant = get(/databases/$(database)/documents/rifitPlatformAdmins/$(uid));
+      let provider = request.auth.token.firebase.sign_in_provider;
+      return grant != null && grant.data is map && grant.data.active == true &&
+        (provider == 'google.com' || (provider == 'custom' &&
+          request.auth.token.get('rifitAdminAlias', false) == true &&
+          request.auth.token.get('email_verified', false) == true &&
+          grant.data.get('loginAlias', '') == '0930'));
+    }
+
     match /rifitInspectionBids/{id} {
-      allow read: if request.auth != null &&
-        get(/databases/$(database)/documents/rifitPlatformAdmins/$(request.auth.uid)).data.active == true;
+      allow read: if request.auth != null && platformGrant(request.auth.uid);
     }
 
     match /rifitInspectionOrgs/{id} {
@@ -61,6 +70,8 @@ service cloud.firestore {
     match /rifitHrNewsPublic/{record=**} { allow read, write: if false; }
     match /rifitHrNewsKeys/{record=**} { allow read, write: if false; }
     match /rifitHrNewsSources/{record=**} { allow read, write: if false; }
+    match /rifitPlatformAdmins/{record=**} { allow read, write: if false; }
+    match /rifitAdminAuthLimits/{record=**} { allow read, write: if false; }
 
     match /rifitUsers/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;

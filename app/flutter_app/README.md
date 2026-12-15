@@ -83,3 +83,12 @@ MS 검수용과 공유 APP은 `rifit-fb9a1` 서버를 공유합니다. 두 사�
 - `rifitHrNewsDrafts`, `rifitHrNewsKeys`, `rifitHrNewsSources`, `rifitHrNewsPublic`의 클라이언트 직접 접근을 차단합니다. 운영 적용 시 기존 프로젝트의 정책을 보존하며 Firestore 규칙·인덱스를 병합하고, `adminHrNews`, `publicHrNews`, `syncHrNews` 함수와 `/api/hr-news` Hosting 연결을 적용합니다.
 - `syncHrNews`는 입찰 수집 시간과 겹치지 않는 한국시간 오전 8시 10분에 실행합니다. 이번 배포에서는 고용노동부 RSS만 수집합니다. 법제처 조문 개정 이력 연동을 재개할 때는 API 이용 신청과 호출 서버 등록을 완료하고, 서버 비밀 `RIFIT_LAW_OC`를 `syncHrNews`에 연결한 뒤 수집을 검증합니다. [법제처 개정 이력 API](https://open.law.go.kr/LSO/openApi/guideResult.do?htmlName=lsDayJoRvsListGuide)
 - 고용노동부 공식 RSS는 제목·원문 링크·게시일만 저장합니다. 행정예고는 정책 탭에, 명시된 입법예고는 법령 변경 탭에 보냅니다. 정부 자료의 본문·이미지를 재사용하려면 각 자료의 이용 조건을 먼저 확인합니다. 자동 수집을 끄려면 서버 설정 `RIFIT_HR_NEWS_DISABLED`에 `law,policy,notices` 중 해당 출처를 쉼표로 구분해 넣습니다. 고용노동부 출처를 비활성화해도 공식 링크를 수동 등록할 수 있습니다. [고용노동부 RSS](https://www.moel.go.kr/site/rss/rssList.do) · [고용노동부 저작권정책](https://www.moel.go.kr/site/copyright/copyrightList.do)
+
+### 플랫폼 관리자 로그인
+
+- 공유 APP의 `/workspace/#/login`에서 **관리자 로그인** 탭을 열면 기존 `/workspace/#/admin`에 진입합니다. 관리자 세션과 운영 콘솔 접근은 서버의 플랫폼 관리자 등록을 매번 확인합니다. Google 로그인은 기존 관리자 계정으로도 계속 사용할 수 있습니다.
+- 운영 적용을 승인받은 뒤 Firebase Authentication에서 요청자의 확인된 이메일과 실제 Firebase UID가 일치하는지 확인합니다. 승인된 운영자가 기존 `rifitPlatformAdmins/{uid}` 문서에 `active: true`와 `loginAlias: "0930"`을 연결합니다. 별칭은 한 계정에만 지정합니다. 별칭을 지우거나 권한을 회수하면 기존 별칭 세션의 콘솔 접근도 차단됩니다.
+- 동일한 Firebase 프로젝트에서 이메일·비밀번호 제공자를 활성화하고, 서버에 Identity Toolkit용 API 키 `RIFIT_ADMIN_AUTH_API_KEY`를 설정합니다. 뉴스·입찰과 공유하는 기존 서버 소스를 기준으로 새 관리자 인증 함수와 권한 변경을 반영합니다. 런타임 서비스 계정에는 해당 프로젝트의 사용자 조회·토큰 확인 및 `iam.serviceAccounts.signBlob` 권한이 필요합니다. [Firebase 인증 설정](https://firebase.google.com/docs/auth/admin/create-custom-tokens)
+- 계정 연결과 서버 검증이 끝나면 웹 빌드에 `--dart-define=RIFIT_ADMIN_ALIAS_ENABLED=true`를 넘깁니다. 기본 빌드에서는 관리자 탭에서 Google 로그인을 이용할 수 있고 아이디·비밀번호 로그인과 재설정 버튼은 비활성 상태로 표시됩니다.
+- 첫 비밀번호 설정과 변경은 Firebase Authentication의 공식 비밀번호 재설정 링크를 사용합니다. 여러 인증 단계가 필요한 계정의 미완료 응답은 관리자 세션으로 교환되지 않습니다. 시도 제한 기록을 자동 정리하려면 Firestore의 `rifitAdminAuthLimits` 컬렉션 그룹에 `expiresAt` TTL을 설정합니다. [Firebase 비밀번호 재설정](https://firebase.google.com/docs/auth/flutter/manage-users#send_a_password_reset_email)
+- 테스트는 `firebase emulators:exec --only auth,firestore --project demo-rifit-admin-login "npm --prefix functions run test:admin-auth"`에서 실행합니다. 재설정 코드는 로컬 Authentication 에뮬레이터에서 확인합니다.

@@ -3,6 +3,14 @@ import 'repository.dart';
 
 typedef _PlatformCall = Future<Json> Function(String, [Json]);
 
+const adminLoginError = '로그인 정보 또는 관리자 권한을 확인해 주세요.';
+
+abstract interface class AdminCredentialsRepository {
+  bool get adminPasswordAvailable;
+  Future<void> signInAsAdmin(String alias, String password);
+  Future<void> resetAdminPassword(String alias);
+}
+
 abstract interface class PlatformAdminRepository {
   PlatformAdminStore get platformAdmin;
   RifitRepository forInspection(String id);

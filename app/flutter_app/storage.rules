@@ -2,7 +2,8 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     function isMember(orgId) {
-      return request.auth != null && activeMembership(orgId, request.auth.uid);
+      return request.auth != null && !request.auth.token.get('rifitAdminAlias', false) &&
+        activeMembership(orgId, request.auth.uid);
     }
 
     function activeMembership(orgId, uid) {
@@ -21,8 +22,13 @@ service firebase.storage {
     function inspectionGrant(id, uid) {
       let grant = firestore.get(/databases/(default)/documents/rifitPlatformAdmins/$(uid));
       let org = firestore.get(/databases/(default)/documents/rifitInspectionOrgs/$(id));
+      let provider = request.auth.token.firebase.sign_in_provider;
       return grant != null && grant.data is map && grant.data.active == true &&
-        org != null && org.data is map && org.data.ownerUid == uid;
+        org != null && org.data is map && org.data.ownerUid == uid &&
+        (provider == 'google.com' || (provider == 'custom' &&
+          request.auth.token.get('rifitAdminAlias', false) == true &&
+          request.auth.token.get('email_verified', false) == true &&
+          grant.data.get('loginAlias', '') == '0930'));
     }
 
     match /rifitInspectionOrgs/{id}/archives/{archiveId}/{fileId} {

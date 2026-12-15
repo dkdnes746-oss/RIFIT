@@ -21,6 +21,7 @@ class FirebaseRepository
         RifitRepository,
         WorkspaceAccountRepository,
         DartCompanyRepository,
+        AdminCredentialsRepository,
         PlatformAdminRepository {
   FirebaseRepository({
     required this.auth,
@@ -114,6 +115,29 @@ class FirebaseRepository
   Future<void> signOut() async {
     _workspaceScope = null;
     await auth.signOut();
+  }
+
+  @override
+  bool get adminPasswordAvailable =>
+      const bool.fromEnvironment('RIFIT_ADMIN_ALIAS_ENABLED');
+
+  @override
+  Future<void> signInAsAdmin(String alias, String password) async {
+    try {
+      final reply = await _call('signInPlatformAdmin', {
+        'alias': alias,
+        'password': password,
+      });
+      final token = reply['token'] as String;
+      await auth.signInWithCustomToken(token);
+    } catch (_) {
+      throw const WorkspaceException(adminLoginError);
+    }
+  }
+
+  @override
+  Future<void> resetAdminPassword(String alias) async {
+    await _call('resetPlatformAdminPassword', {'alias': alias});
   }
 
   Future<Json> _call(String name, [Json body = const {}]) async {

@@ -76,7 +76,7 @@ test('platform account is separate from company admins, with private test worksp
     await start(admin, 'buyer', 'paid'), await start(otherAdmin, 'vendor', 'paid'),
   ];
   assert.equal(new Set([vendor.id, free.id, buyer.id, other.id]).size, 4);
-  const own = environment.authenticatedContext(admin.uid);
+  const own = environment.authenticatedContext(admin.uid, { firebase: { sign_in_provider: 'google.com' } });
   const scope = (entry, data = {}, auth = admin) => acting(auth, { inspectionOrgId: entry.id, ...data });
   const orgPath = (entry) => 'rifitInspectionOrgs/' + entry.id;
   await assertSucceeds(getDoc(doc(own.firestore(), orgPath(vendor))));

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,84 @@ import 'package:rifit/data/workspace_account.dart';
 import 'package:rifit/role_workspace.dart';
 
 void main() {
+  testWidgets(
+    'hosting without password activation keeps Google sign-in usable',
+    (tester) async {
+      final repo = _AdminAccount(granted: true, adminPasswordAvailable: false);
+      await repo.signOut();
+      await _open(tester, repo);
+      await _tap(tester, find.text('관리자 로그인'));
+
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, '로그인'))
+            .onPressed,
+        isNull,
+      );
+      expect(
+        tester
+            .widget<TextButton>(find.widgetWithText(TextButton, '비밀번호 재설정'))
+            .onPressed,
+        isNull,
+      );
+      await _tap(tester, find.text('Google로 관리자 로그인'));
+      expect(find.text('운영 현황'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'admin tab signs in, resets and checks direct access after logout',
+    (tester) async {
+      final repo = _AdminAccount(granted: true);
+      await repo.signOut();
+      await _open(tester, repo, size: const Size(390, 844));
+      final router = GoRouter.of(tester.element(find.text('일반 로그인')));
+
+      expect(find.text('리핏에 로그인'), findsOneWidget);
+      await _tap(tester, find.text('관리자 로그인'));
+      expect(router.routeInformationProvider.value.uri.path, '/admin');
+      expect(find.text('리핏 관리자 로그인'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextFormField, '관리자 아이디'),
+        '0930',
+      );
+      await _tap(tester, find.text('비밀번호 재설정'));
+      expect(find.widgetWithText(TextFormField, '비밀번호'), findsNothing);
+      await _tap(tester, find.text('재설정 링크 요청'));
+      expect(repo.resetAlias, '0930');
+      expect(find.textContaining('재설정할 수 있는 계정이라면'), findsOneWidget);
+      await _tap(tester, find.text('관리자 로그인으로 돌아가기'));
+
+      final random = Random.secure();
+      final ephemeral = List.generate(
+        20,
+        (_) => random.nextInt(36).toRadixString(36),
+      ).join();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, '비밀번호'),
+        ephemeral,
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(repo.signInAlias, '0930');
+      expect(find.text('운영 현황'), findsOneWidget);
+      expect(repo.requests, contains('platformAdminOverview'));
+
+      await _tap(tester, find.text('로그아웃'));
+      router.go('/admin');
+      await tester.pumpAndSettle();
+      expect(find.text('운영 현황'), findsNothing);
+      expect(find.text('리핏 관리자 로그인'), findsOneWidget);
+
+      await _tap(tester, find.text('일반 로그인'));
+      expect(find.text('리핏에 로그인'), findsOneWidget);
+      await _tap(tester, find.text('계정이 없으신가요? 회원가입'));
+      expect(find.text('리핏 계정 만들기'), findsOneWidget);
+      expect(find.text('필수 · Google 계정 정보 사용 확인'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('a company administrator cannot open the platform console', (
     tester,
   ) async {
@@ -18,7 +98,7 @@ void main() {
     GoRouter.of(tester.element(find.byKey(const ValueKey('role-menu-inbox'))))
         .go('/admin');
     await tester.pumpAndSettle();
-    expect(find.text('활성 플랫폼 관리자 권한이 필요합니다.'), findsOneWidget);
+    expect(find.text(adminLoginError), findsOneWidget);
     expect(repo.requests, isEmpty);
   });
 
@@ -106,11 +186,33 @@ Future<void> _tap(WidgetTester tester, Finder target) async {
 }
 
 class _AdminAccount extends DemoRepository
-    implements PlatformAdminRepository, WorkspaceAccountRepository {
-  _AdminAccount({required this.granted, this.customer = false});
+    implements
+        AdminCredentialsRepository,
+        PlatformAdminRepository,
+        WorkspaceAccountRepository {
+  _AdminAccount({
+    required this.granted,
+    this.customer = false,
+    this.adminPasswordAvailable = true,
+  });
+  @override
+  final bool adminPasswordAvailable;
   bool granted;
   final bool customer;
   final requests = <String>[];
+  String? signInAlias;
+  String? resetAlias;
+
+  @override
+  Future<void> signInAsAdmin(String alias, String password) async {
+    signInAlias = alias;
+    await signIn();
+  }
+
+  @override
+  Future<void> resetAdminPassword(String alias) async {
+    resetAlias = alias;
+  }
 
   @override
   bool get isDemo => false;

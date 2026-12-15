@@ -39,11 +39,13 @@ class WorkspaceAccount {
     required this.emailVerified,
     required this.workspaces,
     this.platformAdmin = false,
+    this.adminSession = false,
   });
 
   factory WorkspaceAccount.fromJson(Json data) => WorkspaceAccount(
     emailVerified: data['emailVerified'] == true,
     platformAdmin: data['platformAdmin'] == true,
+    adminSession: data['adminSession'] == true,
     workspaces: [
       for (final row in data['workspaces'] as List)
         AccountWorkspace.fromJson(Map<String, dynamic>.from(row as Map)),
@@ -52,6 +54,7 @@ class WorkspaceAccount {
 
   final bool emailVerified;
   final bool platformAdmin;
+  final bool adminSession;
   final List<AccountWorkspace> workspaces;
 
   Iterable<AccountWorkspace> get available =>
