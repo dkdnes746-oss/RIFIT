@@ -26,15 +26,26 @@ export function roundedPath(points, radius = 16) {
 export function tourPaths(origin, stops, cardLeft, stack = false) {
   const first = stops[0];
   if (stack) {
-    const junction = { x: first.x, y: origin.y };
+    const junction = { x: first.x, y: origin.y + 14 };
     return stops.map((stop, index) => {
       const lane = first.x - 7 * (index + 1);
-      return roundedPath([origin, junction, { x: lane, y: junction.y }, { x: lane, y: stop.y }, stop], 9);
+      return roundedPath([origin, { x: origin.x, y: junction.y }, junction,
+        { x: lane, y: junction.y }, { x: lane, y: stop.y }, stop], 9);
     });
   }
 
-  const junction = { x: cardLeft + 12, y: origin.y };
-  return stops.map(stop => roundedPath([origin, junction, { x: junction.x, y: stop.y }, stop], 14));
+  const junction = { x: cardLeft + 6, y: origin.y };
+  return stops.map(stop => {
+    if (Math.abs(stop.y - junction.y) >= 26) {
+      return roundedPath([origin, junction, { x: junction.x, y: stop.y }, stop], 24);
+    }
+
+    // Spread a short step over the shelf instead of fitting two tight elbows together.
+    const span = stop.x - junction.x;
+    return `M ${origin.x} ${origin.y} L ${junction.x} ${junction.y} ` +
+      `C ${junction.x + span * .32} ${junction.y}, ${junction.x + span * .44} ${stop.y}, ` +
+      `${junction.x + span * .72} ${stop.y} L ${stop.x} ${stop.y}`;
+  });
 }
 
 export function createTourRunner(view) {
@@ -209,7 +220,7 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
     const stops = chapters.map(chapter => relativeCenter(chapter.stop, box));
     const list = chapterList.getBoundingClientRect();
     if (stacked.matches) {
-      origin.y += activeButton.offsetHeight / 2 + 9;
+      origin.y += activeButton.offsetHeight / 2;
       origin.x = Math.max(origin.x, 12);
     } else {
       const segment = activeButton.parentElement.getBoundingClientRect();
@@ -253,6 +264,9 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
   const layout = new ResizeObserver(redraw);
   layout.observe(root);
   layout.observe(chapterList);
+  chapterList.addEventListener('transitionend', event => {
+    if (event.propertyName === 'transform') redraw();
+  });
   stacked.addEventListener('change', () => void route.choose(role));
   reducedMotion.addEventListener('change', () => void route.choose(role));
   void route.choose('buyer');
