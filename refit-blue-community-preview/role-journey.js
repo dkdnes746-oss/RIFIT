@@ -23,7 +23,7 @@ export function roundedPath(points, radius = 16) {
   return output.join(' ');
 }
 
-export function tourPaths(origin, stops, stack = false) {
+export function tourPaths(origin, stops, cardLeft, stack = false) {
   const first = stops[0];
   if (stack) {
     const junction = { x: first.x, y: origin.y + 14 };
@@ -34,9 +34,16 @@ export function tourPaths(origin, stops, stack = false) {
     });
   }
 
-  const spineX = first.x - 36;
-  const entry = `M ${origin.x} ${origin.y} H ${spineX}`;
-  return stops.map(stop => `${entry} V ${stop.y} H ${stop.x}`);
+  const junction = { x: cardLeft + 6, y: origin.y };
+  return stops.map(stop => {
+    if (Math.abs(stop.y - junction.y) >= 26) {
+      return roundedPath([origin, junction, { x: junction.x, y: stop.y }, stop], 24);
+    }
+    const span = stop.x - junction.x;
+    return `M ${origin.x} ${origin.y} L ${junction.x} ${junction.y} ` +
+      `C ${junction.x + span * .32} ${junction.y}, ${junction.x + span * .44} ${stop.y}, ` +
+      `${junction.x + span * .72} ${stop.y} L ${stop.x} ${stop.y}`;
+  });
 }
 
 export function createTourRunner(view) {
@@ -91,15 +98,16 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
   const line = root.querySelector('[data-journey-paths]');
   const point = root.querySelector('[data-journey-point]');
   const status = root.querySelector('[data-journey-status]');
-  const dialog = preview.querySelector('[data-journey-dialog]');
+  const stage = root.querySelector('[data-journey-stage]');
+  const panel = stage.querySelector('[data-journey-player]');
   const viewer = {
-    dialog,
-    video: dialog.querySelector('video'),
-    title: dialog.querySelector('h2'),
-    notice: dialog.querySelector('[data-journey-notice]'),
-    toggle: dialog.querySelector('[data-journey-toggle]'),
+    panel, stage, chapterList,
+    video: panel.querySelector('video'),
+    title: panel.querySelector('h2'),
+    notice: panel.querySelector('[data-journey-notice]'),
+    toggle: panel.querySelector('[data-journey-toggle]'),
   };
-  const close = dialog.querySelector('[data-journey-close]');
+  const close = panel.querySelector('[data-journey-close]');
   const fullDemo = preview.querySelector('[data-demo-open]');
   const fullDemoOpen = () => fullDemo.getAttribute('aria-expanded') === 'true';
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -204,7 +212,7 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
       }
       currentTitle = chapter.title;
       const source = stacked.matches ? 'mobile' : 'desktop';
-      return playChapter(chapter, source, signal, viewer);
+      return playChapter(chapter, source, signal, viewer, reducedMotion.matches);
     },
     finish() {
       status.textContent = '시연을 마쳤습니다.';
@@ -228,7 +236,8 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
       const segment = activeButton.parentElement.getBoundingClientRect();
       origin.x = segment.right - box.left + 5;
     }
-    const geometry = tourPaths(origin, stops, stacked.matches);
+    const cardLeft = chapterList.getBoundingClientRect().left - box.left;
+    const geometry = tourPaths(origin, stops, cardLeft, stacked.matches);
     lengths = paths.map((path, index) => {
       guides[index].setAttribute('d', geometry[index]);
       path.setAttribute('d', geometry[index]);
@@ -269,7 +278,8 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
   }
 
   close.addEventListener('click', closeClip);
-  dialog.addEventListener('cancel', event => {
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || panel.hidden) return;
     event.preventDefault();
     closeClip();
   });
@@ -293,10 +303,26 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
   void route.choose('buyer', !fullDemoOpen());
 }
 
-function playChapter(chapter, source, signal, viewer) {
+function animateCard(panel, title, from) {
+  const frame = panel.getBoundingClientRect();
+  const heading = title.getBoundingClientRect();
+  const edges = [from.top - frame.top, frame.right - from.right,
+    frame.bottom - from.bottom, from.left - frame.left];
+  const crop = edges.map(edge => Math.max(0, edge) + 'px').join(' ');
+  const x = from.left + 15 - heading.left;
+  const y = from.top + (from.height - heading.height) / 2 - heading.top;
+  const timing = { duration: 480, easing: 'cubic-bezier(.18,.73,.24,1)' };
+  return [
+    panel.animate([{clipPath: `inset(${crop} round 8px)`}, {clipPath: 'inset(0 round 14px)'}], timing),
+    title.animate([{transform: `translate(${x}px, ${y}px)`}, {transform: 'none'}], timing),
+  ];
+}
+
+function playChapter(chapter, source, signal, viewer, reducedMotion) {
   return new Promise(resolve => {
-    const {dialog, video, notice, toggle, title} = viewer;
+    const {panel, stage, chapterList, video, notice, toggle, title} = viewer;
     let closed = false;
+    let animations = [];
     const media = './assets/onboarding-tour/chapters/' + chapter.clip + '-' + source;
 
     function updateControls() {
@@ -313,7 +339,12 @@ function playChapter(chapter, source, signal, viewer) {
       video.removeEventListener('pause', updateControls);
       toggle.removeEventListener('click', togglePlayback);
       video.pause();
-      dialog.close();
+      for (const animation of animations) animation.cancel();
+      const restoreFocus = panel.contains(document.activeElement);
+      panel.hidden = true;
+      chapterList.inert = false;
+      delete stage.dataset.playing;
+      if (restoreFocus) chapter.title.focus({ preventScroll: true });
       resolve();
     }
 
@@ -355,7 +386,11 @@ function playChapter(chapter, source, signal, viewer) {
     video.src = media + '.mp4';
     video.currentTime = 0;
     updateControls();
-    dialog.showModal();
+    const from = chapter.title.getBoundingClientRect();
+    panel.hidden = false;
+    stage.dataset.playing = '';
+    chapterList.inert = true;
+    if (!reducedMotion) animations = animateCard(panel, title, from);
     start();
   });
 }
