@@ -1,5 +1,7 @@
 import { mountRolePreview } from './role-journey-demo.js?v=role-journey';
-import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
+import { mountOnboardingSamples } from './onboarding-samples.js?v=news-list';
+
+const newsPage = document.documentElement.dataset.view === 'news';
 
 function pressed(buttons, selected) {
   buttons.forEach(button => button.setAttribute('aria-pressed', String(button === selected)));
@@ -36,7 +38,7 @@ summaryTrends.forEach(trend => {
   });
 });
 
-if ('IntersectionObserver' in window) {
+if (!newsPage && 'IntersectionObserver' in window) {
   const entrance = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
@@ -49,7 +51,7 @@ if ('IntersectionObserver' in window) {
 
 const bidVideo = document.querySelector('#bids video');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-if (bidVideo && 'IntersectionObserver' in window && !reducedMotion.matches) {
+if (!newsPage && bidVideo && 'IntersectionObserver' in window && !reducedMotion.matches) {
   const videoVisibility = new IntersectionObserver((entries, observer) => {
     if (reducedMotion.matches || !entries.some(entry => entry.intersectionRatio >= 0.5)) return;
     observer.disconnect();
@@ -63,9 +65,9 @@ if (bidVideo && 'IntersectionObserver' in window && !reducedMotion.matches) {
   videoVisibility.observe(bidVideo);
 }
 
-mountOnboardingSamples(pressed);
-const selectFullDemoRole = mountRolePreview();
-mountCompanyCircuit(document.querySelector('[data-company-circuit]'));
+mountOnboardingSamples(pressed, newsPage);
+const selectFullDemoRole = newsPage ? null : mountRolePreview();
+if (!newsPage) mountCompanyCircuit(document.querySelector('[data-company-circuit]'));
 
 function mountCompanyCircuit(root) {
   const tabs = [...root.querySelectorAll('[role="tab"]')];

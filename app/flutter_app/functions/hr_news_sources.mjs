@@ -2,13 +2,14 @@ import { XMLParser } from 'fast-xml-parser';
 
 export const topicNames = {
   wage: '임금·근로시간', dispatch: '파견·도급', safety: '산업안전',
-  relations: '노사관계', employment: '고용지원',
+  relations: '노사관계', employment: '고용지원', bpo: 'BPO 업계',
 };
 const laborLaws = {
   근로기준법: 'wage', 최저임금법: 'wage', 파견근로자보호등에관한법률: 'dispatch',
   산업안전보건법: 'safety', 노동조합및노동관계조정법: 'relations',
 };
 const lawApi = 'https://www.law.go.kr/DRF/lawSearch.do';
+const lawDetailApi = 'https://www.law.go.kr/DRF/lawService.do';
 export const ministryTerms = 'https://www.moel.go.kr/site/copyright/copyrightList.do';
 export const rssSources = {
   policy: 'https://www.moel.go.kr/rss/policy.do',
@@ -60,6 +61,13 @@ export function legalStatus(entry, today) {
     return entry.clauseReview ? '공포 · 조문별 확인 필요' : '확인 필요';
   }
   return entry.effectiveOn > today ? '공포·시행 예정' : '시행 중';
+}
+
+export function lawClauseStatus(effectiveOn, promulgatedOn, today) {
+  if (!effectiveOn) return '조문별 확인 필요';
+  return legalStatus({
+    kind: 'law', effectiveOn, promulgatedOn,
+  }, today);
 }
 
 const rss = new XMLParser({ ignoreAttributes: true, parseTagValue: false, processEntities: false });
@@ -114,7 +122,17 @@ export function parseMinistryRss(xml, source) {
 
 function clausesFor(row) {
   return list(row.jo ?? row.조문 ?? row.조문정보).flatMap(value =>
-    typeof value === 'object' && value != null ? list(value.jo ?? value) : []);
+    typeof value === 'object' && value != null ? list(value.jo ?? value.조문정보 ?? value) : []);
+}
+
+function articleLabel(value, branch) {
+  const label = /^제\s*(\d+)\s*조(?:\s*의\s*(\d+))?/.exec(String(value ?? ''));
+  if (label) return `제${Number(label[1])}조${label[2] ? '의' + Number(label[2]) : ''}`;
+  const code = toCode(value);
+  if (!code || Number(code) === 0) return '';
+  const article = Number(code.length === 6 ? code.slice(0, 4) : code);
+  const sub = Number(code.length === 6 ? code.slice(4) : toCode(branch));
+  return article ? `제${article}조${sub ? '의' + sub : ''}` : '';
 }
 
 function readLawRow(row) {
@@ -125,12 +143,14 @@ function readLawRow(row) {
   const number = toCode(row.공포번호);
   const promulgatedOn = newsDate(row.공포일자);
   const effectiveOn = newsDate(row.시행일자);
-  if (!tag) return null;
+  const revisionName = cleanNewsText(row.제개정구분명, 70).replace(/\s/g, '');
+  if (!tag || !['일부개정', '전부개정', '타법개정'].includes(revisionName) ||
+      (row.법령구분명 && row.법령구분명 !== '법률')) return null;
   if (!version || !lawId || !number || !promulgatedOn) throw new Error('law-metadata');
   const url = new URL('https://www.law.go.kr/LSW/lsInfoP.do');
   url.searchParams.set('lsiSeq', version);
   const clauses = clausesFor(row).flatMap(item => {
-    const label = cleanNewsText(item.조문번호, 34);
+    const label = articleLabel(item.조문번호, item.조문가지번호);
     return label ? [{ label, effectiveOn: newsDate(item.조문시행일 ?? item.조문시행일자),
       changedOn: newsDate(item.조문개정일), reason: cleanNewsText(item.변경사유, 85) }] : [];
   });
@@ -140,7 +160,7 @@ function readLawRow(row) {
     url: url.href, termsUrl: null, important: null,
     law: {
       name, lawId, version, number, promulgatedOn, effectiveOn,
-      revisionName: cleanNewsText(row.제개정구분명, 70), clauses,
+      revisionName, clauses,
     },
   };
 }
@@ -164,10 +184,103 @@ function mergeLawRows(rows) {
     if (old) old.law.clauses.push(...row.law.clauses);
     else versions.set(row.sourceId, row);
   }
-  return [...versions.values()].map(row => {
-    const clauses = [...new Map(row.law.clauses.map(clause => [JSON.stringify(clause), clause])).values()];
-    const clauseReview = !clauses.length || clauses.some(item => !item.effectiveOn || item.effectiveOn !== row.law.effectiveOn);
-    return { ...row, law: { ...row.law, clauses: clauses.slice(0, 80), clauseReview: clauseReview || clauses.length > 80 } };
+  return [...versions.values()];
+}
+
+function explicitDate(rule, promulgatedOn) {
+  const absolute = /^(20\d{2})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일$/.exec(rule);
+  if (absolute) return newsDate(absolute[1] + absolute[2].padStart(2, '0') + absolute[3].padStart(2, '0'));
+  if (rule === '공포한 날') return promulgatedOn;
+  const relative = /^공포 후 (\d{1,2})\s*(개월|년)이 경과한 날$/.exec(rule);
+  if (!relative) return null;
+  const day = new Date(promulgatedOn);
+  const originalDate = day.getUTCDate();
+  day.setUTCMonth(day.getUTCMonth() + Number(relative[1]) * (relative[2] === '년' ? 12 : 1));
+  // Month-end exceptions need separate confirmation. The supported clauses start the day after the period elapses.
+  if (day.getUTCDate() !== originalDate) return null;
+  day.setUTCDate(originalDate + 1);
+  return day.toISOString().slice(0, 10);
+}
+
+function supplementaryDates(value, promulgatedOn) {
+  const text = cleanNewsText(list(value).filter(part => typeof part === 'string').join(' '), 16000);
+  const start = /제\s*1\s*조\s*\(\s*시행일\s*\)\s*/.exec(text);
+  const section = (start ? text.slice(start.index + start[0].length) : text)
+    .split(/\s제\s*\d+\s*조\s*\(/, 1)[0];
+  const parts = section.split('.').map(part => part.trim()).filter(Boolean);
+  const main = /^(?:이 법|이 법률)은 (.+)부터 시행한다$/.exec(parts[0] ?? '');
+  let fallback = main ? explicitDate(main[1], promulgatedOn) : null;
+  const overrides = new Map();
+  for (const part of parts.slice(1)) {
+    const exception = /^(?:다만,\s*)?(.+?)의 개정규정은 (.+)부터 시행한다$/.exec(part);
+    const labels = exception?.[1].match(/제\s*\d+\s*조(?:\s*의\s*\d+)?/g) ?? [];
+    if (!labels.length) {
+      fallback = null;
+      continue;
+    }
+    const complete = !exception[1].replace(/제\s*\d+\s*조(?:\s*의\s*\d+)?|[\sㆍ·,및과와]/g, '');
+    const day = complete ? explicitDate(exception[2], promulgatedOn) : null;
+    for (const label of labels.map(value => articleLabel(value))) {
+      overrides.set(label, overrides.has(label) ? null : day);
+    }
+  }
+  return label => overrides.has(label) ? overrides.get(label) : fallback;
+}
+
+function officialClauseUrl(law, label, date) {
+  if (!date) return null;
+  const compact = value => value.replaceAll('-', '');
+  const revision = `(${compact(date)},${law.number},${compact(law.promulgatedOn)})`;
+  return new URL(`/법령/${encodeURIComponent(law.name)}/${revision}/${encodeURIComponent(label)}`, lawApi).href;
+}
+
+function confirmLawVersion(row, raw) {
+  const law = row.law;
+  const body = raw?.법령;
+  const info = body?.기본정보;
+  const sameCode = (left, right) => toCode(left) && Number(left) === Number(right);
+  if (!sameCode(info?.법령ID, law.lawId) || !sameCode(info?.공포번호, law.number) ||
+      newsDate(info?.공포일자) !== law.promulgatedOn || info.공포법령여부 === 'N') throw new Error('law-detail-mismatch');
+  const supplementary = list(body.부칙?.부칙단위).filter(item =>
+    sameCode(item.부칙공포번호, law.number) && newsDate(item.부칙공포일자) === law.promulgatedOn);
+  const byAddendum = supplementary.length === 1
+    ? supplementaryDates(supplementary[0].부칙내용, law.promulgatedOn) : () => null;
+  const apiDates = new Map(list(body.조문?.조문단위).filter(item => item.조문여부 !== '전문').map(item =>
+    [articleLabel(item.조문번호, item.조문가지번호), newsDate(item.조문시행일자)]));
+  return row.law.clauses.map(clause => {
+    const official = byAddendum(clause.label);
+    const apiDate = apiDates.get(clause.label);
+    const reported = [clause.effectiveOn, apiDate].filter(Boolean);
+    const effectiveOn = official && official >= law.promulgatedOn &&
+      reported.length && reported.every(date => date === official) ? official : null;
+    return { ...clause, effectiveOn, url: officialClauseUrl(law, clause.label, effectiveOn) };
+  });
+}
+
+async function confirmedAmendments(fetcher, versions, key) {
+  const grouped = new Map();
+  for (const row of mergeLawRows(versions)) {
+    const law = row.law;
+    const identity = `${Number(law.lawId)}:${Number(law.number)}:${law.promulgatedOn}`;
+    if (!law.clauses.length) continue;
+    const url = new URL(lawDetailApi);
+    url.search = new URLSearchParams({ OC: key, target: 'law', type: 'JSON', MST: law.version });
+    const clauses = confirmLawVersion(row, JSON.parse(await sourceText(fetcher, url, 8_000_000)));
+    const group = grouped.get(identity) ?? { ...row, sourceId: identity, law: { ...law, clauses: [], versions: [] } };
+    group.law.versions.push(law.version);
+    group.law.clauses.push(...clauses);
+    grouped.set(identity, group);
+  }
+  return [...grouped.values()].map(row => {
+    const clauses = new Map();
+    for (const clause of row.law.clauses) {
+      const previous = clauses.get(clause.label);
+      clauses.set(clause.label, previous && previous.effectiveOn !== clause.effectiveOn
+        ? { ...clause, effectiveOn: null, url: null } : clause);
+    }
+    const values = [...clauses.values()].sort((a, b) => a.label.localeCompare(b.label, 'ko', { numeric: true }));
+    return { ...row, law: { ...row.law, clauses: values.slice(0, 80),
+      clauseReview: values.length > 80 || values.some(clause => !clause.effectiveOn) } };
   });
 }
 
@@ -189,19 +302,22 @@ export function hrNewsCollectors({ key, disabled, fetcher = fetch }) {
   for (const [id, url] of Object.entries(rssSources)) {
     if (!disabled.has(id)) collectors[id] = async () => parseMinistryRss(await sourceText(fetcher, url), id);
   }
-  if (key && !disabled.has('law')) collectors.law = async ({ now, lastSuccessAt }) => {
+  if (key && !disabled.has('law')) collectors.law = async ({ now, lastSuccessAt, range }) => {
     const end = now - dayMs;
     const begin = Number.isFinite(lastSuccessAt) ? Math.min(lastSuccessAt - dayMs, now - 2 * dayMs) : now - 7 * dayMs;
+    const from = range ? newsDate(range.from) : kstDay(begin);
+    const to = range ? newsDate(range.to) : kstDay(end);
+    if (!from || !to || from > to || to > kstDay(end)) throw new Error('law-date-range');
     const rows = [];
     let fetched = 0;
     for (let page = 1; page <= 30; page++) {
       const url = new URL(lawApi);
       url.search = new URLSearchParams({ OC: key, target: 'lsJoHstInf', type: 'JSON',
-        fromRegDt: kstDay(begin).replaceAll('-', ''), toRegDt: kstDay(end).replaceAll('-', ''), page: String(page) });
+        fromRegDt: from.replaceAll('-', ''), toRegDt: to.replaceAll('-', ''), page: String(page) });
       const result = parseLawPage(JSON.parse(await sourceText(fetcher, url)));
-      rows.push(...result.rows);
+      rows.push(...result.rows.filter(row => row.law.promulgatedOn <= kstDay(now)));
       fetched += result.count;
-      if (fetched >= result.total) return mergeLawRows(rows);
+      if (fetched >= result.total) return confirmedAmendments(fetcher, rows, key);
     }
     throw new Error('law-page-limit');
   };

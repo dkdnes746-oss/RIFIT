@@ -4,6 +4,31 @@
       "collectionGroup": "rifitHrNewsPublic",
       "queryScope": "COLLECTION",
       "fields": [
+        { "fieldPath": "kind", "order": "ASCENDING" },
+        { "fieldPath": "postedOn", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "rifitHrNewsPublic",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "kind", "order": "ASCENDING" },
+        { "fieldPath": "topics", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "postedOn", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "rifitHrNewsPublic",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "law.name", "order": "ASCENDING" },
+        { "fieldPath": "postedOn", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "rifitHrNewsPublic",
+      "queryScope": "COLLECTION",
+      "fields": [
         { "fieldPath": "tab", "order": "ASCENDING" },
         { "fieldPath": "postedOn", "order": "DESCENDING" }
       ]

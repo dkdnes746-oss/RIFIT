@@ -2,18 +2,25 @@ import { FieldPath } from 'firebase-admin/firestore';
 import { randomUUID } from 'node:crypto';
 import { digest } from './contract.mjs';
 import {
-  canonicalNewsUrl, cleanNewsText, dayMs, kstDay, legalStatus, ministryTerms,
+  canonicalNewsUrl, cleanNewsText, dayMs, kstDay, lawClauseStatus, legalStatus, ministryTerms,
   newsDate, newsSources, newsUrl, topicNames,
 } from './hr_news_sources.mjs';
 
-const tabs = ['law', 'policy', 'industry'];
+const tabs = ['news', 'law', 'policy', 'industry'];
+export const relationLaws = {
+  'labor-standards': '근로기준법',
+  'occupational-safety': '산업안전보건법',
+  'labor-relations': '노동조합 및 노동관계조정법',
+  'temporary-agency': '파견근로자 보호 등에 관한 법률',
+};
+export const newsKinds = ['article', 'policy', 'proposal'];
 const identifiers = /^[a-f0-9]{32}$/;
 const text = cleanNewsText;
 const reviewStates = ['pending', 'approved', 'held', 'hidden'];
 const notes = ['when', 'who', 'practice'];
 const timestamp = (now) => new Date(now).toISOString();
 const safeHost = (url) => url && ['moel.go.kr', 'www.moel.go.kr'].includes(url.hostname);
-const aggregator = (host) => /(^|\.)google\.[a-z.]+$/.test(host);
+const aggregator = (host) => /(^|\.)(google\.[a-z.]+|naver\.com|daum\.net|nate\.com|kakao\.com)$/.test(host);
 const copy = (row) => ({
   title: row.title, kind: row.kind, tab: row.tab, topics: row.topics, postedOn: row.postedOn,
   sourceName: row.sourceName, url: row.url, termsUrl: row.termsUrl, law: row.law,
@@ -23,11 +30,14 @@ const copy = (row) => ({
 function editable(input, existing, now, need) {
   const value = input ?? {};
   const topics = value.topics;
-  need(Array.isArray(topics) && topics.length > 0 && topics.length <= 5 &&
+  need(Array.isArray(topics) && topics.length > 0 && topics.length <= Object.keys(topicNames).length &&
     topics.every(topic => Object.hasOwn(topicNames, topic)), 'invalid-argument', '업무 주제를 선택하세요.');
   const title = text(value.title);
   need(title, 'invalid-argument', '제목을 입력하세요.');
-  const important = value.important == null ? null : Object.fromEntries(notes.map(key => [key, text(value.important[key], 320)]));
+  const important = value.important == null ? null : {
+    ...Object.fromEntries(notes.map(key => [key, text(value.important[key], 320)])),
+    ...(value.important.sourceChecked === true && { verifiedReason: text(value.important.verifiedReason, 160) }),
+  };
   if (existing && existing.source !== 'manual') return { ...existing, title, topics: [...new Set(topics)], important };
   const kind = value.kind;
   const url = newsUrl(value.url);
@@ -51,9 +61,26 @@ function editable(input, existing, now, need) {
 
 function uniqueKeys(row) {
   const keys = ['url:' + canonicalNewsUrl(row.url)];
-  if (row.law?.version) keys.push('law:' + row.law.version);
+  for (const version of row.law?.versions ?? [row.law?.version]) {
+    if (version) keys.push('law:' + version);
+  }
   if (row.sourceId) keys.push('source:' + row.source + ':' + row.sourceId);
   return [...new Set(keys)].map(key => digest(key).slice(0, 32));
+}
+
+export function hrNewsPublicRow(item, id, today) {
+  const row = copy(item);
+  if (row.kind !== 'law' || !row.law?.clauses?.length) {
+    return { ...row, id, status: legalStatus({ ...row, ...row.law }, today) };
+  }
+  const clauses = row.law.clauses.map(clause => ({
+    ...clause, status: lawClauseStatus(clause.effectiveOn, row.law.promulgatedOn, today),
+  }));
+  const statuses = new Set(clauses.map(clause => clause.status));
+  return {
+    ...row, id, law: { ...row.law, clauses },
+    status: statuses.size === 1 ? clauses[0].status : '조문별 시행 상태',
+  };
 }
 
 function wrapCursor(row) {
@@ -89,6 +116,26 @@ export function hrNewsHandlers({ db, platform, need, sourceCollectors, clock = D
       if (match.length > 1) throw new Error('duplicate-source-conflict');
       if (match.length) {
         // Keep historical identifiers even when a reviewed item is hidden or its URL was corrected.
+        if (row.kind === 'law') {
+          const existing = match[0] === ref.id ? seen[0] : await tx.get(drafts.doc(match[0]));
+          const stored = existing.get('item');
+          if (existing.get('state') === 'pending' && !existing.get('published') && stored?.law) {
+            const clauses = new Map(stored.law.clauses.map(clause => [clause.label, clause]));
+            for (const clause of row.law.clauses) {
+              const current = clauses.get(clause.label);
+              if (!current || (!current.effectiveOn && clause.effectiveOn)) clauses.set(clause.label, clause);
+            }
+            const values = [...clauses.values()].sort((a, b) => a.label.localeCompare(b.label, 'ko', { numeric: true }));
+            const versions = [...new Set([...(stored.law.versions ?? [stored.law.version]),
+              ...(row.law.versions ?? [row.law.version])])];
+            const law = { ...stored.law, clauses: values.slice(0, 80), versions,
+              clauseReview: values.length > 80 || values.some(clause => !clause.effectiveOn) };
+            if (JSON.stringify(law) !== JSON.stringify(stored.law)) {
+              tx.update(existing.ref, { item: { ...stored, law }, revision: existing.get('revision') + 1,
+                ...patchActor(actor, now) });
+            }
+          }
+        }
         seen.slice(1).forEach((doc, i) => {
           if (!doc.exists) tx.create(keyRefs[i], { id: match[0] });
         });
@@ -111,26 +158,31 @@ export function hrNewsHandlers({ db, platform, need, sourceCollectors, clock = D
   }
 
   function publicRow(doc) {
-    const row = copy(doc.data());
-    const law = row.law;
-    const status = legalStatus({ ...row, ...law }, kstDay(clock()));
-    return { ...row, id: doc.id, status };
+    return hrNewsPublicRow(doc.data(), doc.id, kstDay(clock()));
   }
 
   async function publicList(input) {
     const tab = input.tab ?? '';
+    const law = input.law ?? '';
     const topic = input.topic ?? '';
     const source = input.source ?? '';
     const days = input.days == null ? 0 : Number(input.days);
     const latest = input.latest === '1';
     const cursor = input.cursor == null ? null : unwrapCursor(input.cursor);
     need((!tab || tabs.includes(tab)) && (!topic || Object.hasOwn(topicNames, topic)) &&
+      (!law || (tab === 'law' && Object.hasOwn(relationLaws, law))) &&
       typeof source === 'string' && source.length <= 75 && [0, 7, 30, 90, 365].includes(days) &&
       (input.cursor == null || cursor), 'invalid-argument', '검색 조건을 다시 확인하세요.');
     const take = latest ? 3 : 30;
     let query = released.orderBy('postedOn', 'desc').orderBy(FieldPath.documentId(), 'desc')
       .where('postedOn', '<=', kstDay(clock()));
-    if (tab) {
+    if (law) {
+      const name = relationLaws[law];
+      query = query.where('law.name', 'in', [...new Set([name, name.replace(/\s/g, '')])]);
+    } else if (tab === 'news') {
+      query = query.where('kind', 'in', newsKinds);
+      if (topic) query = query.where('topics', 'array-contains', topic);
+    } else if (tab) {
       query = query.where('tab', '==', tab);
       if (topic) query = query.where('topics', 'array-contains', topic);
     }
@@ -139,12 +191,23 @@ export function hrNewsHandlers({ db, platform, need, sourceCollectors, clock = D
     const page = await query.limit(take + 1).get();
     const selected = page.docs.slice(0, take);
     const normalized = text(source, 75).toLowerCase();
-    const rows = selected.map(publicRow).filter(row => (!tab || row.tab === tab) && (!topic || row.topics.includes(topic)) &&
+    const rows = selected.map(publicRow).filter(row => (!topic || row.topics.includes(topic)) &&
       (!normalized || row.sourceName.toLowerCase().includes(normalized)));
+    if (tab === 'news' && !latest && !topic && !normalized && !days) {
+      rows.sort((a, b) => Number(b.topics.includes('bpo')) - Number(a.topics.includes('bpo')));
+    }
     return { rows, next: page.size > take ? wrapCursor(selected.at(-1)) : null, sources: latest ? [] : await statuses() };
   }
 
   return {
+    async stageLawAmendments(items) {
+      let added = 0;
+      for (const item of items) {
+        if (item.kind !== 'law' || item.source !== 'law') throw new Error('law-source');
+        if ((await add(item, 'system', clock())).state === 'pending') added++;
+      }
+      return added;
+    },
     async admin(req) {
       const uid = await platform.requireAdmin(req);
       const body = req.data ?? {};

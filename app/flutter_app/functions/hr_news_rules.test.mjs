@@ -6,7 +6,8 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { assertFails, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, getDoc } from 'firebase/firestore';
 import { hrNewsHandlers } from './hr_news.mjs';
-import { dayMs, parseMinistryRss } from './hr_news_sources.mjs';
+import { fixtureLawFetch } from './hr_news_law_preview.test.mjs';
+import { dayMs, hrNewsCollectors, parseMinistryRss } from './hr_news_sources.mjs';
 import { platformAdminHandlers } from './platform_admin.mjs';
 
 const need = (condition, code, message) => { if (!condition) throw new HttpsError(code, message); };
@@ -53,7 +54,8 @@ test('approved-only API, linked source updates and daily retry isolation', async
   }) });
   const adminCall = (action, args = {}, uid = admin) => api.admin(req(uid, { action, ...args }));
   const valid = { kind: 'article', title: 'QA 인사 뉴스', sourceName: '예시신문', postedOn: '2026-12-12',
-    topics: ['wage'], url: 'https://news.example.com/hr/1' };
+    topics: ['wage', 'bpo'], url: 'https://news.example.com/hr/1',
+    important: { verifiedReason: '검토용 설명', sourceChecked: true } };
   const get = query => requestJson(api.publicHttp, query);
   // Check the deployed callable entry point, including its existing account gate.
   await assert.rejects(app.adminHrNews.run(req(viewer, { action: 'list' })), { code: 'permission-denied' });
@@ -62,8 +64,11 @@ test('approved-only API, linked source updates and daily retry isolation', async
   assert.deepEqual(dupe, { state: 'existing', id: created.id });
   await assert.rejects(adminCall('create', { item: { ...valid, url: 'https://news.google.com/example' } }),
     { code: 'invalid-argument' });
+  await assert.rejects(adminCall('create', { item: { ...valid, url: 'https://n.news.naver.com/example' } }),
+    { code: 'invalid-argument' });
   const legacy = await adminCall('create', { item: { ...proposal, topics: ['wage'] } });
   assert.equal((await get({ id: created.id })).code, 404);
+  assert.deepEqual((await get({ tab: 'news' })).data.rows, []);
   assert.deepEqual((await get({ tab: 'industry' })).data.rows, []);
   await assertFails(getDoc(doc(env.authenticatedContext(viewer).firestore(), 'rifitHrNewsDrafts/' + created.id)));
   await assertFails(getDoc(doc(env.authenticatedContext(viewer).firestore(), 'rifitHrNewsPublic/' + created.id)));
@@ -71,21 +76,27 @@ test('approved-only API, linked source updates and daily retry isolation', async
   await adminCall('publish', { id: created.id, revision: 1, confirmed: true });
   const published = (await get({ id: created.id })).data.item;
   assert.equal(published.sourceName, valid.sourceName);
+  assert.equal(published.important.verifiedReason, valid.important.verifiedReason);
   assert.equal(Object.hasOwn(published, 'updatedBy'), false);
   assert.equal((await get({ tab: 'industry', topic: 'wage', source: '예시', days: '7' })).data.rows[0].id, created.id);
   assert.equal((await get({ tab: 'industry', topic: 'safety', source: '예시', days: '7' })).data.rows.length, 0);
+  await adminCall('publish', { id: legacy.id, revision: 1, confirmed: true });
+  const concurrent = await Promise.all([api.sync(), api.sync()]);
+  assert.equal(observed, 1);
+  assert.ok(concurrent.some(result => result.state === 'already-run'));
+  const policyRow = (await adminCall('list')).rows.find(row => row.item.source === 'policy');
+  await adminCall('publish', { id: policyRow.id, revision: 1, confirmed: true });
+  assert.deepEqual((await get({ tab: 'news' })).data.rows.map(row => row.kind).sort(), ['article', 'policy', 'proposal']);
+  assert.equal((await get({ tab: 'news', topic: 'bpo', latest: '1' })).data.rows[0].id, created.id);
+  assert.equal((await get({ tab: 'law' })).data.rows[0].kind, 'proposal');
+  assert.deepEqual((await get({ tab: 'law', law: 'labor-standards' })).data.rows, []);
+  assert.equal((await get({ tab: 'law', law: 'unknown' })).code, 400);
   await adminCall('edit', { id: created.id, revision: 2, item: { ...valid, title: '수정안' } });
   assert.equal((await get({ id: created.id })).data.item.title, valid.title);
   await assert.rejects(adminCall('publish', { id: created.id, revision: 2, confirmed: true }), { code: 'failed-precondition' });
   await adminCall('hide', { id: created.id, revision: 3 });
   assert.equal((await get({ id: created.id })).code, 404);
-  await adminCall('publish', { id: legacy.id, revision: 1, confirmed: true });
-  const concurrent = await Promise.all([api.sync(), api.sync()]);
-  assert.equal(observed, 1);
-  assert.ok(concurrent.some(result => result.state === 'already-run'));
   assert.equal((await get({ id: legacy.id })).data.item.status, '입법예고');
-  const policyRow = (await adminCall('list')).rows.find(row => row.item.source === 'policy');
-  await adminCall('publish', { id: policyRow.id, revision: 1, confirmed: true });
   const priorSync = (await get({ tab: 'policy' })).data.sources.find(row => row.id === 'policy');
   time += dayMs;
   fail = true;
@@ -102,4 +113,16 @@ test('approved-only API, linked source updates and daily retry isolation', async
   await api.sync();
   assert.equal((await get({ id: legacy.id })).code, 404);
   assert.equal((await db.collection('rifitHrNewsDrafts').get()).size, 3);
+
+  const { law } = hrNewsCollectors({ key: 'fixture', disabled: new Set(), fetcher: fixtureLawFetch });
+  const amendments = await law({ now: time, range: { from: '2026-06-09', to: '2026-06-09' } });
+  assert.equal(await api.stageLawAmendments(amendments), 1);
+  const pendingLaw = (await adminCall('list')).rows.find(row => row.item.kind === 'law');
+  assert.equal((await get({ id: pendingLaw.id })).code, 404);
+  await adminCall('publish', { id: pendingLaw.id, revision: pendingLaw.revision, confirmed: true });
+  const applicable = (await get({ tab: 'law', law: 'labor-standards' })).data.rows;
+  assert.equal(applicable[0].id, pendingLaw.id);
+  assert.deepEqual(applicable[0].law.clauses.map(clause => clause.status), ['시행 중', '공포·시행 예정']);
+  assert.deepEqual((await get({ tab: 'law', law: 'occupational-safety' })).data.rows, []);
+  assert.ok((await get({ tab: 'news' })).data.rows.every(row => row.kind !== 'law'));
 });

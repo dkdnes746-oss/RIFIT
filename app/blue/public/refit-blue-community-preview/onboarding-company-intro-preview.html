@@ -11,12 +11,24 @@
   <meta property="og:site_name" content="REFIT">
   <meta property="og:title" content="REFIT | 아웃소싱 비교부터 입찰까지">
   <meta property="og:description" content="리핏은 HR BPO 운영사 비교, 공공·민간 입찰 탐색, RFP 준비와 이력 관리를 연결합니다.">
+  <script>
+    const page = new URL(window.location.href);
+    const isNewsRoute = /^#news(?:-detail)?(?:\?|$)/.test(page.hash);
+    if (page.searchParams.get('view') === 'news' || isNewsRoute) {
+      document.documentElement.dataset.view = 'news';
+      if (page.searchParams.get('view') !== 'news') {
+        page.searchParams.set('view', 'news');
+        history.replaceState(history.state, '', page);
+      }
+    }
+  </script>
   <link rel="icon" href="./assets/refit-icon.png" type="image/png">
   <link rel="stylesheet" href="./assets/pretendard/pretendard.css?v=20261209-18">
   <link rel="stylesheet" href="./style.css?v=9">
   <link rel="stylesheet" href="./role-preview.css?v=4">
   <link rel="stylesheet" href="./onboarding-company-intro-preview.css?v=close-aligned">
-  <script type="module" src="./onboarding-company-intro-preview.js?v=close-aligned"></script>
+  <link rel="stylesheet" href="../hr-news.css?v=news-view">
+  <script type="module" src="./onboarding-company-intro-preview.js?v=news-list"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -29,7 +41,7 @@
         <a href="#company">기업요약</a>
         <a href="#bids">입찰 정보</a>
         <a href="#archive">RFP 관리</a>
-        <a id="nav-news-link" href="#news">News</a>
+        <a id="nav-news-link" href="?view=news#news">News</a>
       </nav>
       <div class="header-actions">
         <a class="header-login" href="../workspace/#/login">로그인</a>
@@ -44,9 +56,9 @@
       <div class="container role-layout" data-role-preview>
         <div class="company-circuit" data-company-circuit>
           <div class="company-circuit__intro">
-            <p class="company-circuit__eyebrow">회사 소개</p>
-            <h1 id="company-intro-title"><span>요청부터 공급까지,</span> <span>한곳에서</span></h1>
-            <p class="company-circuit__summary">리핏은 사용기업과 공급기업이 민간 입찰공고, 제안서와 입찰 기록을 한곳에서 관리하는 아웃소싱 플랫폼입니다.</p>
+            <p class="company-circuit__eyebrow">BPO 발주·입찰 플랫폼</p>
+            <h1 id="company-intro-title"><span>비교에는 근거를,</span> <span>입찰에는 기록을.</span></h1>
+            <p class="company-circuit__summary">사용기업은 공시와 수행 실적을 바탕으로 운영사를 비교하고, 공급기업은 맞는 공고를 찾아 제출서류와 입찰 이력을 관리합니다.</p>
             <div class="company-circuit__tabs" role="tablist" aria-label="기업 유형">
               <button id="circuit-buyer-tab" type="button" role="tab" aria-selected="true" aria-controls="circuit-buyer-panel">사용기업</button>
               <button id="circuit-supplier-tab" type="button" role="tab" aria-selected="false" aria-controls="circuit-supplier-panel" tabindex="-1">공급기업</button>
@@ -351,8 +363,9 @@
           <section class="reading-widget" aria-labelledby="news-widget-title" data-reading-widget="news">
             <header class="reading-widget-header">
               <div><h2 id="news-widget-title" data-route-heading tabindex="-1">News</h2><p>리핏이 정리하는 업계 소식·가이드</p></div>
-              <a class="reading-all" id="news-all-link" href="#news" aria-label="News 전체 보기">전체 보기 <span class="arrow" aria-hidden="true"></span></a>
+              <a class="reading-all" id="news-all-link" href="?view=news#news" aria-label="News 전체 보기">전체 보기 <span class="arrow" aria-hidden="true"></span></a>
             </header>
+            <p class="hr-news-message" data-news-widget-status role="status"></p>
             <ul class="reading-list"></ul>
           </section>
         </div>
