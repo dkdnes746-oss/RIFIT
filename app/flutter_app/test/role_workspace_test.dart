@@ -28,13 +28,62 @@ void main() {
   });
 
   for (final role in CompanyRole.values) {
+    testWidgets('public role preview does not sign in the live repository for ${role.name}', (
+      tester,
+    ) async {
+      _resize(tester, Size(role == CompanyRole.buyer ? 1440 : 390, 900));
+      final live = _AccountFixture(CompanyRole.buyer);
+      await live.signOut();
+      await tester.pumpWidget(
+        RoleWorkspaceApp(
+          repository: () async => live,
+          entryConfig: () async => const EntryConfig(publicRolePreview: true),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final choice = find.text(
+        role == CompanyRole.buyer ? '사용기업 로그인' : '공급기업 로그인',
+      );
+      final router = GoRouter.of(tester.element(choice));
+      expect(find.textContaining('가입 없이 역할을 선택해'), findsOneWidget);
+      await tester.tap(choice);
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        WorkMenu.first(role).path,
+      );
+      expect(await live.sessions.first, isNull);
+
+      router.go('/admin');
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, '/admin');
+      expect(find.text('사용기업 로그인'), findsNothing);
+      expect(find.text('공급기업 로그인'), findsNothing);
+      expect(await live.sessions.first, isNull);
+
+      router.go('/login');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Google로 로그인'));
+      await tester.tap(find.text('Google로 로그인'));
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.queryParameters['method'],
+        'google',
+      );
+      expect(find.text('사용기업 로그인'), findsNothing);
+      expect(find.text('로그인'), findsOneWidget);
+      expect(await live.sessions.first, isNull);
+    });
+  }
+
+  for (final role in CompanyRole.values) {
     testWidgets('local role login opens the signed-in ${role.name} workspace', (tester) async {
       _resize(tester, Size(role == CompanyRole.buyer ? 1440 : 390, 900));
       final repo = _LocalRoleFixture();
       await repo.signOut();
       await tester.pumpWidget(RoleWorkspaceApp(repository: () async => repo));
       await tester.pumpAndSettle();
-      final router = GoRouter.of(tester.element(find.text('리핏에 로그인')));
+      final router = GoRouter.of(tester.element(find.text('리핏 테스트 로그인')));
       router.go('/admin');
       await tester.pumpAndSettle();
       expect(find.text('사용기업 로그인'), findsNothing);

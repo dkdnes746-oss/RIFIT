@@ -41,6 +41,7 @@ class WorkspaceAccessView extends StatefulWidget {
     required this.onHome,
     required this.onSignIn,
     required this.onLocalRoleSignIn,
+    this.publicRolePreview = false,
     required this.onOpenSample,
     required this.onSample,
   });
@@ -54,6 +55,7 @@ class WorkspaceAccessView extends StatefulWidget {
   final VoidCallback onHome;
   final VoidCallback? onSignIn;
   final ValueChanged<CompanyRole>? onLocalRoleSignIn;
+  final bool publicRolePreview;
   final VoidCallback? onOpenSample;
   final ValueChanged<CompanyRole> onSample;
 
@@ -81,22 +83,29 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
 
   @override
   Widget build(BuildContext context) {
-    final chooseLocalRole = widget.onLocalRoleSignIn;
-    if (chooseLocalRole != null && !widget.preview && !widget.unavailable) {
+    final localRole = !widget.preview && !widget.unavailable
+        ? widget.onLocalRoleSignIn
+        : null;
+    final chooseRole =
+        localRole ?? (widget.publicRolePreview ? widget.onSample : null);
+    if (chooseRole != null) {
+      final publicPreview = localRole == null;
       return _CredentialPage(
-        title: '리핏 테스트 로그인',
-        description: '회원가입 없이 접속할 역할을 선택하세요.',
+        title: publicPreview ? '리핏에 로그인' : '리핏 테스트 로그인',
+        description: publicPreview
+            ? '가입 없이 역할을 선택해 둘러보세요. 체험 화면에는 예시 데이터가 표시됩니다.'
+            : '회원가입 없이 접속할 역할을 선택하세요.',
         onHome: widget.onHome,
         content: [
           _error(context),
           FilledButton.icon(
-            onPressed: _busy ? null : () => chooseLocalRole(CompanyRole.buyer),
+            onPressed: _busy ? null : () => chooseRole(CompanyRole.buyer),
             icon: const Icon(Icons.business_outlined),
             label: const Text('사용기업 로그인'),
           ),
           const SizedBox(height: 10),
           FilledButton.icon(
-            onPressed: _busy ? null : () => chooseLocalRole(CompanyRole.vendor),
+            onPressed: _busy ? null : () => chooseRole(CompanyRole.vendor),
             icon: const Icon(Icons.inventory_2_outlined),
             label: const Text('공급기업 로그인'),
           ),
@@ -105,10 +114,15 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
             onPressed: _busy ? null : () => context.go('/login?method=google'),
             child: const Text('Google로 로그인'),
           ),
+          if (publicPreview)
+            TextButton(
+              onPressed: () => context.go('/signup'),
+              child: const Text('회원가입'),
+            ),
           _adminConsoleButton(context),
           if (_busy)
             Semantics(liveRegion: true, child: const Text('테스트 계정 확인 중')),
-          if (widget.onOpenSample != null)
+          if (!publicPreview && widget.onOpenSample != null)
             TextButton(
               onPressed: _busy ? null : widget.onOpenSample,
               child: const Text('로그인 없이 샘플 체험'),
@@ -319,7 +333,11 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
     final admin = widget.path == '/admin';
     final connected = model != null && !widget.preview && !widget.unavailable;
     return (
-      signup ? '리핏 계정 만들기' : admin ? '리핏 관리자 로그인' : '리핏에 로그인',
+      signup
+          ? '리핏 계정 만들기'
+          : admin
+          ? '리핏 관리자 로그인'
+          : '리핏에 로그인',
       signup
           ? 'Google 계정을 확인한 뒤\n기업을 등록하거나 받은 초대를 수락하세요.'
           : admin

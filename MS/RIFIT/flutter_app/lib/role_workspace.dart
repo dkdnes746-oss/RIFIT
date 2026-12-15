@@ -95,11 +95,22 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
   String? _inspectionId;
   final _modelsChanged = ValueNotifier<int>(0);
   bool _unavailable = false;
-  bool _showSampleEntries = false;
+  EntryConfig _entryConfig = const EntryConfig();
   late final GoRouter _router = GoRouter(
     initialLocation: '/login',
     redirect: (_, state) {
-      final path = state.uri.path;
+      final location = state.uri;
+      final path = location.path;
+      if (const {
+            '/admin',
+            '/signup',
+            '/invite',
+            '/register-company',
+          }.contains(path) ||
+          location.queryParameters.containsKey('invite') ||
+          location.queryParameters['method'] == 'google') {
+        _clearSample();
+      }
       if (const {
         '/admin',
         '/',
@@ -162,8 +173,8 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
   void initState() {
     super.initState();
     widget.entryConfig().then((config) {
-      if (mounted && config.showSampleEntries) {
-        _showSampleEntries = true;
+      if (mounted && (config.showSampleEntries || config.publicRolePreview)) {
+        _entryConfig = config;
         _modelsChanged.value++;
       }
     });
@@ -293,6 +304,20 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     ),
   );
 
+  void _clearSample() {
+    final previous = _sample;
+    _sample = null;
+    if (previous != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
+    }
+  }
+
+  bool _canChoosePublicRole(Uri location) =>
+      _entryConfig.publicRolePreview &&
+      (location.path == '/login' || location.path == '/') &&
+      !location.queryParameters.containsKey('invite') &&
+      location.queryParameters['method'] != 'google';
+
   void _startSample(CompanyRole role, {Uri? origin}) {
     final previous = _sample;
     if (previous?.organization?.role != role) {
@@ -345,12 +370,13 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     _router.go('/login');
   }
 
-  Future<void> _signIn(WorkspaceController model, {CompanyRole? localRole}) async {
-    final sample = _sample;
-    if (sample != null) {
-      _sample = null;
+  Future<void> _signIn(
+    WorkspaceController model, {
+    CompanyRole? localRole,
+  }) async {
+    if (_sample != null) {
+      _clearSample();
       _modelsChanged.value++;
-      WidgetsBinding.instance.addPostFrameCallback((_) => sample.dispose());
     }
     if (localRole == null) {
       await model.signIn();
@@ -366,8 +392,13 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
 
   bool _canChooseLocalRole(WorkspaceController? model, Uri location) =>
       model?.localRoleLoginAvailable == true &&
-      !const {'/admin', '/signup', '/invite', '/sample', '/register-company'}
-          .contains(location.path) &&
+      !const {
+        '/admin',
+        '/signup',
+        '/invite',
+        '/sample',
+        '/register-company',
+      }.contains(location.path) &&
       !location.queryParameters.containsKey('invite') &&
       location.queryParameters['method'] != 'google';
 
@@ -407,6 +438,10 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
         ? _live
         : _sample ?? _live;
     if (routePath == '/sample') return _access(context, state, null);
+    if (_canChoosePublicRole(state.uri) &&
+        model?.localRoleLoginAvailable != true) {
+      return _access(context, state, model);
+    }
     final invite = accessRoutes.contains(routePath)
         ? state.uri.queryParameters['invite']
         : null;
@@ -640,7 +675,8 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
       onLocalRoleSignIn: _canChooseLocalRole(model, state.uri)
           ? (role) => _signIn(model!, localRole: role)
           : null,
-      onOpenSample: _showSampleEntries
+      publicRolePreview: _canChoosePublicRole(state.uri),
+      onOpenSample: _entryConfig.showSampleEntries
           ? () => context.go('/sample', extra: state.uri)
           : null,
       onSample: (role) => _startSample(

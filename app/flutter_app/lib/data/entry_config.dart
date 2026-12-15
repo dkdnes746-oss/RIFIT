@@ -12,10 +12,15 @@ bool get isLocalWebPreview =>
     const {'127.0.0.1', 'localhost', '::1'}.contains(Uri.base.host);
 
 class EntryConfig {
-  const EntryConfig({this.showSampleEntries = false, this.localRoleLogin = false});
+  const EntryConfig({
+    this.showSampleEntries = false,
+    this.localRoleLogin = false,
+    this.publicRolePreview = false,
+  });
 
   final bool showSampleEntries;
   final bool localRoleLogin;
+  final bool publicRolePreview;
 }
 
 final _entryConfig = _readEntryConfig();
@@ -32,10 +37,11 @@ Future<EntryConfig> _readEntryConfig() async {
         return EntryConfig(
           showSampleEntries: data['showSampleEntries'] == true,
           localRoleLogin: data['localRoleLogin'] == true,
+          publicRolePreview: data['publicRolePreview'] == true,
         );
       }
     } catch (_) {
-      // An unavailable setting keeps both optional entry points off.
+      // An unavailable setting keeps optional entry points off.
     }
   }
   return const EntryConfig();

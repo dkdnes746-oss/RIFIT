@@ -43,6 +43,7 @@ class WorkspaceAccessView extends StatefulWidget {
     required this.onHome,
     required this.onSignIn,
     required this.onLocalRoleSignIn,
+    this.publicRolePreview = false,
     required this.onOpenSample,
     required this.onSample,
   });
@@ -56,6 +57,7 @@ class WorkspaceAccessView extends StatefulWidget {
   final VoidCallback onHome;
   final VoidCallback? onSignIn;
   final ValueChanged<CompanyRole>? onLocalRoleSignIn;
+  final bool publicRolePreview;
   final VoidCallback? onOpenSample;
   final ValueChanged<CompanyRole> onSample;
 
@@ -83,6 +85,53 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
 
   @override
   Widget build(BuildContext context) {
+    final localRole = !widget.preview && !widget.unavailable
+        ? widget.onLocalRoleSignIn
+        : null;
+    final chooseRole =
+        localRole ?? (widget.publicRolePreview ? widget.onSample : null);
+    if (chooseRole != null) {
+      final publicPreview = localRole == null;
+      return _CredentialPage(
+        title: publicPreview ? '리핏에 로그인' : '리핏 테스트 로그인',
+        description: publicPreview
+            ? '가입 없이 역할을 선택해 둘러보세요. 체험 화면에는 예시 데이터가 표시됩니다.'
+            : '회원가입 없이 접속할 역할을 선택하세요.',
+        onHome: widget.onHome,
+        content: [
+          _error(context),
+          FilledButton.icon(
+            onPressed: _busy ? null : () => chooseRole(CompanyRole.buyer),
+            icon: const Icon(Icons.business_outlined),
+            label: const Text('사용기업 로그인'),
+          ),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: _busy ? null : () => chooseRole(CompanyRole.vendor),
+            icon: const Icon(Icons.inventory_2_outlined),
+            label: const Text('공급기업 로그인'),
+          ),
+          const SizedBox(height: 12),
+          TextButton(
+            onPressed: _busy ? null : () => context.go('/login?method=google'),
+            child: const Text('Google로 로그인'),
+          ),
+          if (publicPreview)
+            TextButton(
+              onPressed: () => context.go('/signup'),
+              child: const Text('회원가입'),
+            ),
+          _adminConsoleButton(context),
+          if (_busy)
+            Semantics(liveRegion: true, child: const Text('테스트 계정 확인 중')),
+          if (!publicPreview && widget.onOpenSample != null)
+            TextButton(
+              onPressed: _busy ? null : widget.onOpenSample,
+              child: const Text('로그인 없이 샘플 체험'),
+            ),
+        ],
+      );
+    }
     final (title, description, content) = _contents(context);
     final admin = widget.path == '/admin';
     if (admin || (_model?.signedIn != true && widget.path != '/sample')) {
@@ -432,12 +481,7 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
             ),
           ),
         ),
-        if (!signup && invite == null)
-          TextButton.icon(
-            onPressed: _busy ? null : () => context.go('/admin'),
-            icon: const Icon(Icons.admin_panel_settings_outlined, size: 18),
-            label: const Text('관리자 콘솔'),
-          ),
+        if (!signup && invite == null) _adminConsoleButton(context),
         if (!signup && invite == null && widget.onOpenSample != null)
           TextButton(
             onPressed: _busy ? null : widget.onOpenSample,
@@ -446,6 +490,12 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
       ],
     );
   }
+
+  Widget _adminConsoleButton(BuildContext context) => TextButton.icon(
+    onPressed: _busy ? null : () => context.go('/admin'),
+    icon: const Icon(Icons.admin_panel_settings_outlined, size: 18),
+    label: const Text('관리자 콘솔'),
+  );
 
   Widget _credentialNote(String message) => Container(
     margin: const EdgeInsets.only(bottom: 12),
