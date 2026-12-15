@@ -23,45 +23,65 @@ export function roundedPath(points, radius = 16) {
   return output.join(' ');
 }
 
-export function tourPaths(origin, stops, bounds, stack = false) {
-  if (!stops.length) return [];
+export function tourPaths(origin, stops, cardLeft, stack = false) {
   const first = stops[0];
-  const originY = origin.y + (stack ? 10 : 20);
-  const entryX = stack ? first.x : bounds.left - 12;
-  const firstY = first.y;
-  const paths = [roundedPath([origin, {x: origin.x, y: originY},
-    {x: entryX, y: originY}, {x: entryX, y: firstY}, first])];
-  for (let index = 1; index < stops.length; index++) {
-    const previous = stops[index - 1];
-    const current = stops[index];
-    if (stack || Math.abs(current.y - previous.y) < 4) {
-      paths.push(roundedPath([previous, {x: previous.x, y: current.y}, current]));
-    } else {
-      const edge = bounds.right - 4;
-      paths.push(roundedPath([previous, {x: edge, y: previous.y},
-        {x: edge, y: current.y}, current]));
-    }
+  if (stack) {
+    const junction = { x: first.x, y: origin.y + 14 };
+    return stops.map((stop, index) => {
+      const lane = first.x - 7 * (index + 1);
+      return roundedPath([origin, { x: origin.x, y: junction.y }, junction,
+        { x: lane, y: junction.y + 9 }, { x: lane, y: stop.y }, stop], 9);
+    });
   }
-  return paths;
+
+  const junction = { x: cardLeft + 12, y: first.y - 54 };
+  const entryX = cardLeft - 17;
+  const trunk = roundedPath([origin, { x: entryX, y: origin.y },
+    { x: entryX, y: junction.y }, junction]);
+  return stops.map((stop, index) => {
+    const curveY = junction.y + ((stops.length - 1) / 2 - index) * 36;
+    const controlX = junction.x + (stop.x - junction.x) * .35;
+    return `${trunk} C ${controlX} ${curveY}, ${stop.x} ${curveY}, ${stop.x} ${stop.y}`;
+  });
 }
 
 export function createTourRunner(view) {
   let current;
-  async function choose(role) {
+  let chapters = [];
+
+  function start() {
     current?.abort();
-    const run = new AbortController();
-    current = run;
-    const chapters = view.reset(role);
-    for (const [index, chapter] of chapters.entries()) {
-      await view.travel(index, run.signal);
-      if (run.signal.aborted) return;
-      view.reveal(chapter);
-      await view.play(chapter, run.signal);
+    current = new AbortController();
+    return current;
+  }
+
+  async function play(run, indexes, replayIndex = -1) {
+    for (const index of indexes) {
+      const chapter = chapters[index];
+      if (!view.isRevealed(chapter)) {
+        await view.travel(index, run.signal);
+        if (run.signal.aborted) return;
+        view.reveal(chapter);
+      }
+      await view.play(chapter, run.signal, index === replayIndex);
       if (run.signal.aborted) return;
     }
-    if (current === run) view.finish(role);
+    view.finish();
   }
-  return { choose, stop: () => current?.abort() };
+
+  function choose(role) {
+    const run = start();
+    chapters = view.reset(role);
+    return play(run, [...chapters.keys()]);
+  }
+
+  function replay(index) {
+    const run = start();
+    const unopened = [...chapters.keys()].filter(next => next !== index && !view.isRevealed(chapters[next]));
+    return play(run, [index, ...unopened], index);
+  }
+
+  return { choose, replay };
 }
 
 const recordings = {
@@ -78,21 +98,22 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
   const point = root.querySelector('[data-journey-point]');
   const status = root.querySelector('[data-journey-status]');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const mobile = matchMedia('(max-width: 760px)');
+  const stacked = matchMedia('(max-width: 900px)');
   let role;
   let activeButton;
   let chapters = [];
+  let guides = [];
   let paths = [];
   let modalOpen = false;
   let lengths = [];
-  let completed = 0;
+  const arrived = new Set();
   let movingIndex = -1;
   let movingProgress = 0;
 
   const route = createTourRunner({
     reset(nextRole) {
       role = nextRole;
-      completed = 0;
+      arrived.clear();
       movingIndex = -1;
       movingProgress = 0;
       status.textContent = '';
@@ -102,25 +123,34 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
       }
       selectFullDemoRole(role);
       for (const chapter of chapters) chapter.video.pause();
-      chapters = recordings[role].map(([id, label]) => {
+      chapters = recordings[role].map(([id, label], index) => {
         const element = template.content.firstElementChild.cloneNode(true);
         const video = element.querySelector('video');
-        const source = mobile.matches ? 'mobile' : 'desktop';
+        const source = stacked.matches ? 'mobile' : 'desktop';
         const media = `./assets/onboarding-tour/chapters/${role}-${id}-${source}`;
         video.poster = `${media}.webp`;
         video.src = `${media}.mp4`;
         video.setAttribute('aria-label', label + ' 시연');
-        element.querySelector('h2').textContent = label;
+        const title = element.querySelector('h2 button');
+        title.textContent = label;
+        title.setAttribute('aria-label', label + ' 시연 처음부터 재생');
+        title.addEventListener('click', () => void route.replay(index));
         return {element, video, stop: element.querySelector('.role-journey__stop'),
           notice: element.querySelector('.role-journey__notice'), label};
       });
+      chapterList.dataset.role = role;
       chapterList.replaceChildren(...chapters.map(chapter => chapter.element));
+      guides = chapters.map(() => {
+        const guide = document.createElementNS(svgNamespace, 'path');
+        guide.classList.add('role-journey__guide');
+        return guide;
+      });
       paths = chapters.map(() => {
         const path = document.createElementNS(svgNamespace, 'path');
         path.style.visibility = 'hidden';
         return path;
       });
-      line.replaceChildren(...paths);
+      line.replaceChildren(...guides, ...paths);
       redraw();
       return chapters;
     },
@@ -137,7 +167,7 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
         function end() {
           cancelAnimationFrame(frame);
           signal.removeEventListener('abort', end);
-          if (!signal.aborted) completed = index + 1;
+          if (!signal.aborted) arrived.add(index);
           movingIndex = -1;
           paint();
           resolve();
@@ -156,13 +186,17 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
         frame = requestAnimationFrame(tick);
       });
     },
+    isRevealed(chapter) {
+      return chapter.element.hasAttribute('data-revealed');
+    },
     reveal(chapter) {
       chapter.element.dataset.revealed = '';
       chapter.video.parentElement.inert = false;
       status.textContent = chapter.label + ' 시연';
     },
-    play(chapter, signal) {
-      if (reducedMotion.matches) return;
+    play(chapter, signal, replay) {
+      if (reducedMotion.matches && !replay) return;
+      if (replay) chapter.video.currentTime = 0;
       return playChapter(chapter, signal, root.parentElement, modalOpen);
     },
     finish() {
@@ -181,17 +215,16 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
     const origin = relativeCenter(activeButton, box);
     const stops = chapters.map(chapter => relativeCenter(chapter.stop, box));
     const list = chapterList.getBoundingClientRect();
-    if (mobile.matches) {
+    if (stacked.matches) {
       origin.y += activeButton.offsetHeight / 2;
       origin.x = Math.max(origin.x, 12);
     } else {
       const segment = activeButton.parentElement.getBoundingClientRect();
       origin.x = segment.right - box.left + 5;
     }
-    const geometry = tourPaths(origin, stops, {
-      left: list.left - box.left, right: list.right - box.left,
-    }, mobile.matches);
+    const geometry = tourPaths(origin, stops, list.left - box.left, stacked.matches);
     lengths = paths.map((path, index) => {
+      guides[index].setAttribute('d', geometry[index]);
       path.setAttribute('d', geometry[index]);
       return path.getTotalLength();
     });
@@ -201,7 +234,7 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
   function paint() {
     for (const [index, path] of paths.entries()) {
       const length = lengths[index];
-      const progress = reducedMotion.matches || index < completed ? 1 : index === movingIndex ? movingProgress : 0;
+      const progress = reducedMotion.matches || arrived.has(index) ? 1 : index === movingIndex ? movingProgress : 0;
       path.style.visibility = progress > 0 ? 'visible' : 'hidden';
       path.style.strokeDasharray = length + ' ' + length;
       path.style.strokeDashoffset = String(length * (1 - progress));
@@ -225,7 +258,7 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
   }
   root.parentElement.addEventListener('refit-demo-visibility', event => { modalOpen = event.detail; });
   new ResizeObserver(redraw).observe(root);
-  mobile.addEventListener('change', () => void route.choose(role));
+  stacked.addEventListener('change', () => void route.choose(role));
   reducedMotion.addEventListener('change', () => void route.choose(role));
   void route.choose('buyer');
 }
@@ -260,7 +293,7 @@ function playChapter(chapter, signal, preview, modalOpen) {
       video.play().catch(error => {
         if (signal.aborted || error.name === 'AbortError') return;
         if (error.name === 'NotAllowedError') {
-          notice.textContent = '재생을 누르면 시연을 시작합니다.';
+          notice.textContent = '카드 제목을 누르면 시연을 시작합니다.';
           notice.hidden = false;
         } else {
           fail();
