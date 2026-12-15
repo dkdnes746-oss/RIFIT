@@ -70,22 +70,57 @@ class DartCompanyProfile {
         rows.where((row) => row.scope == 'OFS').firstOrNull;
   }
 
+  List<Json> disclosedSegments(String field) => [
+    for (final row in segments)
+      if (row['field'] == field && row['mixed'] != true && row['amount'] is num)
+        row,
+  ];
+
+  static DartFinancialPeriod? commonPeriod(List<DartCompanyProfile> profiles) {
+    if (profiles.length < 2) return null;
+    final candidates =
+        profiles.first.years
+            .where((row) => row.sales != null && row.profit != null)
+            .toList()
+          ..sort((a, b) {
+            final year = b.year.compareTo(a.year);
+            return year == 0 ? a.scope.compareTo(b.scope) : year;
+          });
+    return candidates
+        .where(
+          (basis) => profiles
+              .skip(1)
+              .every(
+                (profile) => profile.years.any(
+                  (row) =>
+                      row.sales != null &&
+                      row.profit != null &&
+                      row.sameBasis(basis),
+                ),
+              ),
+        )
+        .firstOrNull;
+  }
+
   Json? comparableSegment(String field) {
     final row = reportedSegment(field);
     return row?['share'] is num ? row : null;
   }
 
-  Json? reportedSegment(String field) {
+  List<Json> referenceSegments(String field) {
     final period = reference;
-    final rows = segments.where(
-      (row) =>
-          row['field'] == field &&
-          row['mixed'] != true &&
-          row['year'] == period?.year &&
-          row['scope'] == period?.scope &&
-          row['currency'] == period?.currency &&
-          row['amount'] is num,
-    );
+    return disclosedSegments(field)
+        .where(
+          (row) =>
+              row['year'] == period?.year &&
+              row['scope'] == period?.scope &&
+              row['currency'] == period?.currency,
+        )
+        .toList();
+  }
+
+  Json? reportedSegment(String field) {
+    final rows = referenceSegments(field);
     return rows.length == 1 ? rows.first : null;
   }
 }

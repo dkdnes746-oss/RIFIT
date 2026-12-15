@@ -42,6 +42,7 @@ class WorkspaceAccessView extends StatefulWidget {
     required this.onSignIn,
     required this.onLocalRoleSignIn,
     this.publicRolePreview = false,
+    this.showAdmin = true,
     required this.onOpenSample,
     required this.onSample,
   });
@@ -56,6 +57,7 @@ class WorkspaceAccessView extends StatefulWidget {
   final VoidCallback? onSignIn;
   final ValueChanged<CompanyRole>? onLocalRoleSignIn;
   final bool publicRolePreview;
+  final bool showAdmin;
   final VoidCallback? onOpenSample;
   final ValueChanged<CompanyRole> onSample;
 
@@ -119,7 +121,7 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
               onPressed: () => context.go('/signup'),
               child: const Text('회원가입'),
             ),
-          _adminConsoleButton(context),
+          if (widget.showAdmin) _adminConsoleButton(context),
           if (_busy)
             Semantics(liveRegion: true, child: const Text('테스트 계정 확인 중')),
           if (!publicPreview && widget.onOpenSample != null)
@@ -185,7 +187,8 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
                             Text(description),
                             const SizedBox(height: 24),
                             ...content,
-                            if (widget.model?.signedIn == true &&
+                            if (widget.showAdmin &&
+                                widget.model?.signedIn == true &&
                                 widget.model?.account?.platformAdmin == true)
                               TextButton.icon(
                                 onPressed: () => context.go('/admin'),
@@ -420,7 +423,8 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
             ),
           ),
         ),
-        if (!signup && !admin && invite == null) _adminConsoleButton(context),
+        if (widget.showAdmin && !signup && !admin && invite == null)
+          _adminConsoleButton(context),
         if (!signup && invite == null && widget.onOpenSample != null)
           TextButton(
             onPressed: _busy ? null : widget.onOpenSample,

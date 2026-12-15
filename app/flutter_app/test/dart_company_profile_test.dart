@@ -112,14 +112,14 @@ void main() {
           company,
           RevenueField.contactCenter,
         ),
-        '0',
+        '0.00',
       );
       expect(
         ComparisonMetric.fieldSales.displayApproved(
           company,
           RevenueField.contactCenter,
         ),
-        '3900.7',
+        '3900.73',
       );
       expect(
         ComparisonMetric.fieldShare.displayApproved(
@@ -129,6 +129,23 @@ void main() {
         '비중 기준 미확인',
       );
       expect(_first.reportedSegment('contactCenter')!['label'], '컨택센터 서비스');
+    },
+  );
+
+  test(
+    'two disclosed items qualify for sector search without adding their shares',
+    () {
+      final profile = DartCompanyProfile({
+        ..._first.data,
+        'segments': [
+          _segment,
+          {..._segment, 'label': '일반컨택센터사업'},
+        ],
+      });
+      final company = BuyerCompanyRecord.fromDart(profile);
+      expect(company.hasFieldRevenue(RevenueField.contactCenter), isTrue);
+      expect(company.revenueShare(RevenueField.contactCenter), isNull);
+      expect(profile.reportedSegment('contactCenter'), isNull);
     },
   );
 
@@ -144,9 +161,9 @@ void main() {
         await _press(tester, find.text('효성ITX 검수 기업'));
         expect(find.text('OpenDART · 관리자 검토 완료'), findsOneWidget);
         await _press(tester, find.text('별도 기준'));
-        expect(find.text('매출액 4750억 원'), findsOneWidget);
+        expect(find.text('4750.00억 원'), findsOneWidget);
         await _press(tester, find.text('연결 기준'));
-        expect(find.text('영업이익 0억 원'), findsOneWidget);
+        expect(find.text('0.00억 원'), findsOneWidget);
         await tester.scrollUntilVisible(
           find.textContaining('390,073 백만원'),
           270,

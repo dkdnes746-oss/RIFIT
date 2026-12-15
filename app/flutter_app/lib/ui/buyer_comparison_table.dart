@@ -9,7 +9,7 @@ import '../company_summary/dashboard.dart';
 import '../data/dart_company_profile.dart';
 import '../onboarding/components.dart' show blue, navy, selectedFill;
 import 'app.dart' show Panel;
-import 'dart_company_summary.dart' show DartFilingLink;
+import 'dart_company_summary.dart' show DartFilingLink, dartAmountLabel;
 
 Widget comparisonHeading(BuildContext context, String title) => Semantics(
   container: true,
@@ -46,36 +46,41 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
     super.dispose();
   }
 
-  List<String> _values(ComparisonCompany company) {
-    final field = widget.field;
-    return [
-      for (final metric in ComparisonMetric.values)
-        metric.displayApproved(company, field),
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
     final rows = ComparisonMetric.values.map((metric) => metric.label).toList();
-    final values = [for (final company in widget.companies) _values(company)];
+    final profiles = widget.companies
+        .map((company) => company.dartProfile)
+        .whereType<DartCompanyProfile>()
+        .toList();
+    final official = profiles.isNotEmpty;
+    final basisPeriod = profiles.length == widget.companies.length
+        ? DartCompanyProfile.commonPeriod(profiles)
+        : null;
+    DartFinancialPeriod? periodFor(DartCompanyProfile? profile) =>
+        basisPeriod == null
+        ? profile?.reference
+        : profile?.years.where(basisPeriod.sameBasis).firstOrNull;
+    final values = [
+      for (final company in widget.companies)
+        [
+          for (final metric in ComparisonMetric.values)
+            metric.displayApproved(
+              company,
+              widget.field,
+              comparisonPeriod: periodFor(company.dartProfile),
+            ),
+        ],
+    ];
     final textScale = math.max(
       1.0,
       MediaQuery.textScalerOf(context).scale(14) / 14,
     );
-    final official = widget.companies.any(
-      (company) => company.dartProfile != null,
-    );
-    final references = [
-      for (final company in widget.companies) company.dartProfile?.reference,
-    ];
-    final primary = references.firstOrNull;
-    final sameBasis =
-        primary != null &&
-        references.every((row) => row != null && primary.sameBasis(row));
+    final sameBasis = basisPeriod != null;
     final basis = [
       for (final company in widget.companies)
         if (company.dartProfile case final profile?)
-          '${company.name} · ${profile.reference?.basis ?? 'DART 자료 미확인'}'
+          '${company.name} · ${periodFor(profile)?.basis ?? 'DART 자료 미확인'}'
         else if (company.scope == null)
           '${company.name} · 회계 범위 미확인'
         else if (company.scope != comparisonScope)
@@ -122,10 +127,26 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
           if (official)
             for (final company in widget.companies)
               if (company.dartProfile case final profile?) ...[
-                if (profile.reference case final DartFinancialPeriod reference)
+                if (periodFor(profile) case final DartFinancialPeriod reference)
                   DartFilingLink(filing: reference.filing, lead: company.name),
-                if (profile.reportedSegment(widget.field.name) case final row?)
-                  Text('${company.name} · 공시 매출 항목 ${dartText(row['label'])}'),
+                for (final row
+                    in profile
+                        .disclosedSegments(widget.field.name)
+                        .where(
+                          (row) => row['year'] == profile.reference?.year,
+                        )) ...[
+                  Text(
+                    '${company.name} · ${dartText(row['label'])} · ${dartAmountLabel(row['amount'], row['currency'])} · '
+                    '${row['scope'] == 'CFS'
+                        ? '연결'
+                        : row['scope'] == 'OFS'
+                        ? '별도'
+                        : '범위 미확인'}'
+                    '${row['share'] is num ? ' · ${(row['share'] as num).toStringAsFixed(2)}%' : ''}',
+                  ),
+                  if (row['scopeDescription'] case final String description)
+                    Text(description),
+                ],
               ],
           const SizedBox(height: 8),
           LayoutBuilder(

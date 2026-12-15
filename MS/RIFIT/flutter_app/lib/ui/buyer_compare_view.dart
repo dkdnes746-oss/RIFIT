@@ -162,7 +162,8 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
   List<Widget> _direct(BuildContext context) {
     final selection = session.companies;
     final search = session.filter;
-    final comparisonField = search.field ?? RevenueField.logistics;
+    final comparisonField =
+        search.operation ?? search.field ?? RevenueField.logistics;
     final atLimit = selection.length >= comparisonLimit;
     final dartIds =
         selection
@@ -177,7 +178,12 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
         subtitle: '한눈에 읽는 비교표',
         description: '선택한 업체의 재무 규모와 수행 실적을 같은 기준으로 비교합니다.',
         sourceLabel: _officialSelected
-            ? 'OpenDART 승인 공시'
+            ? (selection.any(
+                    (company) =>
+                        company.dartProfile?.data['qaReviewed'] == true,
+                  )
+                  ? 'QA · OpenDART 원문 검증'
+                  : 'OpenDART 승인 공시')
             : _sampleSelected || widget.profiles.isEmpty
             ? '샘플 · 가상 데이터'
             : '승인 공시 및 샘플',
@@ -421,6 +427,7 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
         ),
         appliedFilter: search,
         hasSearch: true,
+        showOperationFilter: true,
         onSubmit: (filter) => setState(() => session.filter = filter),
       ),
       const SizedBox(height: 14),
@@ -452,7 +459,11 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(
-                    '${company.company.referenceSalesLabel}${widget.profiles.isEmpty ? '' : ' · ${company.dartProfile == null ? '샘플 · 가상 데이터' : 'OpenDART 승인 공시'}'}',
+                    '${company.company.referenceSalesLabel}${widget.profiles.isEmpty ? '' : ' · ${company.dartProfile == null
+                              ? '샘플 · 가상 데이터'
+                              : company.dartProfile?.data['qaReviewed'] == true
+                              ? 'QA · OpenDART 원문 검증'
+                              : 'OpenDART 승인 공시'}'}',
                   ),
                   trailing: OutlinedButton(
                     key: ValueKey('comparison-add-${company.id}'),
@@ -807,7 +818,28 @@ class _ComparisonOpinion extends StatelessWidget {
                   '${company.name} · ${profile.operations.any((row) => row['field'] == field.name) ? '${field.label} 공시 운영 근거 확인' : '${field.label} 운영 근거 미확인'}',
                 ),
             const SizedBox(height: 6),
-            const Text('발주 전 실제 수행 업무·운영 기간과 함께 재무의 결산기간·연결 범위·통화를 확인하세요.'),
+            if (field == RevenueField.contactCenter) ...[
+              const Text(
+                '회사별 공시 매출에 포함된 서비스 범위가 달라 부문 매출액과 비중으로 순위를 매길 수 없습니다.',
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                '상담센터 운영만 위탁할 때',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const Text(
+                '유사 상담 채널의 처리량, 상담 인력 배치, 교육·품질관리와 응대 수준을 확인하세요. 운영 인건비와 관리비를 구분한 견적을 요청하세요.',
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                '시스템 구축까지 맡길 때',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const Text(
+                '기존 상담 시스템과의 연동, AICC·클라우드의 구축 및 유지보수 범위, 데이터 반출과 전환 비용을 확인하세요. 구축비와 운영비를 나눠 검토하세요.',
+              ),
+            ] else
+              const Text('발주 전 실제 수행 업무·운영 기간과 함께 재무의 결산기간·연결 범위·통화를 확인하세요.'),
           ],
         ),
       );

@@ -106,7 +106,7 @@ class BuyerCompanyRecord {
       },
       reportedFields: {
         for (final field in RevenueField.values)
-          if (profile.reportedSegment(field.name) != null) field,
+          if (profile.referenceSegments(field.name).isNotEmpty) field,
       },
     );
   }

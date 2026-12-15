@@ -41,6 +41,7 @@ void main() {
 const navy = Color(0xFF17365D);
 const blue = Color(0xFF2563EB);
 const mist = Color(0xFFF4F7FB);
+const _liveDataQa = bool.fromEnvironment('RIFIT_LIVE_DATA_QA');
 const _rfpReviewBuild = bool.fromEnvironment('REFIT_RFP_REVIEW');
 const _privateRfpLive = bool.fromEnvironment('REFIT_BUYER_RFP_LIVE');
 
@@ -417,6 +418,9 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     );
     final routePath = state.uri.path;
     if (routePath == '/admin') {
+      if (_liveDataQa) {
+        return _inspectionBlocked('이 QA 환경에서는 관리자 콘솔을 사용할 수 없습니다.');
+      }
       return _adminScreen(context, state, checkingAccess);
     }
     final inspection = state.uri.queryParameters['inspection'];
@@ -525,7 +529,9 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
           comparisonRecommendation: routePath == comparisonRecommendationPath,
           notice: notice,
           inspection: inspection != null,
-          onAdmin: inspection != null || model.account?.platformAdmin == true
+          onAdmin:
+              !_liveDataQa &&
+                  (inspection != null || model.account?.platformAdmin == true)
               ? () => context.go('/admin')
               : null,
           onLeave: inspection == null ? _leave : () => context.go('/admin'),
@@ -676,6 +682,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
           ? (role) => _signIn(model!, localRole: role)
           : null,
       publicRolePreview: _canChoosePublicRole(state.uri),
+      showAdmin: !_liveDataQa,
       onOpenSample: _entryConfig.showSampleEntries
           ? () => context.go('/sample', extra: state.uri)
           : null,

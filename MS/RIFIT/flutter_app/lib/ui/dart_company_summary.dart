@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../company_summary/buyer_company_catalog.dart';
-import '../company_summary/dashboard.dart' show summaryCard, summaryNumber;
+import '../company_summary/dashboard.dart' show summaryNumber;
 import '../data/dart_company_profile.dart';
 import '../data/models.dart';
 import '../onboarding/components.dart' show blue, navy;
@@ -15,7 +15,7 @@ String dartAmountLabel(Object? value, Object? currency) {
   if (currency == 'KRW') {
     return value != 0 && value.abs() < 1e7
         ? '${value.toStringAsFixed(0)}원'
-        : '${summaryNumber(value / 1e8)}억 원';
+        : '${(value / 1e8).toStringAsFixed(2)}억 원';
   }
   return '${summaryNumber(value.toDouble())} ${dartText(currency, '')}'.trim();
 }
@@ -145,7 +145,13 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _section(profile.name, [
-          StatusLabel(profile.isCatalog ? '공시 기반 정보' : 'OpenDART · 관리자 검토 완료'),
+          StatusLabel(
+            profile.data['qaReviewed'] == true
+                ? 'QA · OpenDART 원문 검증'
+                : profile.isCatalog
+                ? '공시 기반 정보'
+                : 'OpenDART · 관리자 검토 완료',
+          ),
           if (profile.sourceCheckedAt case final date?)
             Text(
               '자료 기준일 · ${DateTime.tryParse(date)?.toUtc().add(const Duration(hours: 9)).toIso8601String().split('T').first ?? date} (KST)',
@@ -185,26 +191,38 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
           ),
           const SizedBox(height: 8),
           if (periods.isEmpty) const Text('DART 자료 미확인'),
+          if (periods.isNotEmpty)
+            Table(
+              columnWidths: const {0: FlexColumnWidth(.8)},
+              defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+              border: const TableBorder(
+                horizontalInside: BorderSide(color: Color(0xffe4ebf5)),
+              ),
+              children: [
+                TableRow(
+                  children: [
+                    for (final label in ['회계연도', '매출액', '영업이익'])
+                      _financeCell(label, heading: true),
+                  ],
+                ),
+                for (final row in periods)
+                  TableRow(
+                    children: [
+                      _financeCell('${row.year}년'),
+                      _financeCell(dartAmountLabel(row.sales, row.currency)),
+                      _financeCell(dartAmountLabel(row.profit, row.currency)),
+                    ],
+                  ),
+              ],
+            ),
           for (final row in periods) ...[
             const Divider(),
             Text(
-              row.basis,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            Text(
-              '결산기간 ${dartText(row.period['start'])} ~ ${dartText(row.period['end'])} · '
-              '회계 기준 ${row.accounting ?? '미확인'}',
+              '${row.year}년 · 결산기간 ${dartText(row.period['start'])} ~ ${dartText(row.period['end'])} · '
+              '${row.accounting ?? '회계 기준 미확인'}',
             ),
             if (row.data['status'] == 'unverified')
               const Text('수치의 결산기간 확인 필요'),
-            Wrap(
-              spacing: 18,
-              runSpacing: 6,
-              children: [
-                _metric(row, 'sales', '매출액', row.sales),
-                _metric(row, 'profit', '영업이익', row.profit),
-              ],
-            ),
             DartFilingLink(filing: row.filing),
           ],
           if (series.length >= 2) ...[
@@ -278,6 +296,8 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
                   }} · '
                   '공시 ${dartText(row['reportedValue'])} ${dartText(row['unit'], '')}',
             ),
+            if (row['scopeDescription'] case final String scopeDescription)
+              Text(scopeDescription),
             if (row['share'] case final num share)
               Align(
                 alignment: Alignment.centerLeft,
@@ -294,9 +314,7 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
-                        '전체 매출 대비 ${summaryNumber(share.toDouble())}%',
-                      ),
+                      child: Text('전체 매출 대비 ${share.toStringAsFixed(2)}%'),
                     ),
                   ],
                 ),
@@ -327,33 +345,13 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
     );
   }
 
-  Widget _metric(
-    DartFinancialPeriod row,
-    String key,
-    String label,
-    num? value,
-  ) {
-    final origin = dartMap(dartMap(row.data['sources'])[key]);
-    return DecoratedBox(
-      decoration: summaryCard(color: const Color(0xfff4f7fb)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '$label ${value == null && row.data['status'] == 'unverified' ? '확인 필요' : dartAmountLabel(value, row.currency)}',
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-            ),
-            if (origin.isNotEmpty)
-              Text(
-                '${dartText(origin['source'])} · 원문 단위 ${dartText(origin['unit'])}',
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _financeCell(String value, {bool heading = false}) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 5),
+    child: Text(
+      value,
+      style: TextStyle(fontWeight: heading ? FontWeight.w700 : FontWeight.w400),
+    ),
+  );
 
   Widget _evidence(Json row, String title, {String? body}) {
     final filing = dartMap(row['filing']);

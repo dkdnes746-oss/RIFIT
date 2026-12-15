@@ -94,11 +94,17 @@ enum ComparisonMetric {
     );
   }
 
-  String displayApproved(ComparisonCompany company, RevenueField field) {
+  String displayApproved(
+    ComparisonCompany company,
+    RevenueField field, {
+    DartFinancialPeriod? comparisonPeriod,
+  }) {
     final profile = company.dartProfile;
     if (profile == null) return display(read(company, field));
-    final period = profile.reference;
+    final period = comparisonPeriod ?? profile.reference;
     final segment = profile.reportedSegment(field.name);
+    final segmentCurrency = segment?['currency'];
+    final currency = isFieldFinancial ? segmentCurrency : period?.currency;
     final amount = switch (this) {
       sales => period?.sales,
       profit => period?.profit,
@@ -113,21 +119,23 @@ enum ComparisonMetric {
     };
     if (amount != null) {
       if (this == margin || this == fieldShare) {
-        return '${amount != 0 && amount.abs() < 0.1 ? amount.toStringAsPrecision(2) : summaryNumber(amount.toDouble())}%';
+        return '${amount != 0 && amount.abs() < 0.1 ? amount.toStringAsPrecision(2) : amount.toStringAsFixed(2)}%';
       }
-      if (period?.currency == 'KRW' && amount != 0 && amount.abs() < 1e7) {
+      if (currency == 'KRW' && amount != 0 && amount.abs() < 1e7) {
         return '${amount.toStringAsFixed(0)}원';
       }
-      return period?.currency == 'KRW'
-          ? summaryNumber(amount / 1e8)
-          : '${summaryNumber(amount.toDouble())} ${period?.currency ?? ''}'
-                .trim();
+      return currency == 'KRW'
+          ? (amount / 1e8).toStringAsFixed(2)
+          : '${summaryNumber(amount.toDouble())} ${currency ?? ''}'.trim();
     }
     return switch (this) {
       work when profile.operations.any((row) => row['field'] == field.name) =>
         '공시상 운영 확인',
       fieldShare when segment != null => '비중 기준 미확인',
-      fieldSales || fieldShare => '분야별 매출 미공시',
+      fieldSales || fieldShare =>
+        profile.disclosedSegments(field.name).isEmpty
+            ? '분야별 매출 미공시'
+            : '공시 항목 별도 표시',
       sales || profit => period == null ? 'DART 자료 미확인' : '미공시',
       _ => '미확인',
     };
