@@ -1,0 +1,429 @@
+import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
+
+const pages = {
+  rfp: ['RFP등록', '/rfp/register'],
+  showroom: ['BPO 기업 홍보관', '/work/buyer/showroom'],
+  companies: ['기업정보 대시보드', '/work/buyer/companies'],
+  compare: ['업체 비교 · 직접선택', '/work/buyer/compare'],
+  review: ['계약·후기', '/work/buyer/buyerReviews'],
+  bids: ['입찰 공고', '/work/vendor/bids'],
+  prepare: ['Workspace · RFP 진행 현황', '/archive/new'],
+  workspace: ['Workspace · RFP 진행 현황', '/work/vendor/inbox'],
+  history: ['입찰 이력', '/work/vendor/history'],
+};
+
+const rfp = {
+  stage: 'RFP 등록', page: 'rfp',
+  task: '필요한 운영 범위와 입찰 조건을 정리해 제안요청서를 등록해요.',
+  keywords: ['업무 범위', '입찰 조건', 'RFP 첨부'],
+  note: '체험판에서는 제안요청서가 비공개 문서로 등록돼요.',
+};
+const shortlist = {
+  stage: '관심기업 찜', page: 'showroom',
+  task: '업무 분야와 서비스 키워드로 운영사를 찾고 후보를 저장해요.',
+  keywords: ['업무 분야', '서비스 키워드', '기업 찜'],
+};
+const review = {
+  stage: '후기 작성', page: 'review',
+  task: '계약을 마친 운영사에 별점과 후기를 남겨요.',
+  keywords: ['계약 완료', '별점', '후기 작성'],
+  note: '샘플 계약으로 후기 작성을 체험할 수 있어요.',
+};
+const vendorPreparation = {
+  stage: '입찰 준비 만들기', page: 'prepare',
+  task: '찜한 공고를 불러오거나 공고 정보를 직접 입력해 준비 업무함을 만들어요.',
+  keywords: ['새 입찰 준비', '찜한 공고 불러오기', '구비서류'],
+};
+const vendorFiles = {
+  stage: '제출서류 준비', page: 'workspace',
+  task: '업무함을 열어 구비서류를 확인하고 준비한 파일을 첨부해요.',
+  keywords: ['업무함 열기', '서류 확인', '파일 첨부'],
+};
+const vendorRecord = {
+  stage: '제출 기록 남기기', page: 'workspace',
+  task: '공고에서 안내한 방법으로 제안서를 제출한 뒤, 실제 제출 내역을 업무함에 기록해요.',
+  keywords: ['제출 일시', '최종 제안서', '접수증'],
+};
+const vendorHistory = {
+  stage: '입찰 이력 확인', page: 'history',
+  task: '공고명으로 지난 입찰을 찾아 제출 기록과 보관한 파일을 다시 열어요.',
+  keywords: ['공고명 검색', '제출 기록', '지난 파일'],
+};
+
+const flows = {
+  buyer: {
+    open: [
+      rfp,
+      shortlist,
+      {
+        stage: '입찰 안내', title: '관심기업에 안내 메일',
+        task: '공고 공개 후 참여를 안내할 관심기업을 선택하는 단계예요.',
+        keywords: ['공개 공고', '관심기업', '안내 메일'],
+        note: '공고 공개 연결과 리핏 내 메일 발송은 확인이 필요해요.',
+      },
+      {
+        stage: '지원 제안서 받기', title: '제안서 접수',
+        task: '응찰 기업이 보낸 제안서와 구비서류를 모으는 단계예요.',
+        keywords: ['지원 기업', '제안서', '접수 현황'],
+        note: '리핏 내 제안서 접수는 확인이 필요해요.',
+      },
+      {
+        stage: '지원업체 비교', page: 'compare',
+        task: '접수한 제안과 함께 확인할 운영사를 직접 선택해 수행 실적과 재무를 비교해요.',
+        keywords: ['업체 직접선택', '유사 실적', '재무 비교'],
+        note: '지원업체 목록 자동 연결은 확인이 필요해요.',
+      },
+      {
+        stage: '심사·선정', title: '운영사 심사·선정',
+        task: '제안 내용과 비교 결과를 검토해 운영사를 결정하는 단계예요.',
+        keywords: ['평가 기준', '제안 검토', '운영사 결정'],
+        note: '리핏 내 심사와 선정 결과 관리는 확인이 필요해요.',
+      },
+      review,
+    ],
+    invite: [
+      {
+        stage: '조건으로 기업 찾기', page: 'companies',
+        task: '회사명, 매출규모·매출포지션으로 찾아보고 주력 분야와 수행 실적을 살펴봐요.',
+        keywords: ['회사명 검색', '매출규모', '주력 분야'],
+      },
+      shortlist,
+      {
+        stage: '초대 후보 비교', page: 'compare',
+        task: '찜한 기업을 불러와 같은 기준으로 실적과 재무 정보를 검토해요.',
+        keywords: ['찜한 기업 불러오기', '수행 실적', '재무 비교'],
+      },
+      rfp,
+      {
+        stage: '지명 초대 발송', title: '선택한 기업에 입찰 초대',
+        task: '참여를 요청할 기업을 정하고 입찰 조건과 제출 기한을 전달하는 단계예요.',
+        keywords: ['초대 대상', '제출 기한', '지명 안내'],
+        note: '리핏 내 지명 초대 발송은 확인이 필요해요.',
+      },
+      {
+        stage: '제안 검토·선정', title: '지명 제안서 검토',
+        task: '초대한 기업의 제안서를 검토하고 운영사를 결정하는 단계예요.',
+        keywords: ['제안서 접수', '조건 검토', '운영사 결정'],
+        note: '리핏 내 제안서 접수와 선정 결과 관리는 확인이 필요해요.',
+      },
+      review,
+    ],
+  },
+  supplier: {
+    open: [
+      {
+        stage: '입찰공고 찾기·찜', page: 'bids',
+        task: '우리 업무 분야에 맞는 공고에서 조건과 마감일을 확인하고 찜해요.',
+        keywords: ['공고 검색', '마감일', '공고 찜'],
+        note: '민간기업 공고 열람은 구독 대상이에요.',
+      },
+      vendorPreparation, vendorFiles, vendorRecord, vendorHistory,
+    ],
+    invite: [
+      {
+        stage: '지명 안내 확인', title: '받은 입찰 안내 확인',
+        task: '안내받은 업무 범위, 참가 조건과 제출 일정을 검토해 참여 여부를 정해요.',
+        keywords: ['안내 메일', '참가 조건', '제출 기한'],
+        note: '리핏 내 지명 초대 수신은 확인이 필요해요.',
+      },
+      {
+        ...vendorPreparation,
+        task: '받은 안내문을 보고 공고명, 발주처, 마감일과 필요한 서류를 직접 입력해요.',
+        keywords: ['새 입찰 준비', '직접 입력', '구비서류'],
+      },
+      vendorFiles, vendorRecord, vendorHistory,
+    ],
+  },
+};
+
+const mapSize = 320;
+const bentMapStops = [
+  { x: 26, y: 48, label: 'top-start' },
+  { x: 149, y: 48, label: 'bottom', path: 'H 149' },
+  { x: 276, y: 99, label: 'left', path: 'H 237 Q 276 48 276 85 V 99' },
+  { x: 170, y: 150, label: 'bottom', path: 'V 112 Q 276 150 237 150 H 170' },
+  { x: 52, y: 192, label: 'right', path: 'H 89 Q 52 150 52 186 V 192' },
+  { x: 142, y: 252, label: 'top', path: 'V 215 Q 52 252 89 252 H 142' },
+  { x: 280, y: 272, label: 'bottom-end', path: 'H 224 Q 242 252 251 262 Q 261 272 280 272' },
+];
+
+const rMapStops = [
+  { x: 71, y: 263, label: 'bottom' },
+  { x: 71, y: 218, label: 'r-stem', path: 'V 218' },
+  { x: 84, y: 44, label: 'r-shoulder', path: 'V 57 Q 71 44 84 44' },
+  { x: 164, y: 44, label: 'r-crown', path: 'H 164' },
+  { x: 253, y: 102, label: 'left', path: 'H 191 C 236 44 253 70 253 102' },
+  { x: 143, y: 154, label: 'r-junction', path: 'C 253 132 226 154 190 154 H 143' },
+  { x: 238, y: 263, label: 'bottom', path: 'H 76 Q 65 154 76 162 L 238 263' },
+];
+
+function pressed(buttons, selected) {
+  buttons.forEach(button => button.setAttribute('aria-pressed', String(button === selected)));
+}
+
+function mountWorkflow() {
+  const root = document.querySelector('[data-workflow]');
+  const mapStops = root.dataset.routeShape === 'r' ? rMapStops : bentMapStops;
+  const roleButtons = [...root.querySelectorAll('[data-side]')];
+  const modeButtons = [...root.querySelectorAll('[data-mode]')];
+  const panel = root.querySelector('#workflow-panel');
+  const route = root.querySelector('.workflow-route');
+  const mapPath = route.querySelector('.workflow-map-line');
+  const mapProgress = route.querySelector('.workflow-map-progress');
+  const light = route.querySelector('.workflow-light');
+  const list = root.querySelector('.workflow-steps');
+  const detail = root.querySelector('.workflow-detail');
+  const label = detail.querySelector('.workflow-detail-label');
+  const tabName = detail.querySelector('h3');
+  const task = detail.querySelector('.workflow-task');
+  const keywords = detail.querySelector('.workflow-keywords');
+  const note = detail.querySelector('.workflow-note');
+  const link = detail.querySelector('.workflow-open');
+  const play = root.querySelector('[data-flow-play]');
+  const progress = root.querySelector('.workflow-progress');
+  const announcement = root.querySelector('[data-flow-announcement]');
+  const community = root.querySelector('[data-community]');
+  const consulting = root.querySelector('[data-consulting]');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const readingTime = 2250;
+  let role = 'buyer';
+  let mode = 'open';
+  let current = 0;
+  let nextTimer = 0;
+  let travelFrame = 0;
+  let playing = false;
+  let steps;
+  let stageButtons;
+  let distances;
+  let routeLength;
+
+  function workspace(path) {
+    const account = role === 'supplier' ? 'vendor' : 'buyer';
+    return './blue-workspace/?role=' + account + '&v=buyer-drawer#' + path;
+  }
+
+  function updateControl() {
+    play.textContent = reducedMotion.matches ? '다음 단계' : playing ? '흐름 멈추기' : '처음부터 보기';
+  }
+
+  function drawMap() {
+    const first = mapStops[0];
+    const measure = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const origin = `M ${first.x} ${first.y}`;
+    let path = origin;
+    const allDistances = [0];
+    for (const stop of mapStops.slice(1)) {
+      path += ` ${stop.path}`;
+      measure.setAttribute('d', path);
+      allDistances.push(measure.getTotalLength());
+    }
+    mapPath.setAttribute('d', path);
+    mapProgress.setAttribute('d', path);
+    routeLength = allDistances.at(-1);
+    const indices = role === 'buyer' ? [0, 1, 2, 3, 4, 5, 6] : [0, 2, 3, 4, 6];
+    distances = indices.map(index => allDistances[index]);
+    return indices.map(index => mapStops[index]);
+  }
+
+  function moveLight(distance) {
+    const point = mapPath.getPointAtLength(distance);
+    light.style.left = `${100 * point.x / mapSize}%`;
+    light.style.top = `${100 * point.y / mapSize}%`;
+    mapProgress.style.strokeDasharray = `${distance / routeLength} 1`;
+    mapProgress.style.visibility = distance > 0 ? 'visible' : 'hidden';
+  }
+
+  function show(index, announce = false) {
+    current = index;
+    const { stage, page, title, task: description, keywords: tags, note: explanation } = steps[index];
+    const destination = pages[page];
+    stageButtons.forEach((button, order) => {
+      if (order === index) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
+    });
+    label.textContent = destination ? '리핏에서 여는 탭' : '기능 확인 필요';
+    tabName.textContent = destination ? destination[0] : title;
+    task.textContent = description;
+    keywords.replaceChildren(...tags.map(text => {
+      const row = document.createElement('li');
+      row.textContent = text;
+      return row;
+    }));
+    note.hidden = !explanation;
+    note.textContent = explanation || '';
+    detail.toggleAttribute('data-pending', !destination);
+    link.hidden = !destination;
+    if (destination) link.href = workspace(destination[1]);
+    else link.removeAttribute('href');
+    progress.textContent = `${index + 1} / ${steps.length} 단계`;
+    if (announce) announcement.textContent = `${stage}. ${tabName.textContent}.`;
+  }
+
+  function stop() {
+    clearTimeout(nextTimer);
+    cancelAnimationFrame(travelFrame);
+    route.removeAttribute('data-moving');
+    if (distances) moveLight(distances[current]);
+    playing = false;
+    updateControl();
+  }
+
+  function arrive(index, announce) {
+    route.removeAttribute('data-moving');
+    show(index, announce);
+    detail.removeAttribute('data-arrival');
+    requestAnimationFrame(() => detail.setAttribute('data-arrival', ''));
+    if (playing) queueNext();
+  }
+
+  function travel(index, announce = false) {
+    const start = distances[current];
+    const end = distances[index];
+    if (index === current || reducedMotion.matches) {
+      moveLight(end);
+      arrive(index, announce);
+      return;
+    }
+    route.setAttribute('data-moving', '');
+    const duration = Math.min(960, Math.max(450, Math.abs(end - start) * 2));
+    const started = performance.now();
+    function frame(now) {
+      const progress = Math.min(1, (now - started) / duration);
+      const eased = (1 - Math.cos(Math.PI * progress)) / 2;
+      moveLight(start + (end - start) * eased);
+      if (progress < 1) travelFrame = requestAnimationFrame(frame);
+      else arrive(index, announce);
+    }
+    travelFrame = requestAnimationFrame(frame);
+  }
+
+  function queueNext() {
+    if (current >= steps.length - 1) {
+      playing = false;
+      updateControl();
+      return;
+    }
+    nextTimer = setTimeout(() => travel(current + 1), readingTime);
+  }
+
+  function render(auto = false) {
+    stop();
+    steps = flows[role][mode];
+    const stops = drawMap();
+    stageButtons = steps.map(({ stage }, index) => {
+      const { x, y, label: placement } = stops[index];
+      const row = document.createElement('li');
+      row.dataset.label = placement;
+      row.style.setProperty('--map-x', `${100 * x / mapSize}%`);
+      row.style.setProperty('--map-y', `${100 * y / mapSize}%`);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = stage;
+      button.addEventListener('click', () => {
+        stop();
+        travel(index, true);
+      });
+      row.append(button);
+      return row;
+    });
+    list.replaceChildren(...stageButtons);
+    stageButtons = stageButtons.map(row => row.firstElementChild);
+    moveLight(0);
+    show(0, auto);
+    if (auto && !reducedMotion.matches) {
+      playing = true;
+      updateControl();
+      queueNext();
+    }
+  }
+
+  function selectRole(button) {
+    role = button.dataset.side;
+    roleButtons.forEach(item => {
+      item.tabIndex = item === button ? 0 : -1;
+      item.setAttribute('aria-selected', String(item === button));
+    });
+    panel.setAttribute('aria-labelledby', button.id);
+    community.href = workspace(role === 'buyer' ? '/work/buyer/buyerCommunity' : '/work/vendor/vendorCommunity');
+    consulting.hidden = role === 'supplier';
+    render(true);
+  }
+
+  roleButtons.forEach(button => button.addEventListener('click', () => selectRole(button)));
+  root.querySelector('[role="tablist"]').addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const index = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : role === 'buyer' ? 1 : 0;
+    roleButtons[index].focus();
+    selectRole(roleButtons[index]);
+  });
+  modeButtons.forEach(button => button.addEventListener('click', () => {
+    mode = button.dataset.mode;
+    pressed(modeButtons, button);
+    render(true);
+  }));
+
+  play.addEventListener('click', () => {
+    if (reducedMotion.matches) {
+      travel((current + 1) % steps.length, true);
+    } else if (playing) {
+      stop();
+    } else {
+      render(true);
+    }
+  });
+  detail.addEventListener('focusin', () => {
+    if (playing) stop();
+  });
+  reducedMotion.addEventListener('change', stop);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop();
+  });
+  updateControl();
+  render();
+}
+
+mountWorkflow();
+mountOnboardingSamples(pressed);
+
+const summaryCharts = document.querySelector('.summary-trends');
+const summaryTrends = [...summaryCharts.querySelectorAll('[data-summary-trend]')];
+const summaryChoices = [...document.querySelectorAll('[data-summary-choice]')];
+const signedPercent = new Intl.NumberFormat('ko-KR', {
+  style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero',
+});
+
+summaryChoices.forEach(button => {
+  button.addEventListener('click', () => {
+    pressed(summaryChoices, button);
+    summaryCharts.dataset.activeTrend = button.dataset.summaryChoice;
+  });
+});
+
+summaryTrends.forEach(trend => {
+  const buttons = [...trend.querySelectorAll('[data-year]')];
+  const amounts = buttons.map(button => Number(button.querySelector('.summary-value').textContent));
+  const caption = trend.querySelector('[data-summary-delta]');
+  buttons.forEach((button, index) => {
+    button.addEventListener('click', () => {
+      pressed(buttons, button);
+      const previous = amounts[index - 1];
+      const rate = previous ? (amounts[index] - previous) / Math.abs(previous) : null;
+      const year = `${button.dataset.year}년`;
+      caption.textContent = rate == null ? year : `${year} · ${signedPercent.format(rate).replace('-', '−')}`;
+      caption.setAttribute('aria-label', rate == null ? '선택한 연도' : '전년 대비 변화');
+      trend.toggleAttribute('data-decline', rate < 0);
+    });
+  });
+});
+
+if ('IntersectionObserver' in window) {
+  const entrance = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.setAttribute('data-entering', '');
+      entrance.unobserve(entry.target);
+    }
+  }, { threshold: .4 });
+  summaryTrends.forEach(trend => entrance.observe(trend));
+}
