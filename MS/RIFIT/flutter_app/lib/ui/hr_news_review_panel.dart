@@ -12,6 +12,7 @@ const _newsTopics = {
   'safety': '산업안전',
   'relations': '노사관계',
   'employment': '고용지원',
+  'bpo': 'BPO 업계',
 };
 const _newsKind = {
   'article': '업계 뉴스',
@@ -344,6 +345,10 @@ class _NewsEditorState extends State<_NewsEditor> {
       .toSet();
   late var _kind = dartText(widget.item['kind'], 'article');
   late var _important = widget.item['important'] != null;
+  late final _reason = TextEditingController(
+    text: dartText(dartMap(widget.item['important'])['verifiedReason'], ''),
+  );
+  late var _reasonChecked = _reason.text.isNotEmpty;
   bool _topicMissing = false;
   bool get _manual => widget.item.isEmpty || widget.item['source'] == 'manual';
 
@@ -354,6 +359,7 @@ class _NewsEditorState extends State<_NewsEditor> {
       _media,
       _url,
       _date,
+      _reason,
       ..._notes.values.map((row) => row.$2),
     ]) {
       controller.dispose();
@@ -385,7 +391,14 @@ class _NewsEditorState extends State<_NewsEditor> {
       'postedOn': _date.text,
       'topics': _topics.toList(),
       'important': _important
-          ? {for (final entry in _notes.entries) entry.key: entry.value.$2.text}
+          ? {
+              for (final entry in _notes.entries)
+                entry.key: entry.value.$2.text,
+              if (_reasonChecked && _kind != 'law') ...{
+                'verifiedReason': _reason.text,
+                'sourceChecked': true,
+              },
+            }
           : null,
     });
   }
@@ -427,6 +440,7 @@ class _NewsEditorState extends State<_NewsEditor> {
             const Text('업무 주제'),
             Wrap(
               spacing: 6,
+              runSpacing: 6,
               children: [
                 for (final entry in _newsTopics.entries)
                   FilterChip(
@@ -465,6 +479,21 @@ class _NewsEditorState extends State<_NewsEditor> {
                     hintText: '원문에서 확인한 사항만 입력',
                   ),
                 ),
+            if (_important && _kind != 'law') ...[
+              TextField(
+                controller: _reason,
+                maxLength: 160,
+                decoration: const InputDecoration(labelText: '실무상 중요한 이유 한 줄'),
+                onChanged: (_) => setState(() => _reasonChecked = false),
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('위 문장이 원문에서 확인됨'),
+                value: _reasonChecked,
+                onChanged: (value) =>
+                    setState(() => _reasonChecked = value == true),
+              ),
+            ],
           ],
         ),
       ),

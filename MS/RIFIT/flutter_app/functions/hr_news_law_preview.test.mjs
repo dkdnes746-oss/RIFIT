@@ -44,6 +44,11 @@ export function fixtureLawFetch(url) {
 
 const reviewLinks = [
   {
+    id: 'qa-yna-logistics-night-work', kind: 'article', topics: ['wage', 'safety', 'bpo'], postedOn: '2026-11-30',
+    sourceName: '연합뉴스', title: '초심야 근무 권고안을 살피는 물류업계',
+    url: 'https://www.yna.co.kr/view/AKR20261130108700030',
+  },
+  {
     id: 'qa-moel-outsourcing', kind: 'policy', topics: ['dispatch', 'bpo'], postedOn: '2026-09-08',
     sourceName: '고용노동부', title: '공공부문 도급 노동자 보호지침 시행 안내',
     url: 'https://moel.go.kr/news/enews/report/enewsView.do?news_seq=19901',

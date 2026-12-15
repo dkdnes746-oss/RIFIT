@@ -6,7 +6,7 @@ import 'package:rifit/ui/hr_news_review_panel.dart';
 
 void main() {
   testWidgets(
-    'admin registers a link and explicitly approves a pending story on mobile',
+    'admin reviews a link and adds the BPO topic to a published story on mobile',
     (tester) async {
       tester.view.physicalSize = const Size(390, 850);
       tester.view.devicePixelRatio = 1;
@@ -14,17 +14,19 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       Json? item;
       bool approved = false;
+      int revision = 1;
       final store = PlatformAdminStore((name, [body = const {}]) async {
         expect(name, 'adminHrNews');
         return switch (body['action']) {
           'list' => {
             'rows': [
-              if (item != null && !approved)
+              if (item != null &&
+                  (body['state'] == 'approved' ? approved : !approved))
                 {
                   'id': 'story-1',
-                  'revision': 1,
-                  'state': 'pending',
-                  'published': false,
+                  'revision': revision,
+                  'state': approved ? 'approved' : 'pending',
+                  'published': approved || revision > 1,
                   'item': item,
                 },
             ],
@@ -36,10 +38,23 @@ void main() {
             expect(item?['kind'], 'article');
             return {'state': 'pending'};
           }(),
+          'edit' => () {
+            expect(body['id'], 'story-1');
+            expect(body['revision'], 2);
+            final revised = Map<String, dynamic>.from(body['item'] as Map);
+            expect(revised['topics'], ['relations', 'bpo']);
+            expect(revised['title'], item?['title']);
+            expect(revised['url'], item?['url']);
+            item = revised;
+            revision++;
+            approved = false;
+            return {'state': 'pending'};
+          }(),
           'publish' => () {
             expect(body['id'], 'story-1');
-            expect(body['revision'], 1);
+            expect(body['revision'], revision);
             expect(body['confirmed'], true);
+            revision++;
             approved = true;
             return {'state': 'approved'};
           }(),
@@ -88,6 +103,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(approved, isTrue);
       expect(find.text('검토한 소식을 공개했습니다.'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, '공개 승인'));
+      await tester.pumpAndSettle();
+      final edit = find.text('검토 내용 수정');
+      if (edit.evaluate().isEmpty) {
+        final story = find.text('가상 노사관계 기사');
+        await tester.ensureVisible(story);
+        await tester.tap(story);
+        await tester.pumpAndSettle();
+      }
+      await tester.ensureVisible(edit);
+      await tester.tap(edit);
+      await tester.pumpAndSettle();
+      final bpo = find.widgetWithText(FilterChip, 'BPO 업계');
+      await tester.ensureVisible(bpo);
+      await tester.tap(bpo);
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilterChip>(bpo).selected, isTrue);
+      await tester.tap(find.text('검토 대기로 저장'));
+      await tester.pumpAndSettle();
+      expect(approved, isFalse);
+      expect(revision, 3);
       expect(tester.takeException(), isNull);
     },
   );
