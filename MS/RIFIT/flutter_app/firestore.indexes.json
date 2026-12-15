@@ -1,6 +1,23 @@
 {
   "indexes": [
     {
+      "collectionGroup": "rifitHrNewsPublic",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "tab", "order": "ASCENDING" },
+        { "fieldPath": "postedOn", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "rifitHrNewsPublic",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "tab", "order": "ASCENDING" },
+        { "fieldPath": "topics", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "postedOn", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "rifitBids",
       "queryScope": "COLLECTION",
       "fields": [

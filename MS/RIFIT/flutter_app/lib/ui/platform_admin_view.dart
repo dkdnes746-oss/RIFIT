@@ -5,6 +5,7 @@ import '../data/platform_admin.dart';
 import 'app.dart' show PageHeading, PageSurface, Panel, StatusLabel;
 import 'dart_catalog_panel.dart';
 import 'dart_review_panel.dart';
+import 'hr_news_review_panel.dart';
 
 class PlatformAdminView extends StatefulWidget {
   const PlatformAdminView({
@@ -107,6 +108,8 @@ class _PlatformAdminViewState extends State<PlatformAdminView> {
         _operations(context, data),
         const SizedBox(height: 22),
         DartCatalogPanel(store: widget.store),
+        const SizedBox(height: 22),
+        HrNewsReviewPanel(store: widget.store),
         const SizedBox(height: 22),
         _companyList(context),
         if (_detail case final detail?) ...[

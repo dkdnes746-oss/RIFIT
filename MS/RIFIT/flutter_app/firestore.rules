@@ -57,6 +57,10 @@ service cloud.firestore {
     match /rifitDartCorpCodes/{record=**} { allow read, write: if false; }
     match /rifitDartProfiles/{record=**} { allow read, write: if false; }
     match /rifitDartCatalog/{record=**} { allow read, write: if false; }
+    match /rifitHrNewsDrafts/{record=**} { allow read, write: if false; }
+    match /rifitHrNewsPublic/{record=**} { allow read, write: if false; }
+    match /rifitHrNewsKeys/{record=**} { allow read, write: if false; }
+    match /rifitHrNewsSources/{record=**} { allow read, write: if false; }
 
     match /rifitUsers/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;

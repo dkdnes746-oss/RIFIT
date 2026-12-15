@@ -26,6 +26,9 @@ class PlatformAdminStore {
         'action': action,
       });
 
+  Future<Json> hrNews(String action, [Json options = const {}]) =>
+      _call('adminHrNews', {...options, 'action': action});
+
   Future<String> start(CompanyRole role, {required bool paid}) async {
     final data = await _call('startPlatformInspection', {
       'role': role.name,

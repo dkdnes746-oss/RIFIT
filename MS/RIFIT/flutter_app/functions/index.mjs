@@ -6,7 +6,7 @@ import { FieldPath, FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { warn } from 'firebase-functions/logger';
 import { defineSecret } from 'firebase-functions/params';
-import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 
 import {
@@ -22,6 +22,8 @@ import { companyDeckHandlers } from './company_deck.mjs';
 import { inspectionCollections, platformAdminHandlers } from './platform_admin.mjs';
 import { dartCollections, dartProfileHandlers } from './dart_profiles.mjs';
 import { openDartClient } from './opendart_api.mjs';
+import { hrNewsHandlers } from './hr_news.mjs';
+import { hrNewsCollectors } from './hr_news_sources.mjs';
 
 initializeApp();
 const db = getFirestore();
@@ -174,6 +176,16 @@ export const checkDartFilings = onSchedule({
   ...common, maxInstances: 1, timeoutSeconds: 540, memory: '512MiB',
   schedule: '20 7 * * *', timeZone: 'Asia/Seoul', secrets: [openDartSecret],
 }, dart.scheduled);
+
+const hrNews = hrNewsHandlers({ db, platform, need, sourceCollectors: () => hrNewsCollectors({
+  disabled: new Set((process.env.RIFIT_HR_NEWS_DISABLED ?? '').split(',').map(id => id.trim())),
+}) });
+export const adminHrNews = callable(hrNews.admin);
+export const publicHrNews = onRequest({ ...common, invoker: 'public' }, hrNews.publicHttp);
+export const syncHrNews = onSchedule({
+  ...common, maxInstances: 1, schedule: '10 8 * * *', timeZone: 'Asia/Seoul',
+  timeoutSeconds: 540,
+}, hrNews.sync);
 
 const vendorBids = vendorBidHandlers({
   db, company, need, bucket: () => getStorage().bucket(), documentId: FieldPath.documentId(),

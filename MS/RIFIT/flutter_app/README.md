@@ -78,3 +78,10 @@ Firebase Web 설정은 기존 `rifit-fb9a1`의 `RIFIT Flutter Web`을 사용합�
 로컬 검수 데이터는 `demo-rifit-dart-qa` Firestore 에뮬레이터의 스냅샷으로 유지합니다. 운영 반영을 승인받으면 대상 Firebase의 규칙, 서버 함수, 웹 빌드를 반영한 뒤 운영 관리자 권한으로 법인 연결·근거 검토·승인을 다시 진행합니다.
 
 MS 검수용과 공유 APP은 `rifit-fb9a1` 서버를 공유합니다. 두 사이트의 웹 빌드와 배포는 [MS 호스팅 안내](../../blue/README.md)를 따릅니다. OpenDART 인증키는 프로젝트의 Secret Manager에 `RIFIT_OPENDART_API_KEY`로 등록합니다. 관리자 검토를 시작하려면 해당 운영 계정에 플랫폼 관리자 권한이 있어야 합니다. [Firebase 비밀 설정](https://firebase.google.com/docs/functions/config-env)
+
+### 인사·노무 뉴스
+
+- 공개 온보딩의 **인사·노무 뉴스**에서 세 탭과 필터를 사용합니다. **관리자 콘솔 → 인사·노무 뉴스 검토**에서 공식·언론사 링크를 등록하고 검토합니다. 수집품은 검토 대기로 저장됩니다. 공개 소식의 수정안은 명시적으로 다시 승인할 때 적용되며, 보류와 비공개는 공개본을 내립니다.
+- `rifitHrNewsDrafts`, `rifitHrNewsKeys`, `rifitHrNewsSources`, `rifitHrNewsPublic`의 클라이언트 직접 접근을 차단합니다. 운영 적용 시 기존 프로젝트의 정책을 보존하며 Firestore 규칙·인덱스를 병합하고, `adminHrNews`, `publicHrNews`, `syncHrNews` 함수와 `/api/hr-news` Hosting 연결을 적용합니다.
+- `syncHrNews`는 입찰 수집 시간과 겹치지 않는 한국시간 오전 8시 10분에 실행합니다. 이번 배포에서는 고용노동부 RSS만 수집합니다. 법제처 조문 개정 이력 연동을 재개할 때는 API 이용 신청과 호출 서버 등록을 완료하고, 서버 비밀 `RIFIT_LAW_OC`를 `syncHrNews`에 연결한 뒤 수집을 검증합니다. [법제처 개정 이력 API](https://open.law.go.kr/LSO/openApi/guideResult.do?htmlName=lsDayJoRvsListGuide)
+- 고용노동부 공식 RSS는 제목·원문 링크·게시일만 저장합니다. 행정예고는 정책 탭에, 명시된 입법예고는 법령 변경 탭에 보냅니다. 정부 자료의 본문·이미지를 재사용하려면 각 자료의 이용 조건을 먼저 확인합니다. 자동 수집을 끄려면 서버 설정 `RIFIT_HR_NEWS_DISABLED`에 `law,policy,notices` 중 해당 출처를 쉼표로 구분해 넣습니다. 고용노동부 출처를 비활성화해도 공식 링크를 수동 등록할 수 있습니다. [고용노동부 RSS](https://www.moel.go.kr/site/rss/rssList.do) · [고용노동부 저작권정책](https://www.moel.go.kr/site/copyright/copyrightList.do)

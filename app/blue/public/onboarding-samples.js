@@ -1,27 +1,6 @@
+import { mountHrNews } from './hr-news.js';
+
 const readingGroups = {
-  news: {
-    name: 'News',
-    articles: [
-      {
-        slug: 'rebid-checklist', category: '업계 소식', date: '2026-12-09',
-        title: '재공고가 올라오면 다시 확인할 3가지',
-        body: ['이전 공고와 업무 범위·참가 자격, 질의·제출 일정, 요구 서류·양식을 비교하세요. 기존 제안서를 재사용할 때는 바뀐 항목을 표시하고 공고 번호와 마감일을 다시 확인해 두세요.'],
-        source: '리핏 편집 예시 · 재공고 점검 가이드',
-      },
-      {
-        slug: 'submission-deadline', category: '공공기관 안내', date: '2026-12-08',
-        title: '공공입찰 공고에서 제출기한 확인하기',
-        body: ['공고문과 첨부 안내서에서 입찰서·제안서 제출 시각, 접수 방법, 별도 제출 일정이 있는지 확인하세요. 정정공고가 있으면 최신 안내를 기준으로 팀의 점검 일정을 잡으세요.'],
-        source: '리핏 편집 예시 · 공고문 읽기 가이드',
-      },
-      {
-        slug: 'rfp-sample-guide', category: '리핏 공지', date: '2026-12-07',
-        title: '리핏 입찰 업무함 샘플 이용 안내',
-        body: ['물류 운영 아웃소싱 샘플 공고에서 RFP 제출서류 점검을 열어보세요. 서류 상태를 바꾸면 준비 건수와 다음 할 일이 함께 갱신됩니다. 같은 탭에서 히어로의 샘플 버튼으로 들어가도 체크가 이어집니다.'],
-        source: '리핏 온보딩 · 입찰 업무함 샘플',
-      },
-    ],
-  },
   community: {
     name: '커뮤니티',
     articles: [
@@ -180,7 +159,8 @@ function readingPanel(id, title, backTitle, backTarget, backFrom = '') {
 
 function mountReadingPanels() {
   const container = document.getElementById('reading-panels');
-  const panels = [];
+  const news = mountHrNews({ element, readingPanel });
+  const panels = [...news.panels];
 
   for (const [groupId, group] of Object.entries(readingGroups)) {
     const widget = document.querySelector(`[data-reading-widget="${groupId}"] .reading-list`);
@@ -207,10 +187,10 @@ function mountReadingPanels() {
   }
 
   container.append(...panels);
-  return panels;
+  return { panels, renderNews: news.render };
 }
 
-function mountSampleNavigation(panels) {
+function mountSampleNavigation({ panels, renderNews }) {
   const companyDashboardLink = document.getElementById('company-dashboard-link');
   const bidList = document.getElementById('bid-listing');
   const bidDetail = document.getElementById('bid-logistics');
@@ -223,7 +203,7 @@ function mountSampleNavigation(panels) {
   const targets = new Map([bidList, bidDetail, rfp, reading, ...panels].map(panel => [panel.id, panel]));
 
   function render({ restoreFocus = false } = {}) {
-    const id = location.hash.slice(1);
+    const [id, search] = location.hash.slice(1).split('?');
     if (id === 'company-dashboard') {
       location.replace(companyDashboardLink.href);
       return;
@@ -233,6 +213,7 @@ function mountSampleNavigation(panels) {
     bidList.hidden = !bidDetail.hidden;
     widgets.hidden = readingById.has(id);
     panels.forEach(panel => { panel.hidden = panel.id !== id; });
+    renderNews(id, search);
     for (const link of readingNav) {
       const group = link.hash.slice(1);
       if (id === group || id.startsWith(`${group}-`)) link.setAttribute('aria-current', 'location');
@@ -269,7 +250,7 @@ function mountSampleNavigation(panels) {
       history.back();
       return;
     }
-    if (!targets.has(href.slice(1))) return;
+    if (!targets.has(href.slice(1).split('?')[0])) return;
     event.preventDefault();
     if (location.hash !== href) {
       history.replaceState({ ...state, sampleFocus: link.id }, '');

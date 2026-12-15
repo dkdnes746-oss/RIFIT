@@ -406,6 +406,31 @@ progress::-moz-progress-bar { background: #699efb; }
 .reading-body p, .reading-source { color: var(--muted-strong); font-size: 16px; line-height: 1.65; word-break: keep-all; overflow-wrap: anywhere; }
 .reading-source { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 10px; }
 .reading-source dt { color: var(--text); font-weight: 700; }
+.hr-news-tabs, .hr-news-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.hr-news-tabs { gap: 6px; border-bottom: 1px solid var(--line); }
+.hr-news-action { min-height: 44px; padding: 7px 13px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); background: var(--panel-raised); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.hr-news-action[aria-selected="true"] { border-color: #9ec5ff; box-shadow: inset 0 -2px #9ec5ff; color: #dceaff; }
+.hr-news-action:disabled { opacity: .6; cursor: default; }
+.hr-news-action:focus-visible, .hr-news-filters :is(input,select):focus-visible { outline: 2px solid #b8d4ff; outline-offset: 2px; }
+.hr-news-filters { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr) auto; gap: 10px; align-items: end; }
+.hr-news-filters label { display: grid; min-width: 0; gap: 5px; color: var(--muted-strong); font-size: 14px; }
+.hr-news-filters :is(input,select) { width: 100%; min-width: 0; min-height: 44px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); background: #172b46; font: inherit; }
+.hr-news-message { font-size: 14px; color: var(--muted-strong); overflow-wrap: anywhere; }
+.hr-news-message:empty, .hr-news-results .reading-list:empty { display: none; }
+.hr-news-results { display: grid; gap: 10px; }
+.hr-news-results > button { justify-self: start; }
+.hr-news-item .hr-news-links { padding: 0 8px 3px; }
+.hr-news-badge { color: #ffe2a0; font-weight: 700; }
+.hr-news-facts { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 8px 14px; }
+.hr-news-facts dt { font-weight: 700; }
+.hr-news-facts dd { margin: 0; color: var(--muted-strong); overflow-wrap: anywhere; }
+.hr-news-clauses { padding-inline-start: 20px; color: var(--muted-strong); }
+
+@media (max-width: 520px) {
+  .hr-news-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .hr-news-tabs .hr-news-action { flex: 1 1 auto; }
+  .hr-news-facts { grid-template-columns: minmax(0,1fr); gap: 5px; }
+}
 .site-footer { background: #071322; }
 .footer-inner { padding-block: 19px max(19px, env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 

@@ -1,28 +1,13 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'workspace_design.dart';
 
 typedef _ReadingItem = ({String slug, String title, String detail});
-
-// The public onboarding already provides the full sample articles.
-const _news = <_ReadingItem>[
-  (
-    slug: 'news-rebid-checklist',
-    title: '재공고가 올라오면 다시 확인할 3가지',
-    detail: '2026.12.09',
-  ),
-  (
-    slug: 'news-submission-deadline',
-    title: '공공입찰 공고에서 제출기한 확인하기',
-    detail: '2026.12.08',
-  ),
-  (
-    slug: 'news-rfp-sample-guide',
-    title: '리핏 입찰 업무함 샘플 이용 안내',
-    detail: '2026.12.07',
-  ),
-];
 
 const _community = <_ReadingItem>[
   (
@@ -42,14 +27,55 @@ const _community = <_ReadingItem>[
   ),
 ];
 
-class WorkspaceReading extends StatelessWidget {
+Future<List<_ReadingItem>> _loadApprovedNews() async {
+  if (!kIsWeb) return const [];
+  final endpoint = Uri.base
+      .resolve('/api/hr-news')
+      .replace(queryParameters: {'latest': '1'});
+  final response = await http.get(endpoint).timeout(const Duration(seconds: 8));
+  if (response.statusCode != 200) throw StateError('뉴스 조회 실패');
+  final data = jsonDecode(utf8.decode(response.bodyBytes)) as Map;
+  return [
+    for (final row in (data['rows'] as List).whereType<Map>())
+      (
+        slug:
+            'news-detail?${Uri(queryParameters: {'id': row['id'] as String, 'tab': row['tab'] as String}).query}',
+        title: row['title'] as String,
+        detail:
+            '${row['sourceName']} · ${(row['postedOn'] as String).replaceAll('-', '.')}',
+      ),
+  ];
+}
+
+class WorkspaceReading extends StatefulWidget {
   const WorkspaceReading({super.key});
+
+  @override
+  State<WorkspaceReading> createState() => _WorkspaceReadingState();
+}
+
+class _WorkspaceReadingState extends State<WorkspaceReading> {
+  late final _news = _loadApprovedNews();
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final narrow = box.maxWidth < 660;
-      const news = _ReadingGroup(title: 'News', entries: _news);
+      final news = FutureBuilder<List<_ReadingItem>>(
+        future: _news,
+        builder: (context, snapshot) => _ReadingGroup(
+          title: '인사·노무 뉴스',
+          entries: snapshot.data ?? const [],
+          allLink: 'news',
+          footer: snapshot.connectionState != ConnectionState.done
+              ? '소식을 불러오는 중입니다.'
+              : snapshot.hasError
+              ? '소식을 불러오지 못했습니다.'
+              : snapshot.data?.isEmpty == true
+              ? '공개된 소식이 없습니다.'
+              : null,
+        ),
+      );
       const community = _ReadingGroup(
         title: '커뮤니티',
         entries: _community,
@@ -60,13 +86,13 @@ class WorkspaceReading extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: narrow
-              ? const Column(children: [news, SizedBox(height: 22), community])
-              : const Row(
+              ? Column(children: [news, const SizedBox(height: 22), community])
+              : Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(child: news),
-                    SizedBox(width: 24),
-                    Expanded(child: community),
+                    const SizedBox(width: 24),
+                    const Expanded(child: community),
                   ],
                 ),
         ),
@@ -80,10 +106,12 @@ class _ReadingGroup extends StatelessWidget {
     required this.title,
     required this.entries,
     this.footer,
+    this.allLink,
   });
   final String title;
   final List<_ReadingItem> entries;
   final String? footer;
+  final String? allLink;
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +127,16 @@ class _ReadingGroup extends StatelessWidget {
               header: true,
               child: Text(title, style: theme.titleLarge),
             ),
-            Text('예시 콘텐츠', style: theme.bodySmall),
+            if (allLink case final link?)
+              TextButton(
+                onPressed: () => launchUrl(
+                  Uri.base.resolve('../#$link'),
+                  webOnlyWindowName: '_blank',
+                ),
+                child: const Text('전체 보기'),
+              )
+            else
+              Text('예시 콘텐츠', style: theme.bodySmall),
           ],
         ),
         const SizedBox(height: 6),

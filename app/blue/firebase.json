@@ -3,6 +3,12 @@
     "target": "blue",
     "public": "public",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [
+      {
+        "source": "/api/hr-news",
+        "function": { "functionId": "publicHrNews", "region": "asia-northeast3" }
+      }
+    ],
     "headers": [
       {
         "source": "/",

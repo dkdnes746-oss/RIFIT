@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+import { deleteApp, getApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { HttpsError } from 'firebase-functions/v2/https';
+import { assertFails, initializeTestEnvironment } from '@firebase/rules-unit-testing';
+import { doc, getDoc } from 'firebase/firestore';
+import { hrNewsHandlers } from './hr_news.mjs';
+import { dayMs, parseMinistryRss } from './hr_news_sources.mjs';
+import { platformAdminHandlers } from './platform_admin.mjs';
+
+const need = (condition, code, message) => { if (!condition) throw new HttpsError(code, message); };
+const req = (uid, data = {}) => ({
+  auth: { uid, token: { firebase: { sign_in_provider: 'google.com' }, email_verified: true } }, data,
+});
+let env;
+after(async () => {
+  await env?.cleanup();
+  await deleteApp(getApp());
+});
+
+function requestJson(handler, query, method = 'GET') {
+  const output = { code: 200, headers: {}, data: null };
+  const response = {
+    status(code) { output.code = code; return this; },
+    set(key, value) { output.headers[key] = value; return this; },
+    json(data) { output.data = data; return this; },
+  };
+  return handler({ method, query }, response).then(() => output);
+}
+
+test('approved-only API, linked source updates and daily retry isolation', async () => {
+  assert.equal(process.env.GCLOUD_PROJECT, 'demo-rifit-rules');
+  assert.ok(process.env.FIRESTORE_EMULATOR_HOST);
+  const app = await import('./index.mjs');
+  const db = getFirestore();
+  env = await initializeTestEnvironment({ projectId: process.env.GCLOUD_PROJECT });
+  const admin = 'hr-news-admin', viewer = 'hr-news-viewer';
+  await db.doc('rifitPlatformAdmins/' + admin).set({ active: true });
+  const platform = platformAdminHandlers({ db, account: r => r.auth.uid, need });
+  const proposal = parseMinistryRss(`<rss><channel><title>QA</title><item>
+    <title>근로기준법 입법예고</title><link>https://www.moel.go.kr/info/lawinfo/lawmaking/view.do?bbs_seq=111</link>
+    <pubDate>Fri, 11 Dec 2026 01:00:00 GMT</pubDate></item></channel></rss>`, 'notices')[0];
+  const policy = parseMinistryRss(`<rss><channel><title>QA</title><item>
+    <title>고용 지원사업</title><link>https://www.moel.go.kr/policy/policydata/view.do?bbs_seq=222</link>
+    <pubDate>Fri, 11 Dec 2026 01:00:00 GMT</pubDate></item></channel></rss>`, 'policy')[0];
+  let time = Date.parse('2026-12-15T08:10:00+09:00');
+  let fail = false;
+  let observed = 0;
+  const api = hrNewsHandlers({ db, platform, need, clock: () => time, sourceCollectors: () => ({
+    notices: async () => { observed++; return [proposal]; },
+    policy: async () => { if (fail) throw new Error('feed offline'); return [policy]; },
+  }) });
+  const adminCall = (action, args = {}, uid = admin) => api.admin(req(uid, { action, ...args }));
+  const valid = { kind: 'article', title: 'QA 인사 뉴스', sourceName: '예시신문', postedOn: '2026-12-12',
+    topics: ['wage'], url: 'https://news.example.com/hr/1' };
+  const get = query => requestJson(api.publicHttp, query);
+  // Check the deployed callable entry point, including its existing account gate.
+  await assert.rejects(app.adminHrNews.run(req(viewer, { action: 'list' })), { code: 'permission-denied' });
+  const created = await adminCall('create', { item: valid });
+  const dupe = await adminCall('create', { item: { ...valid, url: valid.url + '?utm_source=feed' } });
+  assert.deepEqual(dupe, { state: 'existing', id: created.id });
+  await assert.rejects(adminCall('create', { item: { ...valid, url: 'https://news.google.com/example' } }),
+    { code: 'invalid-argument' });
+  const legacy = await adminCall('create', { item: { ...proposal, topics: ['wage'] } });
+  assert.equal((await get({ id: created.id })).code, 404);
+  assert.deepEqual((await get({ tab: 'industry' })).data.rows, []);
+  await assertFails(getDoc(doc(env.authenticatedContext(viewer).firestore(), 'rifitHrNewsDrafts/' + created.id)));
+  await assertFails(getDoc(doc(env.authenticatedContext(viewer).firestore(), 'rifitHrNewsPublic/' + created.id)));
+  await assert.rejects(adminCall('publish', { id: created.id, revision: 1, confirmed: false }), { code: 'failed-precondition' });
+  await adminCall('publish', { id: created.id, revision: 1, confirmed: true });
+  const published = (await get({ id: created.id })).data.item;
+  assert.equal(published.sourceName, valid.sourceName);
+  assert.equal(Object.hasOwn(published, 'updatedBy'), false);
+  assert.equal((await get({ tab: 'industry', topic: 'wage', source: '예시', days: '7' })).data.rows[0].id, created.id);
+  assert.equal((await get({ tab: 'industry', topic: 'safety', source: '예시', days: '7' })).data.rows.length, 0);
+  await adminCall('edit', { id: created.id, revision: 2, item: { ...valid, title: '수정안' } });
+  assert.equal((await get({ id: created.id })).data.item.title, valid.title);
+  await assert.rejects(adminCall('publish', { id: created.id, revision: 2, confirmed: true }), { code: 'failed-precondition' });
+  await adminCall('hide', { id: created.id, revision: 3 });
+  assert.equal((await get({ id: created.id })).code, 404);
+  await adminCall('publish', { id: legacy.id, revision: 1, confirmed: true });
+  const concurrent = await Promise.all([api.sync(), api.sync()]);
+  assert.equal(observed, 1);
+  assert.ok(concurrent.some(result => result.state === 'already-run'));
+  assert.equal((await get({ id: legacy.id })).data.item.status, '입법예고');
+  const policyRow = (await adminCall('list')).rows.find(row => row.item.source === 'policy');
+  await adminCall('publish', { id: policyRow.id, revision: 1, confirmed: true });
+  const priorSync = (await get({ tab: 'policy' })).data.sources.find(row => row.id === 'policy');
+  time += dayMs;
+  fail = true;
+  await api.sync();
+  const result = (await get({ tab: 'policy' })).data;
+  assert.equal(result.rows[0].id, policyRow.id);
+  const outage = result.sources.find(row => row.id === 'policy');
+  assert.equal(outage.state, 'failed');
+  assert.equal(outage.lastSuccessAt, priorSync.lastSuccessAt);
+  assert.equal(result.sources.find(row => row.id === 'notices').state, 'no-new');
+  assert.equal(result.sources.find(row => row.id === 'law').state, 'disabled');
+  await adminCall('hold', { id: legacy.id, revision: 2 });
+  time += dayMs;
+  await api.sync();
+  assert.equal((await get({ id: legacy.id })).code, 404);
+  assert.equal((await db.collection('rifitHrNewsDrafts').get()).size, 3);
+});
