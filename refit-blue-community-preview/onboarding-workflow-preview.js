@@ -150,11 +150,11 @@ const bentMapStops = [
 const rMapStops = [
   { x: 71, y: 263, label: 'bottom' },
   { x: 71, y: 218, label: 'r-stem', path: 'V 218' },
-  { x: 84, y: 44, label: 'r-shoulder', path: 'V 57 Q 71 44 84 44' },
+  { x: 90, y: 44, label: 'r-shoulder', path: 'V 63 Q 71 44 90 44' },
   { x: 164, y: 44, label: 'r-crown', path: 'H 164' },
   { x: 253, y: 102, label: 'left', path: 'H 191 C 236 44 253 70 253 102' },
   { x: 143, y: 154, label: 'r-junction', path: 'C 253 132 226 154 190 154 H 143' },
-  { x: 238, y: 263, label: 'bottom', path: 'H 76 Q 65 154 76 162 L 238 263' },
+  { x: 238, y: 263, label: 'bottom', path: 'H 103 C 81 154 80 172 96 181 L 238 263' },
 ];
 
 function pressed(buttons, selected) {
@@ -170,6 +170,7 @@ function mountWorkflow() {
   const route = root.querySelector('.workflow-route');
   const mapPath = route.querySelector('.workflow-map-line');
   const mapProgress = route.querySelector('.workflow-map-progress');
+  const mapDivider = route.querySelector('.workflow-map-divider');
   const light = route.querySelector('.workflow-light');
   const list = root.querySelector('.workflow-steps');
   const detail = root.querySelector('.workflow-detail');
@@ -219,6 +220,7 @@ function mountWorkflow() {
     }
     mapPath.setAttribute('d', path);
     mapProgress.setAttribute('d', path);
+    mapDivider?.setAttribute('d', path);
     routeLength = allDistances.at(-1);
     const indices = role === 'buyer' ? [0, 1, 2, 3, 4, 5, 6] : [0, 2, 3, 4, 6];
     distances = indices.map(index => allDistances[index]);

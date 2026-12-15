@@ -182,7 +182,17 @@
 .workflow-steps [data-label="r-junction"] button { top: 3px; left: 8px; }
 .workflow-steps [data-label="r-shoulder"] button { top: 0; left: -6px; }
 .workflow-steps [data-label="r-crown"] button { left: 0; bottom: 0; translate: -50% 0; }
-.refit-flow[data-route-shape="r"] .workflow-map :is(.workflow-map-line, .workflow-map-progress) { stroke-width: 3; }
+.refit-flow[data-route-shape="r"] .workflow-map :is(.workflow-map-line, .workflow-map-progress, .workflow-map-divider) {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.refit-flow[data-route-shape="r"] .workflow-map :is(.workflow-map-line, .workflow-map-progress) { stroke-width: 11; }
+.refit-flow[data-route-shape="r"] .workflow-map-line { stroke: #708dbd; }
+.refit-flow[data-route-shape="r"] .workflow-map-progress { stroke: #b6d0ff; }
+.refit-flow[data-route-shape="r"] .workflow-map-divider { stroke: black; stroke-width: 7; }
+.refit-flow[data-route-shape="r"] .workflow-light { width: 8px; height: 8px; }
 .workflow-steps button:hover,
 .workflow-steps [aria-current="step"] { color: #fff; }
 .workflow-steps [aria-current="step"] { font-weight: 790; }

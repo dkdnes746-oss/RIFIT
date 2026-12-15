@@ -16,8 +16,8 @@
   <link rel="stylesheet" href="./style.css?v=9">
   <link rel="stylesheet" href="./role-preview.css?v=4">
   <link rel="stylesheet" href="./onboarding-company-intro-preview.css?v=close-aligned">
-  <link rel="stylesheet" href="./onboarding-workflow-preview.css?v=r-route">
-  <script type="module" src="./onboarding-workflow-preview.js?v=r-route"></script>
+  <link rel="stylesheet" href="./onboarding-workflow-preview.css?v=r-double">
+  <script type="module" src="./onboarding-workflow-preview.js?v=r-double"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -74,8 +74,16 @@
             <div class="workflow-body">
               <div class="workflow-route">
                 <svg class="workflow-map" viewBox="0 0 320 320" preserveAspectRatio="none" aria-hidden="true">
-                  <path class="workflow-map-line"></path>
-                  <path class="workflow-map-progress" pathLength="1"></path>
+                  <defs>
+                    <mask id="workflow-rail-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="320">
+                      <rect width="320" height="320" fill="white"></rect>
+                      <path class="workflow-map-divider"></path>
+                    </mask>
+                  </defs>
+                  <g mask="url(#workflow-rail-gap)">
+                    <path class="workflow-map-line"></path>
+                    <path class="workflow-map-progress" pathLength="1"></path>
+                  </g>
                 </svg>
                 <span class="workflow-light" aria-hidden="true"></span>
                 <ol class="workflow-steps" aria-label="입찰 단계"></ol>
