@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="리핏은 HR BPO 운영사 비교, 공공·민간 입찰 탐색, RFP 준비와 이력 관리를 연결합니다.">
+  <meta name="theme-color" content="#071322">
+  <title>REFIT | 아웃소싱 비교부터 입찰까지</title>
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:site_name" content="REFIT">
+  <meta property="og:title" content="REFIT | 아웃소싱 비교부터 입찰까지">
+  <meta property="og:description" content="리핏은 HR BPO 운영사 비교, 공공·민간 입찰 탐색, RFP 준비와 이력 관리를 연결합니다.">
+  <link rel="icon" href="./assets/refit-icon.png" type="image/png">
+  <link rel="stylesheet" href="./assets/pretendard/pretendard.css?v=20261209-18">
+  <link rel="stylesheet" href="./style.css?v=9">
+  <link rel="stylesheet" href="./role-preview.css?v=4">
+  <link rel="stylesheet" href="./role-journey.css?v=role-journey">
+  <script type="module" src="./onboarding-journey-home.js?v=role-journey"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문 바로가기</a>
+  <header class="site-header">
+    <div class="header-inner container">
+      <a class="brand" href="#" aria-label="리핏 홈">
+        <img src="./assets/refit-lockup.png" width="110" height="31" alt="REFIT HR BPO PLATFORM">
+      </a>
+      <nav aria-label="주 메뉴">
+        <a href="#company">기업요약</a>
+        <a href="#bids">입찰 정보</a>
+        <a href="#archive">RFP 관리</a>
+        <a id="nav-news-link" href="#news">News</a>
+      </nav>
+      <div class="header-actions">
+        <a class="header-login" href="./workspace/?v=14#/login">로그인</a>
+        <a class="header-login header-signup" href="./workspace/#/signup">회원가입</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="role-hero" aria-labelledby="role-hero-title">
+      <div class="container role-layout" data-role-preview>
+        <div class="role-journey" data-role-journey>
+          <div class="role-journey__intro role-intro">
+            <div class="role-headline-light" aria-hidden="true"></div>
+            <h1 id="role-hero-title"><span>기업을 잇고,</span> <span>입찰 기록을 남깁니다.</span></h1>
+            <p>민간 입찰공고와 제안서를 관리하고, 지난 서류도 다시 확인하는 곳. 리핏.</p>
+            <div class="role-journey__actions">
+              <div class="role-journey__choices" role="group" aria-label="시연할 기업 유형">
+                <button type="button" aria-pressed="true" data-journey-role="buyer">사용기업</button>
+                <button type="button" aria-pressed="false" data-journey-role="supplier">공급기업</button>
+              </div>
+              <button class="role-journey__full" type="button" data-demo-open aria-expanded="false" aria-controls="role-demo-window">전체 시연 보기</button>
+            </div>
+          </div>
+          <svg class="role-journey__line" width="100%" height="100%" aria-hidden="true" focusable="false">
+            <g data-journey-paths></g>
+            <circle r="5" data-journey-point visibility="hidden"></circle>
+          </svg>
+          <ol class="role-journey__chapters" data-journey-chapters aria-label="업무별 시연"></ol>
+          <p class="role-journey__status" data-journey-status role="status"></p>
+          <template data-journey-chapter>
+            <li class="role-journey__chapter">
+              <span class="role-journey__stop" aria-hidden="true"></span>
+              <div class="role-journey__card">
+                <h2></h2>
+                <div class="role-journey__film" inert>
+                  <video muted playsinline controls preload="none"></video>
+                  <p class="role-journey__notice" hidden></p>
+                </div>
+              </div>
+            </li>
+          </template>
+        </div>
+
+        <div class="role-demo-stage" id="role-demo-window">
+          <div class="role-demo is-waiting" role="region" aria-labelledby="role-demo-label" inert>
+            <div class="role-demo-bar">
+              <p class="role-demo-label" id="role-demo-label" aria-live="polite">사용기업 시연</p>
+              <div class="role-demo-controls" role="group" aria-label="시연 재생 제어">
+                <button type="button" data-demo-toggle>일시정지</button>
+                <button type="button" data-demo-replay>다시 보기</button>
+                <button type="button" class="role-demo-close" data-demo-close aria-label="시연 닫기"><span aria-hidden="true">×</span></button>
+              </div>
+            </div>
+            <div class="role-screen">
+              <video class="role-video is-visible" data-demo-video="buyer" aria-label="사용기업 업무 탭을 처음부터 순서대로 보여주는 체험판 녹화"
+                data-desktop="buyer-desktop" data-mobile="buyer-mobile"
+                poster="./assets/onboarding-tour/buyer-desktop.webp?v=centered-table" muted playsinline loop preload="auto"></video>
+              <video class="role-video" data-demo-video="supplier" aria-hidden="true" aria-label="공급기업 업무 탭을 처음부터 순서대로 보여주는 체험판 녹화"
+                data-desktop="supplier-desktop" data-mobile="supplier-mobile"
+                muted playsinline loop preload="metadata"></video>
+            </div>
+          </div>
+        </div>
+        <div class="role-preview-actions">
+          <div class="actions">
+            <a class="button primary" id="hero-company-link" href="#company">기업요약 샘플 보기 <span class="arrow" aria-hidden="true"></span></a>
+            <a class="button secondary" id="hero-rfp-link" href="#rfp-logistics">입찰 업무함 샘플 보기</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="company section" id="company" aria-labelledby="company-title">
+      <div class="container section-grid">
+        <div class="section-copy company-intro">
+          <p class="category">사용기업을 위한 기업요약</p>
+          <h2 id="company-title">운영 경험과 재무 흐름을 <span>한 화면에서 비교하세요.</span></h2>
+          <p>업체별 전문 분야와 유사 수행 실적, 최근 3년간 매출액·영업이익·유동비율을 같은 기준으로 살펴보세요.</p>
+          <dl class="criteria">
+            <div><dt>전문 분야</dt><dd>업무 유형과 유사 수행 이력</dd></div>
+            <div><dt>3년 재무</dt><dd>매출액·영업이익의 흐름</dd></div>
+            <div><dt>유동성 지표</dt><dd>유동비율 변화</dd></div>
+          </dl>
+        </div>
+        <article class="summary-dashboard" aria-labelledby="company-summary-title">
+          <div class="summary-glass-optics" aria-hidden="true"></div>
+          <div class="summary-front">
+            <header class="summary-heading">
+              <div>
+                <h3 id="company-summary-title">기업요약</h3>
+                <p><span class="summary-period">2023~2025년 재무 요약</span><span class="summary-compact-period">2025년 실적 · 전년 대비</span></p>
+              </div>
+              <span class="summary-badge">샘플 · 가상 데이터</span>
+            </header>
+
+            <dl class="summary-kpis" aria-label="2025년 핵심 실적">
+              <div><dt>매출액</dt><dd><strong>742억</strong><span class="summary-up">▲ 7.85%<span class="summary-comparison"> · 전년 대비</span></span></dd></div>
+              <div><dt>영업이익</dt><dd><strong>29.7억</strong><span class="summary-down">▼ 8.33%<span class="summary-comparison"> · 전년 대비</span></span></dd></div>
+              <div><dt>순이익</dt><dd><strong>21.4억</strong><span class="summary-down">▼ 7.36%<span class="summary-comparison"> · 전년 대비</span></span></dd></div>
+            </dl>
+
+            <div class="summary-chart-switch" role="group" aria-label="재무 그래프 선택">
+              <button type="button" data-summary-choice="revenue" aria-controls="summary-revenue-chart" aria-pressed="true">매출액</button>
+              <button type="button" data-summary-choice="profit" aria-controls="summary-profit-chart" aria-pressed="false">영업이익</button>
+            </div>
+            <div class="summary-trends" data-active-trend="revenue">
+              <figure class="summary-trend" id="summary-revenue-chart" data-summary-trend="revenue">
+                <figcaption><strong>매출액 추이</strong><span class="summary-delta" data-summary-delta role="status" aria-label="전년 대비 변화">2025년 · +7.85%</span></figcaption>
+                <p class="summary-unit">단위: 억 원</p>
+                <div class="summary-plot">
+                  <div class="summary-axis" aria-hidden="true"><span>800</span><span>400</span><span>0</span></div>
+                  <div class="summary-columns" role="group" aria-label="연도별 매출액">
+                    <button type="button" data-year="2023" aria-label="2023년 매출액 620억 원" aria-pressed="false" style="--fraction:.775">
+                      <span class="summary-bar"><span class="summary-face"></span><span class="summary-value">620</span></span><span class="summary-year">2023</span>
+                    </button>
+                    <button type="button" data-year="2024" aria-label="2024년 매출액 688억 원" aria-pressed="false" style="--fraction:.86">
+                      <span class="summary-bar"><span class="summary-face"></span><span class="summary-value">688</span></span><span class="summary-year">2024</span>
+                    </button>
+                    <button type="button" data-year="2025" aria-label="2025년 매출액 742억 원" aria-pressed="true" style="--fraction:.9275">
+                      <span class="summary-bar"><span class="summary-face"></span><span class="summary-value">742</span></span><span class="summary-year">2025</span>
+                    </button>
+                  </div>
+                </div>
+              </figure>
+              <figure class="summary-trend" id="summary-profit-chart" data-summary-trend="profit" data-decline>
+                <figcaption><strong>영업이익 추이</strong><span class="summary-delta" data-summary-delta role="status" aria-label="전년 대비 변화">2025년 · −8.33%</span></figcaption>
+                <p class="summary-unit">단위: 억 원</p>
+                <div class="summary-plot">
+                  <div class="summary-axis" aria-hidden="true"><span>40</span><span>20</span><span>0</span></div>
+                  <div class="summary-columns" role="group" aria-label="연도별 영업이익">
+                    <button type="button" data-year="2023" aria-label="2023년 영업이익 28.5억 원" aria-pressed="false" style="--fraction:.7125">
+                      <span class="summary-bar"><span class="summary-face"></span><span class="summary-value">28.5</span></span><span class="summary-year">2023</span>
+                    </button>
+                    <button type="button" data-year="2024" aria-label="2024년 영업이익 32.4억 원" aria-pressed="false" style="--fraction:.81">
+                      <span class="summary-bar"><span class="summary-face"></span><span class="summary-value">32.4</span></span><span class="summary-year">2024</span>
+                    </button>
+                    <button type="button" data-year="2025" aria-label="2025년 영업이익 29.7억 원" aria-pressed="true" style="--fraction:.7425">
+                      <span class="summary-bar"><span class="summary-face"></span><span class="summary-value">29.7</span></span><span class="summary-year">2025</span>
+                    </button>
+                  </div>
+                </div>
+              </figure>
+            </div>
+
+            <div class="summary-actions">
+              <a class="summary-detail-trigger" id="company-dashboard-link" href="./blue-workspace/comparison-preview.html?role=buyer&amp;v=centered-table#/work/buyer/companies">사용기업 로그인</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="bids section" id="bids" aria-labelledby="bids-title">
+      <div class="container bids-layout">
+        <div class="section-copy bids-copy">
+          <p class="category">공급기업을 위한 입찰공고</p>
+          <h2 id="bids-title">우리가 잘하는 일에 맞는 <span>입찰공고를 찾으세요.</span></h2>
+          <p>공공·민간 공고의 업무 범위와 마감일을 확인하세요.</p>
+        </div>
+        <figure class="bids-video" id="bid-photos">
+          <video controls muted playsinline preload="none" width="1920" height="1080"
+            poster="./assets/refit-bid-onboarding-poster.webp"
+            aria-label="리핏 입찰 업무 이용 예시 30초" aria-describedby="bid-video-description">
+            <source src="./assets/refit-bid-onboarding.mp4" type="video/mp4">
+            <a href="./assets/refit-bid-onboarding.mp4">입찰 업무 이용 예시 영상 열기</a>
+          </video>
+          <figcaption id="bid-video-description" class="sr-only">리핏에 가입한 기업이 입찰공고를 받아 보고, RFP 보관함에서 이전 담당자의 기록을 찾아 제안서를 준비하고 제출하는 예시입니다.</figcaption>
+        </figure>
+        <div class="bids-samples" id="bid-listing" tabindex="-1">
+          <div class="bid-preview">
+            <div class="bid-toolbar">
+              <span class="sample-label">샘플 공고</span>
+              <div class="bid-switch" role="group" aria-label="공고 발주 유형">
+                <button type="button" data-kind="all" aria-pressed="true"><span>전체</span> <small>4건</small></button>
+                <button type="button" data-kind="public" aria-pressed="false"><span>공공</span> <small>1건</small></button>
+                <button type="button" data-kind="private" aria-pressed="false"><span>민간</span> <small>3건</small></button>
+              </div>
+            </div>
+            <ul class="bid-list">
+              <li data-bid="private" data-bid-id="sample-logistics">
+                <div class="bid-list-copy">
+                  <p class="bid-name"><a class="bid-detail-link" id="logistics-bid-link" href="#bid-logistics"><strong>물류 운영 아웃소싱</strong> <span class="bid-name-en" lang="en">Logistics Operations Outsourcing</span></a></p>
+                  <small>민간 · 물류</small>
+                </div>
+                <time datetime="2026-12-18">12.18 마감</time>
+              </li>
+              <li data-bid="private">
+                <div class="bid-list-copy">
+                  <p class="bid-name"><strong>제조 운영 아웃소싱</strong> <span class="bid-name-en" lang="en">Manufacturing Operations Outsourcing</span></p>
+                  <small>민간 · 제조 <span class="bid-summary-scope">· 생산 지원 및 현장 운영</span></small>
+                </div>
+                <time datetime="2026-12-21">12.21 마감</time>
+              </li>
+              <li data-bid="private">
+                <div class="bid-list-copy">
+                  <p class="bid-name"><strong>유통 운영 아웃소싱</strong> <span class="bid-name-en" lang="en">Retail Operations Outsourcing</span></p>
+                  <small>민간 · 유통 <span class="bid-summary-scope">· 매장 운영 및 상품 관리</span></small>
+                </div>
+                <time datetime="2026-12-24">12.24 마감</time>
+              </li>
+              <li data-bid="public">
+                <div class="bid-list-copy">
+                  <p class="bid-name"><strong>의료 지원 아웃소싱</strong> <span class="bid-name-en" lang="en">Healthcare Support Outsourcing</span></p>
+                  <small>공공 · 의료 운영지원 <span class="bid-summary-scope">· 환자 안내 및 행정 지원</span></small>
+                </div>
+                <time datetime="2026-12-23">12.23 마감</time>
+              </li>
+            </ul>
+            <p id="bid-status" class="sr-only" role="status"></p>
+          </div>
+          <section class="bid-contract" aria-labelledby="bid-contract-title">
+            <h3 id="bid-contract-title">별도 계약 유형</h3>
+            <p class="bid-name"><strong>근로자파견</strong> <span class="bid-name-en"><span aria-hidden="true">/ </span><span lang="en">Temporary Agency Staffing</span></span></p>
+          </section>
+        </div>
+        <section class="bids-samples sample-panel bid-detail" id="bid-logistics" data-bid-id="sample-logistics" aria-labelledby="logistics-bid-title" hidden>
+          <a class="sample-back" href="#bid-listing" data-sample-back data-back-from="logistics-bid-link">공고 목록으로 돌아가기</a>
+          <header class="bid-detail-heading">
+            <div class="sample-meta"><span class="sample-label">샘플 공고</span><span>민간 · 물류</span></div>
+            <h3 id="logistics-bid-title" data-route-heading tabindex="-1">물류 운영 아웃소싱</h3>
+            <p lang="en">Logistics Operations Outsourcing</p>
+          </header>
+          <div class="bid-detail-grid">
+            <aside class="bid-detail-summary" aria-label="마감일과 다음 단계">
+              <dl><div><dt>마감일</dt><dd><time datetime="2026-12-18">2026년 12월 18일</time></dd></div></dl>
+              <a class="button primary" id="bid-rfp-link" href="#rfp-logistics">RFP 제출서류 점검 <span class="arrow" aria-hidden="true"></span></a>
+            </aside>
+            <dl class="bid-detail-facts">
+              <div><dt>공고 구분</dt><dd>민간 · 물류</dd></div>
+              <div><dt>업무 범위</dt><dd>물류센터 입출고, 피킹·포장, 재고 관리 및 운영 실적 보고</dd></div>
+              <div><dt>제출 방법</dt><dd>발주사가 지정한 전자 접수 시스템에 제안서와 가격제안서를 제출하는 가상 공고입니다.</dd></div>
+            </dl>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="archive section" id="archive" aria-labelledby="archive-title">
+      <div class="container section-grid">
+        <div class="section-copy archive-intro">
+          <p class="category">공급기업을 위한 RFP 보관함</p>
+          <h2 id="archive-title">마감은 기다리지 않습니다. <span>입찰은 이어져야 합니다.</span></h2>
+          <p>담당자가 바뀌어도 준비된 서류, 남은 일, 제출 이력을 한곳에서 확인하세요.</p>
+          <ol class="workflow"><li>공고별 요구 서류 확인</li><li>준비 상태와 다음 할 일 점검</li><li>제출 이력 보관 및 인수인계</li></ol>
+        </div>
+        <div class="rfp-card" id="rfp-logistics" data-bid-id="sample-logistics">
+          <a class="sample-back" id="rfp-return" href="#bid-listing" data-sample-back data-back-from="bid-rfp-link hero-rfp-link" hidden>공고 목록으로 돌아가기</a>
+          <div class="chart-heading">
+            <h3 data-route-heading tabindex="-1">RFP 제출서류 점검</h3>
+            <span class="sample-label">체험용 샘플 · 제출 확인 전</span>
+          </div>
+          <p class="rfp-bid-name">물류 운영 아웃소싱</p>
+          <label class="progress-caption" for="rfp-progress"><strong id="progress-value">3/5개 준비</strong><span>서류 준비도</span></label>
+          <progress id="rfp-progress" max="5" value="3">3/5</progress>
+          <p class="rfp-next"><span>다음 할 일 <span aria-hidden="true">|</span></span><strong id="rfp-next-task">실적증명서 발급 요청</strong></p>
+          <fieldset class="checklist">
+            <legend class="sr-only">샘플 제출서류</legend>
+            <label><input type="checkbox" value="application" checked><span>입찰참가신청서</span><small>준비 완료</small></label>
+            <label><input type="checkbox" value="registration" checked><span>사업자등록증</span><small>준비 완료</small></label>
+            <label data-pending-status="발급 요청 필요" data-next-task="실적증명서 발급 요청">
+              <input type="checkbox" value="experience"><span>유사 물류 운영 실적증명서</span><small>발급 요청 필요</small>
+            </label>
+            <label><input type="checkbox" value="proposal" checked><span>물류 운영 제안서</span><small>준비 완료</small></label>
+            <label data-pending-status="내부 검토 중" data-next-task="가격제안서 내부 검토">
+              <input type="checkbox" value="price"><span>가격제안서 및 산출내역서</span><small>내부 검토 중</small>
+            </label>
+          </fieldset>
+          <p class="rfp-note">실제 제출서류는 공고별로 다릅니다.</p>
+          <p id="rfp-status" class="sr-only" role="status"></p>
+        </div>
+      </div>
+    </section>
+    <section class="reading section" id="reading" aria-label="News">
+      <div class="container reading-layout">
+        <div id="reading-widgets">
+          <section class="reading-widget" aria-labelledby="news-widget-title" data-reading-widget="news">
+            <header class="reading-widget-header">
+              <div><h2 id="news-widget-title" data-route-heading tabindex="-1">News</h2><p>리핏이 정리하는 업계 소식·가이드</p></div>
+              <a class="reading-all" id="news-all-link" href="#news" aria-label="News 전체 보기">전체 보기 <span class="arrow" aria-hidden="true"></span></a>
+            </header>
+            <ul class="reading-list"></ul>
+          </section>
+        </div>
+        <div id="reading-panels"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="site-footer">
+    <div class="container footer-inner">
+      <a class="footer-top" href="#main">맨 위로 <span class="arrow up" aria-hidden="true"></span></a>
+      <a class="brand" href="#" aria-label="리핏 홈"><img src="./assets/refit-lockup.png" width="110" height="31" alt="REFIT HR BPO PLATFORM"></a>
+    </div>
+  </footer>
+</body>
+</html>
