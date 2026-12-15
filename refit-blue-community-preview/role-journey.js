@@ -34,14 +34,12 @@ export function tourPaths(origin, stops, cardLeft, stack = false) {
     });
   }
 
-  const junction = { x: cardLeft + 12, y: first.y - 54 };
-  const entryX = cardLeft - 17;
-  const trunk = roundedPath([origin, { x: entryX, y: origin.y },
-    { x: entryX, y: junction.y }, junction]);
-  return stops.map((stop, index) => {
-    const curveY = junction.y + ((stops.length - 1) / 2 - index) * 36;
-    const controlX = junction.x + (stop.x - junction.x) * .35;
-    return `${trunk} C ${controlX} ${curveY}, ${stop.x} ${curveY}, ${stop.x} ${stop.y}`;
+  const junction = { x: cardLeft + 12, y: (first.y + stops.at(-1).y) / 2 };
+  const midpoint = (origin.x + junction.x) / 2;
+  const trunk = `M ${origin.x} ${origin.y} C ${midpoint} ${origin.y}, ${midpoint} ${junction.y}, ${junction.x} ${junction.y}`;
+  return stops.map(stop => {
+    const bend = (stop.x - junction.x) * .55;
+    return `${trunk} C ${junction.x + bend} ${junction.y}, ${stop.x - bend} ${stop.y}, ${stop.x} ${stop.y}`;
   });
 }
 
@@ -138,7 +136,6 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
         return {element, video, stop: element.querySelector('.role-journey__stop'),
           notice: element.querySelector('.role-journey__notice'), label};
       });
-      chapterList.dataset.role = role;
       chapterList.replaceChildren(...chapters.map(chapter => chapter.element));
       guides = chapters.map(() => {
         const guide = document.createElementNS(svgNamespace, 'path');
