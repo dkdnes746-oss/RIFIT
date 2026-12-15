@@ -299,7 +299,7 @@ function mountCompanyCircuit(root) {
       if (next === undefined) return;
       event.preventDefault();
       select(next);
-      tabs[next].focus();
+      tabs[next].focus({ preventScroll: true });
     });
   }
 
@@ -354,6 +354,8 @@ function mountCircuitChapterPreview(board, hasCircuitArrived) {
   const sequenceButton = preview.querySelector('[data-circuit-sequence]');
   const fullDemo = preview.querySelector('#role-demo-window');
   const chapterLinks = [...board.querySelectorAll('[data-circuit-clip]')];
+  const revealEasing = 'cubic-bezier(.22,.78,.26,1)';
+  const screenReveal = { duration: 520, delay: 110, fill: 'backwards', easing: revealEasing };
   let active;
   let animations = [];
   let tour;
@@ -420,7 +422,7 @@ function mountCircuitChapterPreview(board, hasCircuitArrived) {
   }
 
   function queueSupplierStart() {
-    const revealDelay = reducedMotion.matches ? 0 : 650;
+    const revealDelay = reducedMotion.matches ? 0 : screenReveal.duration + screenReveal.delay + 55;
     supplierReadyAfter = performance.now() + revealDelay;
     supplierStartTimer = setTimeout(startSupplierWhenReady, revealDelay);
   }
@@ -435,16 +437,15 @@ function mountCircuitChapterPreview(board, hasCircuitArrived) {
   }
 
   function animateTitle() {
-    const easing = 'cubic-bezier(.2,.72,.25,1)';
     animations = [
       title.animate([
         { transform: titleAtCard() },
         { transform: 'none' },
-      ], { duration: 420, easing }),
+      ], { duration: 510, easing: revealEasing }),
       screen.animate([
-        { opacity: 0, transform: 'translateY(11px)' },
+        { opacity: 0, transform: 'translateY(12px) scale(.975)' },
         { opacity: 1, transform: 'none' },
-      ], { duration: 300, delay: 145, fill: 'backwards', easing }),
+      ], screenReveal),
     ];
   }
 
@@ -473,6 +474,7 @@ function mountCircuitChapterPreview(board, hasCircuitArrived) {
     panel.hidden = false;
     video.setAttribute('aria-label', title.textContent + ' 시연');
     message('');
+    screen.style.removeProperty('--chapter-ratio');
     video.poster = media + '.webp';
     video.preload = supplier ? 'auto' : 'none';
     video.src = media + '-' + density + 'x.mp4';
@@ -482,14 +484,7 @@ function mountCircuitChapterPreview(board, hasCircuitArrived) {
       else play();
     } else message('제목을 누르면 시연이 재생됩니다.');
 
-    if (automatic) return;
-    title.focus({ preventScroll: true });
-    const masthead = document.querySelector('.site-header').getBoundingClientRect();
-    const frame = panel.getBoundingClientRect();
-    const mobileVideoOverflows = mobile.matches && frame.bottom > window.innerHeight;
-    if (frame.top < masthead.bottom || mobileVideoOverflows) {
-      panel.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
-    }
+    if (!automatic) title.focus({ preventScroll: true });
   }
 
   function close(restoreFocus = true) {
@@ -510,7 +505,7 @@ function mountCircuitChapterPreview(board, hasCircuitArrived) {
     delete board.dataset.chapterOpen;
     link.closest('[role="tabpanel"]').inert = false;
     link.setAttribute('aria-expanded', 'false');
-    if (restoreFocus) link.focus();
+    if (restoreFocus) link.focus({ preventScroll: true });
   }
 
   function closeWithMotion(restoreFocus, onClosed) {
@@ -659,6 +654,11 @@ function mountCircuitChapterPreview(board, hasCircuitArrived) {
     stopTour();
     cancelSupplierStart();
     play();
+  });
+  video.addEventListener('loadedmetadata', () => {
+    if (video.videoWidth && video.videoHeight) {
+      screen.style.setProperty('--chapter-ratio', video.videoWidth / video.videoHeight);
+    }
   });
   video.addEventListener('canplay', startSupplierWhenReady);
   video.addEventListener('error', showVideoError);
