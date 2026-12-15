@@ -266,7 +266,7 @@ function mountCompanyCircuit(root) {
       panels[tabIndex].hidden = !active;
     }
     selectFullDemoRole(roles[index]);
-    chapterPreview.startRole();
+    chapterPreview.startRole(500);
     time = reducedMotion.matches ? duration : 0;
     refreshGeometry();
     if (context && !reducedMotion.matches && playback !== 'paused') start();
@@ -331,13 +331,13 @@ function mountCircuitChapterPreview(board) {
   const chapterLinks = [...board.querySelectorAll('[data-circuit-clip]')];
   let active;
   let animations = [];
-  let queue;
+  let tour;
+  let cardTitle;
   let timer;
   let nextDelay;
   let closingAnimation;
   let showingBoard = !('IntersectionObserver' in window);
   let pausedOffscreen = false;
-  let autoplayEnabled = true;
 
   function message(text) {
     status.textContent = text;
@@ -363,15 +363,20 @@ function mountCircuitChapterPreview(board) {
     });
   }
 
-  function animateTitle(origin, fontSize) {
+  function titleAtCard() {
+    const boardPosition = board.getBoundingClientRect();
     const destination = title.getBoundingClientRect();
-    const horizontal = origin.left - destination.left;
-    const vertical = origin.top + origin.height / 2 - destination.top - destination.height / 2;
-    const scale = fontSize / Number.parseFloat(getComputedStyle(title).fontSize);
+    const horizontal = boardPosition.left + cardTitle.left - destination.left;
+    const vertical = boardPosition.top + cardTitle.centerY - destination.top - destination.height / 2;
+    const scale = cardTitle.fontSize / Number.parseFloat(getComputedStyle(title).fontSize);
+    return `translate(${horizontal}px, ${vertical}px) scale(${scale})`;
+  }
+
+  function animateTitle() {
     const easing = 'cubic-bezier(.2,.72,.25,1)';
     animations = [
       title.animate([
-        { transform: `translate(${horizontal}px, ${vertical}px) scale(${scale})` },
+        { transform: titleAtCard() },
         { transform: 'none' },
       ], { duration: 420, easing }),
       screen.animate([
@@ -384,8 +389,13 @@ function mountCircuitChapterPreview(board) {
   function open(link, automatic = false) {
     const heading = link.querySelector('h2');
     const origin = heading.getBoundingClientRect();
-    const fontSize = Number.parseFloat(getComputedStyle(heading).fontSize);
-    const media = './assets/onboarding-tour/chapters/' + link.dataset.circuitClip
+    const boardPosition = board.getBoundingClientRect();
+    cardTitle = {
+      left: origin.left - boardPosition.left,
+      centerY: origin.top + origin.height / 2 - boardPosition.top,
+      fontSize: Number.parseFloat(getComputedStyle(heading).fontSize),
+    };
+    const media = './assets/onboarding-tour/chapters/hd/' + link.dataset.circuitClip
       + (mobile.matches ? '-mobile' : '-desktop');
 
     active = link;
@@ -399,7 +409,7 @@ function mountCircuitChapterPreview(board) {
     video.setAttribute('aria-label', title.textContent + ' 시연');
     video.poster = media + '.webp';
     video.src = media + '.mp4';
-    if (!reducedMotion.matches) animateTitle(origin, fontSize);
+    if (!reducedMotion.matches) animateTitle();
     if (automatic || !reducedMotion.matches) play();
     else message('제목을 누르면 시연이 재생됩니다.');
 
@@ -426,10 +436,48 @@ function mountCircuitChapterPreview(board) {
     video.removeAttribute('src');
     video.load();
     panel.hidden = true;
+    delete panel.dataset.closing;
     delete board.dataset.chapterOpen;
     link.closest('[role="tabpanel"]').inert = false;
     link.setAttribute('aria-expanded', 'false');
     if (restoreFocus) link.focus();
+  }
+
+  function closeWithMotion(restoreFocus, onClosed) {
+    function finish() {
+      close(restoreFocus);
+      onClosed?.();
+    }
+    if (!active || reducedMotion.matches) {
+      finish();
+      return;
+    }
+
+    video.pause();
+    pausedOffscreen = false;
+    panel.dataset.closing = '';
+    const fromTitle = getComputedStyle(title).transform;
+    const fromScreen = getComputedStyle(screen).opacity;
+    const fromPanel = getComputedStyle(panel).opacity;
+    closingAnimation?.cancel();
+    animations.forEach(animation => animation.cancel());
+
+    animations = [
+      title.animate([
+        { transform: fromTitle },
+        { transform: titleAtCard() },
+      ], { duration: 430, easing: 'cubic-bezier(.4,0,.35,1)', fill: 'forwards' }),
+      screen.animate([
+        { opacity: fromScreen, transform: 'none' },
+        { opacity: 0, transform: 'translateY(-8px) scaleY(.78)' },
+      ], { duration: 280, easing: 'ease-in', fill: 'forwards' }),
+    ];
+    closingAnimation = panel.animate([
+      { opacity: fromPanel },
+      { opacity: fromPanel, offset: .55 },
+      { opacity: 0 },
+    ], { duration: 430, easing: 'ease-in-out', fill: 'forwards' });
+    closingAnimation.onfinish = finish;
   }
 
   function clearNext() {
@@ -438,20 +486,18 @@ function mountCircuitChapterPreview(board) {
   }
 
   function setSequenceState() {
-    sequenceButton.textContent = queue ? '자동 시연 멈춤' : '순서대로 보기';
+    sequenceButton.textContent = tour ? '자동 시연 멈춤' : '순서대로 보기';
   }
 
   function stopTour() {
     clearNext();
-    queue = undefined;
-    closingAnimation?.cancel();
-    closingAnimation = undefined;
+    tour = undefined;
     pausedOffscreen = false;
     setSequenceState();
   }
 
   function syncTour() {
-    if (!queue) return;
+    if (!tour || closingAnimation) return;
     const cardHasFocus = board.contains(document.activeElement?.closest('[data-circuit-clip]'));
     if (!showingBoard || document.hidden || cardHasFocus) {
       clearNext();
@@ -471,37 +517,29 @@ function mountCircuitChapterPreview(board) {
     if (timer === undefined) {
       timer = setTimeout(() => {
         timer = undefined;
-        open(queue.shift(), true);
+        const link = tour.cards[tour.index];
+        tour.index = (tour.index + 1) % tour.cards.length;
+        open(link, true);
       }, nextDelay);
     }
   }
 
   function beginTour(delay) {
     stopTour();
-    close(false);
-    queue = chapterLinks.filter(link => !link.closest('[role="tabpanel"]').hidden);
+    const cards = chapterLinks.filter(link => !link.closest('[role="tabpanel"]').hidden);
+    tour = { cards, index: 0 };
     nextDelay = delay;
     setSequenceState();
-    syncTour();
+    closeWithMotion(false, syncTour);
   }
 
-  function startRole() {
-    if (autoplayEnabled && !reducedMotion.matches && !fullDemo.classList.contains('is-open')) {
-      beginTour(3400);
+  function startRole(delay = 3400) {
+    if (!reducedMotion.matches && !fullDemo.classList.contains('is-open')) {
+      beginTour(delay);
     } else {
       stopTour();
       close(false);
     }
-  }
-
-  function finishTurn() {
-    close(false);
-    if (!queue?.length) {
-      stopTour();
-      return;
-    }
-    nextDelay = 850;
-    syncTour();
   }
 
   if ('IntersectionObserver' in window) {
@@ -529,17 +567,15 @@ function mountCircuitChapterPreview(board) {
   }
 
   sequenceButton.addEventListener('click', () => {
-    autoplayEnabled = !queue;
-    if (autoplayEnabled) beginTour(300);
-    else {
+    if (tour) {
       stopTour();
-      close(false);
-    }
+      closeWithMotion(false);
+    } else beginTour(300);
   });
 
   function dismissChapter() {
     stopTour();
-    close();
+    closeWithMotion(true);
   }
 
   closeButton.addEventListener('click', dismissChapter);
@@ -549,14 +585,9 @@ function mountCircuitChapterPreview(board) {
   });
   video.addEventListener('error', showVideoError);
   video.addEventListener('ended', () => {
-    if (!active || !queue) return;
-    if (reducedMotion.matches) finishTurn();
-    else {
-      closingAnimation = panel.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 200, easing: 'ease-out', fill: 'forwards',
-      });
-      closingAnimation.onfinish = finishTurn;
-    }
+    if (!active || !tour) return;
+    nextDelay = 850;
+    closeWithMotion(false, syncTour);
   });
   board.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !active) return;
@@ -570,7 +601,7 @@ function mountCircuitChapterPreview(board) {
     }
   });
   reducedMotion.addEventListener('change', ({ matches }) => {
-    if (!matches || !queue) return;
+    if (!matches || !tour) return;
     stopTour();
     close(false);
   });

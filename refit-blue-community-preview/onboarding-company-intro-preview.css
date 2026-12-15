@@ -291,6 +291,10 @@
   scroll-margin-top: calc(var(--role-header-height, 100px) + 12px);
 }
 
+.circuit-chapter[data-closing] {
+  pointer-events: none;
+}
+
 .circuit-chapter[hidden],
 .circuit-chapter__status[hidden] {
   display: none;
