@@ -30,17 +30,14 @@ export function tourPaths(origin, stops, cardLeft, stack = false) {
     return stops.map((stop, index) => {
       const lane = first.x - 7 * (index + 1);
       return roundedPath([origin, { x: origin.x, y: junction.y }, junction,
-        { x: lane, y: junction.y + 9 }, { x: lane, y: stop.y }, stop], 9);
+        { x: lane, y: junction.y }, { x: lane, y: stop.y }, stop], 9);
     });
   }
 
   const junction = { x: cardLeft + 12, y: (first.y + stops.at(-1).y) / 2 };
   const midpoint = (origin.x + junction.x) / 2;
-  const trunk = `M ${origin.x} ${origin.y} C ${midpoint} ${origin.y}, ${midpoint} ${junction.y}, ${junction.x} ${junction.y}`;
-  return stops.map(stop => {
-    const bend = (stop.x - junction.x) * .55;
-    return `${trunk} C ${junction.x + bend} ${junction.y}, ${stop.x - bend} ${stop.y}, ${stop.x} ${stop.y}`;
-  });
+  const trunk = [origin, { x: midpoint, y: origin.y }, { x: midpoint, y: junction.y }, junction];
+  return stops.map(stop => roundedPath([...trunk, { x: junction.x, y: stop.y }, stop], 14));
 }
 
 export function createTourRunner(view) {
