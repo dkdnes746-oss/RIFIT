@@ -1,0 +1,315 @@
+import { mountRolePreview } from './role-journey-demo.js?v=role-journey';
+import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
+
+function pressed(buttons, selected) {
+  buttons.forEach(button => button.setAttribute('aria-pressed', String(button === selected)));
+}
+
+const summaryCharts = document.querySelector('.summary-trends');
+const summaryTrends = [...summaryCharts.querySelectorAll('[data-summary-trend]')];
+const summaryChoices = [...document.querySelectorAll('[data-summary-choice]')];
+const signedPercent = new Intl.NumberFormat('ko-KR', {
+  style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero',
+});
+
+summaryChoices.forEach(button => {
+  button.addEventListener('click', () => {
+    pressed(summaryChoices, button);
+    summaryCharts.dataset.activeTrend = button.dataset.summaryChoice;
+  });
+});
+
+summaryTrends.forEach(trend => {
+  const buttons = [...trend.querySelectorAll('[data-year]')];
+  const amounts = buttons.map(button => Number(button.querySelector('.summary-value').textContent));
+  const caption = trend.querySelector('[data-summary-delta]');
+  buttons.forEach((button, index) => {
+    button.addEventListener('click', () => {
+      pressed(buttons, button);
+      const previous = amounts[index - 1];
+      const rate = previous ? (amounts[index] - previous) / Math.abs(previous) : null;
+      const year = `${button.dataset.year}년`;
+      caption.textContent = rate == null ? year : `${year} · ${signedPercent.format(rate).replace('-', '−')}`;
+      caption.setAttribute('aria-label', rate == null ? '선택한 연도' : '전년 대비 변화');
+      trend.toggleAttribute('data-decline', rate < 0);
+    });
+  });
+});
+
+if ('IntersectionObserver' in window) {
+  const entrance = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.setAttribute('data-entering', '');
+      entrance.unobserve(entry.target);
+    }
+  }, { threshold: .4 });
+  summaryTrends.forEach(trend => entrance.observe(trend));
+}
+
+const bidVideo = document.querySelector('#bids video');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+if (bidVideo && 'IntersectionObserver' in window && !reducedMotion.matches) {
+  const videoVisibility = new IntersectionObserver((entries, observer) => {
+    if (reducedMotion.matches || !entries.some(entry => entry.intersectionRatio >= 0.5)) return;
+    observer.disconnect();
+    // Respect playback or seeking that the viewer started before the video was in view.
+    if (!bidVideo.paused || bidVideo.currentTime > 0) return;
+    bidVideo.currentTime = 0;
+    bidVideo.play().catch(() => {
+      // Native controls remain available if the browser blocks autoplay.
+    });
+  }, { threshold: 0.5 });
+  videoVisibility.observe(bidVideo);
+}
+
+mountOnboardingSamples(pressed);
+const selectFullDemoRole = mountRolePreview();
+mountCompanyCircuit(document.querySelector('[data-company-circuit]'));
+
+function mountCompanyCircuit(root) {
+  const tabs = [...root.querySelectorAll('[role="tab"]')];
+  const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+  const board = root.querySelector('.company-circuit__board');
+  const hub = board.querySelector('.company-circuit__hub');
+  const canvas = board.querySelector('canvas');
+  const context = canvas.getContext('2d');
+  const control = board.querySelector('[data-circuit-motion]');
+  const colors = ['#b2c9ff', '#98ffe4'];
+  const roles = ['buyer', 'supplier'];
+  const duration = 3.35;
+  let selected = 0;
+  let width = 0;
+  let height = 0;
+  let circuit = [];
+  let feeds = [];
+  let time = 0;
+  let previous = 0;
+  let frame;
+  let playback = 'finished';
+
+  function track(points, radius = 10) {
+    const samples = [points[0]];
+    for (let i = 1; i < points.length - 1; i++) {
+      const [x,y] = points[i];
+      const [ax,ay] = points[i-1];
+      const [bx,by] = points[i+1];
+      const a = Math.hypot(x-ax,y-ay);
+      const b = Math.hypot(x-bx,y-by);
+      if (!a || !b) continue;
+      const step = Math.min(radius,a/2,b/2);
+      const entry = [x+(ax-x)*step/a,y+(ay-y)*step/a];
+      const exit = [x+(bx-x)*step/b,y+(by-y)*step/b];
+      for (let k = 0; k <= 6; k++) {
+        const t = k/6;
+        const s = 1-t;
+        samples.push([s*s*entry[0]+2*s*t*x+t*t*exit[0],s*s*entry[1]+2*s*t*y+t*t*exit[1]]);
+      }
+    }
+    samples.push(points.at(-1));
+    let length = 0;
+    const vertices = samples.map(([x,y],i) => {
+      if (i) length += Math.hypot(x-samples[i-1][0],y-samples[i-1][1]);
+      return { x,y,length };
+    });
+    return { vertices,length };
+  }
+
+  function position(path, at) {
+    const i = path.vertices.findIndex(point => point.length >= at);
+    if (i <= 0) return i === 0 ? path.vertices[0] : path.vertices.at(-1);
+    const a = path.vertices[i-1];
+    const b = path.vertices[i];
+    const t = (at-a.length)/(b.length-a.length);
+    return { x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t };
+  }
+
+  function stroke(points,color,weight) {
+    context.beginPath();
+    context.moveTo(points[0].x,points[0].y);
+    for (const { x,y } of points.slice(1)) context.lineTo(x,y);
+    context.lineWidth = weight;
+    context.strokeStyle = color;
+    context.stroke();
+  }
+
+  function pulse(path,color,progress,ambient = false) {
+    const head = progress*path.length;
+    const tail = Math.min(Math.max(path.length*.38,27),113);
+    if (head <= 0 || head >= path.length + tail) return;
+    for (let i = 0; i < 8; i++) {
+      const front = Math.min(path.length,head-i*tail/8);
+      const back = Math.max(0,head-(i+1)*tail/8);
+      if (front <= back) continue;
+      const points = [position(path,back), ...path.vertices.filter(point => point.length > back && point.length < front), position(path,front)];
+      const brightness = (1-i/8)**1.36;
+      context.globalAlpha = brightness*(ambient ? .18 : .27);
+      stroke(points,color,7);
+      context.globalAlpha = brightness*(ambient ? .64 : 1);
+      context.shadowBlur = 12;
+      context.shadowColor = color;
+      stroke(points,color,2);
+      context.shadowBlur = 0;
+    }
+    context.globalAlpha = 1;
+  }
+
+  function draw() {
+    if (!width || !height) return;
+    context.clearRect(0,0,width,height);
+    for (const [i, { path,color }] of circuit.entries()) {
+      stroke(path.vertices,color + '32', .85);
+      if (i%3 === 0) pulse(path,color,(time-.09-i*.046)/1.3,true);
+    }
+    for (const { route,color,start,node } of feeds) {
+      const progress = (time-start)/1.27;
+      stroke(route.vertices,color + (progress >= 1 ? 'ab' : '70'), 1.3);
+      pulse(route,color,progress);
+      node.toggleAttribute('data-lit',progress >= 1);
+    }
+  }
+
+  function refreshGeometry() {
+    const cards = [...panels[selected].querySelectorAll('.company-circuit__end')];
+    if (!context) {
+      cards.forEach(card => card.toggleAttribute('data-lit', true));
+      return;
+    }
+
+    const box = canvas.getBoundingClientRect();
+    width = box.width;
+    height = box.height;
+    if (!width || !height) return;
+    const density = Math.min(window.devicePixelRatio, 2);
+    canvas.width = Math.round(width * density);
+    canvas.height = Math.round(height * density);
+    context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+    context.lineJoin = context.lineCap = 'round';
+
+    const chip = hub.getBoundingClientRect();
+    const left = chip.left - box.left;
+    const right = chip.right - box.left;
+    const top = chip.top - box.top;
+    const bottom = chip.bottom - box.top;
+    const x = (left + right) / 2;
+    const y = (top + bottom) / 2;
+    const color = colors[selected];
+
+    feeds = cards.map((node, index) => {
+      const card = node.getBoundingClientRect();
+      const contact = node.querySelector('.company-circuit__contact').getBoundingClientRect();
+      const endX = contact.left + contact.width / 2 - box.left;
+      const endY = contact.top + contact.height / 2 - box.top;
+      const startY = y + (index - 1) * chip.height * .2;
+      const span = card.left - box.left - right;
+      const elbow = right + span * (.22 + index * .14);
+      const middleX = right + span * .82;
+      const middleY = startY + (endY - startY) * .62 + (index - 1) * 5;
+      const route = track([[right, startY], [elbow, startY], [elbow, middleY],
+        [middleX, middleY], [middleX, endY], [endX, endY]]);
+      return { route, color, start: .43 + index * .38 + selected * .1, node };
+    });
+
+    const bus = Array.from({ length: 5 }, (_, index) => {
+      const startY = height * (.16 + index * .16);
+      const pinY = y + (index - 2) * chip.height * .143;
+      const bend = left - (left + 2) * (.34 + index * .09);
+      return { path: track([[-2, startY], [bend, startY], [bend, pinY], [left, pinY]]), color };
+    });
+    const branches = [top, bottom].flatMap((edge, side) => Array.from({ length: 4 }, (_, index) => {
+      const pin = x + (index - 1.5) * chip.height * .18;
+      const outerY = side === 0 ? -2 : height + 2;
+      const spread = (index - 1.5) * Math.min(width * .062, 49);
+      const bend = edge + (outerY - edge) * (.39 + index * .075);
+      const path = track([[x + spread, outerY], [x + spread, bend], [pin, bend], [pin, edge]]);
+      return { path, color };
+    }));
+    circuit = [...bus, ...branches];
+    draw();
+  }
+
+  const motionLabels = {
+    playing: '모션 멈춤',
+    paused: '모션 계속 보기',
+    finished: '모션 다시 보기',
+  };
+
+  function setMotion(state) {
+    playback = state;
+    control.textContent = motionLabels[state];
+  }
+
+  function tick(timestamp) {
+    if (previous) time = Math.min(duration, time + Math.min(.05, (timestamp - previous) / 1000));
+    previous = timestamp;
+    draw();
+    if (time < duration) frame = requestAnimationFrame(tick);
+    else setMotion('finished');
+  }
+
+  function start() {
+    previous = 0;
+    setMotion('playing');
+    frame = requestAnimationFrame(tick);
+  }
+
+  function select(index) {
+    if (index === selected) return;
+    cancelAnimationFrame(frame);
+    selected = index;
+    board.dataset.role = roles[index];
+    for (const [tabIndex, tab] of tabs.entries()) {
+      const active = tabIndex === index;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      panels[tabIndex].hidden = !active;
+    }
+    selectFullDemoRole(roles[index]);
+    time = reducedMotion.matches ? duration : 0;
+    refreshGeometry();
+    if (context && !reducedMotion.matches && playback !== 'paused') start();
+  }
+
+  for (const [index, tab] of tabs.entries()) {
+    tab.addEventListener('click', () => select(index));
+    tab.addEventListener('keydown', event => {
+      const next = { ArrowLeft: 1 - index, ArrowRight: 1 - index, Home: 0, End: 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      select(next);
+      tabs[next].focus();
+    });
+  }
+
+  if (!context) {
+    refreshGeometry();
+    return;
+  }
+
+  new ResizeObserver(refreshGeometry).observe(board);
+  document.fonts.ready.then(refreshGeometry);
+  control.addEventListener('click', () => {
+    if (playback === 'playing') {
+      cancelAnimationFrame(frame);
+      setMotion('paused');
+    } else {
+      if (playback === 'finished') time = 0;
+      start();
+    }
+  });
+
+  function honorMotionPreference() {
+    control.hidden = reducedMotion.matches;
+    if (reducedMotion.matches) {
+      cancelAnimationFrame(frame);
+      time = duration;
+      setMotion('finished');
+      draw();
+    }
+  }
+
+  reducedMotion.addEventListener('change', honorMotionPreference);
+  honorMotionPreference();
+  refreshGeometry();
+  if (!reducedMotion.matches) start();
+}
