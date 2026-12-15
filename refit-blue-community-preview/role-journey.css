@@ -107,13 +107,13 @@
   min-width: 0;
   min-block-size: 180px;
   margin: 0;
-  padding-inline-start: clamp(228px, 25.5vw, 350px);
+  padding-inline-start: clamp(250px, 27.7vw, 382px);
   list-style: none;
 }
 .role-journey__stage[data-playing] .role-journey__chapters { visibility: hidden; }
 .role-journey__chapter { position: relative; min-width: 0; }
 .role-journey__card {
-  width: clamp(176px, 19vw, 268px);
+  width: clamp(152px, 16.3vw, 232px);
   max-width: 100%;
   border: 1px solid transparent;
   border-radius: 20px;
@@ -227,11 +227,30 @@
   font-size: 14px;
 }
 
+@media (min-width: 901px) {
+  .role-journey__intro.role-intro {
+    padding-top: var(--journey-copy-top, 54px);
+  }
+  .role-journey__intro h1 {
+    font-size: clamp(30px, min(3.75vw, var(--journey-copy-span, 370px) * .137), 52px);
+  }
+  .role-journey__intro p {
+    margin-top: clamp(12px, var(--journey-copy-span, 370px) * .043, 20px);
+  }
+  .role-journey__actions {
+    margin-top: clamp(14px, var(--journey-copy-span, 370px) * .053, 24px);
+  }
+}
+
+@media (min-width: 901px) and (max-height: 700px) {
+  .role-journey__actions { flex-direction: row; align-items: center; gap: 8px 13px; }
+}
+
 @media (min-width: 901px) and (min-height: 560px) {
   .role-hero--journey > .role-layout {
     --journey-top-space: clamp(27px, 5.3svh, 54px);
-    --journey-action-gap: clamp(12px, 2.1svh, 20px);
-    --journey-bottom-space: clamp(70px, 14svh, 145px);
+    --journey-action-gap: clamp(21px, 3.3svh, 32px);
+    --journey-bottom-space: clamp(60px, 12.4svh, 132px);
     --journey-screen-height: calc(100svh - var(--role-header-height, 73px));
     min-block-size: var(--journey-screen-height);
     padding-block: var(--journey-top-space) var(--journey-bottom-space);

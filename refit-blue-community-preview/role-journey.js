@@ -31,15 +31,15 @@ export function tourPaths(origin, stops, cardLeft, stack = false) {
     return [firstPath, ...stops.slice(1).map((stop, index) => roundedPath([stops[index], stop]))];
   }
 
-  const junction = { x: cardLeft + 59, y: origin.y };
-  return stops.map(stop => {
-    if (Math.abs(stop.y - junction.y) >= 26) {
-      return roundedPath([origin, junction, { x: junction.x, y: stop.y }, stop], 24);
-    }
-    const span = stop.x - junction.x;
-    return `M ${origin.x} ${origin.y} L ${junction.x} ${junction.y} ` +
-      `C ${junction.x + span * .32} ${junction.y}, ${junction.x + span * .44} ${stop.y}, ` +
-      `${junction.x + span * .72} ${stop.y} L ${stop.x} ${stop.y}`;
+  const spineX = cardLeft + 59;
+  const entry = `M ${origin.x} ${origin.y} H ${spineX}`;
+  return stops.map((stop, index) => {
+    const outer = index === 0 || index === stops.length - 1;
+    const direction = Math.sign(stop.y - origin.y);
+    const bend = outer ? Math.min(20, Math.abs(stop.y - origin.y) / 2, (stop.x - spineX) / 2) : 0;
+    if (!bend) return `${entry} V ${stop.y} H ${stop.x}`;
+    return `${entry} V ${stop.y - direction * bend} ` +
+      `Q ${spineX} ${stop.y} ${spineX + bend} ${stop.y} H ${stop.x}`;
   });
 }
 
@@ -235,6 +235,11 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
       origin.y += activeButton.offsetHeight / 2;
       origin.x = Math.max(origin.x, 12);
     } else {
+      const first = chapters[0].element.getBoundingClientRect();
+      const last = chapters.at(-1).element.getBoundingClientRect();
+      root.style.setProperty('--journey-copy-top', `${first.top - stage.getBoundingClientRect().top}px`);
+      root.style.setProperty('--journey-copy-span', `${last.bottom - first.top}px`);
+      origin.y = relativeCenter(activeButton, box).y;
       const segment = activeButton.parentElement.getBoundingClientRect();
       origin.x = segment.right - box.left + 5;
     }
