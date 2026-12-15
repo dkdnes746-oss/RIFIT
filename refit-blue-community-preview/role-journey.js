@@ -23,7 +23,7 @@ export function roundedPath(points, radius = 16) {
   return output.join(' ');
 }
 
-export function tourPaths(origin, stops, cardLeft, stack = false) {
+export function tourPaths(origin, stops, stack = false) {
   const first = stops[0];
   if (stack) {
     const junction = { x: first.x, y: origin.y + 14 };
@@ -34,18 +34,9 @@ export function tourPaths(origin, stops, cardLeft, stack = false) {
     });
   }
 
-  const junction = { x: cardLeft + 6, y: origin.y };
-  return stops.map(stop => {
-    if (Math.abs(stop.y - junction.y) >= 26) {
-      return roundedPath([origin, junction, { x: junction.x, y: stop.y }, stop], 24);
-    }
-
-    // Spread a short step over the shelf instead of fitting two tight elbows together.
-    const span = stop.x - junction.x;
-    return `M ${origin.x} ${origin.y} L ${junction.x} ${junction.y} ` +
-      `C ${junction.x + span * .32} ${junction.y}, ${junction.x + span * .44} ${stop.y}, ` +
-      `${junction.x + span * .72} ${stop.y} L ${stop.x} ${stop.y}`;
-  });
+  const spineX = first.x - 36;
+  const entry = `M ${origin.x} ${origin.y} H ${spineX}`;
+  return stops.map(stop => `${entry} V ${stop.y} H ${stop.x}`);
 }
 
 export function createTourRunner(view) {
@@ -130,6 +121,8 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
         const element = template.content.firstElementChild.cloneNode(true);
         const video = element.querySelector('video');
         const source = stacked.matches ? 'mobile' : 'desktop';
+        const stop = element.querySelector('.role-journey__stop');
+        if (stacked.matches) element.prepend(stop);
         const media = `./assets/onboarding-tour/chapters/${role}-${id}-${source}`;
         video.poster = `${media}.webp`;
         video.src = `${media}.mp4`;
@@ -138,8 +131,7 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
         title.textContent = label;
         title.setAttribute('aria-label', label + ' 시연 처음부터 재생');
         title.addEventListener('click', () => void route.replay(index));
-        return {element, video, film: element.querySelector('.role-journey__film'),
-          stop: element.querySelector('.role-journey__stop'),
+        return {element, video, film: element.querySelector('.role-journey__film'), stop,
           notice: element.querySelector('.role-journey__notice'), label};
       });
       chapterList.replaceChildren(...chapters.map(chapter => chapter.element));
@@ -218,7 +210,6 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
     const box = root.getBoundingClientRect();
     const origin = relativeCenter(activeButton, box);
     const stops = chapters.map(chapter => relativeCenter(chapter.stop, box));
-    const list = chapterList.getBoundingClientRect();
     if (stacked.matches) {
       origin.y += activeButton.offsetHeight / 2;
       origin.x = Math.max(origin.x, 12);
@@ -226,7 +217,7 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
       const segment = activeButton.parentElement.getBoundingClientRect();
       origin.x = segment.right - box.left + 5;
     }
-    const geometry = tourPaths(origin, stops, list.left - box.left, stacked.matches);
+    const geometry = tourPaths(origin, stops, stacked.matches);
     lengths = paths.map((path, index) => {
       guides[index].setAttribute('d', geometry[index]);
       path.setAttribute('d', geometry[index]);

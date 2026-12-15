@@ -76,6 +76,7 @@
   stroke: #507cad;
   stroke-width: 2;
   stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .role-journey__line .role-journey__guide { stroke: #bacde2; }
 .role-journey__line circle {
@@ -91,10 +92,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  align-self: end;
+  align-self: center;
   min-width: 0;
   margin: 0;
-  padding: 12px 0 0 clamp(69px, 8vw, 112px);
+  padding: 12px 0 0 clamp(88px, 10vw, 145px);
   list-style: none;
 }
 .role-journey__chapter { position: relative; min-width: 0; width: min(100%, var(--journey-film-height) * 1.6); }
@@ -196,6 +197,13 @@
 }
 .role-journey__status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+@media (min-width: 901px) {
+  .role-journey__chapters { transition: transform 480ms var(--journey-ease); }
+  .role-journey__chapters:not(:has([data-revealed])) {
+    transform: translateY(clamp(46px, 8.8svh, 82px));
+  }
+}
+
 @media (max-width: 900px) {
   .role-journey { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 32px 22px; }
   .role-journey__intro.role-intro { padding-top: 0; }
@@ -209,13 +217,26 @@
   }
   .role-journey__chapter { width: 100%; }
   .role-journey__card { transform: none; }
-  .role-journey__stop { left: -14px; }
-  .role-journey__chapter[data-revealed] h2 button { min-height: 46px; }
-  .role-journey__film { grid-template-rows: 1fr; }
+  .role-journey__stop { top: 23px; left: -13px; }
+  .role-journey__chapter h2 {
+    margin-inline: 10px;
+    transform: translateY(4px);
+    transition: transform 340ms var(--journey-ease);
+  }
+  .role-journey__chapter[data-revealed] h2 {
+    font-size: clamp(16px, 1.45vw, 21px);
+    transform: none;
+  }
+  .role-journey__chapter[data-revealed] h2 button { width: auto; min-height: 46px; padding-block: 8px; }
+  .role-journey__film {
+    display: block;
+    transform: translateY(11px);
+    transition: transform 450ms var(--journey-ease), opacity 390ms var(--journey-ease);
+  }
   .role-journey__film video { aspect-ratio: 390 / 680; max-height: 500px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .role-journey__choices button, .role-journey__card,
+  .role-journey__choices button, .role-journey__chapters, .role-journey__card,
   .role-journey__chapter h2, .role-journey__film { transition: none; }
 }

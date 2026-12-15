@@ -1,5 +1,5 @@
 import { mountRolePreview } from './role-journey-demo.js?v=role-journey';
-import { mountRoleJourney } from './role-journey.js?v=larger-clips';
+import { mountRoleJourney } from './role-journey.js?v=centered-spine';
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
 
 function pressed(buttons, selected) {
