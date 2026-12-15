@@ -6,11 +6,49 @@ import 'package:rifit/company_summary/buyer_company_catalog.dart';
 import 'package:rifit/company_summary/buyer_comparison.dart';
 import 'package:rifit/data/buyer_showroom.dart';
 import 'package:rifit/data/demo_repository.dart';
+import 'package:rifit/data/entry_config.dart';
 import 'package:rifit/data/models.dart';
+import 'package:rifit/data/workspace_account.dart';
 import 'package:rifit/role_workspace.dart';
 import 'package:rifit/ui/vendor_bids_view.dart';
 
 void main() {
+  testWidgets('sample link is hidden by default but route remains available', (tester) async {
+    final repo = _AccountFixture(CompanyRole.buyer);
+    await repo.signOut();
+    await tester.pumpWidget(RoleWorkspaceApp(repository: () async => repo));
+    await tester.pumpAndSettle();
+    expect(find.text('로그인 없이 샘플 체험'), findsNothing);
+    expect(find.text('사용기업 로그인'), findsNothing);
+    expect(find.text('공급기업 로그인'), findsNothing);
+    final router = GoRouter.of(tester.element(find.text('리핏에 로그인')));
+    router.go('/sample');
+    await tester.pumpAndSettle();
+    expect(find.text('공급기업 샘플 체험'), findsOneWidget);
+  });
+
+  for (final role in CompanyRole.values) {
+    testWidgets('local role login opens the signed-in ${role.name} workspace', (tester) async {
+      _resize(tester, Size(role == CompanyRole.buyer ? 1440 : 390, 900));
+      final repo = _LocalRoleFixture();
+      await repo.signOut();
+      await tester.pumpWidget(RoleWorkspaceApp(repository: () async => repo));
+      await tester.pumpAndSettle();
+      final router = GoRouter.of(tester.element(find.text('리핏에 로그인')));
+      router.go('/admin');
+      await tester.pumpAndSettle();
+      expect(find.text('사용기업 로그인'), findsNothing);
+      expect(find.text('공급기업 로그인'), findsNothing);
+      router.go('/login');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(role == CompanyRole.buyer ? '사용기업 로그인' : '공급기업 로그인'));
+      await tester.pumpAndSettle();
+      expect(repo.selected, role);
+      expect(router.routeInformationProvider.value.uri.path, WorkMenu.first(role).path);
+      expect(find.text('샘플 체험 종료'), findsNothing);
+    });
+  }
+
   testWidgets(
     'buyer assistant preserves its draft and returns keyboard focus',
     (tester) async {
@@ -770,6 +808,22 @@ class _AccountFixture extends DemoRepository {
   bool get isDemo => false;
 }
 
+class _LocalRoleFixture extends _AccountFixture implements LocalRoleLoginRepository {
+  _LocalRoleFixture() : super(CompanyRole.buyer);
+
+  CompanyRole? selected;
+
+  @override
+  bool get localRoleLoginAvailable => true;
+
+  @override
+  Future<void> signInAsLocalRole(CompanyRole role) async {
+    selected = role;
+    await createWorkspace('QA 기업', role);
+    await signIn();
+  }
+}
+
 Finder get _verticalPage => find
     .byWidgetPredicate(
       (widget) =>
@@ -795,6 +849,7 @@ Future<void> _openSample(WidgetTester tester, String role) async {
   await tester.pumpWidget(
     RoleWorkspaceApp(
       repository: () async => throw StateError('offline fixture'),
+      entryConfig: () async => const EntryConfig(showSampleEntries: true),
     ),
   );
   await tester.pumpAndSettle();

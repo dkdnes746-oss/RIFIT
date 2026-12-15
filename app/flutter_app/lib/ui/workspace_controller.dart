@@ -300,6 +300,21 @@ class WorkspaceController extends ChangeNotifier {
   Future<bool> signIn() => _perform(repository.signIn);
   Future<bool> signOut() => _perform(repository.signOut);
 
+  bool get localRoleLoginAvailable =>
+      switch (repository) {
+        LocalRoleLoginRepository local => local.localRoleLoginAvailable,
+        _ => false,
+      };
+
+  Future<bool> signInAsLocalRole(CompanyRole role) => _perform(() async {
+    if (repository case LocalRoleLoginRepository local
+        when local.localRoleLoginAvailable) {
+      await local.signInAsLocalRole(role);
+      return;
+    }
+    throw const WorkspaceException('로컬 테스트 로그인이 꺼져 있습니다.');
+  });
+
   Future<bool> signInAsAdmin(String alias, String password) => _perform(
     () => (repository as AdminCredentialsRepository).signInAsAdmin(
       alias,

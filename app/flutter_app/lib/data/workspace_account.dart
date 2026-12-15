@@ -6,6 +6,11 @@ abstract interface class WorkspaceAccountRepository {
   Future<WorkspaceInvite> inspectWorkspaceInvite(String code);
 }
 
+abstract interface class LocalRoleLoginRepository {
+  bool get localRoleLoginAvailable;
+  Future<void> signInAsLocalRole(CompanyRole role);
+}
+
 class WorkspaceInvite {
   const WorkspaceInvite({required this.name, required this.role});
 

@@ -51,7 +51,7 @@
         <div class="hero-copy">
           <h1 id="hero-title">업체는 데이터로 비교하고, <span>입찰은 기록으로 이어가세요.</span></h1>
           <p class="hero-description">업체의 전문 분야, 유사 실적, 최근 3년 재무를 한눈에 비교하고, 입찰서류와 제출 이력은 한곳에서 관리하세요.</p>
-          <div class="actions">
+          <div class="actions" data-sample-entry hidden>
             <a class="button primary" id="hero-company-link" href="#company">기업요약 샘플 보기 <span class="arrow" aria-hidden="true"></span></a>
             <a class="button secondary" id="hero-rfp-link" href="#rfp-logistics">입찰 업무함 샘플 보기</a>
           </div>
@@ -185,7 +185,10 @@
             <ul class="bid-list">
               <li data-bid="private" data-bid-id="sample-logistics">
                 <div class="bid-list-copy">
-                  <p class="bid-name"><a class="bid-detail-link" id="logistics-bid-link" href="#bid-logistics"><strong>물류 운영 아웃소싱</strong> <span class="bid-name-en" lang="en">Logistics Operations Outsourcing</span></a></p>
+                  <p class="bid-name">
+                    <a class="bid-detail-link" id="logistics-bid-link" href="#bid-logistics" data-sample-entry hidden><strong>물류 운영 아웃소싱</strong> <span class="bid-name-en" lang="en">Logistics Operations Outsourcing</span></a>
+                    <span data-sample-label><strong>물류 운영 아웃소싱</strong> <span class="bid-name-en" lang="en">Logistics Operations Outsourcing</span></span>
+                  </p>
                   <small>민간 · 물류</small>
                 </div>
                 <time datetime="2026-12-18">12.18 마감</time>
@@ -229,7 +232,7 @@
           <div class="bid-detail-grid">
             <aside class="bid-detail-summary" aria-label="마감일과 다음 단계">
               <dl><div><dt>마감일</dt><dd><time datetime="2026-12-18">2026년 12월 18일</time></dd></div></dl>
-              <a class="button primary" id="bid-rfp-link" href="#rfp-logistics">RFP 제출서류 점검 <span class="arrow" aria-hidden="true"></span></a>
+              <a class="button primary" id="bid-rfp-link" href="#rfp-logistics" data-sample-entry hidden>RFP 제출서류 점검 <span class="arrow" aria-hidden="true"></span></a>
             </aside>
             <dl class="bid-detail-facts">
               <div><dt>공고 구분</dt><dd>민간 · 물류</dd></div>

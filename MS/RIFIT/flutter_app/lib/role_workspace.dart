@@ -9,6 +9,7 @@ import 'data/buyer_rfp_record.dart';
 import 'data/buyer_showroom.dart';
 import 'data/demo_repository.dart';
 import 'data/dart_company_profile.dart';
+import 'data/entry_config.dart';
 import 'data/firebase_repository.dart';
 import 'data/models.dart';
 import 'data/platform_admin.dart';
@@ -75,8 +76,13 @@ CompanyRole? parseRole(String? role) =>
     CompanyRole.values.where((item) => item.name == role).firstOrNull;
 
 class RoleWorkspaceApp extends StatefulWidget {
-  const RoleWorkspaceApp({super.key, this.repository = initializeRepository});
+  const RoleWorkspaceApp({
+    super.key,
+    this.repository = initializeRepository,
+    this.entryConfig = readEntryConfig,
+  });
   final Future<RifitRepository> Function() repository;
+  final Future<EntryConfig> Function() entryConfig;
 
   @override
   State<RoleWorkspaceApp> createState() => _RoleWorkspaceAppState();
@@ -89,6 +95,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
   String? _inspectionId;
   final _modelsChanged = ValueNotifier<int>(0);
   bool _unavailable = false;
+  bool _showSampleEntries = false;
   late final GoRouter _router = GoRouter(
     initialLocation: '/login',
     redirect: (_, state) {
@@ -154,12 +161,20 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
   @override
   void initState() {
     super.initState();
+    widget.entryConfig().then((config) {
+      if (mounted && config.showSampleEntries) {
+        _showSampleEntries = true;
+        _modelsChanged.value++;
+      }
+    });
     if (!_rfpReviewBuild) _connect();
   }
 
+  late final _repository = widget.repository();
+
   Future<void> _connect() async {
     try {
-      final repository = await widget.repository();
+      final repository = await _repository;
       if (mounted) {
         _live = WorkspaceController(repository, prefetchBids: false);
         _modelsChanged.value++;
@@ -330,14 +345,18 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     _router.go('/login');
   }
 
-  Future<void> _signIn(WorkspaceController model) async {
+  Future<void> _signIn(WorkspaceController model, {CompanyRole? localRole}) async {
     final sample = _sample;
     if (sample != null) {
       _sample = null;
       _modelsChanged.value++;
       WidgetsBinding.instance.addPostFrameCallback((_) => sample.dispose());
     }
-    await model.signIn();
+    if (localRole == null) {
+      await model.signIn();
+    } else {
+      await model.signInAsLocalRole(localRole);
+    }
   }
 
   Widget _screen(BuildContext context, GoRouterState state) =>
@@ -602,7 +621,15 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
       unavailable: _unavailable,
       onHome: _openHome,
       onSignIn: model == null ? null : () => _signIn(model),
-      onOpenSample: () => context.go('/sample', extra: state.uri),
+      onLocalRoleSignIn:
+          model?.localRoleLoginAvailable == true &&
+              state.uri.path != '/admin' &&
+              invite == null
+          ? (role) => _signIn(model!, localRole: role)
+          : null,
+      onOpenSample: _showSampleEntries
+          ? () => context.go('/sample', extra: state.uri)
+          : null,
       onSample: (role) => _startSample(
         role,
         origin: state.extra is Uri ? state.extra as Uri : null,

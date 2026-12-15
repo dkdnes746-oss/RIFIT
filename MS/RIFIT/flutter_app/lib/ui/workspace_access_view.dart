@@ -40,6 +40,7 @@ class WorkspaceAccessView extends StatefulWidget {
     required this.unavailable,
     required this.onHome,
     required this.onSignIn,
+    required this.onLocalRoleSignIn,
     required this.onOpenSample,
     required this.onSample,
   });
@@ -52,7 +53,8 @@ class WorkspaceAccessView extends StatefulWidget {
   final bool unavailable;
   final VoidCallback onHome;
   final VoidCallback? onSignIn;
-  final VoidCallback onOpenSample;
+  final ValueChanged<CompanyRole>? onLocalRoleSignIn;
+  final VoidCallback? onOpenSample;
   final ValueChanged<CompanyRole> onSample;
 
   @override
@@ -280,6 +282,9 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
     final model = _model;
     final invite = widget.invite;
     final connected = model != null && !widget.preview && !widget.unavailable;
+    final localLogin = !signup && invite == null && connected
+        ? widget.onLocalRoleSignIn
+        : null;
     return (
       signup ? '리핏 계정 만들기' : '리핏에 로그인',
       signup
@@ -319,6 +324,24 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
           _credentialNote('현재 Google 인증에 연결할 수 없습니다. 잠시 후 다시 시도하세요.')
         else ...[
           if (!widget.preview) _error(context),
+          if (localLogin != null) ...[
+            SegmentedButton<CompanyRole>(
+              emptySelectionAllowed: true,
+              showSelectedIcon: false,
+              expandedInsets: EdgeInsets.zero,
+              segments: [
+                for (final role in CompanyRole.values)
+                  ButtonSegment(value: role, label: Text('${role.title} 로그인')),
+              ],
+              selected: const {},
+              onSelectionChanged: _busy
+                  ? null
+                  : (selection) {
+                      if (selection.isNotEmpty) localLogin(selection.single);
+                    },
+            ),
+            const SizedBox(height: 12),
+          ],
           FilledButton.icon(
             onPressed: connected && !_busy && (!signup || _acknowledged)
                 ? widget.onSignIn
@@ -362,7 +385,7 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
             ),
           ),
         ),
-        if (!signup && invite == null)
+        if (!signup && invite == null && widget.onOpenSample != null)
           TextButton(
             onPressed: _busy ? null : widget.onOpenSample,
             child: const Text('로그인 없이 샘플 체험'),

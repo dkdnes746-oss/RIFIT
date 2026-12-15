@@ -6,6 +6,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/widgets.dart';
 
 import 'data/demo_repository.dart';
+import 'data/entry_config.dart';
 import 'data/firebase_repository.dart';
 import 'data/repository.dart';
 import 'firebase_options.dart';
@@ -18,9 +19,19 @@ void main() {
 
 Future<RifitRepository> initializeRepository() async {
   if (const bool.fromEnvironment('RIFIT_DEMO')) return DemoRepository();
+  const localQa = bool.fromEnvironment('RIFIT_LIVE_DATA_QA');
   const qa = bool.fromEnvironment('RIFIT_FIREBASE_QA');
   const qaProject = 'rifit-fb9a1-dart-qa';
-  final expectedProject = qa ? qaProject : 'rifit-fb9a1';
+  final expectedProject = localQa ? localQaProject : qa ? qaProject : 'rifit-fb9a1';
+  final quickLogin = localQa && isLocalWebPreview && (await readEntryConfig()).localRoleLogin;
+  const localOptions = FirebaseOptions(
+    apiKey: 'fake-api-key',
+    appId: '1:1234567890:web:0123456789',
+    messagingSenderId: '1234567890',
+    projectId: localQaProject,
+    authDomain: 'demo-rifit-live-data-qa.firebaseapp.com',
+    storageBucket: 'demo-rifit-live-data-qa.appspot.com',
+  );
   const qaOptions = FirebaseOptions(
     apiKey: String.fromEnvironment('RIFIT_QA_FIREBASE_WEB_KEY'),
     appId: String.fromEnvironment('RIFIT_QA_FIREBASE_APP_ID'),
@@ -29,24 +40,36 @@ Future<RifitRepository> initializeRepository() async {
     authDomain: 'rifit-fb9a1-dart-qa.firebaseapp.com',
     storageBucket: 'rifit-fb9a1-dart-qa.firebasestorage.app',
   );
-  if (qa &&
+  if (qa && !localQa &&
       (qaOptions.apiKey.isEmpty ||
           !qaOptions.appId.startsWith('1:190084373739:web:'))) {
     throw StateError('Missing Firebase web configuration for OpenDART QA');
   }
   final app = await Firebase.initializeApp(
-    options: qa ? qaOptions : DefaultFirebaseOptions.currentPlatform,
+    name: quickLogin ? localRoleAuthApp : null,
+    options: localQa ? localOptions : qa ? qaOptions : DefaultFirebaseOptions.currentPlatform,
   );
   if (app.options.projectId != expectedProject) {
     throw StateError('Unexpected Firebase project');
   }
+  final auth = FirebaseAuth.instanceFor(app: app);
+  final db = FirebaseFirestore.instanceFor(app: app);
+  final functions = FirebaseFunctions.instanceFor(
+    app: app,
+    region: 'asia-northeast3',
+  );
+  final storage = FirebaseStorage.instanceFor(app: app);
+  if (localQa) {
+    const loopback = '127.0.0.1';
+    await auth.useAuthEmulator(loopback, 59099);
+    db.useFirestoreEmulator(loopback, 58080);
+    functions.useFunctionsEmulator(loopback, 5001);
+    await storage.useStorageEmulator(loopback, 58199);
+  }
   return FirebaseRepository(
-    auth: FirebaseAuth.instanceFor(app: app),
-    db: FirebaseFirestore.instanceFor(app: app),
-    functions: FirebaseFunctions.instanceFor(
-      app: app,
-      region: 'asia-northeast3',
-    ),
-    storage: FirebaseStorage.instanceFor(app: app),
+    auth: auth,
+    db: db,
+    functions: functions,
+    storage: storage,
   );
 }

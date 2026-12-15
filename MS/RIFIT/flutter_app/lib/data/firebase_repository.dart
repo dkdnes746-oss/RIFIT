@@ -9,6 +9,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'buyer_rfp_record.dart';
 import 'company_deck.dart';
 import 'dart_company_profile.dart';
+import 'entry_config.dart';
 import 'firebase_buyer_rfp_store.dart';
 import 'models.dart';
 import 'platform_admin.dart';
@@ -20,6 +21,7 @@ class FirebaseRepository
     implements
         RifitRepository,
         WorkspaceAccountRepository,
+        LocalRoleLoginRepository,
         DartCompanyRepository,
         PlatformAdminRepository {
   FirebaseRepository({
@@ -107,6 +109,40 @@ class FirebaseRepository
           error.code != 'cancelled-popup-request') {
         rethrow;
       }
+    }
+  }
+
+  @override
+  bool get localRoleLoginAvailable =>
+      const bool.fromEnvironment('RIFIT_LIVE_DATA_QA') &&
+      isLocalWebPreview &&
+      inspectionId == null &&
+      auth.app.options.projectId == localQaProject &&
+      auth.app.name == localRoleAuthApp;
+
+  @override
+  Future<void> signInAsLocalRole(CompanyRole role) async {
+    if (!localRoleLoginAvailable) {
+      throw const WorkspaceException('로컬 테스트 로그인이 꺼져 있습니다.');
+    }
+    final (account, name) = switch (role) {
+      CompanyRole.buyer => ('buyer', 'QA 사용기업'),
+      CompanyRole.vendor => ('paid', 'QA 유료 공급기업'),
+    };
+    final credential = GoogleAuthProvider.credential(
+      idToken: jsonEncode({
+        'sub': 'qa-data-$account',
+        'email': '$account@rifit-qa.example',
+        'email_verified': true,
+        'name': name,
+      }),
+    );
+    _workspaceScope = null;
+    try {
+      await auth.setPersistence(Persistence.SESSION);
+      await auth.signInWithCredential(credential);
+    } on FirebaseAuthException {
+      throw const WorkspaceException('로컬 테스트 계정에 로그인하지 못했습니다.');
     }
   }
 

@@ -28,6 +28,9 @@ import { adminAuthHandlers, adminAuthError, firebasePasswordApi, usesAdminAlias 
 initializeApp();
 const db = getFirestore();
 const common = { region: 'asia-northeast3', maxInstances: 5 };
+const localQaEmulator = process.env.FUNCTIONS_EMULATOR === 'true' &&
+  process.env.GCLOUD_PROJECT === 'demo-rifit-live-data-qa' &&
+  process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:58080';
 const callable = (handler, { inspection = false, ...options } = {}) =>
   onCall({ ...common, ...options }, (req) => {
     need(req.data?.inspectionOrgId == null || inspection, 'permission-denied',
@@ -675,6 +678,7 @@ export const compareSuppliers = checkable(async (req) => {
 });
 
 export const publishRfp = callable(async (req) => {
+  need(!localQaEmulator, 'failed-precondition', '로컬 검수에서는 RFP를 공개할 수 없습니다.');
   const { org, data, uid } = await company(req, 'buyer');
   const title = text(req.data?.title, 120, '입찰명');
   const field = choose(req.data?.field, fields, '업무 분야');
@@ -756,6 +760,7 @@ export const setAlert = callable(async (req) => {
 });
 
 export const requestPaidService = callable(async (req) => {
+  need(!localQaEmulator, 'failed-precondition', '로컬 검수에서는 유료 서비스를 요청할 수 없습니다.');
   const { org, data, uid } = await company(req);
   const services = data.role === 'vendor' ? ['vendor-paid'] : ['consulting', 'bid-agency'];
   const service = choose(req.data?.service, services, '문의할 서비스');

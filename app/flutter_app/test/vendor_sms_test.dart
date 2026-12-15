@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rifit/data/entry_config.dart';
 import 'package:rifit/data/models.dart';
 import 'package:rifit/data/vendor_sms.dart';
 import 'package:rifit/role_workspace.dart';
@@ -181,6 +182,7 @@ Future<void> _start(WidgetTester tester) async {
   await tester.pumpWidget(
     RoleWorkspaceApp(
       repository: () async => throw StateError('offline fixture'),
+      entryConfig: () async => const EntryConfig(showSampleEntries: true),
     ),
   );
   await tester.pumpAndSettle();

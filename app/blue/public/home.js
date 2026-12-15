@@ -1,6 +1,15 @@
 import { mountScene } from './scene.js';
 import { mountOnboardingSamples } from './onboarding-samples.js?v=20261215-news';
 
+async function showSampleEntries() {
+  const response = await fetch(new URL('./entry-config.json', import.meta.url), { cache: 'no-store' });
+  if (!response.ok || (await response.json()).showSampleEntries !== true) return;
+  document.querySelectorAll('[data-sample-entry]').forEach((entry) => { entry.hidden = false; });
+  document.querySelectorAll('[data-sample-label]').forEach((label) => { label.hidden = true; });
+}
+
+showSampleEntries().catch(() => {});
+
 const features = {
   company: { label: '기업요약', description: '전문 분야와 3개년 재무 흐름을 한 화면에서 비교합니다.', deck: 2 },
   bids: { label: '입찰 정보', description: '업무 분야에 맞는 공공기관·민간기업 입찰을 확인합니다.', deck: 1 },
