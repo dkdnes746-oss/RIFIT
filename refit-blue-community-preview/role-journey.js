@@ -26,18 +26,15 @@ export function roundedPath(points, radius = 16) {
 export function tourPaths(origin, stops, cardLeft, stack = false) {
   const first = stops[0];
   if (stack) {
-    const junction = { x: first.x, y: origin.y + 14 };
+    const junction = { x: first.x, y: origin.y };
     return stops.map((stop, index) => {
       const lane = first.x - 7 * (index + 1);
-      return roundedPath([origin, { x: origin.x, y: junction.y }, junction,
-        { x: lane, y: junction.y }, { x: lane, y: stop.y }, stop], 9);
+      return roundedPath([origin, junction, { x: lane, y: junction.y }, { x: lane, y: stop.y }, stop], 9);
     });
   }
 
-  const junction = { x: cardLeft + 12, y: (first.y + stops.at(-1).y) / 2 };
-  const midpoint = (origin.x + junction.x) / 2;
-  const trunk = [origin, { x: midpoint, y: origin.y }, { x: midpoint, y: junction.y }, junction];
-  return stops.map(stop => roundedPath([...trunk, { x: junction.x, y: stop.y }, stop], 14));
+  const junction = { x: cardLeft + 12, y: origin.y };
+  return stops.map(stop => roundedPath([origin, junction, { x: junction.x, y: stop.y }, stop], 14));
 }
 
 export function createTourRunner(view) {
@@ -130,7 +127,8 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
         title.textContent = label;
         title.setAttribute('aria-label', label + ' 시연 처음부터 재생');
         title.addEventListener('click', () => void route.replay(index));
-        return {element, video, stop: element.querySelector('.role-journey__stop'),
+        return {element, video, film: element.querySelector('.role-journey__film'),
+          stop: element.querySelector('.role-journey__stop'),
           notice: element.querySelector('.role-journey__notice'), label};
       });
       chapterList.replaceChildren(...chapters.map(chapter => chapter.element));
@@ -185,8 +183,9 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
     },
     reveal(chapter) {
       chapter.element.dataset.revealed = '';
-      chapter.video.parentElement.inert = false;
+      chapter.film.inert = false;
       status.textContent = chapter.label + ' 시연';
+      if (reducedMotion.matches) redraw();
     },
     play(chapter, signal, replay) {
       if (reducedMotion.matches && !replay) return;
@@ -210,7 +209,7 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
     const stops = chapters.map(chapter => relativeCenter(chapter.stop, box));
     const list = chapterList.getBoundingClientRect();
     if (stacked.matches) {
-      origin.y += activeButton.offsetHeight / 2;
+      origin.y += activeButton.offsetHeight / 2 + 9;
       origin.x = Math.max(origin.x, 12);
     } else {
       const segment = activeButton.parentElement.getBoundingClientRect();
@@ -251,7 +250,9 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
     });
   }
   root.parentElement.addEventListener('refit-demo-visibility', event => { modalOpen = event.detail; });
-  new ResizeObserver(redraw).observe(root);
+  const layout = new ResizeObserver(redraw);
+  layout.observe(root);
+  layout.observe(chapterList);
   stacked.addEventListener('change', () => void route.choose(role));
   reducedMotion.addEventListener('change', () => void route.choose(role));
   void route.choose('buyer');
