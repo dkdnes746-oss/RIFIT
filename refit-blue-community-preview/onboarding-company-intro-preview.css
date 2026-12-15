@@ -68,10 +68,16 @@
 .company-circuit__tabs button:hover { color: var(--circuit-ink); background: #252e50; }
 .company-circuit__tabs button[aria-selected="true"] { color: var(--circuit-blue); border-color: currentColor; background: #252e50; }
 #circuit-supplier-tab[aria-selected="true"] { color: var(--circuit-mint); background: #173b3d; }
+.company-circuit__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 16px;
+  margin-top: 13px;
+}
 .company-circuit button.company-circuit__demo {
   display: inline-flex;
   align-items: center;
-  margin-top: 13px;
   min-height: 44px;
   padding: 0 2px;
   border: 0;
@@ -81,6 +87,20 @@
   text-underline-offset: 4px;
   font-size: 14px;
   font-weight: 660;
+}
+.company-circuit button.company-circuit__sequence {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--circuit-muted);
+  font-size: 13px;
+  font-weight: 660;
+}
+.company-circuit button.company-circuit__sequence:hover {
+  color: var(--circuit-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .company-circuit__board {
   position: relative;
@@ -290,7 +310,7 @@
 .circuit-chapter__header h2 {
   margin: 0;
   color: inherit;
-  font-size: clamp(17px, 1.65vw, 23px);
+  font-size: clamp(15px, 1.3vw, 18px);
   letter-spacing: -.035em;
   line-height: 1.25;
 }

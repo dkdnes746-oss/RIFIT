@@ -256,7 +256,6 @@ function mountCompanyCircuit(root) {
 
   function select(index) {
     if (index === selected) return;
-    chapterPreview.close(false);
     cancelAnimationFrame(frame);
     selected = index;
     board.dataset.role = roles[index];
@@ -267,6 +266,7 @@ function mountCompanyCircuit(root) {
       panels[tabIndex].hidden = !active;
     }
     selectFullDemoRole(roles[index]);
+    chapterPreview.startRole();
     time = reducedMotion.matches ? duration : 0;
     refreshGeometry();
     if (context && !reducedMotion.matches && playback !== 'paused') start();
@@ -325,8 +325,19 @@ function mountCircuitChapterPreview(board) {
   const status = screen.querySelector('[role="status"]');
   const workspace = panel.querySelector('[data-circuit-workspace]');
   const mobile = window.matchMedia('(max-width: 680px)');
+  const preview = board.closest('[data-role-preview]');
+  const sequenceButton = preview.querySelector('[data-circuit-sequence]');
+  const fullDemo = preview.querySelector('#role-demo-window');
+  const chapterLinks = [...board.querySelectorAll('[data-circuit-clip]')];
   let active;
   let animations = [];
+  let queue;
+  let timer;
+  let nextDelay;
+  let closingAnimation;
+  let showingBoard = !('IntersectionObserver' in window);
+  let pausedOffscreen = false;
+  let autoplayEnabled = true;
 
   function message(text) {
     status.textContent = text;
@@ -334,17 +345,21 @@ function mountCircuitChapterPreview(board) {
   }
 
   function showVideoError() {
-    if (active) message('영상을 불러오지 못했습니다. 업무 화면을 바로 열어볼 수 있습니다.');
+    if (!active) return;
+    stopTour();
+    message('영상을 불러오지 못했습니다. 업무 화면을 바로 열어볼 수 있습니다.');
   }
 
-  function play() {
+  function play(restart = true) {
     const current = active;
     message('');
-    video.currentTime = 0;
+    if (restart) video.currentTime = 0;
     video.play().catch(error => {
       if (active !== current || error.name === 'AbortError') return;
-      if (error.name === 'NotAllowedError') message('제목을 누르면 시연이 재생됩니다.');
-      else showVideoError();
+      if (error.name === 'NotAllowedError') {
+        stopTour();
+        message('제목을 누르면 시연이 재생됩니다.');
+      } else showVideoError();
     });
   }
 
@@ -366,7 +381,7 @@ function mountCircuitChapterPreview(board) {
     ];
   }
 
-  function open(link) {
+  function open(link, automatic = false) {
     const heading = link.querySelector('h2');
     const origin = heading.getBoundingClientRect();
     const fontSize = Number.parseFloat(getComputedStyle(heading).fontSize);
@@ -384,12 +399,11 @@ function mountCircuitChapterPreview(board) {
     video.setAttribute('aria-label', title.textContent + ' 시연');
     video.poster = media + '.webp';
     video.src = media + '.mp4';
-    if (reducedMotion.matches) message('제목을 누르면 시연이 재생됩니다.');
-    else {
-      animateTitle(origin, fontSize);
-      play();
-    }
+    if (!reducedMotion.matches) animateTitle(origin, fontSize);
+    if (automatic || !reducedMotion.matches) play();
+    else message('제목을 누르면 시연이 재생됩니다.');
 
+    if (automatic) return;
     title.focus({ preventScroll: true });
     const masthead = document.querySelector('.site-header').getBoundingClientRect();
     const frame = panel.getBoundingClientRect();
@@ -405,6 +419,9 @@ function mountCircuitChapterPreview(board) {
     active = undefined;
     animations.forEach(animation => animation.cancel());
     animations = [];
+    closingAnimation?.cancel();
+    closingAnimation = undefined;
+    pausedOffscreen = false;
     video.pause();
     video.removeAttribute('src');
     video.load();
@@ -415,23 +432,149 @@ function mountCircuitChapterPreview(board) {
     if (restoreFocus) link.focus();
   }
 
-  board.querySelectorAll('[data-circuit-clip]').forEach(link => {
+  function clearNext() {
+    clearTimeout(timer);
+    timer = undefined;
+  }
+
+  function setSequenceState() {
+    sequenceButton.textContent = queue ? '자동 시연 멈춤' : '순서대로 보기';
+  }
+
+  function stopTour() {
+    clearNext();
+    queue = undefined;
+    closingAnimation?.cancel();
+    closingAnimation = undefined;
+    pausedOffscreen = false;
+    setSequenceState();
+  }
+
+  function syncTour() {
+    if (!queue) return;
+    const cardHasFocus = board.contains(document.activeElement?.closest('[data-circuit-clip]'));
+    if (!showingBoard || document.hidden || cardHasFocus) {
+      clearNext();
+      if (active && !video.paused) {
+        pausedOffscreen = true;
+        video.pause();
+      }
+      return;
+    }
+    if (active) {
+      if (pausedOffscreen) {
+        pausedOffscreen = false;
+        play(false);
+      }
+      return;
+    }
+    if (timer === undefined) {
+      timer = setTimeout(() => {
+        timer = undefined;
+        open(queue.shift(), true);
+      }, nextDelay);
+    }
+  }
+
+  function beginTour(delay) {
+    stopTour();
+    close(false);
+    queue = chapterLinks.filter(link => !link.closest('[role="tabpanel"]').hidden);
+    nextDelay = delay;
+    setSequenceState();
+    syncTour();
+  }
+
+  function startRole() {
+    if (autoplayEnabled && !reducedMotion.matches && !fullDemo.classList.contains('is-open')) {
+      beginTour(3400);
+    } else {
+      stopTour();
+      close(false);
+    }
+  }
+
+  function finishTurn() {
+    close(false);
+    if (!queue?.length) {
+      stopTour();
+      return;
+    }
+    nextDelay = 850;
+    syncTour();
+  }
+
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      showingBoard = entry.intersectionRatio >= .3;
+      syncTour();
+    }, { threshold: .3 });
+    observer.observe(board);
+  }
+
+  document.addEventListener('visibilitychange', syncTour);
+  board.addEventListener('focusin', event => {
+    if (panel.contains(event.target)) stopTour();
+    else syncTour();
+  });
+  board.addEventListener('focusout', () => queueMicrotask(syncTour));
+
+  for (const link of chapterLinks) {
     link.addEventListener('click', event => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.preventDefault();
+      stopTour();
       open(link);
     });
+  }
+
+  sequenceButton.addEventListener('click', () => {
+    autoplayEnabled = !queue;
+    if (autoplayEnabled) beginTour(300);
+    else {
+      stopTour();
+      close(false);
+    }
   });
-  closeButton.addEventListener('click', () => close());
-  title.addEventListener('click', play);
+
+  function dismissChapter() {
+    stopTour();
+    close();
+  }
+
+  closeButton.addEventListener('click', dismissChapter);
+  title.addEventListener('click', () => {
+    stopTour();
+    play();
+  });
   video.addEventListener('error', showVideoError);
+  video.addEventListener('ended', () => {
+    if (!active || !queue) return;
+    if (reducedMotion.matches) finishTurn();
+    else {
+      closingAnimation = panel.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 200, easing: 'ease-out', fill: 'forwards',
+      });
+      closingAnimation.onfinish = finishTurn;
+    }
+  });
   board.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !active) return;
     event.preventDefault();
-    close();
+    dismissChapter();
   });
-  board.closest('[data-role-preview]').addEventListener('refit-demo-visibility', event => {
-    if (event.detail) close(false);
+  preview.addEventListener('refit-demo-visibility', event => {
+    if (event.detail) {
+      stopTour();
+      close(false);
+    }
   });
-  return { close };
+  reducedMotion.addEventListener('change', ({ matches }) => {
+    if (!matches || !queue) return;
+    stopTour();
+    close(false);
+  });
+
+  startRole();
+  return { startRole };
 }
