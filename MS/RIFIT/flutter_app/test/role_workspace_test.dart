@@ -141,6 +141,63 @@ void main() {
   }
 
   testWidgets(
+    'onboarding opens only the requested workspace after role selection',
+    (tester) async {
+      _resize(tester, const Size(1440, 900));
+      final live = _AccountFixture(CompanyRole.buyer);
+      await live.signOut();
+      await tester.pumpWidget(
+        RoleWorkspaceApp(
+          repository: () async => live,
+          entryConfig: () async => const EntryConfig(publicRolePreview: true),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final buyer = find.text('사용기업 로그인');
+      final vendor = find.text('공급기업 로그인');
+      final router = GoRouter.of(tester.element(buyer));
+
+      router.go('/rfp/register?entry=onboarding');
+      await tester.pumpAndSettle();
+      await tester.tap(buyer);
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, '/rfp/register');
+      expect(find.text('RFP 등록'), findsWidgets);
+      expect(await live.sessions.first, isNull);
+
+      router.go('/login?method=google');
+      await tester.pumpAndSettle();
+      router.go('/work/vendor/history?entry=onboarding');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Google로 로그인'));
+      await tester.pumpAndSettle();
+      final googleReturn = router.routeInformationProvider.value.uri;
+      expect(googleReturn.path, '/work/vendor/history');
+      expect(googleReturn.queryParameters['method'], 'google');
+      expect(vendor, findsNothing);
+
+      router.go('/work/vendor/history?entry=onboarding');
+      await tester.pumpAndSettle();
+      await tester.tap(vendor);
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        '/work/vendor/history',
+      );
+      expect(find.text('입찰 이력'), findsWidgets);
+      expect(await live.sessions.first, isNull);
+
+      router.go('/login?method=google');
+      await tester.pumpAndSettle();
+      router.go('/work/buyer/showroom?entry=onboarding');
+      await tester.pumpAndSettle();
+      expect(buyer, findsNothing);
+      expect(vendor, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'buyer assistant preserves its draft and returns keyboard focus',
     (tester) async {
       _resize(tester, const Size(1440, 1000));

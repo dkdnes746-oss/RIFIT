@@ -45,6 +45,7 @@ class WorkspaceAccessView extends StatefulWidget {
     required this.onLocalRoleSignIn,
     this.publicRolePreview = false,
     this.publicSourceData = false,
+    this.googleLoginPath = '/login?method=google',
     required this.onOpenSample,
     required this.onSample,
   });
@@ -60,6 +61,7 @@ class WorkspaceAccessView extends StatefulWidget {
   final ValueChanged<CompanyRole>? onLocalRoleSignIn;
   final bool publicRolePreview;
   final bool publicSourceData;
+  final String googleLoginPath;
   final VoidCallback? onOpenSample;
   final ValueChanged<CompanyRole> onSample;
 
@@ -117,7 +119,7 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
           ),
           const SizedBox(height: 12),
           TextButton(
-            onPressed: _busy ? null : () => context.go('/login?method=google'),
+            onPressed: _busy ? null : () => context.go(widget.googleLoginPath),
             child: const Text('Google로 로그인'),
           ),
           if (publicPreview)

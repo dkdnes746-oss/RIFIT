@@ -76,6 +76,19 @@ enum WorkMenu {
 CompanyRole? parseRole(String? role) =>
     CompanyRole.values.where((item) => item.name == role).firstOrNull;
 
+CompanyRole? _onboardingWorkspaceRole(Uri location) {
+  if (location.queryParameters['entry'] != 'onboarding') return null;
+  return switch (location.path) {
+    buyerRfpRegisterPath ||
+    buyerRfpListPath ||
+    comparisonDirectPath => CompanyRole.buyer,
+    vendorProgressPath || vendorHistoryPath => CompanyRole.vendor,
+    _ when location.path == WorkMenu.companies.path => CompanyRole.buyer,
+    _ when location.path == WorkMenu.bids.path => CompanyRole.vendor,
+    _ => null,
+  };
+}
+
 class RoleWorkspaceApp extends StatefulWidget {
   const RoleWorkspaceApp({
     super.key,
@@ -321,7 +334,9 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
 
   bool _canChoosePublicRole(Uri location) =>
       _entryConfig.publicRolePreview &&
-      (location.path == '/login' || location.path == '/') &&
+      (location.path == '/login' ||
+          location.path == '/' ||
+          _onboardingWorkspaceRole(location) != null) &&
       !location.queryParameters.containsKey('invite') &&
       location.queryParameters['method'] != 'google';
 
@@ -341,6 +356,10 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
       }
     }
     final uri = origin ?? _router.routeInformationProvider.value.uri;
+    if (_onboardingWorkspaceRole(uri) == role) {
+      _router.go(uri.toString());
+      return;
+    }
     if (publicData && role == CompanyRole.vendor) {
       _router.go(
         Uri(
@@ -404,7 +423,11 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
       if (await model.signInAsLocalRole(localRole) &&
           mounted &&
           _router.routeInformationProvider.value.uri == entry) {
-        _router.go(WorkMenu.first(localRole).path);
+        _router.go(
+          _onboardingWorkspaceRole(entry) == localRole
+              ? entry.toString()
+              : WorkMenu.first(localRole).path,
+        );
       }
     }
   }
@@ -457,7 +480,8 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
         ? _live
         : _sample ?? _live;
     if (routePath == '/sample') return _access(context, state, null);
-    if (_canChoosePublicRole(state.uri) &&
+    if (accessRoutes.contains(routePath) &&
+        _canChoosePublicRole(state.uri) &&
         model?.localRoleLoginAvailable != true) {
       return _access(context, state, model);
     }
@@ -696,6 +720,16 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
       onLocalRoleSignIn: _canChooseLocalRole(model, state.uri)
           ? (role) => _signIn(model!, localRole: role)
           : null,
+      googleLoginPath: _onboardingWorkspaceRole(state.uri) == null
+          ? '/login?method=google'
+          : state.uri
+                .replace(
+                  queryParameters: {
+                    ...state.uri.queryParameters,
+                    'method': 'google',
+                  },
+                )
+                .toString(),
       publicRolePreview: _canChoosePublicRole(state.uri),
       publicSourceData: _entryConfig.publicSourceData,
       onOpenSample: _entryConfig.showSampleEntries
@@ -703,7 +737,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
           : null,
       onSample: (role) => _startSample(
         role,
-        origin: state.extra is Uri ? state.extra as Uri : null,
+        origin: state.extra is Uri ? state.extra as Uri : state.uri,
         publicData:
             _entryConfig.publicSourceData && _canChoosePublicRole(state.uri),
       ),
