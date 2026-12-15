@@ -26,15 +26,12 @@ export function roundedPath(points, radius = 16) {
 export function tourPaths(origin, stops, cardLeft, stack = false) {
   const first = stops[0];
   if (stack) {
-    const junction = { x: first.x, y: origin.y + 14 };
-    return stops.map((stop, index) => {
-      const lane = first.x - 7 * (index + 1);
-      return roundedPath([origin, { x: origin.x, y: junction.y }, junction,
-        { x: lane, y: junction.y }, { x: lane, y: stop.y }, stop], 9);
-    });
+    const bendY = origin.y + 10;
+    const firstPath = roundedPath([origin, { x: origin.x, y: bendY }, { x: first.x, y: bendY }, first]);
+    return [firstPath, ...stops.slice(1).map((stop, index) => roundedPath([stops[index], stop]))];
   }
 
-  const junction = { x: cardLeft + 6, y: origin.y };
+  const junction = { x: cardLeft + 43, y: origin.y };
   return stops.map(stop => {
     if (Math.abs(stop.y - junction.y) >= 26) {
       return roundedPath([origin, junction, { x: junction.x, y: stop.y }, stop], 24);
@@ -95,6 +92,7 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
   const controls = [...root.querySelectorAll('[data-journey-role]')];
   const chapterList = root.querySelector('[data-journey-chapters]');
   const template = root.querySelector('[data-journey-chapter]');
+  const mobileFilm = root.querySelector('[data-journey-mobile-film]');
   const line = root.querySelector('[data-journey-paths]');
   const point = root.querySelector('[data-journey-point]');
   const status = root.querySelector('[data-journey-status]');
@@ -102,8 +100,9 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
   const panel = stage.querySelector('[data-journey-player]');
   const viewer = {
     panel, stage, chapterList,
+    controls: panel.querySelector('.role-journey-player__controls'),
+    screen: panel.querySelector('.role-journey-player__screen'),
     video: panel.querySelector('video'),
-    title: panel.querySelector('h2'),
     notice: panel.querySelector('[data-journey-notice]'),
     toggle: panel.querySelector('[data-journey-toggle]'),
   };
@@ -137,16 +136,17 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
       selectFullDemoRole(role);
       chapters = recordings[role].map(([id, label], index) => {
         const element = template.content.firstElementChild.cloneNode(true);
-        const heading = element.querySelector('h2');
+        const card = element.querySelector('.role-journey__card');
         const stop = element.querySelector('.role-journey__stop');
-        if (stacked.matches) element.prepend(stop);
-        const title = heading.querySelector('button');
+        const title = card.querySelector('button');
+        const clip = role + '-' + id;
         title.textContent = label;
         title.setAttribute('aria-label', label + ' 시연 처음부터 재생');
         title.addEventListener('click', () => {
           if (!fullDemoOpen()) void route.replay(index);
         });
-        return {element, heading, title, stop, label, clip: role + '-' + id};
+        const mobile = stacked.matches ? mountMobileFilm(card, mobileFilm, clip, label) : null;
+        return {element, card, title, stop, label, clip, mobile};
       });
       chapterList.replaceChildren(...chapters.map(chapter => chapter.element));
       guides = chapters.map(() => {
@@ -200,6 +200,7 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
     },
     reveal(chapter) {
       chapter.element.dataset.revealed = '';
+      if (chapter.mobile) chapter.mobile.film.inert = false;
       status.textContent = chapter.label + ' 시연';
       if (reducedMotion.matches) redraw();
     },
@@ -211,8 +212,9 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
         return;
       }
       currentTitle = chapter.title;
-      const source = stacked.matches ? 'mobile' : 'desktop';
-      return playChapter(chapter, source, signal, viewer, reducedMotion.matches);
+      return chapter.mobile
+        ? playMobileChapter(chapter.mobile, signal, replay)
+        : playChapter(chapter, signal, viewer, reducedMotion.matches);
     },
     finish() {
       status.textContent = '시연을 마쳤습니다.';
@@ -290,11 +292,7 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
   layout.observe(root);
   layout.observe(chapterList);
   stacked.addEventListener('change', () => {
-    for (const chapter of chapters) {
-      const holder = stacked.matches ? chapter.element : chapter.heading;
-      holder.prepend(chapter.stop);
-    }
-    redraw();
+    void route.choose(role, !fullDemoOpen());
   });
   reducedMotion.addEventListener('change', () => {
     if (reducedMotion.matches) route.stop();
@@ -303,27 +301,87 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
   void route.choose('buyer', !fullDemoOpen());
 }
 
-function animateCard(panel, title, from) {
-  const frame = panel.getBoundingClientRect();
-  const heading = title.getBoundingClientRect();
-  const edges = [from.top - frame.top, frame.right - from.right,
-    frame.bottom - from.bottom, from.left - frame.left];
-  const crop = edges.map(edge => Math.max(0, edge) + 'px').join(' ');
-  const x = from.left + 15 - heading.left;
-  const y = from.top + (from.height - heading.height) / 2 - heading.top;
-  const timing = { duration: 480, easing: 'cubic-bezier(.18,.73,.24,1)' };
+function mountMobileFilm(card, template, clip, label) {
+  const film = template.content.firstElementChild.cloneNode(true);
+  const video = film.querySelector('video');
+  const notice = film.querySelector('p');
+  const media = './assets/onboarding-tour/chapters/' + clip + '-mobile';
+  video.poster = media + '.webp';
+  video.src = media + '.mp4';
+  video.setAttribute('aria-label', label + ' 시연');
+  card.append(film);
+  return {film, video, notice};
+}
+
+function playMobileChapter(mobile, signal, replay) {
+  return new Promise(resolve => {
+    const {video, notice} = mobile;
+    if (replay) video.currentTime = 0;
+
+    function finish() {
+      signal.removeEventListener('abort', finish);
+      video.removeEventListener('ended', finish);
+      video.removeEventListener('error', fail);
+      video.removeEventListener('playing', clearNotice);
+      if (signal.aborted) video.pause();
+      resolve();
+    }
+
+    function fail() {
+      notice.textContent = '영상을 불러오지 못했습니다.';
+      notice.hidden = false;
+      finish();
+    }
+
+    function clearNotice() {
+      notice.hidden = true;
+    }
+
+    signal.addEventListener('abort', finish, {once: true});
+    video.addEventListener('ended', finish);
+    video.addEventListener('error', fail);
+    video.addEventListener('playing', clearNotice);
+    if (video.error) {
+      fail();
+      return;
+    }
+    video.play().catch(error => {
+      if (signal.aborted || error.name === 'AbortError') return;
+      if (error.name === 'NotAllowedError') {
+        notice.textContent = '재생 버튼을 누르면 영상이 시작됩니다.';
+        notice.hidden = false;
+      } else {
+        fail();
+      }
+    });
+  });
+}
+
+function animateCard(card, from, controls, screen) {
+  const frame = card.getBoundingClientRect();
+  const left = from.left - frame.left;
+  const top = from.top - frame.top;
+  const timing = {duration: 600, easing: 'linear'};
+  const eased = 'cubic-bezier(.18,.73,.24,1)';
   return [
-    panel.animate([{clipPath: `inset(${crop} round 8px)`}, {clipPath: 'inset(0 round 14px)'}], timing),
-    title.animate([{transform: `translate(${x}px, ${y}px)`}, {transform: 'none'}], timing),
+    card.animate([
+      {left: left + 'px', top: top + 'px', width: from.width + 'px',
+        height: from.height + 'px', borderRadius: '16px', easing: eased},
+      {offset: .26, left: left + 'px', top: Math.max(0, top - 48) + 'px',
+        width: from.width + 'px', height: from.height + 'px', borderRadius: '16px', easing: eased},
+      {left: '0px', top: '0px', width: frame.width + 'px', height: frame.height + 'px', borderRadius: '22px'},
+    ], timing),
+    screen.animate([{opacity: 0}, {opacity: 1}], {duration: 325, delay: 220, fill: 'backwards', easing: eased}),
+    controls.animate([{opacity: 0}, {opacity: 1}], {duration: 200, delay: 314, fill: 'backwards', easing: eased}),
   ];
 }
 
-function playChapter(chapter, source, signal, viewer, reducedMotion) {
+function playChapter(chapter, signal, viewer, reducedMotion) {
   return new Promise(resolve => {
-    const {panel, stage, chapterList, video, notice, toggle, title} = viewer;
+    const {panel, stage, chapterList, controls, screen, video, notice, toggle} = viewer;
     let closed = false;
     let animations = [];
-    const media = './assets/onboarding-tour/chapters/' + chapter.clip + '-' + source;
+    const media = './assets/onboarding-tour/chapters/' + chapter.clip + '-desktop';
 
     function updateControls() {
       toggle.textContent = video.paused ? '재생' : '일시정지';
@@ -342,6 +400,9 @@ function playChapter(chapter, source, signal, viewer, reducedMotion) {
       for (const animation of animations) animation.cancel();
       const restoreFocus = panel.contains(document.activeElement);
       panel.hidden = true;
+      panel.append(controls, screen);
+      delete chapter.card.dataset.expanded;
+      chapter.element.append(chapter.card);
       chapterList.inert = false;
       delete stage.dataset.playing;
       if (restoreFocus) chapter.title.focus({ preventScroll: true });
@@ -380,17 +441,19 @@ function playChapter(chapter, source, signal, viewer, reducedMotion) {
     toggle.addEventListener('click', togglePlayback);
     notice.hidden = true;
     toggle.disabled = false;
-    title.textContent = chapter.label;
     video.setAttribute('aria-label', chapter.label + ' 시연');
     video.poster = media + '.webp';
     video.src = media + '.mp4';
     video.currentTime = 0;
     updateControls();
-    const from = chapter.title.getBoundingClientRect();
+    const from = chapter.card.getBoundingClientRect();
     panel.hidden = false;
     stage.dataset.playing = '';
     chapterList.inert = true;
-    if (!reducedMotion) animations = animateCard(panel, title, from);
+    chapter.card.dataset.expanded = '';
+    panel.append(chapter.card);
+    chapter.card.append(controls, screen);
+    if (!reducedMotion) animations = animateCard(chapter.card, from, controls, screen);
     start();
   });
 }

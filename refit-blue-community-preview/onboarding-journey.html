@@ -15,8 +15,8 @@
   <link rel="stylesheet" href="./assets/pretendard/pretendard.css?v=20261209-18">
   <link rel="stylesheet" href="./style.css?v=9">
   <link rel="stylesheet" href="./role-preview.css?v=4">
-  <link rel="stylesheet" href="./role-journey.css?v=right-side-preview">
-  <script type="module" src="./onboarding-journey-home.js?v=right-side-preview"></script>
+  <link rel="stylesheet" href="./role-journey.css?v=card-unfold">
+  <script type="module" src="./onboarding-journey-home.js?v=card-unfold"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -60,13 +60,10 @@
           </svg>
           <div class="role-journey__stage" data-journey-stage>
             <ol class="role-journey__chapters" data-journey-chapters aria-label="업무별 시연"></ol>
-            <section class="role-journey-player" data-journey-player aria-labelledby="role-journey-player-title" hidden>
-              <div class="role-journey-player__bar">
-                <h2 id="role-journey-player-title"></h2>
-                <div class="role-journey-player__controls">
-                  <button type="button" data-journey-toggle>일시정지</button>
-                  <button type="button" data-journey-close aria-label="업무별 시연 닫기">닫기</button>
-                </div>
+            <section class="role-journey-player" data-journey-player aria-label="업무별 시연 영상" hidden>
+              <div class="role-journey-player__controls">
+                <button type="button" data-journey-toggle>일시정지</button>
+                <button type="button" data-journey-close aria-label="업무별 시연 닫기">닫기</button>
               </div>
               <div class="role-journey-player__screen">
                 <video muted playsinline preload="none"></video>
@@ -77,8 +74,15 @@
           <p class="role-journey__status" data-journey-status role="status"></p>
           <template data-journey-chapter>
             <li class="role-journey__chapter">
-              <h2><span class="role-journey__stop" aria-hidden="true"></span><button type="button"></button></h2>
+              <span class="role-journey__stop" aria-hidden="true"></span>
+              <div class="role-journey__card"><h2><button type="button"></button></h2></div>
             </li>
+          </template>
+          <template data-journey-mobile-film>
+            <div class="role-journey-mobile-film" inert>
+              <video muted playsinline controls preload="none"></video>
+              <p role="status" hidden></p>
+            </div>
           </template>
         </div>
 
