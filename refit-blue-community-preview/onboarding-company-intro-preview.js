@@ -395,8 +395,9 @@ function mountCircuitChapterPreview(board) {
       centerY: origin.top + origin.height / 2 - boardPosition.top,
       fontSize: Number.parseFloat(getComputedStyle(heading).fontSize),
     };
-    const media = './assets/onboarding-tour/chapters/hd/' + link.dataset.circuitClip
-      + (mobile.matches ? '-mobile' : '-desktop');
+    const device = mobile.matches ? 'mobile' : 'desktop';
+    const density = Math.min(Math.ceil(window.devicePixelRatio || 1), mobile.matches ? 3 : 2);
+    const media = './assets/onboarding-tour/chapters/clear/' + link.dataset.circuitClip + '-' + device;
 
     active = link;
     link.setAttribute('aria-expanded', 'true');
@@ -408,7 +409,7 @@ function mountCircuitChapterPreview(board) {
     panel.hidden = false;
     video.setAttribute('aria-label', title.textContent + ' 시연');
     video.poster = media + '.webp';
-    video.src = media + '.mp4';
+    video.src = media + '-' + density + 'x.mp4';
     if (!reducedMotion.matches) animateTitle();
     if (automatic || !reducedMotion.matches) play();
     else message('제목을 누르면 시연이 재생됩니다.');
