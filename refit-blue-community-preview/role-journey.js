@@ -63,19 +63,18 @@ export function createTourRunner(view) {
     view.finish();
   }
 
-  function choose(role) {
+  function choose(role, autoplay = true) {
     const run = start();
     chapters = view.reset(role);
-    return play(run, [...chapters.keys()]);
+    if (autoplay) return play(run, [...chapters.keys()]);
   }
 
   function replay(index) {
     const run = start();
-    const unopened = [...chapters.keys()].filter(next => next !== index && !view.isRevealed(chapters[next]));
-    return play(run, [index, ...unopened], index);
+    return play(run, [index], index);
   }
 
-  return { choose, replay };
+  return { choose, replay, stop: () => current?.abort() };
 }
 
 const recordings = {
@@ -85,12 +84,24 @@ const recordings = {
 const svgNamespace = 'http://www.w3.org/2000/svg';
 
 export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
+  const preview = root.parentElement;
   const controls = [...root.querySelectorAll('[data-journey-role]')];
   const chapterList = root.querySelector('[data-journey-chapters]');
   const template = root.querySelector('[data-journey-chapter]');
   const line = root.querySelector('[data-journey-paths]');
   const point = root.querySelector('[data-journey-point]');
   const status = root.querySelector('[data-journey-status]');
+  const dialog = preview.querySelector('[data-journey-dialog]');
+  const viewer = {
+    dialog,
+    video: dialog.querySelector('video'),
+    title: dialog.querySelector('h2'),
+    notice: dialog.querySelector('[data-journey-notice]'),
+    toggle: dialog.querySelector('[data-journey-toggle]'),
+  };
+  const close = dialog.querySelector('[data-journey-close]');
+  const fullDemo = preview.querySelector('[data-demo-open]');
+  const fullDemoOpen = () => fullDemo.getAttribute('aria-expanded') === 'true';
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const stacked = matchMedia('(max-width: 900px)');
   let role;
@@ -98,7 +109,7 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
   let chapters = [];
   let guides = [];
   let paths = [];
-  let modalOpen = false;
+  let currentTitle;
   let lengths = [];
   const arrived = new Set();
   let movingIndex = -1;
@@ -116,23 +127,18 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
         button.setAttribute('aria-pressed', String(button === activeButton));
       }
       selectFullDemoRole(role);
-      for (const chapter of chapters) chapter.video.pause();
       chapters = recordings[role].map(([id, label], index) => {
         const element = template.content.firstElementChild.cloneNode(true);
-        const video = element.querySelector('video');
-        const source = stacked.matches ? 'mobile' : 'desktop';
+        const heading = element.querySelector('h2');
         const stop = element.querySelector('.role-journey__stop');
         if (stacked.matches) element.prepend(stop);
-        const media = `./assets/onboarding-tour/chapters/${role}-${id}-${source}`;
-        video.poster = `${media}.webp`;
-        video.src = `${media}.mp4`;
-        video.setAttribute('aria-label', label + ' 시연');
-        const title = element.querySelector('h2 button');
+        const title = heading.querySelector('button');
         title.textContent = label;
         title.setAttribute('aria-label', label + ' 시연 처음부터 재생');
-        title.addEventListener('click', () => void route.replay(index));
-        return {element, video, film: element.querySelector('.role-journey__film'), stop,
-          notice: element.querySelector('.role-journey__notice'), label};
+        title.addEventListener('click', () => {
+          if (!fullDemoOpen()) void route.replay(index);
+        });
+        return {element, heading, title, stop, label, clip: role + '-' + id};
       });
       chapterList.replaceChildren(...chapters.map(chapter => chapter.element));
       guides = chapters.map(() => {
@@ -186,17 +192,22 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
     },
     reveal(chapter) {
       chapter.element.dataset.revealed = '';
-      chapter.film.inert = false;
       status.textContent = chapter.label + ' 시연';
       if (reducedMotion.matches) redraw();
     },
     play(chapter, signal, replay) {
       if (reducedMotion.matches && !replay) return;
-      if (replay) chapter.video.currentTime = 0;
-      return playChapter(chapter, signal, root.parentElement, modalOpen);
+      const bounds = root.getBoundingClientRect();
+      if (fullDemoOpen() || (!replay && (bounds.bottom <= 0 || bounds.top >= innerHeight))) {
+        route.stop();
+        return;
+      }
+      currentTitle = chapter.title;
+      const source = stacked.matches ? 'mobile' : 'desktop';
+      return playChapter(chapter, source, signal, viewer);
     },
     finish() {
-      status.textContent = '업무별 시연을 모두 열었습니다.';
+      status.textContent = '시연을 마쳤습니다.';
     },
   });
 
@@ -248,78 +259,103 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
   for (const button of controls) {
     button.addEventListener('click', () => {
       const next = button.dataset.journeyRole;
-      if (role !== next) void route.choose(next);
+      if (role !== next) void route.choose(next, !fullDemoOpen());
     });
   }
-  root.parentElement.addEventListener('refit-demo-visibility', event => { modalOpen = event.detail; });
+
+  function closeClip() {
+    route.stop();
+    currentTitle?.focus({ preventScroll: true });
+  }
+
+  close.addEventListener('click', closeClip);
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    closeClip();
+  });
+  preview.addEventListener('refit-demo-visibility', event => {
+    if (event.detail) route.stop();
+  });
   const layout = new ResizeObserver(redraw);
   layout.observe(root);
   layout.observe(chapterList);
-  chapterList.addEventListener('transitionend', event => {
-    if (event.propertyName === 'transform') redraw();
+  stacked.addEventListener('change', () => {
+    for (const chapter of chapters) {
+      const holder = stacked.matches ? chapter.element : chapter.heading;
+      holder.prepend(chapter.stop);
+    }
+    redraw();
   });
-  stacked.addEventListener('change', () => void route.choose(role));
-  reducedMotion.addEventListener('change', () => void route.choose(role));
-  void route.choose('buyer');
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) route.stop();
+    redraw();
+  });
+  void route.choose('buyer', !fullDemoOpen());
 }
 
-function playChapter(chapter, signal, preview, modalOpen) {
+function playChapter(chapter, source, signal, viewer) {
   return new Promise(resolve => {
-    const {video, notice} = chapter;
-    let resume = modalOpen;
-    const clearNotice = () => { notice.hidden = true; };
+    const {dialog, video, notice, toggle, title} = viewer;
+    let closed = false;
+    const media = './assets/onboarding-tour/chapters/' + chapter.clip + '-' + source;
+
+    function updateControls() {
+      toggle.textContent = video.paused ? '재생' : '일시정지';
+      if (!video.paused) notice.hidden = true;
+    }
 
     function finish() {
-      signal.removeEventListener('abort', cancel);
+      closed = true;
+      signal.removeEventListener('abort', finish);
       video.removeEventListener('ended', finish);
       video.removeEventListener('error', fail);
-      video.removeEventListener('playing', clearNotice);
-      preview.removeEventListener('refit-demo-visibility', visibility);
+      video.removeEventListener('playing', updateControls);
+      video.removeEventListener('pause', updateControls);
+      toggle.removeEventListener('click', togglePlayback);
+      video.pause();
+      dialog.close();
       resolve();
     }
 
-    function cancel() {
-      video.pause();
-      finish();
-    }
-
     function fail() {
-      notice.textContent = '이 시연을 불러오지 못했습니다.';
+      notice.textContent = '영상을 불러오지 못했습니다. 창을 닫고 카드 제목을 눌러 다시 시도해 주세요.';
       notice.hidden = false;
-      finish();
+      toggle.disabled = true;
     }
 
     function start() {
       video.play().catch(error => {
-        if (signal.aborted || error.name === 'AbortError') return;
+        if (closed || error.name === 'AbortError') return;
         if (error.name === 'NotAllowedError') {
-          notice.textContent = '카드 제목을 누르면 시연을 시작합니다.';
+          notice.textContent = '재생 버튼을 누르면 영상이 시작됩니다.';
           notice.hidden = false;
+          updateControls();
         } else {
           fail();
         }
       });
     }
 
-    function visibility(event) {
-      if (event.detail) {
-        resume = !video.paused && !video.ended;
-        video.pause();
-      } else if (resume) {
-        resume = false;
-        start();
-      }
+    function togglePlayback() {
+      if (video.paused) start();
+      else video.pause();
     }
 
-    preview.addEventListener('refit-demo-visibility', visibility);
-    signal.addEventListener('abort', cancel, {once: true});
+    signal.addEventListener('abort', finish, {once: true});
     video.addEventListener('ended', finish);
     video.addEventListener('error', fail);
-    video.addEventListener('playing', clearNotice);
-    if (video.error) {
-      fail();
-      return;
-    }
-    if (!modalOpen) start();
+    video.addEventListener('playing', updateControls);
+    video.addEventListener('pause', updateControls);
+    toggle.addEventListener('click', togglePlayback);
+    notice.hidden = true;
+    toggle.disabled = false;
+    title.textContent = chapter.label;
+    video.setAttribute('aria-label', chapter.label + ' 시연');
+    video.poster = media + '.webp';
+    video.src = media + '.mp4';
+    video.currentTime = 0;
+    updateControls();
+    dialog.showModal();
+    start();
   });
 }
