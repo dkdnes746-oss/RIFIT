@@ -87,6 +87,39 @@ class RoleCompanyDashboard extends StatelessWidget {
       }
     }
 
+    if (dartProfile != null) {
+      return PageSurface(
+        scrollId: 'dart-company-${dartProfile.id}',
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: returnToResults,
+              icon: const BackButtonIcon(),
+              label: Text(
+                comparisonRoute == null ? '검색 결과로 돌아가기' : '업체 비교로 돌아가기',
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          DartCompanySummary(
+            key: ValueKey(dartProfile.id),
+            profile: dartProfile,
+          ),
+          if (comparisonRoute == null) ...[
+            const SizedBox(height: 22),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton(
+                onPressed: () => context.go(comparePath),
+                child: const Text('업체 비교로 이동'),
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
     return PageSurface(
       children: [
         const PageHeading(
@@ -119,12 +152,7 @@ class RoleCompanyDashboard extends StatelessWidget {
               ),
             ),
           ),
-        if (dartProfile != null)
-          DartCompanySummary(
-            key: ValueKey(dartProfile.id),
-            profile: dartProfile,
-          )
-        else if ((!publicSourceData && !hasSearch && profiles.isEmpty) ||
+        if ((!publicSourceData && !hasSearch && profiles.isEmpty) ||
             selection?.id == buyerLogisticsCompany.id)
           const BuyerCompanySummary()
         else if (selection?.id == logisticsComparisonA.id)

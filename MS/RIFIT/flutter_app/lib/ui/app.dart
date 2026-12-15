@@ -374,15 +374,16 @@ class _WorkspaceShell extends StatelessWidget {
 }
 
 class PageSurface extends StatelessWidget {
-  const PageSurface({super.key, required this.children});
+  const PageSurface({super.key, required this.children, this.scrollId});
   final List<Widget> children;
+  final String? scrollId;
   @override
   Widget build(BuildContext context) => Align(
     alignment: Alignment.topCenter,
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: rifitContentWidth),
       child: ListView(
-        key: PageStorageKey(GoRouterState.of(context).uri.path),
+        key: PageStorageKey(scrollId ?? GoRouterState.of(context).uri.path),
         padding: EdgeInsets.fromLTRB(
           MediaQuery.sizeOf(context).width < 500 ? 16 : 24,
           28,

@@ -158,21 +158,41 @@ void main() {
         await repo.signIn();
         await tester.pumpWidget(RoleWorkspaceApp(repository: () async => repo));
         await tester.pumpAndSettle();
+        final nameSearch = find.byKey(const ValueKey('buyer-company-name'));
+        await tester.enterText(nameSearch, '효성');
+        await _press(tester, find.text('검색'));
         await _press(tester, find.text('효성ITX 검수 기업'));
+        expect(nameSearch, findsNothing);
         expect(find.text('OpenDART · 관리자 검토 완료'), findsOneWidget);
         await _press(tester, find.text('별도 기준'));
-        expect(find.text('4750.00억 원'), findsOneWidget);
+        expect(find.text('4750.00억 원'), findsNWidgets(2));
         await _press(tester, find.text('연결 기준'));
-        expect(find.text('0.00억 원'), findsOneWidget);
+        expect(find.text('0.00억 원'), findsNWidgets(2));
+        final detailScroll = find
+            .byKey(const PageStorageKey('dart-company-qa-contact'))
+            .descendantScroll();
+        await tester.scrollUntilVisible(
+          find.text('재무 출처 및 결산기간'),
+          210,
+          scrollable: detailScroll,
+        );
+        await _press(tester, find.text('재무 출처 및 결산기간'));
+        expect(find.textContaining('2025-01-01 ~ 2025-12-31'), findsOneWidget);
         await tester.scrollUntilVisible(
           find.textContaining('390,073 백만원'),
           270,
-          scrollable: find
-              .byKey(PageStorageKey(WorkMenu.companies.path))
-              .descendantScroll(),
+          scrollable: detailScroll,
         );
-        expect(find.textContaining('컨택센터 서비스 ·'), findsOneWidget);
+        expect(find.text('컨택센터 서비스'), findsOneWidget);
         expect(find.textContaining('상담 인력 운영 전용 매출'), findsNothing);
+        await tester.scrollUntilVisible(
+          find.text('검색 결과로 돌아가기'),
+          -280,
+          scrollable: detailScroll,
+        );
+        await _press(tester, find.text('검색 결과로 돌아가기'));
+        expect(tester.widget<TextField>(nameSearch).controller!.text, '효성');
+        expect(find.text('효성ITX 검수 기업'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
