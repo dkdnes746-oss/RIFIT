@@ -71,7 +71,8 @@ function mountCompanyCircuit(root) {
   const tabs = [...root.querySelectorAll('[role="tab"]')];
   const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
   const board = root.querySelector('.company-circuit__board');
-  const chapterPreview = mountCircuitChapterPreview(board);
+  let circuitArrived = false;
+  const chapterPreview = mountCircuitChapterPreview(board, () => circuitArrived);
   const hub = board.querySelector('.company-circuit__hub');
   const canvas = board.querySelector('canvas');
   const context = canvas.getContext('2d');
@@ -155,6 +156,12 @@ function mountCompanyCircuit(root) {
     context.globalAlpha = 1;
   }
 
+  function setCircuitArrival(arrived) {
+    if (arrived === circuitArrived) return;
+    circuitArrived = arrived;
+    chapterPreview.onArrivalChange();
+  }
+
   function draw() {
     if (!width || !height) return;
     context.clearRect(0,0,width,height);
@@ -162,18 +169,23 @@ function mountCompanyCircuit(root) {
       stroke(path.vertices,color + '32', .85);
       if (i%3 === 0) pulse(path,color,(time-.09-i*.046)/1.3,true);
     }
+    let allArrived = feeds.length > 0;
     for (const { route,color,start,node } of feeds) {
       const progress = (time-start)/1.27;
-      stroke(route.vertices,color + (progress >= 1 ? 'ab' : '70'), 1.3);
+      const arrived = progress >= 1;
+      stroke(route.vertices,color + (arrived ? 'ab' : '70'), 1.3);
       pulse(route,color,progress);
-      node.toggleAttribute('data-lit',progress >= 1);
+      node.toggleAttribute('data-lit', arrived);
+      allArrived &&= arrived;
     }
+    setCircuitArrival(allArrived);
   }
 
   function refreshGeometry() {
     const cards = [...panels[selected].querySelectorAll('.company-circuit__end')];
     if (!context) {
       cards.forEach(card => card.toggleAttribute('data-lit', true));
+      setCircuitArrival(true);
       return;
     }
 
@@ -257,6 +269,7 @@ function mountCompanyCircuit(root) {
   function select(index) {
     if (index === selected) return;
     cancelAnimationFrame(frame);
+    setCircuitArrival(false);
     selected = index;
     board.dataset.role = roles[index];
     for (const [tabIndex, tab] of tabs.entries()) {
@@ -266,7 +279,7 @@ function mountCompanyCircuit(root) {
       panels[tabIndex].hidden = !active;
     }
     selectFullDemoRole(roles[index]);
-    chapterPreview.startRole(roles[index] === 'supplier' ? 1500 : 500);
+    chapterPreview.startRole();
     time = reducedMotion.matches ? duration : 0;
     refreshGeometry();
     if (context && !reducedMotion.matches && playback !== 'paused') start();
@@ -295,7 +308,10 @@ function mountCompanyCircuit(root) {
       cancelAnimationFrame(frame);
       setMotion('paused');
     } else {
-      if (playback === 'finished') time = 0;
+      if (playback === 'finished') {
+        time = 0;
+        draw();
+      }
       start();
     }
   });
@@ -316,7 +332,7 @@ function mountCompanyCircuit(root) {
   if (!reducedMotion.matches) start();
 }
 
-function mountCircuitChapterPreview(board) {
+function mountCircuitChapterPreview(board, hasCircuitArrived) {
   const panel = board.querySelector('.circuit-chapter');
   const title = panel.querySelector('[data-circuit-replay]');
   const closeButton = panel.querySelector('[data-circuit-close]');
@@ -544,6 +560,10 @@ function mountCircuitChapterPreview(board) {
 
   function syncTour() {
     if (!tour || closingAnimation) return;
+    if (!hasCircuitArrived()) {
+      clearNext();
+      return;
+    }
     const cardHasFocus = board.contains(document.activeElement?.closest('[data-circuit-clip]'));
     if (!showingBoard || document.hidden || cardHasFocus) {
       clearNext();
@@ -580,9 +600,9 @@ function mountCircuitChapterPreview(board) {
     closeWithMotion(false, syncTour);
   }
 
-  function startRole(delay = 3400) {
+  function startRole() {
     if (!reducedMotion.matches && !fullDemo.classList.contains('is-open')) {
-      beginTour(delay);
+      beginTour(240);
     } else {
       stopTour();
       close(false);
@@ -656,5 +676,5 @@ function mountCircuitChapterPreview(board) {
   });
 
   startRole();
-  return { startRole };
+  return { startRole, onArrivalChange: syncTour };
 }
