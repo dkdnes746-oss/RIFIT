@@ -54,6 +54,7 @@ class WorkspaceController extends ChangeNotifier {
   final buyerFavorites = BuyerFavorites();
   BuyerAssistantSession buyerAssistant = BuyerAssistantSession();
   bool buyerAssistantOpen = false;
+  bool buyerNavigationExpanded = true;
   bool vendorWorkspaceExpanded = true;
   bool buyerComparisonExpanded = true;
   List<Json>? matches;
@@ -70,6 +71,11 @@ class WorkspaceController extends ChangeNotifier {
       return;
     }
     buyerAssistantOpen = open;
+    _notify();
+  }
+
+  void toggleBuyerNavigation() {
+    buyerNavigationExpanded = !buyerNavigationExpanded;
     _notify();
   }
 
@@ -217,6 +223,7 @@ class WorkspaceController extends ChangeNotifier {
     buyerFavorites.useStore(null);
     buyerAssistant = BuyerAssistantSession();
     buyerAssistantOpen = false;
+    buyerNavigationExpanded = true;
     matches = null;
     savedOnly = false;
     _notify();
@@ -350,6 +357,7 @@ class WorkspaceController extends ChangeNotifier {
       );
       buyerAssistant = BuyerAssistantSession();
       buyerAssistantOpen = false;
+      buyerNavigationExpanded = true;
       buyerFavorites.useStore(
         isDemo && next?.role == CompanyRole.buyer
             ? MemoryBuyerFavoriteStore()

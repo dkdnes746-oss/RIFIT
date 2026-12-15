@@ -667,24 +667,35 @@ Future<void> _openHome() async {
   await launchUrl(Uri.base.resolve('../'), webOnlyWindowName: '_self');
 }
 
-AppBar _workspaceHeader({bool compact = false, List<Widget>? actions}) =>
-    AppBar(
-      automaticallyImplyLeading: false,
-      centerTitle: false,
-      title: TextButton(
-        onPressed: _openHome,
-        style: TextButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          minimumSize: const Size(0, 48),
-        ),
-        child: Image.asset(
-          'assets/brand/rifit-lockup.png',
-          width: compact ? 74 : 100,
-          semanticLabel: '리핏 홈',
-        ),
-      ),
-      actions: actions,
-    );
+AppBar _workspaceHeader({
+  bool compact = false,
+  Widget? navigationToggle,
+  List<Widget>? actions,
+}) {
+  final logo = TextButton(
+    onPressed: _openHome,
+    style: TextButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      minimumSize: const Size(0, 48),
+    ),
+    child: Image.asset(
+      'assets/brand/rifit-lockup.png',
+      width: compact ? 74 : 100,
+      semanticLabel: '리핏 홈',
+    ),
+  );
+  return AppBar(
+    automaticallyImplyLeading: false,
+    centerTitle: false,
+    title: navigationToggle == null
+        ? logo
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [logo, const SizedBox(width: 8), navigationToggle],
+          ),
+    actions: actions,
+  );
+}
 
 class _WorkShell extends StatefulWidget {
   const _WorkShell({
@@ -713,12 +724,17 @@ class _WorkShell extends StatefulWidget {
 }
 
 class _WorkShellState extends State<_WorkShell> {
+  static const _buyerSidebarCorners = BorderRadius.horizontal(
+    right: Radius.circular(14),
+  );
   final _scaffold = GlobalKey<ScaffoldState>();
   final _launch = FocusNode();
+  final _navigationToggle = FocusNode();
 
   @override
   void dispose() {
     _launch.dispose();
+    _navigationToggle.dispose();
     super.dispose();
   }
 
@@ -777,6 +793,7 @@ class _WorkShellState extends State<_WorkShell> {
     final organization = widget.organization;
     final selected = widget.selected;
     final buyer = organization.role == CompanyRole.buyer;
+    final buyerNavigationExpanded = model.buyerNavigationExpanded;
     final chatOpen = buyer && model.buyerAssistantOpen;
     final fullChat = width < 1320;
     void closeChat() {
@@ -784,7 +801,11 @@ class _WorkShellState extends State<_WorkShell> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         if (narrow) _scaffold.currentState?.openDrawer();
-        _launch.requestFocus();
+        if (!narrow && !model.buyerNavigationExpanded) {
+          _navigationToggle.requestFocus();
+        } else {
+          _launch.requestFocus();
+        }
       });
     }
 
@@ -1053,6 +1074,17 @@ class _WorkShellState extends State<_WorkShell> {
       key: _scaffold,
       appBar: _workspaceHeader(
         compact: narrow,
+        navigationToggle: buyer && !narrow
+            ? IconButton(
+                key: const ValueKey('buyer-navigation-toggle'),
+                focusNode: _navigationToggle,
+                onPressed: model.toggleBuyerNavigation,
+                icon: Icon(
+                  buyerNavigationExpanded ? Icons.menu_open : Icons.menu,
+                ),
+                tooltip: buyerNavigationExpanded ? '업무 메뉴 숨기기' : '업무 메뉴 열기',
+              )
+            : null,
         actions: [
           if (widget.inspection)
             TextButton(onPressed: widget.onAdmin, child: const Text('관리자 콘솔로')),
@@ -1074,13 +1106,47 @@ class _WorkShellState extends State<_WorkShell> {
       drawer: narrow
           ? Drawer(
               backgroundColor: workspaceNavy,
+              clipBehavior: buyer ? Clip.antiAlias : null,
+              shape: buyer
+                  ? const RoundedRectangleBorder(
+                      borderRadius: _buyerSidebarCorners,
+                    )
+                  : null,
               child: SafeArea(child: sidebar()),
             )
           : null,
       body: SafeArea(
         child: Row(
           children: [
-            if (!narrow) SizedBox(width: 244, child: sidebar()),
+            if (!narrow)
+              if (buyer)
+                ClipRect(
+                  child: AnimatedAlign(
+                    key: const ValueKey('buyer-navigation-panel'),
+                    widthFactor: buyerNavigationExpanded ? 1 : 0,
+                    alignment: Alignment.centerRight,
+                    duration: menuDuration,
+                    curve: Curves.easeInOutCubic,
+                    child: SizedBox(
+                      width: 244,
+                      child: ClipRRect(
+                        borderRadius: _buyerSidebarCorners,
+                        child: ExcludeSemantics(
+                          excluding: !buyerNavigationExpanded,
+                          child: ExcludeFocus(
+                            excluding: !buyerNavigationExpanded,
+                            child: IgnorePointer(
+                              ignoring: !buyerNavigationExpanded,
+                              child: sidebar(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                SizedBox(width: 244, child: sidebar()),
             Expanded(
               child: WorkspaceDesign(
                 tone: tone,

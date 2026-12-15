@@ -11,6 +11,40 @@ import 'package:rifit/role_workspace.dart';
 import 'package:rifit/ui/vendor_bids_view.dart';
 
 void main() {
+  testWidgets('buyer navigation slides closed and stays closed across pages', (
+    tester,
+  ) async {
+    _resize(tester, const Size(1440, 900));
+    await _openSample(tester, '사용기업');
+    final toggle = find.byKey(const ValueKey('buyer-navigation-toggle'));
+    final panel = find.byKey(const ValueKey('buyer-navigation-panel'));
+    final companyMenu = find.byKey(const ValueKey('role-menu-companies'));
+
+    expect(tester.getSize(panel).width, 244);
+    expect(companyMenu.hitTestable(), findsOneWidget);
+    expect(find.byTooltip('업무 메뉴 숨기기'), findsOneWidget);
+
+    await tester.tap(toggle);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 110));
+    expect(tester.getSize(panel).width, inExclusiveRange(0, 244));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(panel).width, 0);
+    expect(companyMenu.hitTestable(), findsNothing);
+    expect(find.byTooltip('업무 메뉴 열기'), findsOneWidget);
+
+    GoRouter.of(tester.element(toggle)).go(comparisonDirectPath);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(panel).width, 0);
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(panel).width, 244);
+    expect(companyMenu.hitTestable(), findsOneWidget);
+    expect(find.byTooltip('업무 메뉴 숨기기'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'buyer assistant preserves its draft and returns keyboard focus',
     (tester) async {
