@@ -31,7 +31,7 @@ export function tourPaths(origin, stops, cardLeft, stack = false) {
     return [firstPath, ...stops.slice(1).map((stop, index) => roundedPath([stops[index], stop]))];
   }
 
-  const junction = { x: cardLeft + 43, y: origin.y };
+  const junction = { x: cardLeft + 59, y: origin.y };
   return stops.map(stop => {
     if (Math.abs(stop.y - junction.y) >= 26) {
       return roundedPath([origin, junction, { x: junction.x, y: stop.y }, stop], 24);
@@ -270,7 +270,7 @@ export function mountRoleJourney(root, {selectFullDemoRole = () => {}} = {}) {
   for (const button of controls) {
     button.addEventListener('click', () => {
       const next = button.dataset.journeyRole;
-      if (role !== next) void route.choose(next, !fullDemoOpen());
+      if (role !== next || next === 'buyer') void route.choose(next, !fullDemoOpen());
     });
   }
 
@@ -305,10 +305,42 @@ function mountMobileFilm(card, template, clip, label) {
   const film = template.content.firstElementChild.cloneNode(true);
   const video = film.querySelector('video');
   const notice = film.querySelector('p');
+  const toggle = film.querySelector('[data-mobile-toggle]');
+  const time = film.querySelector('[data-mobile-time]');
+  const seek = film.querySelector('[data-mobile-seek]');
   const media = './assets/onboarding-tour/chapters/' + clip + '-mobile';
   video.poster = media + '.webp';
   video.src = media + '.mp4';
   video.setAttribute('aria-label', label + ' 시연');
+  function updatePlayback() {
+    const playing = !video.paused && !video.ended;
+    toggle.toggleAttribute('data-playing', playing);
+    toggle.setAttribute('aria-label', playing ? '일시정지' : '재생');
+    if (playing) notice.hidden = true;
+  }
+
+  function updatePosition() {
+    const seconds = Math.floor(video.currentTime);
+    time.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    seek.disabled = !Number.isFinite(video.duration) || video.duration <= 0;
+    seek.max = seek.disabled ? '0' : String(video.duration);
+    seek.value = String(video.currentTime);
+  }
+
+  toggle.addEventListener('click', () => {
+    if (!video.paused && !video.ended) {
+      video.pause();
+      return;
+    }
+    if (video.ended) video.currentTime = 0;
+    video.play().catch(() => {
+      notice.textContent = '영상을 재생하지 못했습니다.';
+      notice.hidden = false;
+    });
+  });
+  seek.addEventListener('input', () => { video.currentTime = seek.valueAsNumber; });
+  for (const event of ['playing', 'pause', 'ended']) video.addEventListener(event, updatePlayback);
+  for (const event of ['loadedmetadata', 'durationchange', 'timeupdate']) video.addEventListener(event, updatePosition);
   card.append(film);
   return {film, video, notice};
 }
@@ -366,9 +398,9 @@ function animateCard(card, from, controls, screen) {
   return [
     card.animate([
       {left: left + 'px', top: top + 'px', width: from.width + 'px',
-        height: from.height + 'px', borderRadius: '16px', easing: eased},
+        height: from.height + 'px', borderRadius: '20px', easing: eased},
       {offset: .26, left: left + 'px', top: Math.max(0, top - 48) + 'px',
-        width: from.width + 'px', height: from.height + 'px', borderRadius: '16px', easing: eased},
+        width: from.width + 'px', height: from.height + 'px', borderRadius: '20px', easing: eased},
       {left: '0px', top: '0px', width: frame.width + 'px', height: frame.height + 'px', borderRadius: '22px'},
     ], timing),
     screen.animate([{opacity: 0}, {opacity: 1}], {duration: 325, delay: 220, fill: 'backwards', easing: eased}),

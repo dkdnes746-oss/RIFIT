@@ -15,8 +15,8 @@
   <link rel="stylesheet" href="./assets/pretendard/pretendard.css?v=20261209-18">
   <link rel="stylesheet" href="./style.css?v=9">
   <link rel="stylesheet" href="./role-preview.css?v=4">
-  <link rel="stylesheet" href="./role-journey.css?v=card-unfold">
-  <script type="module" src="./onboarding-journey-home.js?v=card-unfold"></script>
+  <link rel="stylesheet" href="./role-journey.css?v=spaced-replay">
+  <script type="module" src="./onboarding-journey-home.js?v=spaced-replay"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -39,7 +39,7 @@
   </header>
 
   <main id="main">
-    <section class="role-hero" aria-labelledby="role-hero-title">
+    <section class="role-hero role-hero--journey" aria-labelledby="role-hero-title">
       <div class="container role-layout" data-role-preview>
         <div class="role-journey" data-role-journey>
           <div class="role-journey__intro role-intro">
@@ -66,7 +66,7 @@
                 <button type="button" data-journey-close aria-label="업무별 시연 닫기">닫기</button>
               </div>
               <div class="role-journey-player__screen">
-                <video muted playsinline preload="none"></video>
+                <video muted playsinline disablepictureinpicture preload="none"></video>
                 <p role="status" data-journey-notice hidden></p>
               </div>
             </section>
@@ -80,7 +80,17 @@
           </template>
           <template data-journey-mobile-film>
             <div class="role-journey-mobile-film" inert>
-              <video muted playsinline controls preload="none"></video>
+              <video muted playsinline disablepictureinpicture preload="none"></video>
+              <div class="role-journey-mobile-controls" role="group" aria-label="시연 재생 제어">
+                <button type="button" data-mobile-toggle aria-label="재생">
+                  <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true">
+                    <path class="role-journey-mobile-controls__play" d="M6 3.5 16 10 6 16.5Z" fill="currentColor"/>
+                    <path class="role-journey-mobile-controls__pause" d="M7 4v12m6-12v12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                  </svg>
+                </button>
+                <span data-mobile-time>0:00</span>
+                <input type="range" min="0" max="0" step="0.1" value="0" data-mobile-seek aria-label="영상 재생 위치" disabled>
+              </div>
               <p role="status" hidden></p>
             </div>
           </template>
@@ -99,10 +109,10 @@
             <div class="role-screen">
               <video class="role-video is-visible" data-demo-video="buyer" aria-label="사용기업 업무 탭을 처음부터 순서대로 보여주는 체험판 녹화"
                 data-desktop="buyer-desktop" data-mobile="buyer-mobile"
-                poster="./assets/onboarding-tour/buyer-desktop.webp?v=centered-table" muted playsinline loop preload="auto"></video>
+                poster="./assets/onboarding-tour/buyer-desktop.webp?v=centered-table" muted playsinline disablepictureinpicture loop preload="auto"></video>
               <video class="role-video" data-demo-video="supplier" aria-hidden="true" aria-label="공급기업 업무 탭을 처음부터 순서대로 보여주는 체험판 녹화"
                 data-desktop="supplier-desktop" data-mobile="supplier-mobile"
-                muted playsinline loop preload="metadata"></video>
+                muted playsinline disablepictureinpicture loop preload="metadata"></video>
             </div>
           </div>
         </div>
