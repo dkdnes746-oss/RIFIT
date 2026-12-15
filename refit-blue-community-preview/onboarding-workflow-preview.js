@@ -151,10 +151,10 @@ const rMapStops = [
   { x: 71, y: 263, label: 'bottom' },
   { x: 71, y: 218, label: 'r-stem', path: 'V 218' },
   { x: 90, y: 44, label: 'r-shoulder', path: 'V 63 Q 71 44 90 44' },
-  { x: 156, y: 44, label: 'r-crown', path: 'H 156' },
-  { x: 226, y: 99, label: 'r-inner-right', path: 'H 162 Q 177 44 177 59 V 67 Q 177 80 190 80 C 211 80 226 86 226 99' },
-  { x: 185, y: 130, label: 'r-inner-bottom', path: 'C 226 120 205 130 185 130' },
-  { x: 143, y: 113, label: 'r-inner-end', path: 'H 165 Q 143 130 143 113' },
+  { x: 173, y: 44, label: 'r-crown', path: 'H 173' },
+  { x: 163, y: 213, label: 'r-outer-leg', path: 'H 191 C 236 44 253 70 253 102 C 253 132 226 154 190 154 H 126 C 107 154 101 172 115 181 L 163 213' },
+  { x: 190, y: 138, label: 'r-return', path: 'L 238 263 C 252 271 244 286 230 278 L 106 196 C 89 185 92 138 125 138 H 190' },
+  { x: 87, y: 263, label: 'r-inner-end', path: 'C 219 138 237 124 237 102 C 237 78 222 60 191 60 H 99 Q 87 60 87 72 V 263' },
 ];
 
 function pressed(buttons, selected) {
@@ -163,7 +163,8 @@ function pressed(buttons, selected) {
 
 function mountWorkflow() {
   const root = document.querySelector('[data-workflow]');
-  const mapStops = root.dataset.routeShape === 'r' ? rMapStops : bentMapStops;
+  const hasReturnPath = root.dataset.routeShape === 'r';
+  const mapStops = hasReturnPath ? rMapStops : bentMapStops;
   const roleButtons = [...root.querySelectorAll('[data-side]')];
   const modeButtons = [...root.querySelectorAll('[data-mode]')];
   const panel = root.querySelector('#workflow-panel');
@@ -277,7 +278,6 @@ function mountWorkflow() {
   }
 
   function travel(index, announce = false) {
-    route.setAttribute('data-journey-active', '');
     const start = distances[current];
     const end = distances[index];
     if (index === current || reducedMotion.matches) {
@@ -286,7 +286,9 @@ function mountWorkflow() {
       return;
     }
     route.setAttribute('data-moving', '');
-    const duration = Math.min(960, Math.max(450, Math.abs(end - start) * 2));
+    const duration = hasReturnPath
+      ? Math.min(1600, Math.max(450, Math.abs(end - start) * 3.2))
+      : Math.min(960, Math.max(450, Math.abs(end - start) * 2));
     const started = performance.now();
     function frame(now) {
       const progress = Math.min(1, (now - started) / duration);
@@ -309,7 +311,6 @@ function mountWorkflow() {
 
   function render(auto = false) {
     stop();
-    if (auto) route.setAttribute('data-journey-active', '');
     steps = flows[role][mode];
     const stops = drawMap();
     stageButtons = steps.map(({ stage }, index) => {
