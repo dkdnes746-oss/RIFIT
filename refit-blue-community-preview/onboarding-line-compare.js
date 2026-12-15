@@ -182,5 +182,7 @@ renderRole(selected);
 const layout = new ResizeObserver(draw);
 layout.observe(root);
 layout.observe(header);
+layout.observe(root.querySelector('.role-journey__intro'));
+document.fonts.ready.then(draw);
 mobile.addEventListener('change', draw);
 reduced.addEventListener('change', () => play());
