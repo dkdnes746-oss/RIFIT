@@ -308,6 +308,9 @@ class WorkspaceController extends ChangeNotifier {
   Future<bool> signInAsLocalRole(CompanyRole role) => _perform(() async {
     if (repository case LocalRoleLoginRepository local
         when local.localRoleLoginAvailable) {
+      if (signedIn && organization?.role != role) {
+        await repository.signOut();
+      }
       await local.signInAsLocalRole(role);
       return;
     }

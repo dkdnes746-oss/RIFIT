@@ -63,9 +63,13 @@ void main() {
       await repo.signOut();
       await tester.pumpWidget(RoleWorkspaceApp(repository: () async => repo));
       await tester.pumpAndSettle();
-      final router = GoRouter.of(tester.element(find.text('리핏에 로그인')));
-      router.go('/admin');
+      final router = GoRouter.of(tester.element(find.text('리핏 테스트 로그인')));
+      expect(find.textContaining('계정이 없으신가요?'), findsNothing);
+      await tester.ensureVisible(find.text('관리자 콘솔'));
+      await tester.tap(find.text('관리자 콘솔'));
       await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, '/admin');
+      expect(find.text('리핏 관리자 로그인'), findsOneWidget);
       expect(find.text('사용기업 로그인'), findsNothing);
       expect(find.text('공급기업 로그인'), findsNothing);
       router.go('/login');
@@ -75,6 +79,15 @@ void main() {
       expect(repo.selected, role);
       expect(router.routeInformationProvider.value.uri.path, WorkMenu.first(role).path);
       expect(find.text('샘플 체험 종료'), findsNothing);
+
+      router.go('/login');
+      await tester.pumpAndSettle();
+      expect(find.text('리핏 테스트 로그인'), findsOneWidget);
+      final next = role == CompanyRole.buyer ? CompanyRole.vendor : CompanyRole.buyer;
+      await tester.tap(find.text(next == CompanyRole.buyer ? '사용기업 로그인' : '공급기업 로그인'));
+      await tester.pumpAndSettle();
+      expect(repo.selected, next);
+      expect(router.routeInformationProvider.value.uri.path, WorkMenu.first(next).path);
     });
   }
 

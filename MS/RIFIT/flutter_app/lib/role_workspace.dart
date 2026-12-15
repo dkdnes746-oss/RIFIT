@@ -355,9 +355,21 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     if (localRole == null) {
       await model.signIn();
     } else {
-      await model.signInAsLocalRole(localRole);
+      final entry = _router.routeInformationProvider.value.uri;
+      if (await model.signInAsLocalRole(localRole) &&
+          mounted &&
+          _router.routeInformationProvider.value.uri == entry) {
+        _router.go(WorkMenu.first(localRole).path);
+      }
     }
   }
+
+  bool _canChooseLocalRole(WorkspaceController? model, Uri location) =>
+      model?.localRoleLoginAvailable == true &&
+      !const {'/admin', '/signup', '/invite', '/sample', '/register-company'}
+          .contains(location.path) &&
+      !location.queryParameters.containsKey('invite') &&
+      location.queryParameters['method'] != 'google';
 
   Widget _screen(BuildContext context, GoRouterState state) =>
       ValueListenableBuilder<int>(
@@ -422,6 +434,10 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     return ListenableBuilder(
       listenable: model,
       builder: (context, _) {
+        if ((routePath == '/login' || routePath == '/') &&
+            _canChooseLocalRole(model, state.uri)) {
+          return _access(context, state, model);
+        }
         final org = model.organization;
         if (model.loadingAccount) return checkingAccess;
         if (inspection != null &&
@@ -621,10 +637,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
       unavailable: _unavailable,
       onHome: _openHome,
       onSignIn: model == null ? null : () => _signIn(model),
-      onLocalRoleSignIn:
-          model?.localRoleLoginAvailable == true &&
-              state.uri.path != '/admin' &&
-              invite == null
+      onLocalRoleSignIn: _canChooseLocalRole(model, state.uri)
           ? (role) => _signIn(model!, localRole: role)
           : null,
       onOpenSample: _showSampleEntries

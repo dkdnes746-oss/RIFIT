@@ -17,7 +17,8 @@ void main() {
       final repo = _AdminAccount(granted: true, adminPasswordAvailable: false);
       await repo.signOut();
       await _open(tester, repo);
-      await _tap(tester, find.text('관리자 로그인'));
+      await _tap(tester, find.text('관리자 콘솔'));
+      expect(find.text('리핏 관리자 로그인'), findsOneWidget);
 
       expect(
         tester

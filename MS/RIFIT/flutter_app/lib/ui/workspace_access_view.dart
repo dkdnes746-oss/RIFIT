@@ -81,6 +81,41 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
 
   @override
   Widget build(BuildContext context) {
+    final chooseLocalRole = widget.onLocalRoleSignIn;
+    if (chooseLocalRole != null && !widget.preview && !widget.unavailable) {
+      return _CredentialPage(
+        title: '리핏 테스트 로그인',
+        description: '회원가입 없이 접속할 역할을 선택하세요.',
+        onHome: widget.onHome,
+        content: [
+          _error(context),
+          FilledButton.icon(
+            onPressed: _busy ? null : () => chooseLocalRole(CompanyRole.buyer),
+            icon: const Icon(Icons.business_outlined),
+            label: const Text('사용기업 로그인'),
+          ),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: _busy ? null : () => chooseLocalRole(CompanyRole.vendor),
+            icon: const Icon(Icons.inventory_2_outlined),
+            label: const Text('공급기업 로그인'),
+          ),
+          const SizedBox(height: 12),
+          TextButton(
+            onPressed: _busy ? null : () => context.go('/login?method=google'),
+            child: const Text('Google로 로그인'),
+          ),
+          _adminConsoleButton(context),
+          if (_busy)
+            Semantics(liveRegion: true, child: const Text('테스트 계정 확인 중')),
+          if (widget.onOpenSample != null)
+            TextButton(
+              onPressed: _busy ? null : widget.onOpenSample,
+              child: const Text('로그인 없이 샘플 체험'),
+            ),
+        ],
+      );
+    }
     final (title, description, content) = _contents(context);
     if (_model?.signedIn != true && widget.path != '/sample') {
       return _CredentialPage(
@@ -281,14 +316,14 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
   }) {
     final model = _model;
     final invite = widget.invite;
+    final admin = widget.path == '/admin';
     final connected = model != null && !widget.preview && !widget.unavailable;
-    final localLogin = !signup && invite == null && connected
-        ? widget.onLocalRoleSignIn
-        : null;
     return (
-      signup ? '리핏 계정 만들기' : '리핏에 로그인',
+      signup ? '리핏 계정 만들기' : admin ? '리핏 관리자 로그인' : '리핏에 로그인',
       signup
           ? 'Google 계정을 확인한 뒤\n기업을 등록하거나 받은 초대를 수락하세요.'
+          : admin
+          ? '관리자 권한이 있는 Google 계정으로 로그인하세요.'
           : 'Google 계정으로 리핏 업무를 시작하세요.',
       [
         if (invite != null) _credentialNote('계정 확인 후 받은 기업 초대로 돌아갑니다.'),
@@ -324,24 +359,6 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
           _credentialNote('현재 Google 인증에 연결할 수 없습니다. 잠시 후 다시 시도하세요.')
         else ...[
           if (!widget.preview) _error(context),
-          if (localLogin != null) ...[
-            SegmentedButton<CompanyRole>(
-              emptySelectionAllowed: true,
-              showSelectedIcon: false,
-              expandedInsets: EdgeInsets.zero,
-              segments: [
-                for (final role in CompanyRole.values)
-                  ButtonSegment(value: role, label: Text('${role.title} 로그인')),
-              ],
-              selected: const {},
-              onSelectionChanged: _busy
-                  ? null
-                  : (selection) {
-                      if (selection.isNotEmpty) localLogin(selection.single);
-                    },
-            ),
-            const SizedBox(height: 12),
-          ],
           FilledButton.icon(
             onPressed: connected && !_busy && (!signup || _acknowledged)
                 ? widget.onSignIn
@@ -385,6 +402,7 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
             ),
           ),
         ),
+        if (!signup && !admin && invite == null) _adminConsoleButton(context),
         if (!signup && invite == null && widget.onOpenSample != null)
           TextButton(
             onPressed: _busy ? null : widget.onOpenSample,
@@ -393,6 +411,12 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
       ],
     );
   }
+
+  Widget _adminConsoleButton(BuildContext context) => TextButton.icon(
+    onPressed: _busy ? null : () => context.go('/admin'),
+    icon: const Icon(Icons.admin_panel_settings_outlined, size: 18),
+    label: const Text('관리자 콘솔'),
+  );
 
   Widget _credentialNote(String message) => Container(
     margin: const EdgeInsets.only(bottom: 12),

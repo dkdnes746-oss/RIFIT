@@ -432,6 +432,12 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
             ),
           ),
         ),
+        if (!signup && invite == null)
+          TextButton.icon(
+            onPressed: _busy ? null : () => context.go('/admin'),
+            icon: const Icon(Icons.admin_panel_settings_outlined, size: 18),
+            label: const Text('관리자 콘솔'),
+          ),
         if (!signup && invite == null && widget.onOpenSample != null)
           TextButton(
             onPressed: _busy ? null : widget.onOpenSample,
