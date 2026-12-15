@@ -350,6 +350,7 @@ function mountCompanyCircuit(root) {
 
 function mountCircuitChapterPreview(board, hasCircuitArrived) {
   const panel = board.querySelector('.circuit-chapter');
+  const header = panel.querySelector('.circuit-chapter__header');
   const title = panel.querySelector('[data-circuit-replay]');
   const closeButton = panel.querySelector('[data-circuit-close]');
   const screen = panel.querySelector('.circuit-chapter__screen');
@@ -662,6 +663,11 @@ function mountCircuitChapterPreview(board, hasCircuitArrived) {
     cancelSupplierStart();
     play();
   });
+  new ResizeObserver(([entry]) => {
+    const { width } = entry.contentRect;
+    if (width > 0) header.style.inlineSize = `${width}px`;
+  }).observe(video);
+
   video.addEventListener('loadedmetadata', () => {
     if (video.videoWidth && video.videoHeight) {
       screen.style.setProperty('--chapter-ratio', video.videoWidth / video.videoHeight);
