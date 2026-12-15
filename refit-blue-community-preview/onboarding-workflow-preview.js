@@ -151,10 +151,10 @@ const rMapStops = [
   { x: 71, y: 263, label: 'bottom' },
   { x: 71, y: 218, label: 'r-stem', path: 'V 218' },
   { x: 90, y: 44, label: 'r-shoulder', path: 'V 63 Q 71 44 90 44' },
-  { x: 164, y: 44, label: 'r-crown', path: 'H 164' },
-  { x: 253, y: 102, label: 'left', path: 'H 191 C 236 44 253 70 253 102' },
-  { x: 143, y: 154, label: 'r-junction', path: 'C 253 132 226 154 190 154 H 143' },
-  { x: 238, y: 263, label: 'bottom', path: 'H 103 C 81 154 80 172 96 181 L 238 263' },
+  { x: 156, y: 44, label: 'r-crown', path: 'H 156' },
+  { x: 226, y: 99, label: 'r-inner-right', path: 'H 162 Q 177 44 177 59 V 67 Q 177 80 190 80 C 211 80 226 86 226 99' },
+  { x: 185, y: 130, label: 'r-inner-bottom', path: 'C 226 120 205 130 185 130' },
+  { x: 143, y: 113, label: 'r-inner-end', path: 'H 165 Q 143 130 143 113' },
 ];
 
 function pressed(buttons, selected) {
@@ -170,7 +170,6 @@ function mountWorkflow() {
   const route = root.querySelector('.workflow-route');
   const mapPath = route.querySelector('.workflow-map-line');
   const mapProgress = route.querySelector('.workflow-map-progress');
-  const mapDivider = route.querySelector('.workflow-map-divider');
   const light = route.querySelector('.workflow-light');
   const list = root.querySelector('.workflow-steps');
   const detail = root.querySelector('.workflow-detail');
@@ -220,7 +219,6 @@ function mountWorkflow() {
     }
     mapPath.setAttribute('d', path);
     mapProgress.setAttribute('d', path);
-    mapDivider?.setAttribute('d', path);
     routeLength = allDistances.at(-1);
     const indices = role === 'buyer' ? [0, 1, 2, 3, 4, 5, 6] : [0, 2, 3, 4, 6];
     distances = indices.map(index => allDistances[index]);
@@ -279,6 +277,7 @@ function mountWorkflow() {
   }
 
   function travel(index, announce = false) {
+    route.setAttribute('data-journey-active', '');
     const start = distances[current];
     const end = distances[index];
     if (index === current || reducedMotion.matches) {
@@ -310,6 +309,7 @@ function mountWorkflow() {
 
   function render(auto = false) {
     stop();
+    if (auto) route.setAttribute('data-journey-active', '');
     steps = flows[role][mode];
     const stops = drawMap();
     stageButtons = steps.map(({ stage }, index) => {

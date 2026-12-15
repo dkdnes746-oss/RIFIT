@@ -179,19 +179,22 @@
 .workflow-steps [data-label="top"] button { left: 0; bottom: 0; translate: -50% 0; }
 .workflow-steps [data-label="bottom-end"] button { top: 0; right: -9px; }
 .workflow-steps [data-label="r-stem"] button { top: 9px; left: 9px; translate: 0 -50%; }
-.workflow-steps [data-label="r-junction"] button { top: 3px; left: 8px; }
 .workflow-steps [data-label="r-shoulder"] button { top: 0; left: -6px; }
 .workflow-steps [data-label="r-crown"] button { left: 0; bottom: 0; translate: -50% 0; }
-.refit-flow[data-route-shape="r"] .workflow-map :is(.workflow-map-line, .workflow-map-progress, .workflow-map-divider) {
+.workflow-steps [data-label="r-inner-right"] button { bottom: 2px; left: -20px; translate: -50% 0; }
+.workflow-steps [data-label="r-inner-bottom"] button { top: 24px; left: 0; translate: -50% 0; }
+.workflow-steps [data-label="r-inner-end"] button { bottom: -10px; left: 0; translate: -50% 0; }
+.refit-flow[data-route-shape="r"] .workflow-map :is(.workflow-map-outline, .workflow-map-line, .workflow-map-progress) {
   fill: none;
+  stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
-.refit-flow[data-route-shape="r"] .workflow-map :is(.workflow-map-line, .workflow-map-progress) { stroke-width: 11; }
-.refit-flow[data-route-shape="r"] .workflow-map-line { stroke: #708dbd; }
+.workflow-map-outline { stroke: #627da8; }
+.refit-flow[data-route-shape="r"] .workflow-map-line { stroke: #87a1ca; opacity: .38; transition: opacity 320ms ease; }
+.refit-flow[data-route-shape="r"] [data-journey-active] .workflow-map-line { opacity: .8; }
 .refit-flow[data-route-shape="r"] .workflow-map-progress { stroke: #b6d0ff; }
-.refit-flow[data-route-shape="r"] .workflow-map-divider { stroke: black; stroke-width: 7; }
 .refit-flow[data-route-shape="r"] .workflow-light { width: 8px; height: 8px; }
 .workflow-steps button:hover,
 .workflow-steps [aria-current="step"] { color: #fff; }
