@@ -266,7 +266,7 @@ function mountCompanyCircuit(root) {
       panels[tabIndex].hidden = !active;
     }
     selectFullDemoRole(roles[index]);
-    chapterPreview.startRole(500);
+    chapterPreview.startRole(roles[index] === 'supplier' ? 1500 : 500);
     time = reducedMotion.matches ? duration : 0;
     refreshGeometry();
     if (context && !reducedMotion.matches && playback !== 'paused') start();
@@ -338,6 +338,8 @@ function mountCircuitChapterPreview(board) {
   let closingAnimation;
   let showingBoard = !('IntersectionObserver' in window);
   let pausedOffscreen = false;
+  let supplierStartTimer;
+  let supplierReadyAfter;
 
   function message(text) {
     status.textContent = text;
@@ -346,6 +348,7 @@ function mountCircuitChapterPreview(board) {
 
   function showVideoError() {
     if (!active) return;
+    cancelSupplierStart();
     stopTour();
     message('영상을 불러오지 못했습니다. 업무 화면을 바로 열어볼 수 있습니다.');
   }
@@ -361,6 +364,40 @@ function mountCircuitChapterPreview(board) {
         message('제목을 누르면 시연이 재생됩니다.');
       } else showVideoError();
     });
+  }
+
+  function isSupplier(link) {
+    return link.dataset.circuitClip.startsWith('supplier-');
+  }
+
+  function cancelSupplierStart() {
+    clearTimeout(supplierStartTimer);
+    supplierStartTimer = undefined;
+    supplierReadyAfter = undefined;
+  }
+
+  function startSupplierWhenReady() {
+    if (supplierReadyAfter === undefined) return;
+    const elapsed = performance.now() - supplierReadyAfter;
+    if (elapsed < 0) {
+      clearTimeout(supplierStartTimer);
+      supplierStartTimer = setTimeout(startSupplierWhenReady, Math.ceil(-elapsed));
+      return;
+    }
+    if (tour && (!showingBoard || document.hidden)) return;
+    if (video.readyState < video.HAVE_FUTURE_DATA && elapsed < 1600) {
+      clearTimeout(supplierStartTimer);
+      supplierStartTimer = setTimeout(startSupplierWhenReady, 1600 - elapsed);
+      return;
+    }
+    cancelSupplierStart();
+    play(false);
+  }
+
+  function queueSupplierStart() {
+    const revealDelay = reducedMotion.matches ? 0 : 650;
+    supplierReadyAfter = performance.now() + revealDelay;
+    supplierStartTimer = setTimeout(startSupplierWhenReady, revealDelay);
   }
 
   function titleAtCard() {
@@ -397,7 +434,9 @@ function mountCircuitChapterPreview(board) {
     };
     const device = mobile.matches ? 'mobile' : 'desktop';
     const density = Math.min(Math.ceil(window.devicePixelRatio || 1), mobile.matches ? 3 : 2);
-    const media = './assets/onboarding-tour/chapters/clear/' + link.dataset.circuitClip + '-' + device;
+    const supplier = isSupplier(link);
+    const directory = supplier ? 'supplier-tour' : 'clear';
+    const media = './assets/onboarding-tour/chapters/' + directory + '/' + link.dataset.circuitClip + '-' + device;
 
     active = link;
     link.setAttribute('aria-expanded', 'true');
@@ -408,11 +447,15 @@ function mountCircuitChapterPreview(board) {
     workspace.href = link.href;
     panel.hidden = false;
     video.setAttribute('aria-label', title.textContent + ' 시연');
+    message('');
     video.poster = media + '.webp';
+    video.preload = supplier ? 'auto' : 'none';
     video.src = media + '-' + density + 'x.mp4';
     if (!reducedMotion.matches) animateTitle();
-    if (automatic || !reducedMotion.matches) play();
-    else message('제목을 누르면 시연이 재생됩니다.');
+    if (automatic || !reducedMotion.matches) {
+      if (supplier) queueSupplierStart();
+      else play();
+    } else message('제목을 누르면 시연이 재생됩니다.');
 
     if (automatic) return;
     title.focus({ preventScroll: true });
@@ -426,6 +469,7 @@ function mountCircuitChapterPreview(board) {
 
   function close(restoreFocus = true) {
     if (!active) return;
+    cancelSupplierStart();
     const link = active;
     active = undefined;
     animations.forEach(animation => animation.cancel());
@@ -454,6 +498,7 @@ function mountCircuitChapterPreview(board) {
       return;
     }
 
+    cancelSupplierStart();
     video.pause();
     pausedOffscreen = false;
     panel.dataset.closing = '';
@@ -509,6 +554,7 @@ function mountCircuitChapterPreview(board) {
       return;
     }
     if (active) {
+      startSupplierWhenReady();
       if (pausedOffscreen) {
         pausedOffscreen = false;
         play(false);
@@ -582,12 +628,14 @@ function mountCircuitChapterPreview(board) {
   closeButton.addEventListener('click', dismissChapter);
   title.addEventListener('click', () => {
     stopTour();
+    cancelSupplierStart();
     play();
   });
+  video.addEventListener('canplay', startSupplierWhenReady);
   video.addEventListener('error', showVideoError);
   video.addEventListener('ended', () => {
     if (!active || !tour) return;
-    nextDelay = 850;
+    nextDelay = isSupplier(active) ? 1150 : 850;
     closeWithMotion(false, syncTour);
   });
   board.addEventListener('keydown', event => {
