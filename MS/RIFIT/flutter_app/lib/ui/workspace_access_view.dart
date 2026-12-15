@@ -42,6 +42,7 @@ class WorkspaceAccessView extends StatefulWidget {
     required this.onSignIn,
     required this.onLocalRoleSignIn,
     this.publicRolePreview = false,
+    this.publicSourceData = false,
     this.showAdmin = true,
     required this.onOpenSample,
     required this.onSample,
@@ -57,6 +58,7 @@ class WorkspaceAccessView extends StatefulWidget {
   final VoidCallback? onSignIn;
   final ValueChanged<CompanyRole>? onLocalRoleSignIn;
   final bool publicRolePreview;
+  final bool publicSourceData;
   final bool showAdmin;
   final VoidCallback? onOpenSample;
   final ValueChanged<CompanyRole> onSample;
@@ -95,7 +97,9 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
       return _CredentialPage(
         title: publicPreview ? '리핏에 로그인' : '리핏 테스트 로그인',
         description: publicPreview
-            ? '가입 없이 역할을 선택해 둘러보세요. 체험 화면에는 예시 데이터가 표시됩니다.'
+            ? (widget.publicSourceData
+                  ? '가입 없이 역할을 선택해 OpenDART 공시와 나라장터 공개 공고를 확인하세요.'
+                  : '가입 없이 역할을 선택해 둘러보세요. 체험 화면에는 예시 데이터가 표시됩니다.')
             : '회원가입 없이 접속할 역할을 선택하세요.',
         onHome: widget.onHome,
         content: [

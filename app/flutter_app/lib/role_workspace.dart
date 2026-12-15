@@ -13,6 +13,7 @@ import 'data/entry_config.dart';
 import 'data/firebase_repository.dart';
 import 'data/models.dart';
 import 'data/platform_admin.dart';
+import 'data/public_workspace_repository.dart';
 import 'data/repository.dart';
 import 'main.dart' show initializeRepository;
 import 'ui/buyer_assistant_chat.dart';
@@ -324,11 +325,14 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
       !location.queryParameters.containsKey('invite') &&
       location.queryParameters['method'] != 'google';
 
-  void _startSample(CompanyRole role, {Uri? origin}) {
+  void _startSample(CompanyRole role, {Uri? origin, bool publicData = false}) {
     final previous = _sample;
-    if (previous?.organization?.role != role) {
+    if (previous?.organization?.role != role ||
+        previous?.isPublicPreview != publicData) {
       _sample = WorkspaceController(
-        DemoRepository(role: role),
+        publicData
+            ? PublicWorkspaceRepository(role: role)
+            : DemoRepository(role: role),
         prefetchBids: role == CompanyRole.vendor,
       );
       _modelsChanged.value++;
@@ -337,6 +341,15 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
       }
     }
     final uri = origin ?? _router.routeInformationProvider.value.uri;
+    if (publicData && role == CompanyRole.vendor) {
+      _router.go(
+        Uri(
+          path: WorkMenu.bids.path,
+          queryParameters: {'field': RevenueField.contactCenter.label},
+        ).toString(),
+      );
+      return;
+    }
     final path = uri.path;
     final resumeBuyerEntry =
         role == CompanyRole.buyer &&
@@ -552,6 +565,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
             profiles: snapshot.data ?? const [],
             dartError: snapshot.hasError,
             dartLoading: snapshot.connectionState == ConnectionState.waiting,
+            publicSourceData: model.isPublicPreview,
           ),
         ),
         WorkMenu.compare => FutureBuilder<List<DartCompanyProfile>>(
@@ -561,6 +575,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
             session: model.buyerComparison,
             favorites: model.buyerFavorites,
             recommendation: state.uri.path == comparisonRecommendationPath,
+            publicSourceData: model.isPublicPreview,
             profiles: snapshot.data ?? const [],
             dartError: snapshot.hasError,
             dartAccess: model.repository is DartCompanyRepository
@@ -682,12 +697,15 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
           ? (role) => _signIn(model!, localRole: role)
           : null,
       publicRolePreview: _canChoosePublicRole(state.uri),
+      publicSourceData: _entryConfig.publicSourceData,
       onOpenSample: _entryConfig.showSampleEntries
           ? () => context.go('/sample', extra: state.uri)
           : null,
       onSample: (role) => _startSample(
         role,
         origin: state.extra is Uri ? state.extra as Uri : null,
+        publicData:
+            _entryConfig.publicSourceData && _canChoosePublicRole(state.uri),
       ),
     );
   }
@@ -892,7 +910,7 @@ class _WorkShellState extends State<_WorkShell> {
                           ? '관리자 점검 · 유료'
                           : '관리자 점검 · 일반')
                     : model.isDemo
-                    ? '샘플 체험 · 무료 플랜'
+                    ? (model.isPublicPreview ? '공개 자료 검수' : '샘플 체험 · 무료 플랜')
                     : (organization.hasPremiumAlerts ? '유료 플랜' : '무료 플랜'),
                 style: const TextStyle(color: Color(0xFFD6E3F4), fontSize: 13),
               ),
@@ -984,7 +1002,7 @@ class _WorkShellState extends State<_WorkShell> {
             widget.inspection
                 ? '관리자 콘솔로'
                 : model.isDemo
-                ? '샘플 체험 종료'
+                ? (model.isPublicPreview ? '공개 자료 닫기' : '샘플 체험 종료')
                 : '로그아웃',
           ),
           onTap: model.busy
@@ -1094,9 +1112,11 @@ class _WorkShellState extends State<_WorkShell> {
               ),
             ),
           if (model.isDemo && !narrow)
-            const Padding(
-              padding: EdgeInsets.only(right: 18),
-              child: Center(child: Text('샘플 체험')),
+            Padding(
+              padding: const EdgeInsets.only(right: 18),
+              child: Center(
+                child: Text(model.isPublicPreview ? '공개 자료 검수' : '샘플 체험'),
+              ),
             ),
         ],
       ),

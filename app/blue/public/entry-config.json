@@ -1,5 +1,6 @@
 {
   "showSampleEntries": false,
   "localRoleLogin": false,
-  "publicRolePreview": true
+  "publicRolePreview": true,
+  "publicSourceData": true
 }

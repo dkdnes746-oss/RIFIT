@@ -90,6 +90,7 @@ class BuyerCompareView extends StatefulWidget {
     this.profiles = const [],
     this.dartError = false,
     this.dartAccess,
+    this.publicSourceData = false,
   });
 
   final BuyerComparisonSession session;
@@ -98,6 +99,7 @@ class BuyerCompareView extends StatefulWidget {
   final List<DartCompanyProfile> profiles;
   final bool dartError;
   final DartCompanyRepository? dartAccess;
+  final bool publicSourceData;
 
   @override
   State<BuyerCompareView> createState() => _BuyerCompareViewState();
@@ -113,7 +115,8 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
     if (!_sampleSelected)
       for (final profile in widget.profiles)
         ComparisonCompany.fromDart(profile),
-    if (!_officialSelected) ...buyerComparisonCatalog,
+    if (!_officialSelected && !widget.publicSourceData)
+      ...buyerComparisonCatalog,
   ];
   bool _editing = false;
   bool _showFavorites = false;
@@ -177,7 +180,9 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
         title: '업체 비교',
         subtitle: '한눈에 읽는 비교표',
         description: '선택한 업체의 재무 규모와 수행 실적을 같은 기준으로 비교합니다.',
-        sourceLabel: _officialSelected
+        sourceLabel: widget.publicSourceData
+            ? 'OpenDART 공개 공시'
+            : _officialSelected
             ? (selection.any(
                     (company) =>
                         company.dartProfile?.data['qaReviewed'] == true,
@@ -190,8 +195,7 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
       ),
       const SizedBox(height: 12),
       _selectionPanel(context, selection),
-      if (widget.dartError)
-        const Text('DART 조회 실패 · 기존 비교 데이터는 계속 이용할 수 있습니다.'),
+      if (widget.dartError) const Text('DART 비교 자료를 불러오지 못했습니다.'),
       if (_showFavorites && !_officialSelected) ...[
         const SizedBox(height: 12),
         BuyerFavoritePicker(
@@ -209,7 +213,7 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
         const Text('승인 공시를 비교하려면 샘플 업체를 선택에서 빼세요.')
       else if (selection.length >= 2) ...[
         const SizedBox(height: 14),
-        if (dartIds.isEmpty)
+        if (dartIds.isEmpty || widget.publicSourceData)
           ..._comparisonContent(selection, comparisonField)
         else if (widget.dartAccess case final access?)
           _DartComparisonAccess(
@@ -461,6 +465,8 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
                   subtitle: Text(
                     '${company.company.referenceSalesLabel}${widget.profiles.isEmpty ? '' : ' · ${company.dartProfile == null
                               ? '샘플 · 가상 데이터'
+                              : company.dartProfile?.isPublicSource == true
+                              ? 'OpenDART 공개 공시'
                               : company.dartProfile?.data['qaReviewed'] == true
                               ? 'QA · OpenDART 원문 검증'
                               : 'OpenDART 승인 공시'}'}',

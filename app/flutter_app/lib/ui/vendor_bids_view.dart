@@ -186,7 +186,7 @@ class _VendorBidsViewState extends State<VendorBidsView> {
     final empty = noResults
         ? Panel(
             child: Text(
-              page.feed == PublicBidFeedStatus.stale
+              page.feed?.needsAttention == true
                   ? '이 조건에서 표시할 수 있는 마지막 목록이 없습니다. 동기화 복구 후 다시 확인하세요.'
                   : '조건에 맞는 공고가 없습니다. 검색어나 필터를 바꿔보세요.',
             ),
@@ -323,7 +323,9 @@ class _VendorBidsViewState extends State<VendorBidsView> {
   Widget build(BuildContext context) {
     final page = _page;
     final demo = widget.model.repository;
-    final scope = widget.model.vendorSmsScope;
+    final scope = widget.model.isPublicPreview
+        ? null
+        : widget.model.vendorSmsScope;
     const heading = _BidHeading(
       '입찰 공고',
       '업무에 맞는 입찰 공고를 찾고 제출 일정과 참가조건을 확인하세요.',
@@ -376,7 +378,9 @@ class _VendorBidsViewState extends State<VendorBidsView> {
           },
         ),
         const SizedBox(height: 16),
-        if (_kind == BidKind.private && demo is DemoRepository) ...[
+        if (_kind == BidKind.private &&
+            demo is DemoRepository &&
+            !widget.model.isPublicPreview) ...[
           _NoticeStrip(
             icon: Icons.science_outlined,
             title: '민간 공고 · 체험용',
@@ -396,9 +400,17 @@ class _VendorBidsViewState extends State<VendorBidsView> {
           ),
           const SizedBox(height: 12),
         ],
-        if (page?.subscriptionRequired == true)
-          const _SubscriptionNotice()
-        else ...[
+        if (page?.subscriptionRequired == true) ...[
+          const _SubscriptionNotice(),
+          if (widget.model.isPublicPreview)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: () => context.go('/login?method=google'),
+                child: const Text('구독 계정으로 로그인'),
+              ),
+            ),
+        ] else ...[
           if (_kind == BidKind.private && page != null) ...[
             Align(
               alignment: Alignment.centerLeft,
@@ -412,11 +424,12 @@ class _VendorBidsViewState extends State<VendorBidsView> {
           ],
           if (page?.feed case final feed?) ...[
             _FeedNotice(
+              kind: _kind,
               status: feed,
+              publicSnapshot: widget.model.isPublicPreview,
               lastSuccessAt: page?.lastSuccessAt,
-              retry: feed == PublicBidFeedStatus.stale && !_loading
-                  ? _load
-                  : null,
+              newCount: page?.newCount,
+              retry: feed.needsAttention && !_loading ? _load : null,
             ),
             const SizedBox(height: 14),
           ],
@@ -464,8 +477,7 @@ class _VendorBidsViewState extends State<VendorBidsView> {
           ],
           if (page != null) ...[
             const SizedBox(height: 20),
-            if (page.feed != PublicBidFeedStatus.stale ||
-                page.notices.isNotEmpty)
+            if (page.feed?.needsAttention != true || page.notices.isNotEmpty)
               Row(
                 children: [
                   Expanded(
@@ -635,27 +647,46 @@ class _NoticeStrip extends StatelessWidget {
 
 class _FeedNotice extends StatelessWidget {
   const _FeedNotice({
+    required this.kind,
     required this.status,
+    this.publicSnapshot = false,
     required this.lastSuccessAt,
+    required this.newCount,
     required this.retry,
   });
+  final BidKind kind;
   final PublicBidFeedStatus status;
+  final bool publicSnapshot;
   final DateTime? lastSuccessAt;
+  final int? newCount;
   final VoidCallback? retry;
   @override
   Widget build(BuildContext context) {
     final time = lastSuccessAt == null
         ? '성공한 동기화 기록이 없습니다.'
         : '마지막 동기화 ${_date(lastSuccessAt)} KST';
+    final isPublic = kind == BidKind.public;
+    final name = isPublic ? '나라장터' : '누리장터';
+    final latest = newCount == null
+        ? time
+        : '${newCount == 0 ? '신규 공고 없음' : '신규 공고 $newCount건'} · $time';
     return switch (status) {
-      PublicBidFeedStatus.unconfigured => const _NoticeStrip(
+      PublicBidFeedStatus.unconfigured => _NoticeStrip(
         icon: Icons.info_outline,
-        title: '나라장터 미연동 · 체험용',
-        description: '아래 목록은 가상 공고입니다.',
+        title: isPublic && lastSuccessAt == null
+            ? '나라장터 미연동 · 체험용'
+            : '$name 수집 미연동',
+        description: lastSuccessAt != null
+            ? '마지막으로 확인한 목록을 표시합니다. $time'
+            : isPublic
+            ? '아래 목록은 가상 공고입니다.'
+            : '리핏에 등록된 민간 공고를 표시합니다.',
       ),
-      PublicBidFeedStatus.stale => _NoticeStrip(
+      PublicBidFeedStatus.stale || PublicBidFeedStatus.failed => _NoticeStrip(
         icon: Icons.sync_problem,
-        title: '나라장터 동기화 지연 또는 실패',
+        title: status == PublicBidFeedStatus.failed
+            ? '$name 공고 수집 실패'
+            : '$name 공고 수집 지연',
         description: lastSuccessAt == null
             ? time
             : '마지막으로 확인한 목록을 표시합니다. $time',
@@ -663,8 +694,12 @@ class _FeedNotice extends StatelessWidget {
       ),
       PublicBidFeedStatus.ready => _NoticeStrip(
         icon: Icons.sync,
-        title: '나라장터 용역 공고',
-        description: time,
+        title: isPublic
+            ? (publicSnapshot ? '나라장터 공개 공고 · 보관본' : '나라장터 용역 공고')
+            : '누리장터 민간 용역 공고',
+        description: publicSnapshot && lastSuccessAt != null
+            ? '수집 기준 ${_date(lastSuccessAt)} KST'
+            : latest,
       ),
     };
   }

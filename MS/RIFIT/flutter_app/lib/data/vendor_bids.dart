@@ -542,12 +542,21 @@ VendorBidPage sampleVendorBidPage(
   BidKind kind,
   VendorBidQuery query, {
   DateTime? now,
+}) => VendorBidPage(
+  feed: kind == BidKind.public ? PublicBidFeedStatus.unconfigured : null,
+  notices: filterVendorNotices(sampleVendorBids(kind, currentTime: now), query),
+);
+
+List<VendorBidNotice> filterVendorNotices(
+  Iterable<VendorBidNotice> source,
+  VendorBidQuery query, {
+  VendorBidSort? defaultSort,
 }) {
   final search = query.search.trim().toLowerCase().replaceAll(
     RegExp(r'[\s·ㆍ・‧∙⋅]'),
     '',
   );
-  final notices = sampleVendorBids(kind, currentTime: now).where((notice) {
+  final notices = source.where((notice) {
     return query.closed != notice.status.active &&
         (query.field == null ||
             (query.field == '확인 필요'
@@ -560,7 +569,7 @@ VendorBidPage sampleVendorBidPage(
             .replaceAll(RegExp(r'[\s·ㆍ・‧∙⋅]'), '')
             .contains(search);
   }).toList();
-  if (query.sort case final sort?) {
+  if ((query.sort ?? defaultSort) case final sort?) {
     notices.sort((left, right) {
       final first = left.deadline;
       final second = right.deadline;
@@ -579,8 +588,5 @@ VendorBidPage sampleVendorBidPage(
           : -order;
     });
   }
-  return VendorBidPage(
-    feed: kind == BidKind.public ? PublicBidFeedStatus.unconfigured : null,
-    notices: notices,
-  );
+  return notices;
 }

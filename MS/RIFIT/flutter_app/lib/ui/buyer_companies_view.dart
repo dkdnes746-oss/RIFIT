@@ -35,6 +35,7 @@ class RoleCompanyDashboard extends StatelessWidget {
     this.profiles = const [],
     this.dartLoading = false,
     this.dartError = false,
+    this.publicSourceData = false,
   });
 
   final String comparePath;
@@ -42,6 +43,7 @@ class RoleCompanyDashboard extends StatelessWidget {
   final List<DartCompanyProfile> profiles;
   final bool dartLoading;
   final bool dartError;
+  final bool publicSourceData;
 
   @override
   Widget build(BuildContext context) {
@@ -49,13 +51,19 @@ class RoleCompanyDashboard extends StatelessWidget {
     final filter = BuyerCompanyFilter.fromQuery(query);
     final hasSearch = query['search'] == '1' || query.containsKey('company');
     final comparisonRoute = comparisonReturnPath(location);
-    final comparison = buyerComparisonCatalog
-        .where((company) => company.id == query['company'])
-        .firstOrNull;
+    final comparison =
+        (publicSourceData
+                ? const <ComparisonCompany>[]
+                : buyerComparisonCatalog)
+            .where((company) => company.id == query['company'])
+            .firstOrNull;
     final dartProfile = profiles
         .where((item) => item.id == query['company'])
         .firstOrNull;
-    final records = {for (final entry in buyerCompanyCatalog) entry.id: entry};
+    final records = {
+      if (!publicSourceData)
+        for (final entry in buyerCompanyCatalog) entry.id: entry,
+    };
     for (final profile in profiles) {
       records[profile.id] = BuyerCompanyRecord.fromDart(profile);
     }
@@ -97,7 +105,7 @@ class RoleCompanyDashboard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        if (dartError) const Text('DART 조회 실패 · 기존 기업정보는 계속 이용할 수 있습니다.'),
+        if (dartError) const Text('DART 기업정보를 불러오지 못했습니다.'),
         if (dartLoading && query.containsKey('company') && selection == null)
           const LinearProgressIndicator(),
         if (selection != null)
@@ -116,7 +124,7 @@ class RoleCompanyDashboard extends StatelessWidget {
             key: ValueKey(dartProfile.id),
             profile: dartProfile,
           )
-        else if (!hasSearch && profiles.isEmpty ||
+        else if ((!publicSourceData && !hasSearch && profiles.isEmpty) ||
             selection?.id == buyerLogisticsCompany.id)
           const BuyerCompanySummary()
         else if (selection?.id == logisticsComparisonA.id)

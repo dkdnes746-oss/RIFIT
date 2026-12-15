@@ -48,6 +48,7 @@ class DartCompanyProfile {
   final Json data;
   String get id => dartText(data['companyId'], '');
   String get name => dartText(data['name'], '등록 공급기업');
+  bool get isPublicSource => data['publicSource'] == true;
   bool get isCatalog => data['catalogProfile'] == true;
   String? get sourceCheckedAt => data['sourceCheckedAt'] as String?;
   List<String> get aliases => (data['aliases'] as List? ?? const [])

@@ -227,6 +227,9 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
     final original = urls != null && urls.scheme == 'https' && urls.hasAuthority
         ? urls
         : null;
+    final nuriLookup = notice.source == 'nuri'
+        ? Uri.https('www.g2b.go.kr', '/')
+        : null;
     final previous = notice.previousDeadline;
     final deadlineChanged =
         previous != null &&
@@ -269,6 +272,7 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
         runSpacing: 5,
         children: [
           StatusLabel(_kindLabel(notice.kind)),
+          if (notice.sourceLabel case final source?) StatusLabel(source),
           if (notice.sample) const StatusLabel('가상 공고 · 체험용'),
           if (notice.corrected)
             const WorkspaceStatus('변경', tone: WorkspaceStatusTone.attention),
@@ -288,8 +292,13 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
       ),
       const SizedBox(height: 12),
       _DetailField(listing, notice.agency),
-      _DetailField('업무 분야', notice.field),
+      _DetailField('업무 분야', notice.fieldLabel),
       _DetailField('계약 유형', notice.engagement),
+      if (notice.source != null)
+        _DetailField(
+          '근로자파견 근거',
+          notice.engagement == '근로자파견' ? '공고 또는 참가자격에서 확인' : '미확인',
+        ),
       if (notice.corrected) ...[
         section('변경 내용'),
         Text(
@@ -373,7 +382,11 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
       ],
       if (!notice.sample && original == null && originals.isEmpty) ...[
         const SizedBox(height: 10),
-        const Text('공고 원문을 확인할 수 없습니다.'),
+        Text(
+          nuriLookup != null
+              ? '누리장터에서 공고번호와 차수로 원문을 검색하세요.'
+              : '공고 원문을 확인할 수 없습니다.',
+        ),
       ],
       const SizedBox(height: 14),
       Wrap(
@@ -386,13 +399,21 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
               onPressed: () => _original(original),
               label: const Text('원문 공고 보기'),
             ),
+          if (!notice.sample && original == null && nuriLookup != null)
+            OutlinedButton.icon(
+              icon: const Icon(Icons.open_in_new, size: 18),
+              onPressed: () => _original(nuriLookup),
+              label: const Text('누리장터에서 공고 검색'),
+            ),
           if (!notice.sample)
             for (final file in originals)
               _attachment(
                 file,
                 originals.length == 1 ? '원문 공고 보기' : '원문 공고 보기 · ${file.name}',
               ),
-          if (bid != null && (!notice.sample || widget.model.isDemo))
+          if (bid != null &&
+              !widget.model.isPublicPreview &&
+              (!notice.sample || widget.model.isDemo))
             FilledButton.icon(
               icon: const Icon(Icons.inventory_2_outlined, size: 18),
               onPressed: _starting || widget.model.busy

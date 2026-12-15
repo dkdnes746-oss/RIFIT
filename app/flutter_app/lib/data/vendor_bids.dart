@@ -16,7 +16,14 @@ enum VendorBidStatus {
   bool get active => this == open || this == upcoming;
 }
 
-enum PublicBidFeedStatus { ready, stale, unconfigured }
+enum PublicBidFeedStatus {
+  ready,
+  stale,
+  failed,
+  unconfigured;
+
+  bool get needsAttention => this == stale || this == failed;
+}
 
 enum VendorBidSort {
   earliest('빠른 마감순'),
@@ -73,6 +80,8 @@ class VendorBidNotice {
     required this.field,
     required this.engagement,
     required this.status,
+    this.fields = const [],
+    this.source,
     this.deadline,
     this.updatedAt,
     this.number,
@@ -96,6 +105,8 @@ class VendorBidNotice {
     title: data['title'] as String,
     agency: data['agency'] as String,
     field: data['field'] as String,
+    fields: List<String>.from(data['fields'] as List? ?? const []),
+    source: data['source'] as String?,
     engagement: data['engagement'] as String,
     status: VendorBidStatus.values.byName(data['status'] as String),
     deadline: _parseDate(data['deadline']),
@@ -125,6 +136,8 @@ class VendorBidNotice {
   final String title;
   final String agency;
   final String field;
+  final List<String> fields;
+  final String? source;
   final String engagement;
   final VendorBidStatus status;
   final DateTime? deadline;
@@ -142,6 +155,21 @@ class VendorBidNotice {
   final String? originalNumber;
   final String? supersededBy;
   final bool sample;
+
+  List<String> get fieldTags => fields.isNotEmpty
+      ? fields
+      : vendorBidFields.contains(field)
+      ? [field]
+      : const [];
+
+  String get fieldLabel =>
+      fieldTags.isEmpty ? '분류 확인 필요' : fieldTags.join(' · ');
+
+  String? get sourceLabel => switch (source) {
+    'nara' => '나라장터 · 공공',
+    'nuri' => '누리장터 · 민간',
+    _ => null,
+  };
 
   Bid? get archiveBid {
     final closes = deadline;
@@ -176,6 +204,7 @@ class VendorBidPage {
     this.subscriptionRequired = false,
     this.feed,
     this.lastSuccessAt,
+    this.newCount,
     this.next,
   });
 
@@ -188,6 +217,7 @@ class VendorBidPage {
           ? null
           : PublicBidFeedStatus.values.byName(feed['status'] as String),
       lastSuccessAt: _parseDate(feed?['lastSuccessAt']),
+      newCount: (feed?['newCount'] as num?)?.toInt(),
       next: (data['next'] as Map?)?.cast<String, dynamic>(),
     );
   }
@@ -196,6 +226,7 @@ class VendorBidPage {
   final bool subscriptionRequired;
   final PublicBidFeedStatus? feed;
   final DateTime? lastSuccessAt;
+  final int? newCount;
   final Json? next;
 
   VendorBidPage append(VendorBidPage page) => VendorBidPage(
@@ -208,6 +239,7 @@ class VendorBidPage {
     subscriptionRequired: page.subscriptionRequired,
     feed: page.feed,
     lastSuccessAt: page.lastSuccessAt,
+    newCount: page.newCount,
     next: page.next,
   );
 }
@@ -494,22 +526,34 @@ VendorBidPage sampleVendorBidPage(
   BidKind kind,
   VendorBidQuery query, {
   DateTime? now,
+}) => VendorBidPage(
+  feed: kind == BidKind.public ? PublicBidFeedStatus.unconfigured : null,
+  notices: filterVendorNotices(sampleVendorBids(kind, currentTime: now), query),
+);
+
+List<VendorBidNotice> filterVendorNotices(
+  Iterable<VendorBidNotice> source,
+  VendorBidQuery query, {
+  VendorBidSort? defaultSort,
 }) {
   final search = query.search.trim().toLowerCase().replaceAll(
-    RegExp(r'\s+'),
+    RegExp(r'[\s·ㆍ・‧∙⋅]'),
     '',
   );
-  final notices = sampleVendorBids(kind, currentTime: now).where((notice) {
+  final notices = source.where((notice) {
     return query.closed != notice.status.active &&
-        (query.field == null || notice.field == query.field) &&
+        (query.field == null ||
+            (query.field == '확인 필요'
+                ? notice.fieldTags.isEmpty
+                : notice.fieldTags.contains(query.field))) &&
         (query.engagement == null || notice.engagement == query.engagement) &&
         [notice.title, notice.agency, notice.number]
             .join(' ')
             .toLowerCase()
-            .replaceAll(RegExp(r'\s+'), '')
+            .replaceAll(RegExp(r'[\s·ㆍ・‧∙⋅]'), '')
             .contains(search);
   }).toList();
-  if (query.sort case final sort?) {
+  if ((query.sort ?? defaultSort) case final sort?) {
     notices.sort((left, right) {
       final first = left.deadline;
       final second = right.deadline;
@@ -528,8 +572,5 @@ VendorBidPage sampleVendorBidPage(
           : -order;
     });
   }
-  return VendorBidPage(
-    feed: kind == BidKind.public ? PublicBidFeedStatus.unconfigured : null,
-    notices: notices,
-  );
+  return notices;
 }

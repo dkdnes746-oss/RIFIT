@@ -4,11 +4,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import '../company_summary/buyer_comparison.dart';
+import '../company_summary/buyer_company_catalog.dart';
 import '../company_summary/buyer_assistant.dart';
 import '../data/buyer_favorites.dart';
 import '../data/dart_company_profile.dart';
 import '../data/models.dart';
 import '../data/platform_admin.dart';
+import '../data/public_workspace_repository.dart';
 import '../data/repository.dart';
 import '../data/workspace_account.dart';
 
@@ -56,6 +58,7 @@ class WorkspaceController extends ChangeNotifier {
   List<Json>? matches;
 
   bool get isDemo => repository.isDemo;
+  bool get isPublicPreview => repository is PublicWorkspaceRepository;
   Organization? get organization => workspace.organization;
   (int, String)? _dartScope;
   Future<List<DartCompanyProfile>>? _dartCompanies;
@@ -185,8 +188,25 @@ class WorkspaceController extends ChangeNotifier {
         if (_session == generation) {
           workspace = data;
           if (isDemo && data.organization?.role == CompanyRole.buyer) {
-            buyerComparison = BuyerComparisonSession(sample: true);
+            buyerComparison = BuyerComparisonSession(sample: !isPublicPreview);
             buyerFavorites.useStore(MemoryBuyerFavoriteStore());
+            if (isPublicPreview) {
+              final session = buyerComparison;
+              session.filter = const BuyerCompanyFilter(
+                operation: RevenueField.contactCenter,
+              );
+              try {
+                final profiles =
+                    await dartCompanies ?? const <DartCompanyProfile>[];
+                if (_session == generation) {
+                  for (final profile in profiles.take(2)) {
+                    session.add(ComparisonCompany.fromDart(profile));
+                  }
+                }
+              } catch (_) {
+                // The company screen reports a snapshot load failure.
+              }
+            }
           }
         }
       }
@@ -300,11 +320,10 @@ class WorkspaceController extends ChangeNotifier {
   Future<bool> signIn() => _perform(repository.signIn);
   Future<bool> signOut() => _perform(repository.signOut);
 
-  bool get localRoleLoginAvailable =>
-      switch (repository) {
-        LocalRoleLoginRepository local => local.localRoleLoginAvailable,
-        _ => false,
-      };
+  bool get localRoleLoginAvailable => switch (repository) {
+    LocalRoleLoginRepository local => local.localRoleLoginAvailable,
+    _ => false,
+  };
 
   Future<bool> signInAsLocalRole(CompanyRole role) => _perform(() async {
     if (repository case LocalRoleLoginRepository local

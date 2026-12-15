@@ -411,7 +411,9 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
                 file,
                 originals.length == 1 ? '원문 공고 보기' : '원문 공고 보기 · ${file.name}',
               ),
-          if (bid != null && (!notice.sample || widget.model.isDemo))
+          if (bid != null &&
+              !widget.model.isPublicPreview &&
+              (!notice.sample || widget.model.isDemo))
             FilledButton.icon(
               icon: const Icon(Icons.inventory_2_outlined, size: 18),
               onPressed: _starting || widget.model.busy

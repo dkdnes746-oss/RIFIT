@@ -16,11 +16,13 @@ class EntryConfig {
     this.showSampleEntries = false,
     this.localRoleLogin = false,
     this.publicRolePreview = false,
+    this.publicSourceData = false,
   });
 
   final bool showSampleEntries;
   final bool localRoleLogin;
   final bool publicRolePreview;
+  final bool publicSourceData;
 }
 
 final _entryConfig = _readEntryConfig();
@@ -38,6 +40,7 @@ Future<EntryConfig> _readEntryConfig() async {
           showSampleEntries: data['showSampleEntries'] == true,
           localRoleLogin: data['localRoleLogin'] == true,
           publicRolePreview: data['publicRolePreview'] == true,
+          publicSourceData: data['publicSourceData'] == true,
         );
       }
     } catch (_) {

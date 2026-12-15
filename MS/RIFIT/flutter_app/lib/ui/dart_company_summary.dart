@@ -146,7 +146,9 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
       children: [
         _section(profile.name, [
           StatusLabel(
-            profile.data['qaReviewed'] == true
+            profile.isPublicSource
+                ? 'OpenDART 공개 공시'
+                : profile.data['qaReviewed'] == true
                 ? 'QA · OpenDART 원문 검증'
                 : profile.isCatalog
                 ? '공시 기반 정보'

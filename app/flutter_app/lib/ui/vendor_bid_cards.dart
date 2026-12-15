@@ -23,6 +23,11 @@ class _NoticeCardState extends State<_NoticeCard> {
   Widget build(BuildContext context) {
     final notice = widget.notice;
     final colors = Theme.of(context).colorScheme;
+    final classification = [
+      notice.fieldLabel,
+      if (notice.engagement == '근로자파견') notice.engagement,
+      ?notice.sourceLabel,
+    ].join(' · ');
     final title = Text(
       notice.title,
       maxLines: 2,
@@ -50,7 +55,7 @@ class _NoticeCardState extends State<_NoticeCard> {
         ),
         const SizedBox(height: 2),
         Text(
-          notice.field,
+          classification,
           style: const TextStyle(
             fontFamily: 'Pretendard',
             fontSize: 13,
@@ -87,7 +92,7 @@ class _NoticeCardState extends State<_NoticeCard> {
     final a11y = [
       notice.title,
       notice.agency,
-      notice.field,
+      classification,
       if (notice.corrected) '변경',
       if (notice.deadline == null)
         '마감일 확인 필요'
