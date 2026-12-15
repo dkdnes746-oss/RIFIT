@@ -48,6 +48,11 @@ class DartCompanyProfile {
   final Json data;
   String get id => dartText(data['companyId'], '');
   String get name => dartText(data['name'], '등록 공급기업');
+  bool get isCatalog => data['catalogProfile'] == true;
+  String? get sourceCheckedAt => data['sourceCheckedAt'] as String?;
+  List<String> get aliases => (data['aliases'] as List? ?? const [])
+      .whereType<String>()
+      .toList(growable: false);
   Json get overview => dartMap(data['overview']);
   List<Json> get filings => dartRows(data['filings']);
   List<Json> get operations => dartRows(data['operations']);

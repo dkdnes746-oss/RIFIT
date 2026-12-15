@@ -98,7 +98,11 @@ function disclosureBlocks(contents) {
   }
   for (const xml of contents) {
     if (/<!ENTITY/i.test(xml)) throw new DartSourceError('document-format');
-    try { visit(parser.parse(xml.replace(/&nbsp;/g, ' '))); }
+    try {
+      const document = xml.replace(/&nbsp;/g, ' ')
+        .replace(/<\s*(주석\s*\d[\d.,\s·및~∼-]*)>/g, '($1)');
+      visit(parser.parse(document));
+    }
     catch { throw new DartSourceError('document-format'); }
   }
   return blocks;
@@ -112,6 +116,16 @@ function normalizedDate(value) {
 }
 
 function findPeriod(text, year, filedAt) {
+  const date = '20\\d\\d\\s*(?:년|[.\\-/])\\s*\\d{1,2}\\s*(?:월|[.\\-/])\\s*\\d{1,2}\\s*일?';
+  const annualCover = new RegExp('사업\\s*연도\\s*[:：]?\\s*(' + date + ')\\s*부터\\s*(' + date + ')\\s*까지');
+  const cover = year == null ? null : annualCover.exec(text.slice(0, 2300));
+  if (cover) {
+    const start = normalizedDate(cover[1]);
+    const end = normalizedDate(cover[2]);
+    if (start && end && Number(end.slice(0, 4)) === year && start < end && end < filedAt) {
+      return { start, end };
+    }
+  }
   const dates = [...text.matchAll(/20\d\d\s*(?:년|[.\-/])\s*\d{1,2}\s*(?:월|[.\-/])\s*\d{1,2}\s*일?/g)]
     .slice(0, 160).map((match) => normalizedDate(match[0]));
   const candidates = new Map();
@@ -150,6 +164,11 @@ function evidence(kind, field, label, excerpt, filing, extra = {}) {
 
 const profitNames = /^(?:영업이익|영업손익|영업이익\(손실\)|영업이익\(영업손실\)|영업손실)$/;
 const salesNames = /^(?:매출액|매출|수익\(매출액\)|영업수익|영업수익\(매출액\))$/;
+const statementName = /^(?:연결|별도|개별)?(?:포괄)?손익계산서(?=$|제\d+(?:\(당\))?기20\d{2}년)/;
+const statementAccount = (value) => plain(value).replace(/^(?:[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+|[IVX]+|\d+)[.．]/i, '')
+  .replace(/\((?:주석|주:?)[^)]+\)$/i, '');
+const isCurrentColumn = (cell, year) => /당기|\(당\)기/.test(plain(cell)) ||
+  (year != null && new RegExp('^' + year + '(?:년|년도)?$').test(plain(cell)));
 
 export function analyzeDisclosure(contents, filing) {
   const blocks = disclosureBlocks(contents);
@@ -171,6 +190,12 @@ export function analyzeDisclosure(contents, filing) {
 
   for (const [index, block] of blocks.entries()) {
     const { rows, value } = block;
+    if (statementName.test(plain(value))) {
+      section = 'statement';
+      scope = /연결/.test(value) ? 'CFS' : /별도|개별/.test(value) ? 'OFS' : filing.scope ?? 'OFS';
+      unit = unitIn(value);
+      continue;
+    }
     if (!rows) {
       if (/사업목적\s*현황|정관에 관한 사항/.test(value) && value.length < 100) {
         section = 'purpose';
@@ -183,10 +208,6 @@ export function analyzeDisclosure(contents, filing) {
         revenueContext = [];
       } else if (/^(?:[IVXⅠⅡⅢⅣⅤ\d]+[.\s-]+)?(?:원재료 및 생산설비|위험관리 및 파생거래|재무에 관한 사항|계열회사 등에 관한 사항|주요계약 및 연구개발활동)/.test(value) && (block.title || value.length < 64)) {
         section = '';
-      } else if (/포괄손익계산서|손익계산서/.test(value) && value.length < 70) {
-        section = 'statement';
-        scope = /연결/.test(value) ? 'CFS' : /별도|개별/.test(value) ? 'OFS' : filing.scope;
-        unit = null;
       }
       const nextScope = /연결실체|연결\s*기준|연결재무제표/.test(value) ? 'CFS' :
         /별도\s*기준|별도재무제표/.test(value) ? 'OFS' : null;
@@ -222,24 +243,32 @@ export function analyzeDisclosure(contents, filing) {
       }
     }
     const tableUnit = unitIn(value);
+    if (section === 'statement' && tableUnit && rows.length <= 4 &&
+      rows.some(row => row.some(cell => /^\(\s*단위\s*[:：]/.test(cell)))) {
+      unit = tableUnit;
+    }
     if (tableUnit && /^(?:\[[^\]]+\]\s*)?\(\s*단위\s*[:：][^)]+\)$/.test(value)) {
       unit = tableUnit;
       continue;
     }
     const localUnit = tableUnit ?? unit;
     const horizon = rows.slice(0, 4).map((row) => row.join(' ')).join(' ');
-    if (section === 'statement' && scope && period && localUnit && /당기|제\s*\d+\s*기|20\d\d/.test(horizon)) {
+    if (section === 'statement' && scope && period && localUnit) {
+      const current = rows.slice(0, 4).find((row) => row.some((cell) => isCurrentColumn(cell, year)));
+      const columns = current?.flatMap((cell, i) => isCurrentColumn(cell, year) ? [i] : []) ?? [];
       const amounts = {};
       for (const row of rows) {
-        const name = plain(row[0]);
+        const name = statementAccount(row[0]);
         if (!salesNames.test(name) && !profitNames.test(name)) continue;
         const metric = salesNames.test(name) ? 'sales' : 'profit';
-        const item = dartAmount(row[1], localUnit.factor);
-        if (item != null) amounts[metric] = item;
+        const values = new Set(columns.map((column) => dartAmount(row[column], localUnit.factor))
+          .filter((item) => item != null));
+        if (values.size === 1) amounts[metric] = values.values().next().value;
       }
       if (Object.keys(amounts).length) {
-        statements[scope] = { ...statements[scope], ...amounts, ...localUnit, period, accounting };
+        statements[scope] ??= { ...amounts, ...localUnit, period, accounting };
       }
+      if (columns.length && Object.keys(amounts).length) section = '';
     }
     if (section === 'revenue') {
       if (/발주처/.test(horizon) && /계약기간/.test(horizon) && /내용/.test(horizon)) {
@@ -324,7 +353,7 @@ export function annualFinance(rows, filing, analysis, scope, corpCode) {
       amounts[field] = null;
     }
   }
-  return { year: filing.year, scope, currency, accounting: analysis.accounting, period, ...amounts, sources, cashLiquidityRatio: null,
+  return { year: filing.year, scope, currency, accounting: statement?.accounting ?? analysis.accounting, period, ...amounts, sources, cashLiquidityRatio: null,
     status: !period && (sales || profit) ? 'unverified' : amounts.sales == null && amounts.profit == null ? 'not_disclosed' : 'reported',
     unit: currency === 'KRW' ? '원' : currency, filing };
 }

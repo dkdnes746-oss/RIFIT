@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../company_summary/buyer_company_catalog.dart';
 import '../data/dart_company_profile.dart';
 import '../data/models.dart';
 import '../data/platform_admin.dart';
@@ -11,9 +12,11 @@ class DartReviewPanel extends StatefulWidget {
     super.key,
     required this.companyId,
     required this.store,
+    this.catalogMode = false,
   });
   final String companyId;
   final PlatformAdminStore store;
+  final bool catalogMode;
 
   @override
   State<DartReviewPanel> createState() => _DartReviewPanelState();
@@ -30,12 +33,17 @@ class _DartReviewPanelState extends State<DartReviewPanel> {
   };
   final _selected = {for (final kind in _kinds.keys) kind: <String>{}};
   final _sameBasis = <String>{};
+  final _finance = <String>{};
+  final _website = <Json>[];
   Json? _status;
   String _identity = 'business';
   bool _verifiedIdentity = false;
   bool _verifiedDraft = false;
+  bool _segmentsNotDisclosed = false;
   bool _busy = false;
   String? _message;
+
+  String _periodKey(DartFinancialPeriod row) => '${row.year}:${row.scope}';
 
   @override
   void initState() {
@@ -66,6 +74,28 @@ class _DartReviewPanelState extends State<DartReviewPanel> {
         if (status['revision'] != _status?['revision']) {
           final prior = dartMap(status['approved']);
           final incoming = dartMap(status['pending']);
+          _segmentsNotDisclosed = prior['segmentStatus'] == 'not_disclosed';
+          final priorFinances = DartCompanyProfile(prior).years
+              .map(_periodKey)
+              .toSet();
+          _finance
+            ..clear()
+            ..addAll(
+              DartCompanyProfile(incoming).years
+                  .where(
+                    (row) => prior.isNotEmpty
+                        ? priorFinances.contains(_periodKey(row))
+                        : row.hasAmounts,
+                  )
+                  .map(_periodKey),
+            );
+          _website
+            ..clear()
+            ..addAll(
+              dartRows(prior['operations'])
+                  .where((row) => row['sourceType'] == 'company-website')
+                  .map((row) => {...row, 'confirmed': true}),
+            );
           for (final kind in _kinds.keys) {
             final approvedIds = dartRows(prior[kind])
                 .map((row) => row['id'])
@@ -100,6 +130,7 @@ class _DartReviewPanelState extends State<DartReviewPanel> {
         _message = switch (result['state']) {
           'busy' => '다른 수집 요청이 진행 중입니다. 잠시 후 상태를 확인하세요.',
           'published' when action == 'publish' => '검토한 공시를 공개했습니다.',
+          'hidden' when action == 'hide' => '이 프로필을 기업정보에서 비공개로 전환했습니다.',
           _ => null,
         };
       });
@@ -144,6 +175,7 @@ class _DartReviewPanelState extends State<DartReviewPanel> {
                 'pending' => '검토 대기',
                 'not_disclosed' => 'DART 자료 미확인',
                 'published' => '공개됨',
+                'hidden' => '비공개',
                 'linked' => '법인 연결됨',
                 _ => '연결 전',
               }),
@@ -226,6 +258,22 @@ class _DartReviewPanelState extends State<DartReviewPanel> {
               child: const Text('DART 가져오기'),
             ),
           ),
+        if (widget.catalogMode && approved.isNotEmpty)
+          Wrap(
+            spacing: 8,
+            children: [
+              if (pending.isEmpty)
+                OutlinedButton(
+                  onPressed: _busy ? null : () => _run('reopen'),
+                  child: const Text('공개 항목 수정'),
+                ),
+              if (status?['published'] == true)
+                OutlinedButton(
+                  onPressed: _busy ? null : () => _run('hide'),
+                  child: const Text('프로필 비공개'),
+                ),
+            ],
+          ),
         if (pending.isNotEmpty) ...[
           const SizedBox(height: 12),
           const Text(
@@ -233,6 +281,89 @@ class _DartReviewPanelState extends State<DartReviewPanel> {
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
           _preview(approved, pending),
+          if (widget.catalogMode) ...[
+            if (dartRows(pending['segments']).isEmpty)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('원문을 검토해 해당 분야 매출이 미공시임을 확인했습니다.'),
+                value: _segmentsNotDisclosed,
+                onChanged: _busy
+                    ? null
+                    : (value) => setState(() {
+                        _segmentsNotDisclosed = value == true;
+                        _verifiedDraft = false;
+                      }),
+              ),
+            const Divider(),
+            const Text(
+              '공개할 결산기간',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            for (final row in DartCompanyProfile(pending).years)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  '${row.basis} · ${row.hasAmounts ? '원문 또는 API 수치 확인' : '수치 확인 필요'}',
+                ),
+                value: _finance.contains(_periodKey(row)),
+                onChanged: _busy
+                    ? null
+                    : (value) => setState(() {
+                        value == true
+                            ? _finance.add(_periodKey(row))
+                            : _finance.remove(_periodKey(row));
+                        _verifiedDraft = false;
+                      }),
+              ),
+            const Divider(),
+            const Text(
+              '공식 홈페이지 운영 근거',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            for (final (index, row) in _website.indexed)
+              ListTile(
+                title: Text(
+                  '${dartFieldLabel(row['field'])} · ${dartText(row['label'])}',
+                ),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(dartText(row['excerpt'])),
+                    DartExternalLink(url: row['url'], label: '출처 열기'),
+                  ],
+                ),
+                trailing: IconButton(
+                  tooltip: '공개 목록에서 제외',
+                  icon: const Icon(Icons.remove_circle_outline),
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() {
+                          _website.removeAt(index);
+                          _verifiedDraft = false;
+                        }),
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: _busy || _website.length >= 12
+                    ? null
+                    : () async {
+                        final evidence = await showDialog<Json>(
+                          context: context,
+                          builder: (_) => const _WebsiteEvidenceDialog(),
+                        );
+                        if (mounted && evidence != null) {
+                          setState(() {
+                            _website.add(evidence);
+                            _verifiedDraft = false;
+                          });
+                        }
+                      },
+                child: const Text('확인한 홈페이지 업무 추가'),
+              ),
+            ),
+          ],
           for (final kind in _kinds.entries)
             if (dartRows(pending[kind.key]).isNotEmpty) ...[
               const Divider(),
@@ -241,8 +372,9 @@ class _DartReviewPanelState extends State<DartReviewPanel> {
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               for (final previous in dartRows(approved[kind.key]))
-                if (!dartRows(pending[kind.key])
-                    .any((row) => row['id'] == previous['id']))
+                if (previous['sourceType'] != 'company-website' &&
+                    !dartRows(pending[kind.key])
+                        .any((row) => row['id'] == previous['id']))
                   Text('기존 승인 항목 · ${dartText(previous['label'])}'),
               for (final row in dartRows(pending[kind.key]))
                 _reviewRow(kind.key, row),
@@ -266,6 +398,11 @@ class _DartReviewPanelState extends State<DartReviewPanel> {
                       for (final entry in _selected.entries)
                         entry.key: entry.value.toList(),
                       'sameBasisSegments': _sameBasis.toList(),
+                      if (widget.catalogMode)
+                        'financialRows': _finance.toList(),
+                      if (widget.catalogMode) 'websiteEvidence': _website,
+                      if (widget.catalogMode)
+                        'segmentsNotDisclosed': _segmentsNotDisclosed,
                     }),
               child: const Text('검토한 DART 자료 공개'),
             ),
@@ -366,4 +503,95 @@ class _DartReviewPanelState extends State<DartReviewPanel> {
       ],
     );
   }
+}
+
+class _WebsiteEvidenceDialog extends StatefulWidget {
+  const _WebsiteEvidenceDialog();
+
+  @override
+  State<_WebsiteEvidenceDialog> createState() => _WebsiteEvidenceDialogState();
+}
+
+class _WebsiteEvidenceDialogState extends State<_WebsiteEvidenceDialog> {
+  final _form = GlobalKey<FormState>();
+  final _values = {
+    'label': ('공식 페이지의 서비스명', TextEditingController(), 100),
+    'excerpt': ('실제로 맡는 업무 요약', TextEditingController(), 210),
+    'url': ('공식 홈페이지 근거 주소 (HTTPS)', TextEditingController(), 400),
+  };
+  RevenueField _field = RevenueField.logistics;
+  bool _verified = false;
+
+  @override
+  void dispose() {
+    for (final (_, controller, _) in _values.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('공식 홈페이지 운영 근거'),
+    scrollable: true,
+    content: Form(
+      key: _form,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DropdownButtonFormField<RevenueField>(
+            isExpanded: true,
+            initialValue: _field,
+            decoration: const InputDecoration(labelText: '리핏 업무 분야'),
+            items: [
+              for (final field in RevenueField.values)
+                if (field != RevenueField.staffing)
+                  DropdownMenuItem(value: field, child: Text(field.label)),
+            ],
+            onChanged: (value) => setState(() {
+              _field = value!;
+              _verified = false;
+            }),
+          ),
+          for (final (label, controller, limit) in _values.values)
+            TextFormField(
+              decoration: InputDecoration(labelText: label),
+              controller: controller,
+              maxLength: limit,
+              validator: (value) =>
+                  (value ?? '').trim().isEmpty ? '이 항목을 입력하세요.' : null,
+              onChanged: (_) {
+                if (_verified) setState(() => _verified = false);
+              },
+            ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('해당 회사가 공개한 실제 운영 업무를 확인했습니다.'),
+            value: _verified,
+            onChanged: (value) => setState(() => _verified = value == true),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('취소'),
+      ),
+      FilledButton(
+        onPressed: !_verified
+            ? null
+            : () {
+                if (!_form.currentState!.validate()) return;
+                Navigator.pop(context, {
+                  for (final entry in _values.entries)
+                    entry.key: entry.value.$2.text.trim(),
+                  'field': _field.name,
+                  'confirmed': true,
+                });
+              },
+        child: const Text('검토 목록에 넣기'),
+      ),
+    ],
+  );
 }

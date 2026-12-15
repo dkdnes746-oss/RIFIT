@@ -137,3 +137,79 @@ test('platform draft review, changed filings and buyer approvals stay isolated i
   await assert.rejects(app.adminDartProfile.run(request(vendor, { action: 'status', companyId: vendorOrg.id })), { code: 'permission-denied' });
   assert.ok(buyerOrg.id);
 });
+
+test('catalog identifies a member by registration, creates independent records and never restores a withdrawal', async () => {
+  const app = await import('./index.mjs');
+  const db = getFirestore();
+  const platform = platformAdminHandlers({ db, account: (req) => req.auth.uid, need });
+  const admin = 'catalog-test-admin';
+  const reader = 'catalog-test-buyer';
+  const sampleId = '99887766';
+  const memberCode = '11223344';
+  const org = db.doc('rifitOrgs/existing-catalog-test-org');
+  await db.doc('rifitPlatformAdmins/' + admin).set({ active: true });
+  await org.set({ role: 'vendor', name: '다른 회원 표기명', businessRegistrationNumber: '555-55-55555' });
+  const audit = statement('20260331003333', '감사보고서 (2025.12)', '20260331');
+  const auditXml = `<DOCUMENT><P>일반기업회계기준</P>
+    <P>2025년 1월 1일 부터 2025년 12월 31일 까지</P><P>손 익 계 산 서</P><P>(단위 : 원)</P>
+    <TABLE><TR><TD>계정</TD><TD>당기</TD></TR><TR><TD>매출액</TD><TD>8000</TD></TR>
+    <TR><TD>영업이익</TD><TD>0</TD></TR></TABLE></DOCUMENT>`;
+  const client = {
+    hasCorpCode: async (value) => [sampleId, memberCode].includes(value),
+    company: async (corp_code) => ({
+      corp_code, corp_name: '(주)가상동명법인',
+      bizr_no: corp_code === sampleId ? '2222222222' : '5555555555', hm_url: 'www.example.invalid',
+    }),
+    filings: async (_, type) => type === 'F001' ? [audit] : [],
+    document: async () => [auditXml],
+    financials: async () => [],
+  };
+  const api = dartProfileHandlers({ db, platform, need, client: () => client,
+    clock: () => Date.parse('2026-12-15T00:00:00Z'),
+    company: async (req) => {
+      need(req.auth.uid === reader, 'permission-denied', 'buyer only');
+      return {};
+    },
+  });
+  const options = { name: '가상동명법인', confirmed: true, aliases: ['가상 BPO'], identityType: 'business',
+    identitySource: 'https://www.example.invalid/company' };
+  const register = (data, uid = admin) =>
+    api.administer(request(uid, { action: 'catalogRegister', ...options, ...data }));
+  await assert.rejects(register({ corpCode: sampleId, identifier: '5555555555' }), { code: 'failed-precondition' });
+  await assert.rejects(register({ corpCode: sampleId, identifier: '2222222222' }, reader), { code: 'permission-denied' });
+  const matched = await register({ corpCode: memberCode, identifier: '5555555555' });
+  assert.equal(matched.state, 'member_candidate');
+  assert.equal(matched.candidates[0].id, org.id);
+  assert.equal((await register({ corpCode: memberCode, identifier: '5555555555', memberId: org.id })).id, org.id);
+  const standalone = { corpCode: sampleId, identifier: '2222222222' };
+  const { id } = await register(standalone);
+  assert.equal((await register(standalone)).id, id);
+  assert.equal((await db.doc('rifitOrgs/' + id).get()).exists, false);
+  const act = (action, data = {}) => api.administer(request(admin, { action, companyId: id, ...data }));
+  const read = async () => (await api.approved(request(reader))).profiles.find(row => row.companyId === id);
+  const { revision } = await act('retrieve');
+  assert.equal(await read(), undefined);
+  const dartRef = doc(environment.authenticatedContext(reader).firestore(), 'rifitDartCatalog/' + id);
+  await assertFails(getDoc(dartRef));
+  const approval = { revision, confirmed: true, financialRows: ['2025:OFS'],
+    websiteEvidence: [{ confirmed: true, field: 'facilities', label: '시설 운영',
+      excerpt: '건물 시설을 운영합니다.', url: 'https://www.example.invalid/facilities' }] };
+  await assert.rejects(act('publish', { ...approval, websiteEvidence: [
+    { ...approval.websiteEvidence[0], url: 'https://www.example.invalid.fake.invalid/wrong' },
+  ] }), { code: 'invalid-argument' });
+  await act('publish', approval);
+  const profile = await read();
+  assert.equal(profile.catalogProfile, true);
+  assert.deepEqual(profile.aliases, ['가상 BPO']);
+  assert.equal(profile.years[0].filing.kind, 'audit');
+  assert.equal(profile.years[0].profit, 0);
+  assert.equal(profile.operations[0].sourceType, 'company-website');
+  assert.equal(profile.segmentStatus, 'unverified');
+  await act('hide');
+  assert.equal((await act('retrieve')).state, 'hidden');
+  assert.equal(await read(), undefined);
+  await assert.rejects(act('publish', approval), { code: 'failed-precondition' });
+  await act('reopen');
+  await act('publish', { ...approval, segmentsNotDisclosed: true });
+  assert.equal((await read()).segmentStatus, 'not_disclosed');
+});

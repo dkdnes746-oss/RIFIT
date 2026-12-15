@@ -104,3 +104,20 @@ test('OpenDART list paging, no-data handling and transport failure do not leak k
   assert.equal(registrationNumber('123-45-67891', 'business'), '1234567891');
   assert.equal(registrationNumber('123-45-67891', 'corporate'), null);
 });
+
+test('audit captions can occupy a table and unescaped footnotes are text', () => {
+  const audit = disclosureFiling(statement(receipt, '연결감사보고서 (2025.12)'), 'audit', 'CFS');
+  const data = analyzeDisclosure([`<DOCUMENT><P>한국채택국제회계기준</P>
+    <TABLE><TR><TE>재무상태표의 항목 &lt;주석2&gt;</TE><TE>1</TE></TR>
+    <TR><TE>재무상태표의 다른 항목 &lt;주석3&gt;</TE><TE>2</TE></TR></TABLE>
+    <TABLE><TR><TE>연 결 포 괄 손 익 계 산 서</TE></TR>
+    <TR><TE>제 27(당)기 2025년 1월 1일부터 2025년 12월 31일까지</TE></TR>
+    <TR><TE>(단위 : 백만원)</TE></TR></TABLE>
+    <TABLE><TR><TE>과 목</TE><TE>주석</TE><TE>제 27(당) 기</TE><TE>제 26(전) 기</TE></TR>
+    <TR><TE>I. 매출액&lt;주석16&gt;</TE><TE>16</TE><TE>1,500</TE><TE>2,700</TE></TR>
+    <TR><TE>Ⅴ. 영업이익</TE><TE></TE><TE>(200)</TE><TE>300</TE></TR></TABLE>
+    </DOCUMENT>`.replaceAll('&lt;', '<').replaceAll('&gt;', '>')], audit);
+  assert.equal(data.statements.CFS?.sales, 1500000000);
+  assert.equal(data.statements.CFS?.profit, -200000000);
+  assert.equal(data.statements.OFS, undefined);
+});

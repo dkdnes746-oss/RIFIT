@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/models.dart';
 import '../data/platform_admin.dart';
 import 'app.dart' show PageHeading, PageSurface, Panel, StatusLabel;
+import 'dart_catalog_panel.dart';
 import 'dart_review_panel.dart';
 
 class PlatformAdminView extends StatefulWidget {
@@ -104,6 +105,8 @@ class _PlatformAdminViewState extends State<PlatformAdminView> {
         _inspectionPanel(context),
         const SizedBox(height: 22),
         _operations(context, data),
+        const SizedBox(height: 22),
+        DartCatalogPanel(store: widget.store),
         const SizedBox(height: 22),
         _companyList(context),
         if (_detail case final detail?) ...[

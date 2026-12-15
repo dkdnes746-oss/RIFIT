@@ -92,6 +92,7 @@ class RoleCompanyDashboard extends StatelessWidget {
             appliedLocation: location,
             appliedFilter: filter,
             hasSearch: hasSearch,
+            showOperationFilter: true,
             onSubmit: search,
           ),
         ),
@@ -164,11 +165,13 @@ class BuyerCompanySearchForm extends StatefulWidget {
     required this.appliedFilter,
     required this.hasSearch,
     required this.onSubmit,
+    this.showOperationFilter = false,
   });
 
   final Uri appliedLocation;
   final BuyerCompanyFilter appliedFilter;
   final bool hasSearch;
+  final bool showOperationFilter;
   final ValueChanged<BuyerCompanyFilter> onSubmit;
 
   @override
@@ -179,6 +182,7 @@ class _CompanySearchFormState extends State<BuyerCompanySearchForm> {
   late final _name = TextEditingController(text: widget.appliedFilter.name);
   late RevenueScale _scale = widget.appliedFilter.scale;
   late RevenueField? _field = widget.appliedFilter.field;
+  late RevenueField? _operation = widget.appliedFilter.operation;
 
   @override
   void didUpdateWidget(covariant BuyerCompanySearchForm oldWidget) {
@@ -188,6 +192,7 @@ class _CompanySearchFormState extends State<BuyerCompanySearchForm> {
       _name.text = current.name;
       _scale = current.scale;
       _field = current.field;
+      _operation = current.operation;
     }
   }
 
@@ -206,7 +211,12 @@ class _CompanySearchFormState extends State<BuyerCompanySearchForm> {
       );
     }
     widget.onSubmit(
-      BuyerCompanyFilter(name: name, scale: _scale, field: _field),
+      BuyerCompanyFilter(
+        name: name,
+        scale: _scale,
+        field: _field,
+        operation: _operation,
+      ),
     );
   }
 
@@ -215,6 +225,7 @@ class _CompanySearchFormState extends State<BuyerCompanySearchForm> {
     setState(() {
       _scale = RevenueScale.all;
       _field = null;
+      _operation = null;
     });
     if (widget.hasSearch) widget.onSubmit(const BuyerCompanyFilter());
   }
@@ -285,6 +296,23 @@ class _CompanySearchFormState extends State<BuyerCompanySearchForm> {
                 icon: const Icon(Icons.search, size: 19),
                 label: const Text('검색'),
               );
+              final operationFilter = DropdownButtonFormField<RevenueField>(
+                key: ValueKey((
+                  'buyer-operation-field',
+                  widget.appliedFilter.operation,
+                  _operation,
+                )),
+                initialValue: _operation,
+                isExpanded: true,
+                decoration: _decoration('업무 분야'),
+                items: [
+                  const DropdownMenuItem(child: Text('모든 업무 분야')),
+                  for (final field in RevenueField.values)
+                    if (field != RevenueField.staffing)
+                      DropdownMenuItem(value: field, child: Text(field.label)),
+                ],
+                onChanged: (value) => setState(() => _operation = value),
+              );
               const gap = 12.0;
               if (constraints.maxWidth >= 640) {
                 return Row(
@@ -294,6 +322,10 @@ class _CompanySearchFormState extends State<BuyerCompanySearchForm> {
                     Expanded(flex: 12, child: scaleFilter),
                     const SizedBox(width: gap),
                     Expanded(flex: 9, child: fieldFilter),
+                    if (widget.showOperationFilter) ...[
+                      const SizedBox(width: gap),
+                      Expanded(flex: 9, child: operationFilter),
+                    ],
                     const SizedBox(width: gap),
                     submitButton,
                   ],
@@ -307,6 +339,10 @@ class _CompanySearchFormState extends State<BuyerCompanySearchForm> {
                   scaleFilter,
                   const SizedBox(height: gap),
                   fieldFilter,
+                  if (widget.showOperationFilter) ...[
+                    const SizedBox(height: gap),
+                    operationFilter,
+                  ],
                   const SizedBox(height: gap),
                   submitButton,
                 ],
@@ -382,6 +418,12 @@ class _CompanyResults extends StatelessWidget {
                   children: [
                     Text(company.referenceSalesLabel),
                     Text(_share(company)),
+                    if (company.isCatalog)
+                      Text(
+                        company.operationalFields.isEmpty
+                            ? '공시 기반 정보'
+                            : '공시 기반 정보 · ${company.operationalFields.map((field) => field.label).join(', ')}',
+                      ),
                   ],
                 ),
                 trailing: const Icon(Icons.chevron_right),

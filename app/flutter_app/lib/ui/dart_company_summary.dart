@@ -42,6 +42,7 @@ class DartFilingLink extends StatelessWidget {
         ?lead,
         dartText(filing['title'], '공시 원문'),
         '${dartText(filing['filedAt'])} 접수',
+        if (filing['receipt'] case final String receipt) receipt,
       ].join(' · '),
     );
   }
@@ -90,6 +91,14 @@ class DartCompanySummary extends StatefulWidget {
 class _DartCompanySummaryState extends State<DartCompanySummary> {
   String _scope = 'CFS';
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.profile.isCatalog && widget.profile.reference?.scope == 'OFS') {
+      _scope = 'OFS';
+    }
+  }
+
   Widget _section(String title, List<Widget> children) => Panel(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -136,7 +145,11 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _section(profile.name, [
-          const StatusLabel('OpenDART · 관리자 검토 완료'),
+          StatusLabel(profile.isCatalog ? '공시 기반 정보' : 'OpenDART · 관리자 검토 완료'),
+          if (profile.sourceCheckedAt case final date?)
+            Text(
+              '자료 기준일 · ${DateTime.tryParse(date)?.toUtc().add(const Duration(hours: 9)).toIso8601String().split('T').first ?? date} (KST)',
+            ),
           const SizedBox(height: 8),
           for (final (label, key) in [
             ('공시 법인명', 'name'),
@@ -217,7 +230,26 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
         _section('운영 분야 · 분야별 매출', [
           if (profile.operations.isEmpty) const Text('공시상 운영 근거 미확인'),
           for (final row in profile.operations)
-            _evidence(row, '공시상 운영 확인 · ${dartFieldLabel(row['field'])}'),
+            if (row['sourceType'] == 'company-website')
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '공식 홈페이지 운영 안내 · ${dartFieldLabel(row['field'])}',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    Text(dartText(row['excerpt'])),
+                    DartExternalLink(
+                      url: row['url'],
+                      label: dartText(row['label'], '공식 홈페이지 확인'),
+                    ),
+                  ],
+                ),
+              )
+            else
+              _evidence(row, '공시상 운영 확인 · ${dartFieldLabel(row['field'])}'),
           for (final row in profile.purposes)
             _evidence(row, '정관 목적 기재 · ${dartFieldLabel(row['field'])}'),
           if ([
@@ -225,7 +257,12 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
             ...profile.operations,
           ].any((row) => row['field'] == 'staffing'))
             const Text('근로자파견 · 허가 여부 미확인'),
-          if (profile.segments.isEmpty) const Text('분야별 매출 미공시'),
+          if (profile.segments.isEmpty)
+            Text(
+              profile.data['segmentStatus'] == 'unverified'
+                  ? '분야별 매출 확인 필요'
+                  : '분야별 매출 미공시',
+            ),
           for (final row in profile.segments) ...[
             _evidence(
               row,
@@ -282,7 +319,7 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
                     .where((row) => row['field'] != 'staffing')
                     .isEmpty
                 ? '확인된 운영 분야 자료가 없습니다.'
-                : '공시 근거가 확인된 운영 분야는 ${profile.operations.where((row) => row['field'] != 'staffing').map((row) => dartFieldLabel(row['field'])).toSet().join(', ')}입니다.',
+                : '출처가 확인된 운영 분야는 ${profile.operations.where((row) => row['field'] != 'staffing').map((row) => dartFieldLabel(row['field'])).toSet().join(', ')}입니다.',
           ),
           const Text('발주 전 현장별 수행 범위, 계약의 현재 상태와 분야 매출의 집계 기준을 추가로 확인하세요.'),
         ]),
@@ -305,7 +342,7 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '$label ${dartAmountLabel(value, row.currency)}',
+              '$label ${value == null && row.data['status'] == 'unverified' ? '확인 필요' : dartAmountLabel(value, row.currency)}',
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
             ),
             if (origin.isNotEmpty)

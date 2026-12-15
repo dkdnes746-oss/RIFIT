@@ -43,6 +43,9 @@ class BuyerCompanyRecord {
     this.supplier,
     this.fieldRevenues = const {},
     this.reportedFields = const {},
+    this.names = const [],
+    this.operationalFields = const {},
+    this.isCatalog = false,
   });
 
   final String id;
@@ -51,6 +54,9 @@ class BuyerCompanyRecord {
   final Supplier? supplier;
   final Map<RevenueField, ({int year, double amount})> fieldRevenues;
   final Set<RevenueField> reportedFields;
+  final List<String> names;
+  final Set<RevenueField> operationalFields;
+  final bool isCatalog;
   bool hasFieldRevenue(RevenueField field) =>
       reportedFields.contains(field) || revenueShare(field) != null;
   CompanyFinancialYear? get referenceYear => summary.years.lastOrNull;
@@ -66,6 +72,14 @@ class BuyerCompanyRecord {
     return BuyerCompanyRecord(
       id: profile.id,
       name: profile.name,
+      isCatalog: profile.isCatalog,
+      names: [dartText(profile.overview['name'], ''), ...profile.aliases],
+      operationalFields: {
+        for (final row in profile.operations)
+          if (RevenueField.values.byNameOrNull(row['field'] as String?)
+              case final field?)
+            if (field != RevenueField.staffing) field,
+      },
       summary: CompanySummaryData(
         years: [
           if (reference != null)
@@ -154,6 +168,7 @@ class BuyerCompanyFilter {
     this.name = '',
     this.scale = RevenueScale.all,
     this.field,
+    this.operation,
   });
 
   factory BuyerCompanyFilter.fromQuery(
@@ -162,30 +177,41 @@ class BuyerCompanyFilter {
     name: query['name'] ?? '',
     scale: RevenueScale.values.byNameOrNull(query['scale']) ?? RevenueScale.all,
     field: RevenueField.values.byNameOrNull(query['field']),
+    operation: RevenueField.values.byNameOrNull(query['operation']),
   );
 
   final String name;
   final RevenueScale scale;
   final RevenueField? field;
+  final RevenueField? operation;
 
   Map<String, String> get query => {
     'search': '1',
     if (name.trim().isNotEmpty) 'name': name.trim(),
     if (scale != RevenueScale.all) 'scale': scale.name,
     if (field case final sector?) 'field': sector.name,
+    if (operation case final sector?) 'operation': sector.name,
   };
 
   Iterable<BuyerCompanyRecord> applyTo(Iterable<BuyerCompanyRecord> catalog) {
-    final term = name.trim().toLowerCase();
+    final term = _searchName(name);
     final sector = field;
     return catalog.where(
       (company) =>
-          company.name.toLowerCase().contains(term) &&
+          [
+            company.name,
+            ...company.names,
+          ].any((value) => _searchName(value).contains(term)) &&
           scale.includes(company.referenceYear?.revenue) &&
+          (operation == null ||
+              company.operationalFields.contains(operation)) &&
           (sector == null || company.hasFieldRevenue(sector)),
     );
   }
 }
+
+String _searchName(String value) =>
+    value.toLowerCase().replaceAll(RegExp(r'[\s·().㈜_-]'), '');
 
 extension<T extends Enum> on List<T> {
   T? byNameOrNull(String? name) =>
