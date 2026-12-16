@@ -42,6 +42,7 @@ class VendorBidQuery {
     this.engagement,
     this.closed = false,
     this.review = false,
+    this.allStatuses = false,
     this.sort,
   });
 
@@ -50,6 +51,7 @@ class VendorBidQuery {
   final String? engagement;
   final bool closed;
   final bool review;
+  final bool allStatuses;
   final VendorBidSort? sort;
 
   Json toJson() => {
@@ -253,6 +255,7 @@ class VendorBidPage {
     this.lastSuccessAt,
     this.newCount,
     this.next,
+    this.total,
   });
 
   factory VendorBidPage.fromJson(Json data) {
@@ -275,6 +278,7 @@ class VendorBidPage {
   final DateTime? lastSuccessAt;
   final int? newCount;
   final Json? next;
+  final int? total;
 
   VendorBidPage append(VendorBidPage page) => VendorBidPage(
     notices: [
@@ -288,6 +292,7 @@ class VendorBidPage {
     lastSuccessAt: page.lastSuccessAt,
     newCount: page.newCount,
     next: page.next,
+    total: page.total,
   );
 }
 
@@ -589,9 +594,10 @@ List<VendorBidNotice> filterVendorNotices(
   );
   final notices = source.where((notice) {
     final review = notice.status == VendorBidStatus.review;
-    return (query.review
-            ? review
-            : !review && query.closed != notice.status.active) &&
+    return (query.allStatuses ||
+            (query.review
+                ? review
+                : !review && query.closed != notice.status.active)) &&
         (query.field == null ||
             (query.field == '확인 필요'
                 ? notice.fieldTags.isEmpty

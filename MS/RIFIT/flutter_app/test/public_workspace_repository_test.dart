@@ -29,11 +29,53 @@ Json _sources() => {
     _notice('private-bid', kind: 'private', source: 'nuri'),
     _notice('wrong-source', source: 'nuri'),
   ],
+  'privateNotices': [
+    {
+      ..._notice('approved-guest', kind: 'private', source: 'private-bpo-csv'),
+      'entryClosesAt': '2026-12-15T00:00:00Z',
+      'research': {'buyerType': '민간기업'},
+    },
+    {
+      ..._notice('research-guest', kind: 'private', source: 'private-bpo-csv'),
+      'review': true,
+      'deadline': null,
+      'attachments': [
+        {'id': 'leak-test', 'name': 'private.pdf'},
+      ],
+      'research': {'buyerType': '민간기업'},
+    },
+  ],
 };
 
 void main() {
+  test('every research record is in the default private list', () async {
+    final source = _sources();
+    final privateNotices = source['privateNotices'] as List<Json>;
+    final original = privateNotices.last;
+    privateNotices
+      ..removeLast()
+      ..addAll([
+        for (var i = 1; i <= 28; i++) {...original, 'id': 'research-$i'},
+      ]);
+    final repo = PublicWorkspaceRepository(
+      role: CompanyRole.vendor,
+      now: () => DateTime.parse(_now),
+      load: () async => source,
+    );
+    final list = await repo.vendorBidPage(
+      BidKind.private,
+      const VendorBidQuery(allStatuses: true),
+    );
+    expect(list.notices, hasLength(29));
+    expect(
+      list.notices.where((row) => row.status == VendorBidStatus.review),
+      hasLength(28),
+    );
+    expect(list.next, isNull);
+  });
+
   test(
-    'only public notice data is visible and the saved source is reused',
+    'published private notices are filtered and no attachments are served',
     () async {
       var loads = 0;
       final repo = PublicWorkspaceRepository(
@@ -54,13 +96,22 @@ void main() {
         (await repo.vendorBidDetail(BidKind.public, 'public-bid')).id,
         'public-bid',
       );
-      expect(
-        (await repo.vendorBidPage(
-          BidKind.private,
-          const VendorBidQuery(),
-        )).subscriptionRequired,
-        isTrue,
+      final all = await repo.vendorBidPage(
+        BidKind.private,
+        const VendorBidQuery(allStatuses: true),
       );
+      expect(all.subscriptionRequired, isFalse);
+      expect(all.total, 2);
+      expect(all.notices.map((row) => row.status), [
+        VendorBidStatus.registrationClosed,
+        VendorBidStatus.review,
+      ]);
+      final review = await repo.vendorBidPage(
+        BidKind.private,
+        const VendorBidQuery(review: true, search: '상담센터 운영'),
+      );
+      expect(review.notices.map((row) => row.id), ['research-guest']);
+      expect(review.notices.single.attachments, isEmpty);
       await expectLater(
         repo.vendorBidDetail(BidKind.private, 'private-bid'),
         throwsA(isA<WorkspaceException>()),
@@ -73,7 +124,7 @@ void main() {
         repo.vendorBidDownload('private-bid', 'file'),
         throwsA(isA<WorkspaceException>()),
       );
-      expect(await repo.vendorBidPrivateAccess(), isFalse);
+      expect(await repo.vendorBidPrivateAccess(), isTrue);
       expect(loads, 1);
     },
   );

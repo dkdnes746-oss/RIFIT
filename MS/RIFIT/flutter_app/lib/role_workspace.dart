@@ -99,9 +99,12 @@ class RoleWorkspaceApp extends StatefulWidget {
     super.key,
     this.repository = initializeRepository,
     this.entryConfig = readEntryConfig,
+    this.publishedRepository = PublicWorkspaceRepository.new,
   });
   final Future<RifitRepository> Function() repository;
   final Future<EntryConfig> Function() entryConfig;
+  final PublicWorkspaceRepository Function({required CompanyRole role})
+  publishedRepository;
 
   @override
   State<RoleWorkspaceApp> createState() => _RoleWorkspaceAppState();
@@ -110,6 +113,7 @@ class RoleWorkspaceApp extends StatefulWidget {
 class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
   WorkspaceController? _live;
   WorkspaceController? _sample;
+  WorkspaceController? _publicBidModel;
   WorkspaceController? _inspection;
   String? _inspectionId;
   final _modelsChanged = ValueNotifier<int>(0);
@@ -223,6 +227,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     _modelsChanged.dispose();
     _live?.dispose();
     _sample?.dispose();
+    _publicBidModel?.dispose();
     _inspection?.dispose();
     super.dispose();
   }
@@ -345,7 +350,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
         previous?.isPublicPreview != publicData) {
       _sample = WorkspaceController(
         publicData
-            ? PublicWorkspaceRepository(role: role)
+            ? widget.publishedRepository(role: role)
             : DemoRepository(role: role),
         prefetchBids: role == CompanyRole.vendor,
       );
@@ -355,17 +360,23 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
       }
     }
     final uri = origin ?? _router.routeInformationProvider.value.uri;
-    if (_onboardingWorkspaceRole(uri) == role) {
-      _router.go(uri.toString());
-      return;
-    }
-    if (publicData && role == CompanyRole.vendor) {
+    if (publicData &&
+        role == CompanyRole.vendor &&
+        (_onboardingWorkspaceRole(uri) != role || uri.path == vendorBidsPath)) {
       _router.go(
         Uri(
           path: WorkMenu.bids.path,
-          queryParameters: {'field': RevenueField.contactCenter.label},
+          queryParameters: {
+            'tab': 'private',
+            if (uri.path == vendorBidsPath) ...uri.queryParameters,
+            'view': 'public',
+          }..remove('entry'),
         ).toString(),
       );
+      return;
+    }
+    if (_onboardingWorkspaceRole(uri) == role) {
+      _router.go(uri.toString());
       return;
     }
     final path = uri.path;
@@ -476,12 +487,27 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
       '/register-company',
       '/sample',
     };
-    final privateBidDetail =
-        _sample?.isPublicPreview == true &&
-        state.pathParameters['bidKind'] == 'private';
+    final bidCatalogRoute =
+        routePath == vendorBidsPath || state.pathParameters['bidId'] != null;
+    final canShowPublicBids =
+        _entryConfig.publicRolePreview &&
+        _entryConfig.publicSourceData &&
+        bidCatalogRoute &&
+        state.uri.queryParameters['method'] != 'google' &&
+        !state.uri.queryParameters.containsKey('invite');
+    final explicitPublicBids =
+        canShowPublicBids && state.uri.queryParameters['view'] == 'public';
     final model = inspection != null
         ? _inspection
-        : accessRoutes.contains(routePath) || privateBidDetail
+        : explicitPublicBids
+        ? (_sample?.isPublicPreview == true &&
+                  _sample?.organization?.role != CompanyRole.buyer
+              ? _sample
+              : _publicBidModel ??= WorkspaceController(
+                  widget.publishedRepository(role: CompanyRole.vendor),
+                  prefetchBids: false,
+                ))
+        : accessRoutes.contains(routePath)
         ? _live
         : _sample ?? _live;
     if (routePath == '/sample') return _access(context, state, null);
@@ -536,6 +562,22 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
           return checkingAccess;
         }
         if (!model.signedIn || org == null || routePath == '/invite') {
+          if (canShowPublicBids && !_canChoosePublicRole(state.uri)) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!context.mounted) return;
+              context.replace(
+                state.uri
+                    .replace(
+                      queryParameters: {
+                        ...state.uri.queryParameters,
+                        'view': 'public',
+                      },
+                    )
+                    .toString(),
+              );
+            });
+            return checkingAccess;
+          }
           return _access(context, state, model);
         }
         final fallback = WorkMenu.first(org.role);
@@ -579,7 +621,11 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
                   (inspection != null || model.account?.platformAdmin == true)
               ? () => context.go('/admin')
               : null,
-          onLeave: inspection == null ? _leave : () => context.go('/admin'),
+          onLeave: inspection != null
+              ? () => context.go('/admin')
+              : identical(model, _publicBidModel)
+              ? () => context.go('/login')
+              : _leave,
           child: _view(model, chosen, state),
         );
       },
@@ -679,19 +725,6 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
             key: ValueKey((model, model.organization!.id)),
             model: model,
             location: state.uri,
-            onSupplierSignIn: () {
-              _clearSample();
-              _router.go(
-                state.uri
-                    .replace(
-                      queryParameters: {
-                        ...state.uri.queryParameters,
-                        'method': 'google',
-                      },
-                    )
-                    .toString(),
-              );
-            },
           ),
         },
         WorkMenu.alerts => RoleAlerts(
@@ -736,12 +769,6 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     return WorkspaceAccessView(
       key: ValueKey((state.uri.path, invite)),
       path: state.uri.path,
-      privateBidEntry:
-          state.pathParameters['bidKind'] == 'private' ||
-          (state.uri.path == vendorBidsPath &&
-              state.uri.queryParameters['tab'] == 'private') ||
-          (const {'/register-company', '/invite'}.contains(state.uri.path) &&
-              state.uri.queryParameters['from'] == 'private-bids'),
       invite: invite,
       appBar: _workspaceHeader(),
       model: model,

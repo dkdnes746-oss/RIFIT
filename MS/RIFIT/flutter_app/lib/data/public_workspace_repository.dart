@@ -69,8 +69,16 @@ class PublicWorkspaceRepository extends DemoRepository
     }
   }
 
-  List<VendorBidNotice> _notices(Json data) {
+  List<VendorBidNotice> _notices(Json data, BidKind kind) {
     final currentTime = now();
+    if (kind == BidKind.private) {
+      return [
+        for (final row in dartRows(data['privateNotices']))
+          if (row['kind'] == 'private' &&
+              (row['source'] == 'private-bpo-csv' || row['source'] == 'nuri'))
+            _publishedPrivateNotice(row, currentTime),
+      ];
+    }
     return [
       for (final row in dartRows(data['notices']))
         if (row['kind'] == 'public' && row['source'] == 'nara')
@@ -92,16 +100,54 @@ class PublicWorkspaceRepository extends DemoRepository
     ];
   }
 
+  VendorBidNotice _publishedPrivateNotice(Json row, DateTime currentTime) {
+    final deadline = DateTime.tryParse(dartText(row['deadline'], ''));
+    final entry = DateTime.tryParse(dartText(row['entryClosesAt'], ''));
+    final start = DateTime.tryParse(dartText(row['startAt'], ''));
+    final research = dartMap(row['research']);
+    final VendorBidStatus status;
+    if (row['review'] == true || deadline == null) {
+      status = VendorBidStatus.review;
+    } else if (row['cancelled'] == true) {
+      status = VendorBidStatus.cancelled;
+    } else if (row['superseded'] == true || !deadline.isAfter(currentTime)) {
+      status = VendorBidStatus.closed;
+    } else if (entry != null && !entry.isAfter(currentTime)) {
+      status = VendorBidStatus.registrationClosed;
+    } else if (row['entryTimeUnverified'] == true) {
+      status = VendorBidStatus.review;
+    } else {
+      status = start?.isAfter(currentTime) == true
+          ? VendorBidStatus.upcoming
+          : VendorBidStatus.open;
+    }
+    return VendorBidNotice.fromJson({
+      ...row,
+      'status': status.name,
+      'attachments': const [],
+      if (research.isNotEmpty)
+        'research': {
+          ...research,
+          'nextDeadlineAt': status == VendorBidStatus.open
+              ? row['entryClosesAt'] ?? row['deadline']
+              : status == VendorBidStatus.registrationClosed
+              ? row['deadline']
+              : null,
+        },
+    });
+  }
+
   @override
   Future<List<Bid>> listBids() async {
     if (_role != CompanyRole.vendor) return const [];
     return [
-      for (final notice in _notices(await _sources())) ?notice.archiveBid,
+      for (final notice in _notices(await _sources(), BidKind.public))
+        ?notice.archiveBid,
     ];
   }
 
   @override
-  Future<bool> vendorBidPrivateAccess() async => false;
+  Future<bool> vendorBidPrivateAccess() async => _role == CompanyRole.vendor;
 
   @override
   Future<VendorBidPage> vendorBidPage(
@@ -110,24 +156,30 @@ class PublicWorkspaceRepository extends DemoRepository
     Json? cursor,
   }) async {
     _checkVendor();
-    if (kind == BidKind.private) {
-      return const VendorBidPage(subscriptionRequired: true);
-    }
     final data = await _sources();
-    final rows = filterVendorNotices(
-      _notices(data),
+    final filtered = filterVendorNotices(
+      _notices(data, kind),
       query,
-      defaultSort: query.closed ? VendorBidSort.latest : VendorBidSort.earliest,
+      defaultSort: query.closed || query.review || query.allStatuses
+          ? VendorBidSort.latest
+          : VendorBidSort.earliest,
     );
+    final rows = query.allStatuses && query.sort == null
+        ? [
+            ...filtered.where((row) => row.status.active),
+            ...filtered.where((row) => !row.status.active),
+          ]
+        : filtered;
     final offset = cursor?['offset'];
     final start = offset is int && offset >= 0 ? offset : 0;
-    const pageLength = 20;
+    final pageLength = kind == BidKind.private ? rows.length : 20;
     return VendorBidPage(
       notices: rows.skip(start).take(pageLength).toList(),
-      feed: PublicBidFeedStatus.ready,
-      lastSuccessAt: DateTime.tryParse(
-        dartText(data['procurementCollectedAt'], ''),
-      ),
+      total: rows.length,
+      feed: kind == BidKind.public ? PublicBidFeedStatus.ready : null,
+      lastSuccessAt: kind == BidKind.public
+          ? DateTime.tryParse(dartText(data['procurementCollectedAt'], ''))
+          : null,
       next: start + pageLength < rows.length
           ? {'offset': start + pageLength}
           : null,
@@ -137,19 +189,17 @@ class PublicWorkspaceRepository extends DemoRepository
   @override
   Future<VendorBidNotice> vendorBidDetail(BidKind kind, String id) async {
     _checkVendor();
-    if (kind == BidKind.private) {
-      throw const WorkspaceException('공급기업 계정으로 로그인해 민간 공고를 확인하세요.');
-    }
-    final notice = _notices(await _sources())
-        .where((bid) => bid.id == id)
-        .firstOrNull;
+    final notice = _notices(
+      await _sources(),
+      kind,
+    ).where((bid) => bid.id == id).firstOrNull;
     if (notice == null) throw const WorkspaceException('열람할 수 없는 공고입니다.');
     return notice;
   }
 
   @override
   Future<VendorBidDownload> vendorBidDownload(String id, String fileId) async {
-    throw const WorkspaceException('공급기업 계정으로 로그인해 첨부파일을 확인하세요.');
+    throw const WorkspaceException('공고 원문에서 첨부파일을 확인하세요.');
   }
 
   @override

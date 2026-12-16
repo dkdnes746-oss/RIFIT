@@ -58,11 +58,9 @@ class VendorBidsView extends StatefulWidget {
     super.key,
     required this.model,
     required this.location,
-    required this.onSupplierSignIn,
   });
   final WorkspaceController model;
   final Uri location;
-  final VoidCallback onSupplierSignIn;
 
   @override
   State<VendorBidsView> createState() => _VendorBidsViewState();
@@ -80,12 +78,17 @@ class _VendorBidsViewState extends State<VendorBidsView> {
 
   Map<String, String> get _params => widget.location.queryParameters;
   BidKind get _kind => readBidKind(_params['tab']) ?? BidKind.public;
+  bool get _publishedPrivate =>
+      _kind == BidKind.private && widget.model.isPublicPreview;
   VendorBidQuery get _query => VendorBidQuery(
     search: _params['q'] ?? '',
     field: _params['field'],
     engagement: _params['contract'],
     closed: _params['status'] == 'closed',
     review: _kind == BidKind.private && _params['status'] == 'review',
+    allStatuses:
+        _publishedPrivate &&
+        (_params['status'] == null || _params['status'] == 'all'),
     sort: VendorBidSort.values
         .where((sort) => sort.name == _params['sort'])
         .firstOrNull,
@@ -205,6 +208,7 @@ class _VendorBidsViewState extends State<VendorBidsView> {
                   : _kind == BidKind.private &&
                         !_query.closed &&
                         !_query.review &&
+                        !_query.allStatuses &&
                         _query.search.isEmpty &&
                         _query.field == null &&
                         _query.engagement == null
@@ -424,23 +428,15 @@ class _VendorBidsViewState extends State<VendorBidsView> {
           ),
           const SizedBox(height: 12),
         ],
-        if (_kind == BidKind.private && widget.model.isPublicPreview)
-          _NoticeStrip(
-            icon: Icons.business_outlined,
-            title: '공급기업 로그인 후 민간 공고를 볼 수 있습니다.',
-            description: '공급기업 소속이 확인되면 구독 없이 민간 공고의 목록과 상세를 열 수 있습니다.',
-            action: FilledButton(
-              onPressed: widget.onSupplierSignIn,
-              child: const Text('공급기업 계정으로 로그인'),
-            ),
-          )
-        else if (page?.subscriptionRequired == true) ...[
+        if (page?.subscriptionRequired == true) ...[
           if (widget.model.subscriptionLimitsApplied)
             const _SubscriptionNotice()
           else
             const Text('이 회사 공간에서 민간 공고에 접근할 수 없습니다.'),
         ] else ...[
-          if (_kind == BidKind.private && page != null) ...[
+          if (_kind == BidKind.private &&
+              !widget.model.isPublicPreview &&
+              page != null) ...[
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
@@ -467,6 +463,7 @@ class _VendorBidsViewState extends State<VendorBidsView> {
               controller: _text,
               query: _query,
               kind: _kind,
+              showAllStatuses: _publishedPrivate,
               onSearch: () => _change({'q': _text.text.trim()}),
               onField: (field) =>
                   _change({'field': field, 'q': _text.text.trim()}),
@@ -532,7 +529,9 @@ class _VendorBidsViewState extends State<VendorBidsView> {
                       liveRegion: true,
                       header: true,
                       child: Text(
-                        page.next == null
+                        page.total != null
+                            ? '공고 ${page.total}건'
+                            : page.next == null
                             ? '공고 ${page.notices.length}건'
                             : '표시 중인 공고 ${page.notices.length}건',
                         style: Theme.of(context).textTheme.titleMedium,
@@ -773,6 +772,7 @@ class _Filters extends StatelessWidget {
     required this.controller,
     required this.query,
     required this.kind,
+    required this.showAllStatuses,
     required this.onSearch,
     required this.onReset,
     required this.onField,
@@ -783,6 +783,7 @@ class _Filters extends StatelessWidget {
   final TextEditingController controller;
   final VendorBidQuery query;
   final BidKind kind;
+  final bool showAllStatuses;
   final VoidCallback onSearch;
   final VoidCallback onReset;
   final ValueChanged<String?> onField;
@@ -844,12 +845,15 @@ class _Filters extends StatelessWidget {
                   width: itemWidth,
                   child: _FilterSelect(
                     label: '진행 상태',
-                    current: query.review
+                    current: query.allStatuses
+                        ? '전체 상태'
+                        : query.review
                         ? '확인 필요'
                         : query.closed
                         ? pastLabel
                         : '진행 중',
                     options: [
+                      if (showAllStatuses) '전체 상태',
                       '진행 중',
                       pastLabel,
                       if (kind == BidKind.private) '확인 필요',
@@ -857,6 +861,7 @@ class _Filters extends StatelessWidget {
                     includeAll: false,
                     change: (value) => onStatus(switch (value) {
                       '확인 필요' => 'review',
+                      '진행 중' when showAllStatuses => 'active',
                       _ when value == pastLabel => 'closed',
                       _ => null,
                     }),
