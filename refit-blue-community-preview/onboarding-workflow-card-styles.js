@@ -2,12 +2,14 @@ const frame = document.querySelector('#comparison-frame');
 const preview = document.querySelector('.comparison-preview');
 const error = document.querySelector('.comparison-error');
 const designButtons = [...document.querySelectorAll('[data-design]')];
+const expandedButtons = [...document.querySelectorAll('[data-expanded]')];
 const background = document.querySelector('#comparison-background');
 const replay = document.querySelector('#comparison-replay');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const previewPage = './onboarding-workflow-r-preview.html?layout=journey&visual=motion&view=recap&v=r-overview-cards';
-const stylesheet = './onboarding-workflow-card-styles.css?v=4';
+const stylesheet = './onboarding-workflow-card-styles.css?v=5';
 let activeDesign = designButtons[0].dataset.design;
+let activeExpanded = expandedButtons[0].dataset.expanded;
 let overview;
 
 function applyBackground(white) {
@@ -20,17 +22,47 @@ function applyBackground(white) {
 
 function syncControls() {
   const { hero, workflow } = overview;
-  replay.disabled = reducedMotion.matches || hero.hasAttribute('data-map-focus') ||
-    hero.hasAttribute('data-map-tracking') || !workflow.hasAttribute('data-journey-recap');
+  const focusState = hero.dataset.mapFocus;
+  const ready = focusState === 'reading' ? Boolean(activeScene()) :
+    !focusState && !hero.hasAttribute('data-map-tracking') && workflow.hasAttribute('data-journey-recap');
+  replay.disabled = reducedMotion.matches || !ready;
+}
+
+function activeScene() {
+  return overview.hero.querySelector('.workflow-focus:not([hidden]) .workflow-motion:not([hidden]) .workflow-motion-scene:not([hidden])');
 }
 
 function revealIcons() {
   if (replay.disabled) return;
-  for (const icon of overview.workflow.querySelectorAll('.workflow-recap-icon')) {
+  const scene = activeScene();
+  const icons = scene ? [scene] : overview.workflow.querySelectorAll('.workflow-recap-icon');
+  for (const icon of icons) {
     for (const animation of icon.getAnimations({ subtree: true })) {
       animation.currentTime = 0;
       animation.play();
     }
+  }
+}
+
+function alignRegion() {
+  const region = overview.hero.querySelector('.workflow-journey-viewport');
+  const header = overview.page.querySelector('.site-header');
+  const top = region.getBoundingClientRect().top;
+  if (frame.clientWidth < 960 || top < header.offsetHeight || top > frame.clientHeight / 2) {
+    frame.contentWindow.scrollBy({ top: top - header.offsetHeight - 8, behavior: 'instant' });
+  }
+}
+
+function selectExpanded(selected) {
+  activeExpanded = selected.dataset.expanded;
+  for (const button of expandedButtons) {
+    button.setAttribute('aria-pressed', String(button === selected));
+  }
+  if (!overview) return;
+  overview.page.documentElement.dataset.expandedDesign = activeExpanded;
+  if (!overview.hero.hasAttribute('data-map-focus') && !overview.hero.hasAttribute('data-map-tracking')) {
+    alignRegion();
+    overview.workflow.querySelector('.workflow-step-list > li > button').click();
   }
 }
 
@@ -73,6 +105,7 @@ frame.addEventListener('load', () => {
   css.rel = 'stylesheet';
   css.href = stylesheet;
   page.documentElement.dataset.overviewDesign = activeDesign;
+  page.documentElement.dataset.expandedDesign = activeExpanded;
   page.documentElement.dataset.overviewBackground = document.documentElement.dataset.overviewBackground;
   css.addEventListener('error', failLoading, { once: true });
   css.addEventListener('load', async () => {
@@ -82,11 +115,7 @@ frame.addEventListener('load', () => {
     const observer = new MutationObserver(syncControls);
     observer.observe(hero, { attributeFilter: ['data-map-focus', 'data-map-tracking'] });
     observer.observe(workflow, { attributeFilter: ['data-journey-recap'] });
-    if (frame.clientWidth < 960) {
-      const region = hero.querySelector('.workflow-journey-viewport');
-      const header = page.querySelector('.site-header');
-      frame.contentWindow.scrollBy({ top: region.getBoundingClientRect().top - header.offsetHeight - 8, behavior: 'instant' });
-    }
+    if (frame.clientWidth < 960) alignRegion();
     syncControls();
     preview.setAttribute('aria-busy', 'false');
   }, { once: true });
@@ -95,6 +124,9 @@ frame.addEventListener('load', () => {
 
 for (const button of designButtons) {
   button.addEventListener('click', () => selectDesign(button));
+}
+for (const button of expandedButtons) {
+  button.addEventListener('click', () => selectExpanded(button));
 }
 background.addEventListener('click', () => applyBackground(background.getAttribute('aria-pressed') !== 'true'));
 replay.addEventListener('click', revealIcons);

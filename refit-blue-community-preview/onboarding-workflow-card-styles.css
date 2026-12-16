@@ -10,7 +10,7 @@
 }
 .comparison-bar {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr auto auto 1fr;
   align-items: center;
   gap: 14px;
   padding: 12px clamp(14px, 3vw, 46px);
@@ -31,6 +31,15 @@
   padding: 3px;
   border: 1px solid #394d6a;
   border-radius: 10px;
+}
+.comparison-expanded {
+  align-items: center;
+}
+.comparison-expanded-label {
+  padding-inline: 7px 3px;
+  font-size: 12px;
+  font-weight: 670;
+  white-space: nowrap;
 }
 .comparison-actions {
   justify-self: end;
@@ -98,11 +107,16 @@
   }
   .comparison-bar h1 { grid-column: 1; }
   .comparison-actions { grid-column: 2; grid-row: 1; }
-  .comparison-styles { grid-column: 1 / -1; justify-self: start; }
+  .comparison-styles { grid-column: 1; justify-self: start; }
+  .comparison-expanded { grid-column: 2; justify-self: end; }
+}
+@media (max-width: 570px) {
+  .comparison-styles { grid-column: 1 / -1; }
+  .comparison-expanded { justify-self: start; }
 }
 @media (max-width: 520px) {
   .comparison-bar { padding: 8px 12px; }
-  .comparison-styles { grid-row: 2; justify-self: stretch; }
+  .comparison-styles { justify-self: stretch; }
   .comparison-styles button { flex: 1; min-width: 0; padding-inline: 3px; }
   .comparison-bar button { min-height: 34px; }
 }
@@ -384,32 +398,42 @@
   background: #e5f2ee;
 }
 
-:root[data-overview-background="white"] .workflow-hero [data-motion-view] {
-  --focus-accent: #28568d;
-  color: #152b48;
+:root[data-overview-background="white"][data-expanded-design="classic"] .workflow-hero [data-motion-view] .workflow-focus-layout {
+  background-color: #111a2e;
 }
-:root[data-overview-background="white"] .workflow-hero [data-motion-view][data-role="supplier"] { --focus-accent: #21786b; }
-:root[data-overview-background="white"] .workflow-hero [data-motion-view] .workflow-focus-layout {
-  background: #f7fafd;
-  border-color: #aabed6;
+:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] {
+  --focus-accent: #285493;
+  color: #14253c;
 }
-:root[data-overview-background="white"] .workflow-hero [data-motion-view] .workflow-focus-back {
+:root[data-expanded-design="paper"] .workflow-hero [data-motion-view][data-role="supplier"] { --focus-accent: #176451; }
+:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] .workflow-focus-layout {
+  background: #f5f7fa;
+  border-color: #d4dfe9;
+}
+:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] .workflow-focus-back {
+  background: #fbfcfe;
+  border-color: #9aacc4;
+  color: #233751;
+}
+:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] :is(.workflow-focus-task, .workflow-focus-note, .workflow-motion-status) {
+  color: #374d68;
+}
+:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] .workflow-motion-feature { color: #13253f; }
+:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] :is(.workflow-motion-paper, .workflow-motion-tray) {
   background: #fff;
-  border-color: #aabed6;
-  color: #243e60;
+  box-shadow: 0 9px 18px #1e3b7420;
 }
-:root[data-overview-background="white"] .workflow-hero [data-motion-view] :is(.workflow-focus-task, .workflow-focus-note, .workflow-motion-status) {
-  color: #405879;
-}
-:root[data-overview-background="white"] .workflow-hero [data-motion-view] .workflow-motion-feature {
-  color: #152b48;
-}
-:root[data-overview-background="white"] .workflow-hero [data-motion-view] :is(.workflow-motion-paper, .workflow-motion-tray) {
-  background: #fff;
-}
-:root[data-overview-background="white"] .workflow-hero [data-motion-view] .workflow-motion-check {
+:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] .workflow-motion-check {
   color: #fff;
-  box-shadow: 0 0 0 3px #f7fafd;
+  box-shadow: 0 0 0 .15em #f5f7fa;
+}
+:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] .workflow-focus-link {
+  padding-inline: 10px;
+  border: 1px solid #9aacc4;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--focus-accent);
+  text-decoration: none;
 }
 
 @media (max-width: 520px) {

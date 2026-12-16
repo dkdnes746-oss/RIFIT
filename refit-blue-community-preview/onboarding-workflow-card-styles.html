@@ -7,8 +7,8 @@
   <title>리핏 | 전체 R 단계 카드 비교</title>
   <link rel="icon" href="./assets/refit-icon.png" type="image/png">
   <link rel="stylesheet" href="./assets/pretendard/pretendard.css?v=20261209-18">
-  <link rel="stylesheet" href="./onboarding-workflow-card-styles.css?v=4">
-  <script type="module" src="./onboarding-workflow-card-styles.js?v=4"></script>
+  <link rel="stylesheet" href="./onboarding-workflow-card-styles.css?v=5">
+  <script type="module" src="./onboarding-workflow-card-styles.js?v=5"></script>
 </head>
 <body class="card-comparison">
   <header class="comparison-bar">
@@ -17,6 +17,11 @@
       <button type="button" data-design="route" aria-pressed="true"><span>A</span> 경로 라벨</button>
       <button type="button" data-design="paper" aria-pressed="false"><span>B</span> 문서 카드</button>
       <button type="button" data-design="index" aria-pressed="false"><span>C</span> 번호 카드</button>
+    </div>
+    <div class="comparison-styles comparison-expanded" role="group" aria-label="확대 카드 디자인">
+      <span class="comparison-expanded-label" aria-hidden="true">확대 카드</span>
+      <button type="button" data-expanded="classic" aria-pressed="true">기존</button>
+      <button type="button" data-expanded="paper" aria-pressed="false">라이트 문서</button>
     </div>
     <div class="comparison-actions">
       <button type="button" id="comparison-background" aria-pressed="true">흰 배경</button>
