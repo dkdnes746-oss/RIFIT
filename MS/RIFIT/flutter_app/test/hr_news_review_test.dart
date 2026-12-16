@@ -42,7 +42,12 @@ void main() {
             expect(body['id'], 'story-1');
             expect(body['revision'], 2);
             final revised = Map<String, dynamic>.from(body['item'] as Map);
-            expect(revised['topics'], ['relations', 'bpo']);
+            expect(revised['topics'], [
+              'relations',
+              'bpo',
+              'illegal-dispatch',
+              'minimum-wage',
+            ]);
             expect(revised['title'], item?['title']);
             expect(revised['url'], item?['url']);
             item = revised;
@@ -116,11 +121,13 @@ void main() {
       await tester.ensureVisible(edit);
       await tester.tap(edit);
       await tester.pumpAndSettle();
-      final bpo = find.widgetWithText(FilterChip, 'BPO 업계');
-      await tester.ensureVisible(bpo);
-      await tester.tap(bpo);
-      await tester.pumpAndSettle();
-      expect(tester.widget<FilterChip>(bpo).selected, isTrue);
+      for (final label in ['BPO 업계', '불법파견', '최저임금']) {
+        final chip = find.widgetWithText(FilterChip, label);
+        await tester.ensureVisible(chip);
+        await tester.tap(chip);
+        await tester.pumpAndSettle();
+        expect(tester.widget<FilterChip>(chip).selected, isTrue);
+      }
       await tester.tap(find.text('검토 대기로 저장'));
       await tester.pumpAndSettle();
       expect(approved, isFalse);

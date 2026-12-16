@@ -1,4 +1,4 @@
-import { mountHrNews } from '../hr-news.js?v=news-list';
+import { mountHrNews } from '../hr-news.js?v=news-topics';
 
 function readSession(key) {
   try {

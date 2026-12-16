@@ -131,4 +131,29 @@ test('approved-only API, linked source updates and daily retry isolation', async
   assert.deepEqual(applicable[0].law.clauses.map(clause => clause.status), ['시행 중', '공포·시행 예정']);
   assert.deepEqual((await get({ tab: 'law', law: 'occupational-safety' })).data.rows, []);
   assert.ok((await get({ tab: 'news' })).data.rows.every(row => row.kind !== 'law'));
+
+  const topicDrafts = [
+    {
+      kind: 'policy', title: '근로자파견 판단 지침', postedOn: '2019-12-30',
+      topics: ['dispatch', 'illegal-dispatch'], url: 'https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=10630',
+      sourceName: '고용노동부',
+    },
+    {
+      kind: 'policy', title: '2027년 적용 최저임금 고시', postedOn: '2026-08-05',
+      topics: ['wage', 'minimum-wage'], url: 'https://www.minimumwage.go.kr/customer/notice/view.do?bultnId=4774',
+      sourceName: '최저임금위원회',
+    },
+  ];
+  await assert.rejects(adminCall('create', { item: { ...topicDrafts[1], topics: ['wage'] } }),
+    { code: 'invalid-argument' });
+  for (const item of topicDrafts) {
+    const { id } = await adminCall('create', { item });
+    const [related, topic] = item.topics;
+    assert.equal((await get({ id })).code, 404);
+    assert.deepEqual((await get({ tab: 'news', topic })).data.rows, []);
+    await adminCall('publish', { id, revision: 1, confirmed: true });
+    const results = (await get({ tab: 'news', topic })).data.rows;
+    assert.deepEqual(results.map(row => [row.id, row.sourceName, row.url]), [[id, item.sourceName, item.url]]);
+    assert.ok((await get({ tab: 'news', topic: related })).data.rows.some(row => row.id === id));
+  }
 });

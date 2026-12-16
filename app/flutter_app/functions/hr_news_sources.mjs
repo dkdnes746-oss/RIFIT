@@ -1,8 +1,9 @@
 import { XMLParser } from 'fast-xml-parser';
 
 export const topicNames = {
-  wage: '임금·근로시간', dispatch: '파견·도급', safety: '산업안전',
-  relations: '노사관계', employment: '고용지원', bpo: 'BPO 업계',
+  wage: '임금·근로시간', 'minimum-wage': '최저임금',
+  dispatch: '파견·도급', 'illegal-dispatch': '불법파견',
+  safety: '산업안전', relations: '노사관계', employment: '고용지원', bpo: 'BPO 업계',
 };
 const laborLaws = {
   근로기준법: 'wage', 최저임금법: 'wage', 파견근로자보호등에관한법률: 'dispatch',
@@ -73,7 +74,9 @@ export function lawClauseStatus(effectiveOn, promulgatedOn, today) {
 const rss = new XMLParser({ ignoreAttributes: true, parseTagValue: false, processEntities: false });
 const topicPatterns = {
   wage: /임금|근로시간|근로기준|휴게|연차|유급/,
+  'minimum-wage': /최저\s*임금/,
   dispatch: /파견|도급|아웃소싱|위탁/,
+  'illegal-dispatch': /불법\s*파견/,
   safety: /산업안전|산재|산업재해|중대재해|안전보건/,
   relations: /노사|노동조합|단체교섭|쟁의|근로자대표/,
   employment: /고용|취업|채용|일자리|지원금|직업훈련/,

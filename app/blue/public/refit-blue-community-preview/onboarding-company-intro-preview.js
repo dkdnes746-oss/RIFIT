@@ -1,5 +1,5 @@
 import { mountRolePreview } from './role-journey-demo.js?v=role-journey';
-import { mountOnboardingSamples } from './onboarding-samples.js?v=news-list';
+import { mountOnboardingSamples } from './onboarding-samples.js?v=news-topics';
 
 const newsPage = document.documentElement.dataset.view === 'news';
 

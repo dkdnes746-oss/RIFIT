@@ -20,6 +20,8 @@ const reviewStates = ['pending', 'approved', 'held', 'hidden'];
 const notes = ['when', 'who', 'practice'];
 const timestamp = (now) => new Date(now).toISOString();
 const safeHost = (url) => url && ['moel.go.kr', 'www.moel.go.kr'].includes(url.hostname);
+const isWageNotice = (url) => ['minimumwage.go.kr', 'www.minimumwage.go.kr'].includes(url.hostname) &&
+  url.pathname === '/customer/notice/view.do' && /^\d+$/.test(url.searchParams.get('bultnId') ?? '');
 const aggregator = (host) => /(^|\.)(google\.[a-z.]+|naver\.com|daum\.net|nate\.com|kakao\.com)$/.test(host);
 const copy = (row) => ({
   title: row.title, kind: row.kind, tab: row.tab, topics: row.topics, postedOn: row.postedOn,
@@ -48,14 +50,16 @@ function editable(input, existing, now, need) {
     need(safeHost(url) && /\/lawinfo\//i.test(url.pathname) && /입법\s*예고/.test(title),
       'invalid-argument', '고용노동부 입법예고 게시물 원문을 확인하세요.');
   }
-  if (kind === 'policy') need(safeHost(url), 'invalid-argument', '고용노동부 공식 정책 자료 링크를 입력하세요.');
-  if (kind === 'article') need(!aggregator(url.hostname) && !safeHost(url), 'invalid-argument', '언론사 원문을 입력하세요.');
-  const sourceName = kind === 'article' ? text(value.sourceName, 75) : '고용노동부';
+  const wageNotice = isWageNotice(url);
+  if (kind === 'policy') need(safeHost(url) || (wageNotice && topics.includes('minimum-wage')),
+    'invalid-argument', '고용노동부 정책 자료나 최저임금위원회 공식 고시 링크를 입력하세요.');
+  if (kind === 'article') need(!aggregator(url.hostname) && !safeHost(url) && !wageNotice, 'invalid-argument', '언론사 원문을 입력하세요.');
+  const sourceName = kind === 'article' ? text(value.sourceName, 75) : wageNotice ? '최저임금위원회' : '고용노동부';
   need(sourceName, 'invalid-argument', '매체명을 입력하세요.');
   return {
     kind, tab: kind === 'proposal' ? 'law' : kind === 'policy' ? 'policy' : 'industry',
     url: url.href, title, topics: [...new Set(topics)], postedOn, source: 'manual', sourceId: null,
-    sourceName, termsUrl: kind === 'article' ? null : ministryTerms, law: null, important,
+    sourceName, termsUrl: kind === 'article' || wageNotice ? null : ministryTerms, law: null, important,
   };
 }
 

@@ -49,6 +49,12 @@ const reviewLinks = [
     url: 'https://www.yna.co.kr/view/AKR20261130108700030',
   },
   {
+    id: 'qa-ansan-dispatch-correction', kind: 'policy', topics: ['dispatch', 'illegal-dispatch'], postedOn: '2026-10-07',
+    sourceName: '고용노동부', title: '안산 산업단지 불법파견 감독 결과와 직접고용 시정지시',
+    url: 'https://moel.go.kr/news/enews/report/enewsView.do?news_seq=20049',
+    important: { verifiedReason: '고용노동부는 파견 인력을 사용한 제조업체 8곳에 근로자 136명을 직접 고용하라고 시정지시했습니다.' },
+  },
+  {
     id: 'qa-moel-outsourcing', kind: 'policy', topics: ['dispatch', 'bpo'], postedOn: '2026-09-08',
     sourceName: '고용노동부', title: '공공부문 도급 노동자 보호지침 시행 안내',
     url: 'https://moel.go.kr/news/enews/report/enewsView.do?news_seq=19901',
@@ -60,9 +66,21 @@ const reviewLinks = [
     url: 'https://moel.go.kr/info/lawinfo/lawmaking/view.do?bbs_seq=20260800620',
   },
   {
+    id: 'qa-minimum-wage-2027', kind: 'policy', topics: ['wage', 'minimum-wage'], postedOn: '2026-08-05',
+    sourceName: '최저임금위원회', title: '2027년 적용 최저임금 고시',
+    url: 'https://www.minimumwage.go.kr/customer/notice/view.do?bultnId=4774',
+    important: { verifiedReason: '2027년 1월 1일부터 적용되는 시간급은 10,700원입니다.' },
+  },
+  {
     id: 'qa-yna-annual-leave', kind: 'article', topics: ['wage'], postedOn: '2026-06-02',
     sourceName: '연합뉴스', title: '시간 단위 연차 사용 등 근로기준법 개정안 국무회의 통과',
     url: 'https://www.yna.co.kr/view/AKR20260602069700001',
+  },
+  {
+    id: 'qa-moel-dispatch-criteria', kind: 'policy', topics: ['dispatch', 'illegal-dispatch'], postedOn: '2019-12-30',
+    sourceName: '고용노동부', title: '도급·파견 여부를 판단하는 고용노동부 지침',
+    url: 'https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=10630',
+    important: { verifiedReason: '발주사와 수급사 중 누가 업무를 지시하고 인력 배치를 결정하는지 등 실제 운영 방식을 점검할 때 참고할 수 있습니다.' },
   },
 ];
 

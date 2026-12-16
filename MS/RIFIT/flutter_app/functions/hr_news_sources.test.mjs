@@ -9,13 +9,18 @@ test('official notices stay proposals and collect metadata only', () => {
   <item><title><![CDATA[근로기준법 일부개정법률안 입법예고]]></title>
   <link>https://www.moel.go.kr/info/lawinfo/lawmaking/view.do?bbs_seq=20261001</link>
   <dc:date>2026-12-11 20:56:03</dc:date><description>원문 문단</description></item>
-  <item><title>안전보건 지침 행정예고</title><link>https://www.moel.go.kr/info/lawinfo/lawmaking/view.do?bbs_seq=20261002</link>
+  <item><title>불법 파견 감독 지침 행정예고</title><link>https://www.moel.go.kr/info/lawinfo/lawmaking/view.do?bbs_seq=20261002</link>
+  <pubDate>Fri, 11 Dec 2026 23:30:00 GMT</pubDate></item>
+  <item><title>최저 임금 안내</title><link>https://www.moel.go.kr/info/lawinfo/lawmaking/view.do?bbs_seq=20261003</link>
   <pubDate>Fri, 11 Dec 2026 23:30:00 GMT</pubDate></item></channel></rss>`;
-  const [proposal, administrative] = parseMinistryRss(xml, 'notices');
+  const [proposal, administrative, wageNotice] = parseMinistryRss(xml, 'notices');
   assert.equal(proposal.postedOn, '2026-12-11');
   assert.equal(administrative.postedOn, '2026-12-12');
   assert.equal(administrative.tab, 'policy');
   assert.equal(proposal.tab, 'law');
+  assert.deepEqual(proposal.topics, ['wage']);
+  assert.deepEqual(administrative.topics, ['dispatch', 'illegal-dispatch']);
+  assert.deepEqual(wageNotice.topics, ['wage', 'minimum-wage']);
   assert.equal(legalStatus({ ...proposal, effectiveOn: '2026-01-01' }, '2026-12-15'), '입법예고');
   assert.equal(JSON.stringify(proposal).includes('원문 문단'), false);
   assert.ok(proposal.termsUrl.includes('copyrightList'));

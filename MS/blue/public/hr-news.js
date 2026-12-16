@@ -1,7 +1,11 @@
 import { amendmentNote, amendmentUrl, comparisonUrl, currentClauseUrl, lawGuide } from './hr-law-guide.js';
 
 const tabs = { news: 'News', law: '관계법령' };
-const topics = { wage: '임금·근로시간', dispatch: '파견·도급', safety: '산업안전', relations: '노사관계', employment: '고용지원', bpo: 'BPO 업계' };
+const topics = {
+  wage: '임금·근로시간', 'minimum-wage': '최저임금',
+  dispatch: '파견·도급', 'illegal-dispatch': '불법파견',
+  safety: '산업안전', relations: '노사관계', employment: '고용지원', bpo: 'BPO 업계',
+};
 const kinds = { article: '언론 기사', policy: '정부 정책', proposal: '입법예고' };
 const sources = { law: '국가법령정보센터', policy: '고용노동부 정책자료', notices: '고용노동부 입법·행정예고' };
 const endpoint = '/api/hr-news';

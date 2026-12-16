@@ -8,7 +8,9 @@ import 'dart_company_summary.dart' show DartExternalLink;
 
 const _newsTopics = {
   'wage': '임금·근로시간',
+  'minimum-wage': '최저임금',
   'dispatch': '파견·도급',
+  'illegal-dispatch': '불법파견',
   'safety': '산업안전',
   'relations': '노사관계',
   'employment': '고용지원',
