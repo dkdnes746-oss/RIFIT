@@ -148,17 +148,17 @@ const bentMapStops = [
 ];
 
 const rMapStops = [
-  { x: 62, y: 249, label: 'r-base' },
-  { x: 62, y: 201, label: 'r-stem', path: 'V 201' },
-  { x: 78, y: 61, label: 'r-shoulder', path: 'V 77 Q 62 61 78 61' },
-  { x: 170, y: 61, label: 'r-crown', path: 'H 170' },
-  { x: 232, y: 125, label: 'left', path: 'C 208 61 232 86 232 125' },
-  { x: 207, y: 211, label: 'r-leg', path: 'C 232 150 215 174 194 183 Q 187 187 194 196 L 207 211' },
-  { x: 248, y: 252, label: 'r-tip', path: 'L 248 252' },
-  { x: 191, y: 211, label: 'r-leg', path: 'C 253 258 245 265 238 258 L 191 211' },
-  { x: 214, y: 124, label: 'left', path: 'L 174 194 Q 161 180 174 173 C 202 167 214 149 214 124' },
-  { x: 170, y: 79, label: 'r-return-top', path: 'C 214 95 199 79 170 79' },
-  { x: 91, y: 249, label: 'r-base', path: 'H 105 Q 91 79 91 94 V 249' },
+  { x: 41, y: 264, label: 'r-base' },
+  { x: 41, y: 189, label: 'r-stem', path: 'V 189' },
+  { x: 51, y: 41, label: 'r-shoulder', path: 'V 51 Q 41 41 51 41' },
+  { x: 164, y: 41, label: 'r-crown', path: 'H 164' },
+  { x: 238, y: 78, label: 'r-bowl', path: 'C 201 41 225 55 238 78' },
+  { x: 215, y: 218, label: 'r-leg', path: 'C 248 93 253 107 253 127 C 253 161 235 189 202 205 L 215 218' },
+  { x: 278, y: 264, label: 'r-tip', path: 'H 240 L 278 264' },
+  { x: 227, y: 264, label: 'r-sole', path: 'H 227' },
+  { x: 150, y: 232.3, label: 'r-inner-leg', path: 'H 178 L 150 232.3' },
+  { x: 117, y: 206, label: 'r-inner-join', path: 'L 123 202 Q 117 195 117 206' },
+  { x: 41, y: 264, label: 'r-base', path: 'V 264 H 41' },
 ];
 
 const rStopIndices = { buyer: [0, 1, 2, 3, 4, 5, 6], supplier: [6, 7, 8, 9, 10] };
