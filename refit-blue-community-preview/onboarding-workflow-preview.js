@@ -309,16 +309,35 @@ function mountWorkflow() {
 
   function drawCallout(index) {
     const { left, top, width, height } = route.getBoundingClientRect();
-    const card = stageButtons[index].getBoundingClientRect();
+    const button = stageButtons[index];
+    const card = button.getBoundingClientRect();
     const { x, y } = mapPath.getPointAtLength(distances[index]);
-    const endX = (card.left - left - 6) * mapSize / width;
-    const endY = (card.top + card.height / 2 - top) * mapSize / height;
-    const gutter = endX - 13;
-    const turn = Math.min(13, Math.abs(endY - y) / 2);
-    const direction = Math.sign(endY - y) || 1;
-    const path = card.top >= top + height
-      ? `M ${x} ${y} C ${x} ${y + 26} ${gutter} 300 ${gutter} 320 V ${endY - 10} Q ${gutter} ${endY} ${endX} ${endY}`
-      : `M ${x} ${y} H ${gutter - turn} Q ${gutter} ${y} ${gutter} ${y + direction * turn} V ${endY - direction * turn} Q ${gutter} ${endY} ${endX} ${endY}`;
+    const mapX = pixels => (pixels - left) * mapSize / width;
+    const mapY = pixels => (pixels - top) * mapSize / height;
+    const origin = `M ${x} ${y}`;
+    const middleY = mapY(card.top + card.height / 2);
+    const onSide = card.right <= left || card.left >= left + width;
+    let path;
+    if (!onSide && card.bottom < top) {
+      const edge = mapX(card.right + 6);
+      const gutter = mapX(button.parentElement.getBoundingClientRect().right + 8);
+      path = `${origin} C ${x} ${y - 16} ${gutter} 17 ${gutter} 0 V ${middleY + 10} Q ${gutter} ${middleY} ${edge} ${middleY}`;
+    } else if (!onSide && card.top >= top + height && card.left > left && card.right <= left + width) {
+      const center = mapX(card.left + card.width / 2);
+      const edge = mapY(card.top - 6);
+      path = `${origin} C ${x} ${y + 24} ${center} ${edge - 18} ${center} ${edge}`;
+    } else if (!onSide && card.top >= top + height) {
+      const edge = mapX(card.left - 6);
+      const gutter = edge - 13;
+      path = `${origin} C ${x} ${y + 26} ${gutter} 300 ${gutter} 320 V ${middleY - 10} Q ${gutter} ${middleY} ${edge} ${middleY}`;
+    } else {
+      const side = card.right <= left ? -1 : 1;
+      const edge = mapX(side < 0 ? card.right + 6 : card.left - 6);
+      const gutter = edge - side * 13;
+      const turn = Math.min(13, Math.abs(middleY - y) / 2);
+      const direction = Math.sign(middleY - y) || 1;
+      path = `${origin} H ${gutter - side * turn} Q ${gutter} ${y} ${gutter} ${y + direction * turn} V ${middleY - direction * turn} Q ${gutter} ${middleY} ${edge} ${middleY}`;
+    }
     callout.setAttribute('d', path);
     return callout.getTotalLength();
   }

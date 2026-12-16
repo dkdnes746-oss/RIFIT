@@ -387,7 +387,41 @@
   .refit-flow[data-route-shape="r"] { grid-template-columns: minmax(0, 1fr); }
 }
 
-@media (max-width: 650px) {
+@media (min-width: 960px) {
+  .refit-flow[data-route-shape="r"] .workflow-body {
+    grid-template-columns: minmax(140px, 1fr) minmax(230px, 1.68fr) minmax(140px, 1fr);
+    grid-template-rows: minmax(126px, auto) repeat(3, minmax(132px, auto)) auto auto;
+    align-items: start;
+    gap: 9px 20px;
+  }
+  .workflow-map-column,
+  .workflow-step-list { display: contents; }
+  .refit-flow[data-route-shape="r"] .workflow-route { grid-area: 2 / 2 / 5 / 3; align-self: start; margin-block-start: 18px; }
+  .workflow-map-column .workflow-controls { grid-area: 6 / 1 / 7 / 4; }
+  .workflow-step-list > li { border: 0; border-radius: 0; background: transparent; }
+  .workflow-step-list > li:has(> button[aria-current="step"]) { background: transparent; }
+  .workflow-step-list > li > button {
+    width: max-content;
+    max-width: 100%;
+    min-height: 35px;
+    padding: 5px 7px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+  }
+  .workflow-step-list > li > button[data-visited] { border-color: #526684; background: #192741; }
+  .workflow-step-list > li > button[aria-current="step"] { border-color: var(--route-signal); background: #243650; }
+  .workflow-step-list .workflow-stop-detail { padding: 5px 8px 0; }
+  .workflow-step-list > [data-label="r-shoulder"] { grid-area: 2 / 1; }
+  .workflow-step-list > [data-label="r-stem"] { grid-area: 3 / 1; }
+  .workflow-step-list > [data-label="r-base"] { grid-area: 4 / 1; }
+  .workflow-step-list > [data-label="r-crown"] { grid-area: 1 / 2; justify-self: center; width: min(100%, 215px); }
+  .workflow-step-list > :is([data-label="r-bowl"], [data-label="r-loop"]) { grid-area: 2 / 3; }
+  .workflow-step-list > :is([data-label="r-leg"], [data-label="r-inner-leg"]) { grid-area: 3 / 3; }
+  .workflow-step-list > [data-label="r-tip"] { grid-area: 4 / 3; }
+  .workflow-step-list > [data-label="r-sole"] { grid-area: 5 / 2; justify-self: center; width: min(100%, 215px); }
+}
+
+@media (max-width: 959px) {
   .refit-flow[data-route-shape="r"] .workflow-body {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
