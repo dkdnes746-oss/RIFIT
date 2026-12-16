@@ -21,6 +21,7 @@ class PublicWorkspaceRepository extends DemoRepository
     implements DartCompanyRepository {
   PublicWorkspaceRepository({
     required super.role,
+    super.previewStorage,
     this.load = _readPublishedSources,
     this.now = DateTime.now,
   }) : _role = role;
@@ -73,6 +74,19 @@ class PublicWorkspaceRepository extends DemoRepository
     final currentTime = now();
     if (kind == BidKind.private) {
       return [
+        if (previewStorage != null)
+          VendorBidNotice(
+            id: 'preview-logistics-notice',
+            kind: BidKind.private,
+            title: '물류센터 입출고 운영 위탁 · 체험용',
+            agency: '리핏 예시물류',
+            field: '물류 운영',
+            engagement: '도급',
+            status: VendorBidStatus.open,
+            deadline: currentTime.add(const Duration(days: 7)),
+            requiredDocuments: const ['입찰참가신청서', '사업자등록증', '운영 제안서'],
+            sample: true,
+          ),
         for (final row in dartRows(data['privateNotices']))
           if (row['kind'] == 'private' &&
               (row['source'] == 'private-bpo-csv' || row['source'] == 'nuri'))

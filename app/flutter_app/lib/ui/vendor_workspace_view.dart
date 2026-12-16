@@ -251,6 +251,8 @@ class _VendorArchiveWorkspaceState extends State<VendorArchiveWorkspace> {
         ],
         const SizedBox(height: 22),
         _ListHeading('구비서류', '${plan.current.length}개'),
+        const SizedBox(height: 4),
+        const Text('파일을 올린 뒤 서류 확인에서 체크하고 저장하세요.'),
         const SizedBox(height: 1),
         Wrap(
           spacing: 8,
@@ -651,159 +653,176 @@ class _RequirementRow extends StatelessWidget {
           (file) => file.kind != FileKind.rfp && file.path != item.attachment,
         )
         .toList();
-    return Material(
-      color: Colors.white,
-      child: ExpansionTile(
-        key: PageStorageKey('rfp-item-${archive.id}-${item.id}'),
-        shape: const Border(bottom: BorderSide(color: workspaceLine)),
-        collapsedShape: const Border(bottom: BorderSide(color: workspaceLine)),
-        tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-        expandedCrossAxisAlignment: CrossAxisAlignment.start,
-        leading: Icon(
-          item.status == RfpStatus.complete
-              ? Icons.check_circle_outline
-              : item.status == RfpStatus.supplement ||
-                    item.status == RfpStatus.recheck
-              ? Icons.error_outline
-              : Icons.radio_button_unchecked,
-          size: 19,
-          color: item.status == RfpStatus.complete
-              ? const Color(0xFF268057)
-              : item.status == RfpStatus.supplement ||
-                    item.status == RfpStatus.recheck
-              ? const Color(0xFF8A4C13)
-              : workspaceMuted,
+    final status = Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        WorkspaceStatus(
+          item.status.label,
+          tone: switch (item.status) {
+            RfpStatus.complete => WorkspaceStatusTone.complete,
+            RfpStatus.supplement ||
+            RfpStatus.recheck => WorkspaceStatusTone.attention,
+            _ => WorkspaceStatusTone.neutral,
+          },
         ),
-        title: Text(
-          item.title,
-          style: const TextStyle(
-            fontFamily: 'Pretendard',
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: _navy,
+        StatusLabel(item.obligation.label),
+        StatusLabel(item.method.label),
+        if (item.obligation == RfpObligation.conditional)
+          StatusLabel(item.application.label),
+      ],
+    );
+    final actions = Wrap(
+      spacing: 8,
+      runSpacing: 5,
+      children: [
+        if (!generic && item.method == RfpMethod.upload)
+          OutlinedButton(
+            key: ValueKey('requirement-upload-${item.id}'),
+            onPressed: disabled ? null : upload,
+            child: Text(file == null ? '파일 올리기' : '파일 교체'),
           ),
+        OutlinedButton(
+          key: ValueKey('requirement-review-${item.id}'),
+          onPressed: disabled || generic
+              ? null
+              : () async {
+                  final review = await reviewRfpItem(context, item);
+                  if (review != null && context.mounted) {
+                    await model.updateVendorWorkflow(
+                      archive.id,
+                      'review',
+                      review,
+                    );
+                  }
+                },
+          child: const Text('서류 확인'),
         ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 5, bottom: 7),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '원문 · $origin · $reference',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              Text('담당자 · $assignee'),
-              const SizedBox(height: 5),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  WorkspaceStatus(
-                    item.status.label,
-                    tone: switch (item.status) {
-                      RfpStatus.complete => WorkspaceStatusTone.complete,
-                      RfpStatus.supplement ||
-                      RfpStatus.recheck => WorkspaceStatusTone.attention,
-                      _ => WorkspaceStatusTone.neutral,
-                    },
-                  ),
-                  StatusLabel(item.obligation.label),
-                  StatusLabel(item.method.label),
-                  if (item.obligation == RfpObligation.conditional)
-                    StatusLabel(item.application.label),
-                  if (item.note?.isNotEmpty == true) Text(item.note!),
-                ],
-              ),
-            ],
-          ),
-        ),
-        children: [
-          if (source != null)
+      ],
+    );
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('제출 단계 · ${item.phase.label}'),
+        Text('제출 기한 · ${rfpDate(item.deadline)}'),
+        Text('담당자 · $assignee'),
+        if (item.method == RfpMethod.upload)
+          Text('연결 파일 · ${file?.name ?? '등록 전'}')
+        else
+          const Text('증빙과 준비 상태는 담당자가 직접 확인합니다.'),
+        if (item.evidence?.isNotEmpty == true) Text('확인 근거 · ${item.evidence}'),
+        if (item.note?.isNotEmpty == true) Text(item.note!),
+        Wrap(
+          spacing: 6,
+          children: [
             TextButton(
-              onPressed: disabled
-                  ? null
-                  : () => vendorDocumentPreview(context, model, source),
-              child: const Text('원문 파일 보기'),
+              onPressed: disabled ? null : edit,
+              child: const Text('서류 정보 수정'),
             ),
-          Text('제출 단계 · ${item.phase.label}'),
-          Text('제출 기한 · ${rfpDate(item.deadline)}'),
-          if (item.evidence?.isNotEmpty == true)
-            Text('확인 근거 · ${item.evidence}'),
-          if (item.method == RfpMethod.upload)
-            Text('연결 파일 · ${file?.name ?? '등록 전'}')
-          else
-            const Text('이 항목의 증빙·준비 상태는 담당자가 직접 확인합니다.'),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 7,
-            runSpacing: 6,
-            children: [
+            if (source != null)
               TextButton(
-                onPressed: disabled ? null : edit,
-                child: const Text('서류 정보 수정'),
+                onPressed: disabled
+                    ? null
+                    : () => vendorDocumentPreview(context, model, source),
+                child: const Text('원문 파일 보기'),
               ),
-              if (!generic && item.method == RfpMethod.upload) ...[
-                OutlinedButton(
-                  onPressed: disabled ? null : upload,
-                  child: Text(file == null ? '파일 올리기' : '파일 교체'),
-                ),
-                if (candidate.isNotEmpty)
-                  TextButton(
-                    onPressed: disabled
-                        ? null
-                        : () async {
-                            final selected = await showDialog<ArchiveFile>(
-                              context: context,
-                              builder: (dialog) => SimpleDialog(
-                                title: const Text('업무함 파일 선택'),
-                                children: [
-                                  for (final option in candidate)
-                                    SimpleDialogOption(
-                                      onPressed: () =>
-                                          Navigator.pop(dialog, option),
-                                      child: Text(option.name),
-                                    ),
-                                ],
-                              ),
-                            );
-                            if (selected != null && context.mounted) {
-                              await model.updateVendorWorkflow(
-                                archive.id,
-                                'attach',
-                                {'id': item.id, 'path': selected.path},
-                              );
-                            }
-                          },
-                    child: const Text('기존 파일 연결'),
-                  ),
-              ],
+            if (file != null)
               TextButton(
-                onPressed: disabled || generic
+                onPressed: disabled
+                    ? null
+                    : () => vendorDocumentPreview(context, model, file),
+                child: const Text('연결 파일 보기'),
+              ),
+            if (!generic &&
+                item.method == RfpMethod.upload &&
+                candidate.isNotEmpty)
+              TextButton(
+                onPressed: disabled
                     ? null
                     : () async {
-                        final review = await reviewRfpItem(context, item);
-                        if (review != null && context.mounted) {
+                        final selected = await showDialog<ArchiveFile>(
+                          context: context,
+                          builder: (dialog) => SimpleDialog(
+                            title: const Text('업무함 파일 선택'),
+                            children: [
+                              for (final option in candidate)
+                                SimpleDialogOption(
+                                  onPressed: () =>
+                                      Navigator.pop(dialog, option),
+                                  child: Text(option.name),
+                                ),
+                            ],
+                          ),
+                        );
+                        if (selected != null && context.mounted) {
                           await model.updateVendorWorkflow(
                             archive.id,
-                            'review',
-                            review,
+                            'attach',
+                            {'id': item.id, 'path': selected.path},
                           );
                         }
                       },
-                child: const Text('서류 확인'),
+                child: const Text('기존 파일 연결'),
               ),
-              if (file != null)
-                TextButton(
-                  onPressed: disabled
-                      ? null
-                      : () => vendorDocumentPreview(context, model, file),
-                  child: const Text('연결 파일 보기'),
+          ],
+        ),
+      ],
+    );
+    return Material(
+      color: Colors.white,
+      shape: const Border(bottom: BorderSide(color: workspaceLine)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final wide =
+                box.maxWidth >= 670 &&
+                MediaQuery.textScalerOf(context).scale(16) <= 20;
+            final main = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.title,
+                  style: const TextStyle(
+                    fontFamily: 'Pretendard',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: _navy,
+                  ),
                 ),
-            ],
-          ),
-        ],
+                const SizedBox(height: 5),
+                status,
+                const SizedBox(height: 8),
+                actions,
+                const SizedBox(height: 7),
+                Text('원문 · $origin · $reference'),
+              ],
+            );
+            if (wide) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: main),
+                  const SizedBox(width: 22),
+                  SizedBox(width: 235, child: details),
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                main,
+                ExpansionTile(
+                  key: PageStorageKey('rfp-item-${archive.id}-${item.id}'),
+                  tilePadding: EdgeInsets.zero,
+                  title: const Text('상세'),
+                  expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [details],
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

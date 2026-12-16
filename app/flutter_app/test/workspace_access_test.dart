@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rifit/data/demo_repository.dart';
+import 'package:rifit/data/entry_config.dart';
 import 'package:rifit/data/models.dart';
 import 'package:rifit/data/workspace_account.dart';
 import 'package:rifit/role_workspace.dart';
@@ -26,6 +27,37 @@ const pending = AccountWorkspace(
 );
 
 void main() {
+  testWidgets('hosted workflow keeps the existing Google sign-in path', (
+    tester,
+  ) async {
+    final repo = _AccountReview(workspaces: [buyer]);
+    await repo.signOut();
+    await tester.pumpWidget(
+      RoleWorkspaceApp(
+        hostedWorkflow: true,
+        repository: () async => repo,
+        entryConfig: () async => const EntryConfig(publicRolePreview: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final router = GoRouter.of(tester.element(find.text('리핏에 로그인')));
+    await _tap(tester, '사용기업 로그인');
+    expect(repo.selected, isNull);
+    expect(
+      router.routeInformationProvider.value.uri.path,
+      WorkMenu.companies.path,
+    );
+    router.go('/login?method=google');
+    await tester.pumpAndSettle();
+    await _tap(tester, '로그인');
+    expect(repo.selected, buyer);
+    expect(
+      router.routeInformationProvider.value.uri.path,
+      WorkMenu.companies.path,
+    );
+    expect(find.text('계약·후기'), findsNothing);
+  });
+
   testWidgets('multi-workspace selection lists roles after login', (
     tester,
   ) async {

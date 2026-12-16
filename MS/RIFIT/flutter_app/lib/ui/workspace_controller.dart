@@ -8,10 +8,12 @@ import '../company_summary/buyer_company_catalog.dart';
 import '../company_summary/buyer_assistant.dart';
 import '../data/buyer_favorites.dart';
 import '../data/dart_company_profile.dart';
+import '../data/demo_repository.dart';
 import '../data/models.dart';
 import '../data/public_workspace_repository.dart';
 import '../data/repository.dart';
 import '../data/workspace_account.dart';
+import '../data/vendor_bids.dart';
 
 class WorkspaceController extends ChangeNotifier {
   WorkspaceController(this.repository, {bool prefetchBids = true}) {
@@ -58,12 +60,17 @@ class WorkspaceController extends ChangeNotifier {
 
   bool get isDemo => repository.isDemo;
   bool get isPublicPreview => repository is PublicWorkspaceRepository;
+  DemoRepository? get previewRepository => switch (repository) {
+    final DemoRepository demo when demo.previewStorage != null => demo,
+    _ => null,
+  };
   Organization? get organization => workspace.organization;
   bool get subscriptionLimitsApplied =>
-      !signedIn ||
-      isDemo ||
-      organization == null ||
-      account?.subscriptionLimitsApplied != false;
+      previewRepository == null &&
+      (!signedIn ||
+          isDemo ||
+          organization == null ||
+          account?.subscriptionLimitsApplied != false);
   (int, String)? _dartScope;
   Future<List<DartCompanyProfile>>? _dartCompanies;
 
@@ -192,8 +199,15 @@ class WorkspaceController extends ChangeNotifier {
         if (_session == generation) {
           workspace = data;
           if (isDemo && data.organization?.role == CompanyRole.buyer) {
-            buyerComparison = BuyerComparisonSession(sample: !isPublicPreview);
-            buyerFavorites.useStore(MemoryBuyerFavoriteStore());
+            final storage = previewRepository?.previewStorage;
+            buyerComparison = BuyerComparisonSession(
+              sample: !isPublicPreview || storage != null,
+            );
+            buyerFavorites.useStore(
+              storage == null
+                  ? MemoryBuyerFavoriteStore()
+                  : PreviewBuyerFavoriteStore(storage),
+            );
             if (isPublicPreview) {
               final session = buyerComparison;
               session.filter = const BuyerCompanyFilter(
@@ -203,8 +217,10 @@ class WorkspaceController extends ChangeNotifier {
                 final profiles =
                     await dartCompanies ?? const <DartCompanyProfile>[];
                 if (_session == generation) {
-                  for (final profile in profiles.take(2)) {
-                    session.add(ComparisonCompany.fromDart(profile));
+                  if (storage == null) {
+                    for (final profile in profiles.take(2)) {
+                      session.add(ComparisonCompany.fromDart(profile));
+                    }
                   }
                 }
               } catch (_) {
@@ -431,6 +447,31 @@ class WorkspaceController extends ChangeNotifier {
     _replaceWorkspace(saved: saved);
     notice = enable ? '공고를 저장했습니다.' : '공고 저장을 취소했습니다.';
   });
+
+  Future<bool> toggleNotice(VendorBidNotice notice) => _perform(() async {
+    final demo = previewRepository;
+    if (demo == null) return;
+    final session = _session;
+    await demo.saveNotice(notice, !workspace.saved.contains(notice.id));
+    final data = await demo.loadWorkspace();
+    if (session == _session) _replaceWorkspace(saved: data.saved);
+  });
+
+  Future<String?> prepareBookmarkedNotice(VendorBidNotice notice) async {
+    String? id;
+    await _perform(() async {
+      final demo = previewRepository;
+      if (demo == null) return;
+      final session = _session;
+      final archiveId = await demo.prepareNotice(notice);
+      final archive = await demo.loadArchive(organization!.id, archiveId);
+      if (session == _session) {
+        _putArchive(archive);
+        id = archiveId;
+      }
+    });
+    return id;
+  }
 
   Future<bool> openArchive(Bid bid, {bool vendorWorkspace = false}) =>
       _perform(() async {

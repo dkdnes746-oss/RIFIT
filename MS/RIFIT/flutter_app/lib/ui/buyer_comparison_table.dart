@@ -152,8 +152,8 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
           LayoutBuilder(
             builder: (context, box) {
               final labelWidth = box.maxWidth < 490
-                  ? math.min(115.0, box.maxWidth * .40)
-                  : 172.0;
+                  ? math.min(132.0, box.maxWidth * .44)
+                  : 185.0;
               final available = box.maxWidth - labelWidth;
               final fixedMinimum = 145.0 * math.min(textScale, 1.6);
               final columnsWidth = math.max(
@@ -162,7 +162,7 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
               );
               final overflow = columnsWidth > available + 1;
               final dataWidth = columnsWidth / widget.companies.length;
-              final height = (box.maxWidth < 490 ? 50.0 : 42.0) * textScale;
+              final compact = box.maxWidth < 490;
 
               Widget cell(
                 Widget child, {
@@ -170,10 +170,14 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                 bool label = false,
                 bool number = false,
               }) => Container(
-                height: height,
-                alignment: number
-                    ? Alignment.centerRight
-                    : Alignment.centerLeft,
+                height:
+                    (row == 4
+                        ? (compact ? 70.0 : 54.0)
+                        : compact
+                        ? 60.0
+                        : 52.0) *
+                    textScale,
+                alignment: label ? Alignment.centerLeft : Alignment.center,
                 padding: EdgeInsets.symmetric(horizontal: label ? 8 : 12),
                 decoration: BoxDecoration(
                   color: switch (row) {
@@ -183,9 +187,7 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                   },
                   border: Border(
                     bottom: const BorderSide(color: summaryBorder),
-                    right: label
-                        ? const BorderSide(color: summaryBorder)
-                        : BorderSide.none,
+                    right: const BorderSide(color: summaryBorder),
                   ),
                 ),
                 child: child,
@@ -285,6 +287,7 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                                                 ),
                                                 child: Text(
                                                   company.name,
+                                                  textAlign: TextAlign.center,
                                                   style: const TextStyle(
                                                     fontWeight: FontWeight.w800,
                                                   ),
@@ -304,7 +307,7 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                                                   child: Text(
                                                     value,
                                                     textAlign: row < 5
-                                                        ? TextAlign.right
+                                                        ? TextAlign.center
                                                         : TextAlign.left,
                                                     style: TextStyle(
                                                       color: row == 3

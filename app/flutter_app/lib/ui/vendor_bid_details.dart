@@ -268,6 +268,8 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
           if (notice.corrected)
             const WorkspaceStatus('변경', tone: WorkspaceStatusTone.attention),
           if (notice.reissued) const StatusLabel('재공고'),
+          if (widget.model.previewRepository != null)
+            _BidBookmark(model: widget.model, notice: notice),
         ],
       ),
       const SizedBox(height: 10),
@@ -365,6 +367,14 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
               .trim(),
         ),
       section('제출 전 확인사항'),
+      if (notice.requiredDocuments.isNotEmpty) ...[
+        const Text(
+          '공고에 명시된 구비서류',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+        for (final name in notice.requiredDocuments) Text('• $name'),
+        const SizedBox(height: 8),
+      ],
       Text(
         notice.sample
             ? '가상 조건입니다. 체험용 공고는 실제 입찰에 사용할 수 없습니다.'

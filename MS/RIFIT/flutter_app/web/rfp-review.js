@@ -41,7 +41,7 @@
     });
   }
 
-  async function save(json, byteArrays) {
+  async function save(json, byteArrays, previousUpdate) {
     const record = JSON.parse(json);
     if (!isId(record.id) || record.visibility !== 'private' || typeof record.title !== 'string' ||
         record.title.length > 120 || record.files.length !== byteArrays.length ||
@@ -67,7 +67,13 @@
       transaction.oncomplete = resolve;
       request.onsuccess = () => {
         const previous = request.result;
-        if (previous?.registeredAt) {
+        if (previousUpdate != null) {
+          if (!previous?.registeredAt || previous.registeredAt !== record.registeredAt ||
+              previous.updatedAt !== previousUpdate) {
+            transaction.abort();
+            return;
+          }
+        } else if (previous?.registeredAt) {
           if (previous.registeredAt !== record.registeredAt) transaction.abort();
           return;
         }

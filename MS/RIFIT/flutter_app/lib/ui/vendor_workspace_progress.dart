@@ -44,15 +44,22 @@ class VendorWorkspaceHeading extends StatelessWidget {
 }
 
 class VendorProgressView extends StatefulWidget {
-  const VendorProgressView({super.key, required this.model});
+  const VendorProgressView({super.key, required this.model, this.initialId});
   final WorkspaceController model;
+  final String? initialId;
 
   @override
   State<VendorProgressView> createState() => _VendorProgressViewState();
 }
 
 class _VendorProgressViewState extends State<VendorProgressView> {
-  String? _selectedId;
+  late String? _selectedId = widget.initialId;
+
+  @override
+  void didUpdateWidget(covariant VendorProgressView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialId != widget.initialId) _selectedId = widget.initialId;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,6 +134,7 @@ class _VendorProgressViewState extends State<VendorProgressView> {
           LayoutBuilder(
             builder: (context, box) {
               final split = vendorWorkspaceWide(context, box.maxWidth);
+              final preview = widget.model.previewRepository != null;
               final selection =
                   active
                       .where((plan) => plan.archive.id == _selectedId)
@@ -135,9 +143,11 @@ class _VendorProgressViewState extends State<VendorProgressView> {
               Widget card(RfpWorkspacePlan plan) => _ProgressCard(
                 key: ValueKey('progress-${plan.archive.id}'),
                 plan: plan,
-                selected: split && selection.archive.id == plan.archive.id,
+                selected:
+                    (split || preview) &&
+                    selection.archive.id == plan.archive.id,
                 open: () {
-                  if (split) {
+                  if (split || preview) {
                     setState(() => _selectedId = plan.archive.id);
                   } else {
                     context.push<void>(
@@ -154,6 +164,10 @@ class _VendorProgressViewState extends State<VendorProgressView> {
                     for (final (index, plan) in active.indexed) ...[
                       if (index > 0) const Divider(height: 1),
                       card(plan),
+                    ],
+                    if (preview) ...[
+                      const SizedBox(height: 12),
+                      _ProgressPreview(plan: selection),
                     ],
                   ],
                 );
@@ -176,12 +190,16 @@ class _VendorProgressViewState extends State<VendorProgressView> {
                     const SizedBox(width: 16),
                     Expanded(
                       flex: 66,
-                      child: VendorArchiveWorkspace(
-                        key: ValueKey(selection.archive.id),
-                        model: widget.model,
-                        id: selection.archive.id,
-                        embedded: true,
-                      ),
+                      child: preview
+                          ? SingleChildScrollView(
+                              child: _ProgressPreview(plan: selection),
+                            )
+                          : VendorArchiveWorkspace(
+                              key: ValueKey(selection.archive.id),
+                              model: widget.model,
+                              id: selection.archive.id,
+                              embedded: true,
+                            ),
                     ),
                   ],
                 ),
@@ -197,6 +215,45 @@ class _VendorProgressViewState extends State<VendorProgressView> {
       ],
     );
   }
+}
+
+class _ProgressPreview extends StatelessWidget {
+  const _ProgressPreview({required this.plan});
+  final RfpWorkspacePlan plan;
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(plan.archive.title, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 7),
+        Text('${plan.agency} · ${plan.phase.label}'),
+        Text('다음 제출 기한 · ${rfpDate(plan.nextDeadline)}'),
+        const SizedBox(height: 8),
+        StatusLabel(plan.progress),
+        const SizedBox(height: 12),
+        Text('다음 할 일 · ${plan.nextAction}'),
+        const Divider(height: 24),
+        if (plan.current.isEmpty) const Text('등록된 구비서류가 없습니다. 업무함에서 직접 추가하세요.'),
+        for (final item in plan.current)
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: Text(item.title),
+            trailing: Text(item.status.label),
+          ),
+        const SizedBox(height: 10),
+        FilledButton(
+          onPressed: () => context.push<void>(
+            vendorArchivePath(plan.archive.id),
+            extra: true,
+          ),
+          child: const Text('업무함 열기'),
+        ),
+      ],
+    ),
+  );
 }
 
 class _ProgressCard extends StatelessWidget {

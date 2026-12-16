@@ -238,6 +238,9 @@ class _VendorBidsViewState extends State<VendorBidsView> {
             key: ValueKey(notice.id),
             notice: notice,
             selected: split && notice.id == _selectedId,
+            bookmark: widget.model.previewRepository == null
+                ? null
+                : _BidBookmark(model: widget.model, notice: notice),
             open: () {
               if (split) {
                 setState(() => _selectedId = notice.id);
@@ -556,6 +559,38 @@ class _VendorBidsViewState extends State<VendorBidsView> {
       ],
     );
   }
+}
+
+class _BidBookmark extends StatelessWidget {
+  const _BidBookmark({required this.model, required this.notice});
+  final WorkspaceController model;
+  final VendorBidNotice notice;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: model,
+    builder: (context, _) {
+      final saved = model.workspace.saved.contains(notice.id);
+      return TextButton.icon(
+        key: ValueKey('bookmark-${notice.id}'),
+        style: TextButton.styleFrom(
+          backgroundColor: saved ? workspaceSelection : null,
+          foregroundColor: saved ? workspaceBlue : _bidNavy,
+        ),
+        icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border, size: 18),
+        label: Text(saved ? '찜 해제' : '찜하기'),
+        onPressed: model.busy
+            ? null
+            : () async {
+                if (!await model.toggleNotice(notice) && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(model.error ?? '찜 상태를 저장하지 못했습니다.')),
+                  );
+                }
+              },
+      );
+    },
+  );
 }
 
 class _BidHeading extends StatelessWidget {

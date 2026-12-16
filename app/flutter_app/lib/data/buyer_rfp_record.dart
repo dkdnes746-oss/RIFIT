@@ -107,3 +107,11 @@ abstract interface class BuyerRfpStore {
   Future<Uint8List> readFile(String id, RfpFile file);
   Future<BuyerRfpRecord> save(BuyerRfpRecord record, List<Uint8List?> files);
 }
+
+abstract interface class EditableBuyerRfpPreviewStore implements BuyerRfpStore {
+  Future<BuyerRfpRecord> saveRegistered(
+    BuyerRfpRecord record,
+    List<Uint8List?> files,
+    DateTime previousUpdate,
+  );
+}

@@ -23,7 +23,11 @@ external JSPromise<JSString?> _read(JSString id);
 external JSPromise<JSUint8Array> _readFile(JSString id, JSString fileId);
 
 @JS('refitRfpReview.save')
-external JSPromise<JSAny?> _save(JSString record, JSArray<JSUint8Array?> files);
+external JSPromise<JSAny?> _save(
+  JSString record,
+  JSArray<JSUint8Array?> files,
+  JSString? previousUpdate,
+);
 
 @JS('refitRfpReview.checkFormat')
 external JSPromise<JSAny?> _checkFormat(JSUint8Array bytes, JSString format);
@@ -44,7 +48,7 @@ Future<bool> rfpPdfHasText(Uint8List bytes) async =>
 
 BuyerRfpStore openBuyerRfpReviewStore() => const _BrowserRfpStore();
 
-class _BrowserRfpStore implements BuyerRfpStore {
+class _BrowserRfpStore implements EditableBuyerRfpPreviewStore {
   const _BrowserRfpStore();
 
   @override
@@ -75,6 +79,21 @@ class _BrowserRfpStore implements BuyerRfpStore {
     await _save(
       jsonEncode(record.toJson()).toJS,
       [for (final bytes in files) bytes?.toJS].toJS,
+      null,
+    ).toDart;
+    return record;
+  }
+
+  @override
+  Future<BuyerRfpRecord> saveRegistered(
+    BuyerRfpRecord record,
+    List<Uint8List?> files,
+    DateTime previousUpdate,
+  ) async {
+    await _save(
+      jsonEncode(record.toJson()).toJS,
+      [for (final bytes in files) bytes?.toJS].toJS,
+      previousUpdate.toUtc().toIso8601String().toJS,
     ).toDart;
     return record;
   }

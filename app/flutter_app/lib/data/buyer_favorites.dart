@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'workspace_preview_storage.dart';
+
 abstract interface class BuyerFavoriteStore {
   Future<Set<String>> load();
   Future<void> save(String companyId, bool saved);
@@ -14,6 +16,25 @@ class MemoryBuyerFavoriteStore implements BuyerFavoriteStore {
   @override
   Future<void> save(String companyId, bool saved) async {
     saved ? _ids.add(companyId) : _ids.remove(companyId);
+  }
+}
+
+class PreviewBuyerFavoriteStore implements BuyerFavoriteStore {
+  const PreviewBuyerFavoriteStore(this.storage);
+
+  final WorkspacePreviewStorage storage;
+
+  @override
+  Future<Set<String>> load() async =>
+      ((await storage.read('favorites'))['ids'] as List? ?? const [])
+          .whereType<String>()
+          .toSet();
+
+  @override
+  Future<void> save(String companyId, bool saved) async {
+    final ids = await load();
+    saved ? ids.add(companyId) : ids.remove(companyId);
+    await storage.write('favorites', {'ids': ids.toList()});
   }
 }
 

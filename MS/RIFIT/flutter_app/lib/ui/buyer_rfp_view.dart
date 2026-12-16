@@ -29,12 +29,14 @@ class BuyerRfpView extends StatefulWidget {
     required this.demo,
     this.recordId,
     this.justSaved = false,
+    this.highlightedRecordId,
   });
   final BuyerRfpStore? store;
   final bool editing;
   final bool demo;
   final String? recordId;
   final bool justSaved;
+  final String? highlightedRecordId;
 
   @override
   State<BuyerRfpView> createState() => _BuyerRfpViewState();
@@ -69,6 +71,10 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
   String? _error;
   String? _status;
   BuyerRfpStore get _store => widget.store!;
+  bool get _editingRegistered =>
+      widget.demo &&
+      _record?.registeredAt != null &&
+      widget.store is EditableBuyerRfpPreviewStore;
 
   @override
   void initState() {
@@ -107,7 +113,10 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
       } else if (!widget.editing) {
         final records = await _store.list();
         if (!mounted) return;
-        _records = records;
+        _records = [
+          ...records.where((row) => row.id == widget.highlightedRecordId),
+          ...records.where((row) => row.id != widget.highlightedRecordId),
+        ];
       }
     } catch (_) {
       if (mounted) _loadError = '저장된 RFP를 불러오지 못했습니다. 다시 시도하세요.';
@@ -300,7 +309,7 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
     });
     String? reading;
     try {
-      if (register) {
+      if (register && !_editingRegistered) {
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
@@ -338,14 +347,29 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
         id: _id,
         title: title,
         updatedAt: DateTime.now(),
-        registeredAt: register ? _registrationAttempt : null,
+        registeredAt:
+            _record?.registeredAt ?? (register ? _registrationAttempt : null),
         version: _record?.version,
         files: [for (final item in valid) item.file!],
       );
-      final savedRecord = await _store.save(record, bytes);
+      final editingRegistered = _editingRegistered;
+      final savedRecord = editingRegistered
+          ? await (_store as EditableBuyerRfpPreviewStore).saveRegistered(
+              record,
+              bytes,
+              _record!.updatedAt,
+            )
+          : await _store.save(record, bytes);
       if (!mounted) return;
       if (register) {
-        context.go('${_detailPath(_id)}?saved=1');
+        context.go(
+          editingRegistered
+              ? '${_detailPath(_id)}?saved=1'
+              : Uri(
+                  path: buyerRfpListPath,
+                  queryParameters: {'registered': _id},
+                ).toString(),
+        );
       } else {
         setState(() {
           _record = savedRecord;
@@ -398,12 +422,13 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
 
   Widget _page(BuildContext context) {
     final isList = !widget.editing && widget.recordId == null;
-    final editing = widget.editing && _record?.registeredAt == null;
+    final editing =
+        widget.editing && (_record?.registeredAt == null || _editingRegistered);
     final record = _record;
     final title = isList
         ? '내 RFP·발주 관리'
         : editing
-        ? 'RFP 등록'
+        ? (_editingRegistered ? 'RFP 수정' : 'RFP 등록')
         : '등록본 다시 열기';
     return PageSurface(
       children: [
@@ -487,6 +512,10 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
           const Divider(height: 1),
           ListTile(
             contentPadding: EdgeInsets.zero,
+            selected: record.id == widget.highlightedRecordId,
+            leading: record.id == widget.highlightedRecordId
+                ? const Icon(Icons.check_circle_outline)
+                : null,
             title: Text(record.title.isEmpty ? '제목 없는 임시저장' : record.title),
             subtitle: Text(
               '${record.registeredAt == null ? '임시저장' : '비공개 등록본'} · 첨부 ${record.files.length}개\n'
@@ -550,14 +579,21 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                OutlinedButton(
-                  onPressed: _busy ? null : () => _save(register: false),
-                  child: const Text('임시저장'),
-                ),
+                if (!_editingRegistered)
+                  OutlinedButton(
+                    onPressed: _busy ? null : () => _save(register: false),
+                    child: const Text('임시저장'),
+                  ),
                 FilledButton.icon(
                   onPressed: _busy ? null : () => _save(register: true),
                   icon: const Icon(Icons.lock_outline, size: 18),
-                  label: Text(_busy ? '처리 중' : '확인 후 등록'),
+                  label: Text(
+                    _busy
+                        ? '처리 중'
+                        : _editingRegistered
+                        ? '수정 저장'
+                        : '확인 후 등록',
+                  ),
                 ),
               ],
             ),
@@ -747,6 +783,12 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
         if (record.registeredAt case final date?)
           Text('등록 시각 ${_rfpDate(date)}'),
         Text('첨부 ${record.files.length}개'),
+        if (_editingRegistered)
+          TextButton.icon(
+            onPressed: () => context.go(_draftPath(record.id)),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: const Text('RFP 수정'),
+          ),
       ],
     ),
   );

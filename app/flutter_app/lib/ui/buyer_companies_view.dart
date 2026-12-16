@@ -36,6 +36,7 @@ class RoleCompanyDashboard extends StatelessWidget {
     this.dartLoading = false,
     this.dartError = false,
     this.publicSourceData = false,
+    this.includePreviewSamples = false,
   });
 
   final String comparePath;
@@ -44,6 +45,7 @@ class RoleCompanyDashboard extends StatelessWidget {
   final bool dartLoading;
   final bool dartError;
   final bool publicSourceData;
+  final bool includePreviewSamples;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +54,7 @@ class RoleCompanyDashboard extends StatelessWidget {
     final hasSearch = query['search'] == '1' || query.containsKey('company');
     final comparisonRoute = comparisonReturnPath(location);
     final comparison =
-        (publicSourceData
+        (publicSourceData && !includePreviewSamples
                 ? const <ComparisonCompany>[]
                 : buyerComparisonCatalog)
             .where((company) => company.id == query['company'])
@@ -61,8 +63,10 @@ class RoleCompanyDashboard extends StatelessWidget {
         .where((item) => item.id == query['company'])
         .firstOrNull;
     final records = {
-      if (!publicSourceData)
+      if (!publicSourceData || includePreviewSamples)
         for (final entry in buyerCompanyCatalog) entry.id: entry,
+      if (includePreviewSamples)
+        for (final entry in buyerComparisonCatalog) entry.id: entry.company,
     };
     for (final profile in profiles) {
       records[profile.id] = BuyerCompanyRecord.fromDart(profile);
@@ -152,11 +156,24 @@ class RoleCompanyDashboard extends StatelessWidget {
               ),
             ),
           ),
-        if ((!publicSourceData && !hasSearch && profiles.isEmpty) ||
+        if ((!hasSearch &&
+                (includePreviewSamples ||
+                    (!publicSourceData && profiles.isEmpty))) ||
             selection?.id == buyerLogisticsCompany.id)
           const BuyerCompanySummary()
         else if (selection?.id == logisticsComparisonA.id)
           BuyerCompanySummary(companyName: selection!.name)
+        else if (selection != null && includePreviewSamples)
+          BuyerCompanySummary(
+            key: ValueKey(selection.id),
+            companyName: selection.name,
+            data: selection.summary,
+            specialty:
+                selection.supplier?.expertise ??
+                comparison?.work.keys.map((field) => field.label).join(' · '),
+            project: selection.supplier?.performance ?? comparison?.project,
+            evidence: selection.supplier?.source,
+          )
         else if (selection != null)
           _OtherCompanySummary(company: selection, comparison: comparison)
         else
@@ -165,7 +182,7 @@ class RoleCompanyDashboard extends StatelessWidget {
             child: _CompanyResults(
               companies: filter
                   .applyTo(
-                    profiles.isNotEmpty
+                    profiles.isNotEmpty && !includePreviewSamples
                         ? profiles.map(BuyerCompanyRecord.fromDart)
                         : records.values,
                   )

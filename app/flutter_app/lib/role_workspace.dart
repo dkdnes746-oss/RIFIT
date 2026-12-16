@@ -15,6 +15,7 @@ import 'data/models.dart';
 import 'data/platform_admin.dart';
 import 'data/public_workspace_repository.dart';
 import 'data/repository.dart';
+import 'data/workspace_preview_storage.dart';
 import 'main.dart' show initializeRepository;
 import 'ui/buyer_assistant_chat.dart';
 import 'ui/buyer_compare_view.dart';
@@ -24,6 +25,7 @@ import 'ui/buyer_rfp_view.dart';
 import 'ui/buyer_showroom_view.dart';
 import 'ui/company_views.dart' show CompareView, RfpEntry;
 import 'ui/platform_admin_view.dart';
+import 'ui/preferences.dart';
 import 'ui/role_views.dart';
 import 'ui/vendor_bids_view.dart';
 import 'ui/vendor_company_deck_view.dart';
@@ -33,10 +35,16 @@ import 'ui/vendor_workspace_view.dart';
 import 'ui/workspace_controller.dart';
 import 'ui/workspace_access_view.dart';
 import 'ui/workspace_design.dart';
+import 'ui/workspace_preview_activity.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const RoleWorkspaceApp());
+  runApp(
+    const RoleWorkspaceApp(
+      workflowPreview: bool.fromEnvironment('REFIT_WORKFLOW_PREVIEW'),
+      hostedWorkflow: bool.fromEnvironment('REFIT_HOSTED_WORKFLOW'),
+    ),
+  );
 }
 
 const navy = Color(0xFF17365D);
@@ -55,6 +63,8 @@ enum WorkMenu {
   rfp(CompanyRole.buyer, 'RFP등록', Icons.assignment_outlined),
   showroom(CompanyRole.buyer, buyerShowroomLabel, Icons.storefront_outlined),
   consulting(CompanyRole.buyer, 'BPO Consulting', Icons.forum_outlined),
+  contracts(CompanyRole.buyer, '계약·후기', Icons.rate_review_outlined),
+  buyerCommunity(CompanyRole.buyer, '커뮤니티', Icons.forum_outlined),
   bids(CompanyRole.vendor, '입찰 공고', Icons.list_alt_outlined),
   inbox(CompanyRole.vendor, 'Workspace', Icons.inventory_2_outlined),
   history(CompanyRole.vendor, '입찰 이력', Icons.history_outlined),
@@ -64,7 +74,8 @@ enum WorkMenu {
     CompanyRole.vendor,
     vendorCompanyDeckLabel,
     Icons.slideshow_outlined,
-  );
+  ),
+  vendorCommunity(CompanyRole.vendor, '커뮤니티', Icons.forum_outlined);
 
   const WorkMenu(this.role, this.label, this.icon);
   final CompanyRole role;
@@ -99,9 +110,13 @@ class RoleWorkspaceApp extends StatefulWidget {
     this.repository = initializeRepository,
     this.entryConfig = readEntryConfig,
     this.publishedRepository = PublicWorkspaceRepository.new,
+    this.workflowPreview = false,
+    this.hostedWorkflow = false,
   });
   final Future<RifitRepository> Function() repository;
   final Future<EntryConfig> Function() entryConfig;
+  final bool workflowPreview;
+  final bool hostedWorkflow;
   final PublicWorkspaceRepository Function({required CompanyRole role})
   publishedRepository;
 
@@ -113,11 +128,13 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
   WorkspaceController? _live;
   WorkspaceController? _sample;
   WorkspaceController? _publicBidModel;
+  static const _previewRoleKey = 'rifit-blue-workspace-preview-role';
   WorkspaceController? _inspection;
   String? _inspectionId;
   final _modelsChanged = ValueNotifier<int>(0);
   bool _unavailable = false;
   EntryConfig _entryConfig = const EntryConfig();
+  bool get _workflowEnabled => widget.workflowPreview || widget.hostedWorkflow;
   late final GoRouter _router = GoRouter(
     initialLocation: '/login',
     redirect: (_, state) {
@@ -197,10 +214,36 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     widget.entryConfig().then((config) {
       if (mounted && (config.showSampleEntries || config.publicRolePreview)) {
         _entryConfig = config;
+        if (_workflowEnabled) {
+          final uri = _router.routeInformationProvider.value.uri;
+          if (!const {
+                '/',
+                '/login',
+                '/signup',
+                '/sample',
+                '/invite',
+                '/admin',
+                '/register-company',
+              }.contains(uri.path) &&
+              !uri.queryParameters.containsKey('invite') &&
+              uri.queryParameters['method'] != 'google') {
+            try {
+              final role = parseRole(readVendorSmsPreview(_previewRoleKey));
+              if (role != null && _sample == null) {
+                _sample = _sampleModel(
+                  role,
+                  publicData: config.publicSourceData,
+                );
+              }
+            } catch (_) {
+              // Browser restrictions can disable storage without affecting login.
+            }
+          }
+        }
         _modelsChanged.value++;
       }
     });
-    if (!_rfpReviewBuild) _connect();
+    if (!_rfpReviewBuild && !widget.workflowPreview) _connect();
   }
 
   late final _repository = widget.repository();
@@ -336,8 +379,18 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
   void _clearSample() {
     final previous = _sample;
     _sample = null;
+    _rememberPreviewRole(null);
     if (previous != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
+    }
+  }
+
+  void _rememberPreviewRole(CompanyRole? role) {
+    if (!_workflowEnabled) return;
+    try {
+      writeVendorSmsPreview(_previewRoleKey, role?.name ?? '');
+    } catch (_) {
+      // Preview sessions can still run when the browser disables local storage.
     }
   }
 
@@ -353,17 +406,13 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     final previous = _sample;
     if (previous?.organization?.role != role ||
         previous?.isPublicPreview != publicData) {
-      _sample = WorkspaceController(
-        publicData
-            ? widget.publishedRepository(role: role)
-            : DemoRepository(role: role),
-        prefetchBids: role == CompanyRole.vendor,
-      );
+      _sample = _sampleModel(role, publicData: publicData);
       _modelsChanged.value++;
       if (previous != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
       }
     }
+    _rememberPreviewRole(role);
     final uri = origin ?? _router.routeInformationProvider.value.uri;
     if (publicData &&
         role == CompanyRole.vendor &&
@@ -405,7 +454,27 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     _router.go(
       resumeBuyerEntry || resumeVendorEntry
           ? uri.toString()
+          : _workflowEnabled && role == CompanyRole.vendor
+          ? WorkMenu.bids.path
           : WorkMenu.first(role).path,
+    );
+  }
+
+  WorkspaceController _sampleModel(
+    CompanyRole role, {
+    required bool publicData,
+  }) {
+    final storage = _workflowEnabled ? WorkspacePreviewStorage(role) : null;
+    return WorkspaceController(
+      publicData
+          ? (storage == null
+                ? widget.publishedRepository(role: role)
+                : PublicWorkspaceRepository(
+                    role: role,
+                    previewStorage: storage,
+                  ))
+          : DemoRepository(role: role, previewStorage: storage),
+      prefetchBids: role == CompanyRole.vendor,
     );
   }
 
@@ -420,6 +489,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     } else if (await _live?.signOut() != true || !mounted) {
       return;
     }
+    _rememberPreviewRole(null);
     _router.go('/login');
   }
 
@@ -508,9 +578,9 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
         ? (_sample?.isPublicPreview == true &&
                   _sample?.organization?.role != CompanyRole.buyer
               ? _sample
-              : _publicBidModel ??= WorkspaceController(
-                  widget.publishedRepository(role: CompanyRole.vendor),
-                  prefetchBids: false,
+              : _publicBidModel ??= _sampleModel(
+                  CompanyRole.vendor,
+                  publicData: true,
                 ))
         : accessRoutes.contains(routePath)
         ? _live
@@ -648,6 +718,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
             dartError: snapshot.hasError,
             dartLoading: snapshot.connectionState == ConnectionState.waiting,
             publicSourceData: model.isPublicPreview,
+            includePreviewSamples: model.previewRepository != null,
           ),
         ),
         WorkMenu.compare => FutureBuilder<List<DartCompanyProfile>>(
@@ -658,6 +729,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
             favorites: model.buyerFavorites,
             recommendation: state.uri.path == comparisonRecommendationPath,
             publicSourceData: model.isPublicPreview,
+            includePreviewSamples: model.previewRepository != null,
             profiles: snapshot.data ?? const [],
             dartError: snapshot.hasError,
             dartAccess: model.repository is DartCompanyRepository
@@ -684,8 +756,24 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
                       state.uri.path.endsWith('/edit'),
                   recordId: state.pathParameters['rfpId'],
                   justSaved: state.uri.queryParameters['saved'] == '1',
+                  highlightedRecordId: state.uri.queryParameters['registered'],
                 ),
         WorkMenu.consulting => RoleConsulting(model: model),
+        WorkMenu.contracts => switch (model.previewRepository?.previewStorage) {
+          final WorkspacePreviewStorage storage => WorkspaceContractReviews(
+            storage: storage,
+          ),
+          null => const Center(child: Text('계약·후기는 체험용 미리보기에서 제공됩니다.')),
+        },
+        WorkMenu.buyerCommunity || WorkMenu.vendorCommunity =>
+          switch (model.previewRepository?.previewStorage) {
+            final WorkspacePreviewStorage storage => WorkspaceCommunity(
+              key: ValueKey(menu),
+              role: menu.role,
+              storage: storage,
+            ),
+            null => const Center(child: Text('업무 커뮤니티는 체험용 미리보기에서 제공됩니다.')),
+          },
         WorkMenu.inbox ||
         WorkMenu.history => switch (state.pathParameters['id']) {
           'new' => VendorNewPreparation(model: model, back: vendorProgressPath),
@@ -714,6 +802,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
                 : VendorProgressView(
                     key: ValueKey((model, model.organization!.id, 'progress')),
                     model: model,
+                    initialId: state.uri.queryParameters['selected'],
                   ),
         },
         WorkMenu.bids => switch (state.pathParameters['bidId']) {
@@ -888,6 +977,8 @@ class _WorkShell extends StatefulWidget {
 class _WorkShellState extends State<_WorkShell> {
   final _scaffold = GlobalKey<ScaffoldState>();
   final _launch = FocusNode();
+  late bool _comparisonExpanded = widget.selected == WorkMenu.compare;
+  bool _workspaceExpanded = true;
 
   @override
   void dispose() {
@@ -1024,7 +1115,13 @@ class _WorkShellState extends State<_WorkShell> {
           (menu) =>
               menu.role == organization.role &&
               menu != WorkMenu.history &&
-              menu != WorkMenu.alerts,
+              menu != WorkMenu.alerts &&
+              (model.previewRepository != null ||
+                  !const {
+                    WorkMenu.contracts,
+                    WorkMenu.buyerCommunity,
+                    WorkMenu.vendorCommunity,
+                  }.contains(menu)),
         )) ...[
           ListTile(
             key: ValueKey('role-menu-${menu.name}'),
@@ -1037,54 +1134,107 @@ class _WorkShellState extends State<_WorkShell> {
                 menu != WorkMenu.inbox,
             leading: Icon(menu.icon, size: 20),
             title: Text(menu.label),
-            onTap: () => navigate(navContext, menu.path),
+            trailing: model.previewRepository == null
+                ? null
+                : switch (menu) {
+                    WorkMenu.compare => Icon(
+                      _comparisonExpanded
+                          ? Icons.expand_less
+                          : Icons.expand_more,
+                    ),
+                    WorkMenu.inbox => Icon(
+                      _workspaceExpanded
+                          ? Icons.expand_less
+                          : Icons.expand_more,
+                    ),
+                    _ => null,
+                  },
+            onTap: () {
+              if (model.previewRepository != null && menu == WorkMenu.inbox) {
+                setState(() => _workspaceExpanded = !_workspaceExpanded);
+              } else if (model.previewRepository != null &&
+                  menu == WorkMenu.compare) {
+                setState(() => _comparisonExpanded = !_comparisonExpanded);
+                if (_comparisonExpanded && selected != WorkMenu.compare)
+                  navigate(navContext, menu.path);
+              } else {
+                navigate(navContext, menu.path);
+              }
+            },
           ),
           if (menu == WorkMenu.inbox)
-            for (final (label, path, active) in [
-              ('RFP 진행 현황', vendorProgressPath, selected == WorkMenu.inbox),
-              ('입찰 이력', vendorHistoryPath, selected == WorkMenu.history),
-            ])
-              Padding(
-                padding: const EdgeInsets.only(left: 18),
-                child: ListTile(
-                  key: ValueKey(path),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  selected: active,
-                  minLeadingWidth: 20,
-                  leading: const Icon(Icons.chevron_right, size: 16),
-                  title: Text(label, style: const TextStyle(fontSize: 14)),
-                  onTap: () => navigate(navContext, path),
-                ),
-              ),
+            AnimatedSize(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              alignment: Alignment.topCenter,
+              child: _workspaceExpanded || model.previewRepository == null
+                  ? Column(
+                      children: [
+                        for (final (label, path, active) in [
+                          (
+                            'RFP 진행 현황',
+                            vendorProgressPath,
+                            selected == WorkMenu.inbox,
+                          ),
+                          (
+                            '입찰 이력',
+                            vendorHistoryPath,
+                            selected == WorkMenu.history,
+                          ),
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(left: 18),
+                            child: ListTile(
+                              key: ValueKey(path),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              selected: active,
+                              minLeadingWidth: 20,
+                              leading: const Icon(
+                                Icons.chevron_right,
+                                size: 16,
+                              ),
+                              title: Text(
+                                label,
+                                style: const TextStyle(fontSize: 14),
+                              ),
+                              onTap: () => navigate(navContext, path),
+                            ),
+                          ),
+                      ],
+                    )
+                  : const SizedBox.shrink(),
+            ),
           if (menu == WorkMenu.compare)
-            for (final (label, path, active) in [
-              (
-                comparisonDirectLabel,
-                comparisonDirectPath,
-                !widget.comparisonRecommendation,
-              ),
-              (
-                comparisonRecommendationLabel,
-                comparisonRecommendationPath,
-                widget.comparisonRecommendation,
-              ),
-            ])
-              Padding(
-                padding: const EdgeInsets.only(left: 18),
-                child: ListTile(
-                  key: ValueKey(path),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  selected: selected == WorkMenu.compare && active,
-                  minLeadingWidth: 20,
-                  leading: const Icon(Icons.chevron_right, size: 16),
-                  title: Text(label, style: const TextStyle(fontSize: 14)),
-                  onTap: () => navigate(navContext, path),
+            if (_comparisonExpanded || model.previewRepository == null)
+              for (final (label, path, active) in [
+                (
+                  comparisonDirectLabel,
+                  comparisonDirectPath,
+                  !widget.comparisonRecommendation,
                 ),
-              ),
+                (
+                  comparisonRecommendationLabel,
+                  comparisonRecommendationPath,
+                  widget.comparisonRecommendation,
+                ),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(left: 18),
+                  child: ListTile(
+                    key: ValueKey(path),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    selected: selected == WorkMenu.compare && active,
+                    minLeadingWidth: 20,
+                    leading: const Icon(Icons.chevron_right, size: 16),
+                    title: Text(label, style: const TextStyle(fontSize: 14)),
+                    onTap: () => navigate(navContext, path),
+                  ),
+                ),
         ],
         const Divider(height: 24, color: Color(0xFF496682)),
         if (widget.onAdmin != null && !widget.inspection)

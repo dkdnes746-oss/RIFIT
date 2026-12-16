@@ -21,11 +21,20 @@ class BuyerCompanySummary extends StatelessWidget {
   const BuyerCompanySummary({
     super.key,
     this.companyName = buyerSampleCompanyName,
+    this.data,
+    this.specialty,
+    this.project,
+    this.evidence,
   });
   final String companyName;
+  final CompanySummaryData? data;
+  final String? specialty;
+  final String? project;
+  final String? evidence;
 
   @override
   Widget build(BuildContext context) {
+    if (data case final summary?) return _company(context, summary);
     final years = companySummarySample.years;
     final latest = years.last;
     final previous = years[years.length - 2];
@@ -111,8 +120,7 @@ class BuyerCompanySummary extends StatelessWidget {
             _buyerHeading('종합 의견'),
             const SizedBox(height: 6),
             Text(
-              '물류 운영 매출은 ${summaryNumber(buyerSampleLogisticsRevenue)}억 원으로 전사 매출의 $shareLabel를 차지합니다. '
-              '대표 사례는 물류센터 2곳에서 입고 검수·피킹·포장을 12개월간 수행한 건입니다.',
+              '물류 운영 매출은 ${summaryNumber(buyerSampleLogisticsRevenue)}억 원으로 전사 매출의 $shareLabel를 차지합니다.',
             ),
             const SizedBox(height: 4),
             const Text.rich(
@@ -147,6 +155,73 @@ class BuyerCompanySummary extends StatelessWidget {
       },
     );
   }
+
+  Widget _company(BuildContext context, CompanySummaryData summary) {
+    final years = summary.years;
+    final latest = years.lastOrNull;
+    final previous = years.length >= 2 ? years[years.length - 2] : null;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final narrow = box.maxWidth < 670;
+        final metrics = [
+          for (final metric in _buyerMetrics)
+            _BuyerKpi(
+              label: metric.label,
+              unit: metric.unit,
+              value: latest == null ? null : metric.select(latest),
+              previous: previous == null ? null : metric.select(previous),
+            ),
+        ];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _BuyerSummaryHeader(companyName, specialty: specialty),
+            const SizedBox(height: 22),
+            _buyerHeading(latest == null ? '핵심 재무' : '${latest.year}년 핵심 재무'),
+            const SizedBox(height: 10),
+            if (narrow)
+              _buyerCard(child: Column(children: metrics))
+            else
+              Row(
+                children: [
+                  for (final (index, metric) in metrics.indexed) ...[
+                    if (index > 0) const SizedBox(width: 16),
+                    Expanded(child: _buyerCard(child: metric)),
+                  ],
+                ],
+              ),
+            if (years.where((year) => year.revenue != null).length > 1) ...[
+              const SizedBox(height: 16),
+              _CompanyTrendChart(
+                title: '매출액 추이',
+                immediate: true,
+                data: [
+                  for (final year in years)
+                    (year: year.year, value: year.revenue),
+                ],
+                kind: _TrendKind.revenue,
+              ),
+            ],
+            const SizedBox(height: 22),
+            _buyerHeading('종합 의견'),
+            Text(summary.assessmentDetail ?? '종합 의견 · 미확인'),
+            ExpansionTile(
+              key: PageStorageKey('summary-cases-$companyName'),
+              initiallyExpanded: true,
+              title: const Text('대표 수행 사례'),
+              childrenPadding: const EdgeInsets.fromLTRB(16, 2, 16, 14),
+              expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [Text(project?.isNotEmpty == true ? project! : '미확인')],
+            ),
+            if (years.isNotEmpty)
+              _BuyerFinancialDetails(years: years, narrow: narrow),
+            Text('확인 근거 · ${evidence?.isNotEmpty == true ? evidence! : '미확인'}'),
+            const Text('재무와 운영 정보는 체험용 가상 데이터입니다.'),
+          ],
+        );
+      },
+    );
+  }
 }
 
 Widget _buyerHeading(String text) => Semantics(
@@ -168,8 +243,9 @@ Widget _buyerCard({
 }) => Container(decoration: summaryCard(), padding: padding, child: child);
 
 class _BuyerSummaryHeader extends StatelessWidget {
-  const _BuyerSummaryHeader(this.companyName);
+  const _BuyerSummaryHeader(this.companyName, {this.specialty = '물류 운영 아웃소싱'});
   final String companyName;
+  final String? specialty;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -199,9 +275,9 @@ class _BuyerSummaryHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 5),
-            const Text(
-              '주력 업무 · 물류 운영 아웃소싱',
-              style: TextStyle(color: summarySecondary),
+            Text(
+              '주력 업무 · ${specialty?.isNotEmpty == true ? specialty! : '미확인'}',
+              style: const TextStyle(color: summarySecondary),
             ),
           ],
         ),
@@ -221,18 +297,24 @@ class _BuyerKpi extends StatelessWidget {
 
   final String label;
   final String unit;
-  final double value;
-  final double previous;
+  final double? value;
+  final double? previous;
 
   @override
   Widget build(BuildContext context) {
-    final change = unit == '%'
-        ? value - previous
-        : (value - previous) / previous * 100;
-    final sign = change < 0 ? '−' : '+';
+    final current = value;
+    final prior = previous;
+    final change =
+        current == null || prior == null || (unit != '%' && prior == 0)
+        ? null
+        : unit == '%'
+        ? current - prior
+        : (current - prior) / prior * 100;
+    final decrease = change != null && change < 0;
+    final sign = decrease ? '−' : '+';
     final direction = unit == '%'
         ? '상승'
-        : change < 0
+        : decrease
         ? '감소'
         : '증가';
     return Padding(
@@ -266,7 +348,7 @@ class _BuyerKpi extends StatelessWidget {
                       ),
                     ),
                     TextSpan(
-                      text: ' $unit',
+                      text: value == null ? '' : ' $unit',
                       style: const TextStyle(
                         color: navy,
                         fontWeight: FontWeight.w600,
@@ -275,14 +357,15 @@ class _BuyerKpi extends StatelessWidget {
                   ],
                 ),
               ),
-              Text(
-                '$sign${change.abs().toStringAsFixed(2)}${unit == '%' ? '%p' : '%'} $direction',
-                style: TextStyle(
-                  color: change < 0 ? _buyerAttention : const Color(0xFF244E91),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+              if (change != null)
+                Text(
+                  '$sign${change.abs().toStringAsFixed(2)}${unit == '%' ? '%p' : '%'} $direction',
+                  style: TextStyle(
+                    color: decrease ? _buyerAttention : const Color(0xFF244E91),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
             ],
           ),
         ],
@@ -469,12 +552,12 @@ class _BuyerSampleDetails extends StatelessWidget {
     childrenPadding: EdgeInsets.fromLTRB(16, 4, 16, 16),
     children: [
       Text(
-        '물류센터 운영 지원 · 입고 검수·피킹·포장',
+        '물류센터 2곳에서 12개월간 입고 검수·피킹·포장 수행',
         style: TextStyle(fontWeight: FontWeight.w700),
       ),
       SizedBox(height: 8),
       Text('가상 고객사'),
-      Text('예시커머스(대표 사례) · 입고 검수·피킹·포장'),
+      Text('예시커머스 · 대표 사례'),
       Text('샘플리테일 · 매장 출고·반품 처리'),
       Text('데모유통 · 재고 관리·출고 검수'),
       SizedBox(height: 8),
@@ -508,9 +591,11 @@ class _BuyerFinancialDetails extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w700, color: navy),
           ),
           for (final metric in _buyerMetrics)
-            Text(
-              '${metric.label} · ${_buyerNumber(metric.select(year), metric.unit)} ${metric.unit}',
-            ),
+            Text(switch (metric.select(year)) {
+              null => '${metric.label} · 미확인',
+              final value =>
+                '${metric.label} · ${_buyerNumber(value, metric.unit)} ${metric.unit}',
+            }),
           const SizedBox(height: 10),
         ]
       else

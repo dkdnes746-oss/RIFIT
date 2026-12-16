@@ -17,7 +17,7 @@ class BuyerRfpDocument extends StatefulWidget {
 }
 
 class _BuyerRfpDocumentState extends State<BuyerRfpDocument> {
-  late final Future<Uint8List> _bytes = widget.read();
+  late Future<Uint8List> _bytes = widget.read();
   int _page = 1;
   int _sheet = 0;
   late Future<Map<String, dynamic>> _content = _render();
@@ -109,10 +109,22 @@ class _BuyerRfpDocumentState extends State<BuyerRfpDocument> {
                     color: theme.colorScheme.errorContainer,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Text(
-                      '미리보기를 열 수 없습니다. 손상되었거나 암호로 보호된 파일일 수 있습니다. 원본 다운로드로 파일을 확인하세요.',
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          '미리보기를 열 수 없습니다. 손상되었거나 암호로 보호된 파일일 수 있습니다. 원본 다운로드로 파일을 확인하세요.',
+                        ),
+                        TextButton(
+                          onPressed: () => setState(() {
+                            _bytes = widget.read();
+                            _content = _render();
+                          }),
+                          child: const Text('다시 불러오기'),
+                        ),
+                      ],
                     ),
                   ),
                 );

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/buyer_rfp_record.dart';
 import '../data/models.dart';
 import '../data/vendor_workspace.dart';
+import '../data/vendor_bids.dart';
 import 'app.dart' show PageHeading, PageSurface, Panel;
 import 'buyer_rfp_browser.dart';
 import 'buyer_rfp_document.dart';
@@ -149,6 +150,46 @@ class _VendorNewPreparationState extends State<VendorNewPreparation> {
   String? _id;
   String? _error;
   bool _saving = false;
+  VendorBidNotice? _fromNotice;
+
+  Future<void> _pickBookmark() async {
+    try {
+      final items = await widget.model.previewRepository!.bookmarkedNotices();
+      if (!mounted) return;
+      final chosen = await showDialog<VendorBidNotice>(
+        context: context,
+        builder: (dialog) => SimpleDialog(
+          title: const Text('찜한 공고 불러오기'),
+          children: [
+            if (items.isEmpty)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(24, 8, 24, 16),
+                child: Text('불러올 수 있는 찜한 공고가 없습니다.'),
+              ),
+            for (final notice in items)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(dialog, notice),
+                child: Text(notice.title),
+              ),
+          ],
+        ),
+      );
+      if (chosen == null || !mounted) return;
+      if (widget.model.archiveById(chosen.id) != null) {
+        context.go(vendorArchivePath(chosen.id));
+        return;
+      }
+      setState(() {
+        _fromNotice = chosen;
+        _title.text = chosen.title;
+        _agency.text = chosen.agency;
+        _deadline = chosen.deadline;
+        _error = null;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _error = '찜한 공고를 불러오지 못했습니다.');
+    }
+  }
 
   @override
   void dispose() {
@@ -186,18 +227,25 @@ class _VendorNewPreparationState extends State<VendorNewPreparation> {
     });
     try {
       final model = widget.model;
-      final id = _id ?? await model.newArchive(title);
+      final notice = _fromNotice;
+      final id =
+          _id ??
+          (notice == null
+              ? await model.newArchive(title)
+              : await model.prepareBookmarkedNotice(notice));
       if (!mounted) return;
       if (id == null) {
         setState(() => _error = model.error);
         return;
       }
       _id = id;
-      final ok = await model.updateVendorWorkflow(id, 'settings', {
-        'agency': _agency.text.trim(),
-        'deadline': _deadline?.toUtc().toIso8601String(),
-        'phase': 'initial',
-      });
+      final ok =
+          notice != null ||
+          await model.updateVendorWorkflow(id, 'settings', {
+            'agency': _agency.text.trim(),
+            'deadline': _deadline?.toUtc().toIso8601String(),
+            'phase': 'initial',
+          });
       if (!mounted) return;
       if (!ok) {
         setState(() => _error = model.error);
@@ -212,7 +260,14 @@ class _VendorNewPreparationState extends State<VendorNewPreparation> {
       if (_pending.every(
         (file) => file.saved != null && file.message == null,
       )) {
-        context.go(vendorArchivePath(id));
+        context.go(
+          model.previewRepository == null
+              ? vendorArchivePath(id)
+              : Uri(
+                  path: widget.back,
+                  queryParameters: {'selected': id},
+                ).toString(),
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -235,24 +290,44 @@ class _VendorNewPreparationState extends State<VendorNewPreparation> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (widget.model.previewRepository != null) ...[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: _saving || _id != null ? null : _pickBookmark,
+                  icon: const Icon(Icons.bookmark_outline),
+                  label: const Text('찜한 공고 불러오기'),
+                ),
+              ),
+              if (_fromNotice case final notice?)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    notice.requiredDocuments.isEmpty
+                        ? '공고에 구비서류 목록이 없습니다. 업무함에서 직접 추가할 수 있습니다.'
+                        : '구비서류 ${notice.requiredDocuments.length}건 · ${notice.requiredDocuments.join(' · ')}',
+                  ),
+                ),
+              const SizedBox(height: 8),
+            ],
             TextField(
               controller: _title,
               maxLength: 120,
-              enabled: !_saving && _id == null,
+              enabled: !_saving && _id == null && _fromNotice == null,
               decoration: const InputDecoration(labelText: '공고명'),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: _agency,
               maxLength: 130,
-              enabled: !_saving,
+              enabled: !_saving && _fromNotice == null,
               decoration: const InputDecoration(labelText: '발주처'),
             ),
             const SizedBox(height: 8),
             RfpDateField(
               label: '다음 제출 기한',
               value: _deadline,
-              enabled: !_saving,
+              enabled: !_saving && _fromNotice == null,
               onChanged: (value) => setState(() => _deadline = value),
             ),
             const SizedBox(height: 18),

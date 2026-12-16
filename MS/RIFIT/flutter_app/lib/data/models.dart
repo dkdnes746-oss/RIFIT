@@ -268,6 +268,24 @@ class Archive {
   final Json workflow;
   final List<Json> submissionVersions;
 
+  Json toJson() => {
+    'title': title,
+    'requirements': requirements.map((item) => item.toJson()).toList(),
+    'files': files.map((file) => file.toJson()).toList(),
+    'assigneeName': assignee,
+    'assignments': [
+      for (final item in assignments)
+        {
+          'name': item.name,
+          'date': item.date.toIso8601String(),
+          'previous': item.previous,
+        },
+    ],
+    'submittedAt': submittedAt?.toIso8601String(),
+    'workflow': workflow,
+    'submissionVersions': submissionVersions,
+  };
+
   Archive withPlanning({
     Json? plan,
     List<Requirement>? requirements,

@@ -8,9 +8,10 @@ import 'vendor_bids.dart';
 import 'vendor_workspace.dart';
 import 'vendor_workspace_demo.dart';
 import 'repository.dart';
+import 'workspace_preview_storage.dart';
 
 class DemoRepository implements RifitRepository {
-  DemoRepository({CompanyRole role = CompanyRole.vendor}) {
+  DemoRepository({CompanyRole role = CompanyRole.vendor, this.previewStorage}) {
     _organization = _makeOrg('리핏 예시 워크스페이스', role);
     if (role == CompanyRole.vendor) _opened.addAll(vendorWorkspaceSamples());
   }
@@ -40,6 +41,124 @@ class DemoRepository implements RifitRepository {
   ];
   final _sessions = StreamController<String?>.broadcast();
   final _saved = <String>{};
+  final _bookmarkedKinds = <String, BidKind>{};
+  final WorkspacePreviewStorage? previewStorage;
+  late final Future<void> _restored = _restoreWorkspace();
+
+  Future<void> _restoreWorkspace() async {
+    final storage = previewStorage;
+    if (storage == null || _organization.role != CompanyRole.vendor) return;
+    final saved = await storage.read('bids');
+    final bookmarks = saved['bookmarks'] as Map? ?? const {};
+    for (final entry in bookmarks.entries) {
+      final kind = BidKind.values
+          .where((kind) => kind.name == entry.value)
+          .firstOrNull;
+      if (entry.key is String && kind != null)
+        _bookmarkedKinds[entry.key as String] = kind;
+    }
+    _saved.addAll(_bookmarkedKinds.keys);
+    final archives = await storage.read('archives');
+    for (final entry in archives.entries) {
+      _opened[entry.key] = Archive.fromJson(
+        entry.key,
+        Map<String, dynamic>.from(entry.value as Map),
+      );
+    }
+  }
+
+  Future<void> _saveArchive(
+    Archive next, {
+    String? filePath,
+    Uint8List? bytes,
+  }) async {
+    final storage = previewStorage;
+    if (storage != null && _organization.role == CompanyRole.vendor) {
+      await storage.write(
+        'archives',
+        {
+          for (final archive in _opened.values)
+            if (archive.id != next.id) archive.id: archive.toJson(),
+          next.id: next.toJson(),
+        },
+        filePath: filePath,
+        bytes: bytes,
+      );
+    }
+    _opened[next.id] = next;
+  }
+
+  Future<void> saveNotice(VendorBidNotice notice, bool saved) =>
+      _saveBookmark(notice.id, notice.kind, saved);
+
+  Future<void> _saveBookmark(String id, BidKind kind, bool saved) async {
+    _requireVendor();
+    await _restored;
+    final next = {..._bookmarkedKinds};
+    if (saved) {
+      next[id] = kind;
+    } else {
+      next.remove(id);
+    }
+    await previewStorage?.write('bids', {
+      'bookmarks': next.map((id, kind) => MapEntry(id, kind.name)),
+    });
+    _bookmarkedKinds
+      ..clear()
+      ..addAll(next);
+    saved ? _saved.add(id) : _saved.remove(id);
+  }
+
+  Future<List<VendorBidNotice>> bookmarkedNotices() async {
+    _requireVendor();
+    await _restored;
+    final notices = <VendorBidNotice>[];
+    for (final entry in _bookmarkedKinds.entries) {
+      try {
+        notices.add(await vendorBidDetail(entry.value, entry.key));
+      } on WorkspaceException {
+        // A removed notice stays bookmarked, but cannot be opened or imported.
+      }
+    }
+    return notices;
+  }
+
+  Future<String> prepareNotice(VendorBidNotice notice) async {
+    _requireVendor();
+    await _restored;
+    final existing = _opened[notice.id];
+    if (existing != null) return existing.id;
+    final reference = [
+      notice.sample ? '체험용 공고의 구비서류' : '공고의 제출서류',
+      if (notice.number case final number?) number,
+    ].join(' · ');
+    await _saveArchive(
+      Archive(
+        id: notice.id,
+        title: notice.title,
+        requirements: [
+          for (final (index, title) in notice.requiredDocuments.indexed)
+            workspaceRequirement('notice-$index', title, {
+              'phase': 'initial',
+              'obligation': 'required',
+              'method': 'upload',
+              'state': 'missing',
+              'sourceRef': reference,
+              'deadline': notice.deadline?.toUtc().toIso8601String(),
+            }),
+        ],
+        workflow: {
+          'agency': notice.agency,
+          'bidId': notice.id,
+          'deadline': notice.deadline?.toUtc().toIso8601String(),
+          'phase': 'initial',
+          'confirmed': false,
+        },
+      ),
+    );
+    return notice.id;
+  }
+
   final _alerts = <BidKind>{BidKind.public};
   final _opened = <String, Archive>{
     'logistics': Archive(
@@ -229,18 +348,23 @@ class DemoRepository implements RifitRepository {
   }
 
   @override
-  Future<WorkspaceData> loadWorkspace() async => _signedIn
-      ? WorkspaceData(
-          organization: _organization,
-          saved: Set.unmodifiable(_saved),
-          archives: _organization.role == CompanyRole.vendor
-              ? List.unmodifiable(_opened.values)
-              : const [],
-          alertKinds: Set.unmodifiable(_alerts),
-        )
-      : const WorkspaceData();
+  Future<WorkspaceData> loadWorkspace() async {
+    await _restored;
+    return _signedIn
+        ? WorkspaceData(
+            organization: _organization,
+            saved: Set.unmodifiable(_saved),
+            archives: _organization.role == CompanyRole.vendor
+                ? List.unmodifiable(_opened.values)
+                : const [],
+            alertKinds: Set.unmodifiable(_alerts),
+          )
+        : const WorkspaceData();
+  }
+
   @override
   Future<Archive> loadArchive(String orgId, String archiveId) async {
+    await _restored;
     final archive = _opened[archiveId];
     if (orgId != _organization.id || archive == null || !_signedIn) {
       throw const WorkspaceException('입찰 보관함을 찾을 수 없습니다.');
@@ -289,6 +413,7 @@ class DemoRepository implements RifitRepository {
 
   @override
   Future<void> saveBid(Bid bid, bool saved) async {
+    if (previewStorage != null) return _saveBookmark(bid.id, bid.kind, saved);
     if (saved) {
       _saved.add(bid.id);
     } else {
@@ -298,9 +423,10 @@ class DemoRepository implements RifitRepository {
 
   @override
   Future<void> createArchive(Bid bid, {bool workspace = false}) async {
-    _opened.putIfAbsent(
-      bid.id,
-      () => Archive(
+    await _restored;
+    if (_opened.containsKey(bid.id)) return;
+    await _saveArchive(
+      Archive(
         id: bid.id,
         title: bid.title,
         workflow: workspace
@@ -317,8 +443,9 @@ class DemoRepository implements RifitRepository {
 
   @override
   Future<String> createManualArchive(String title) async {
+    await _restored;
     final id = 'manual-${DateTime.now().microsecondsSinceEpoch}';
-    _opened[id] = Archive(id: id, title: title);
+    await _saveArchive(Archive(id: id, title: title));
     return id;
   }
 
@@ -335,7 +462,7 @@ class DemoRepository implements RifitRepository {
     } else {
       items[at] = requirement;
     }
-    _opened[archiveId] = archive.withRequirements(items);
+    await _saveArchive(archive.withRequirements(items));
   }
 
   @override
@@ -365,6 +492,7 @@ class DemoRepository implements RifitRepository {
   @override
   Future<List<Archive>> loadVendorHistory(String orgId) async {
     _requireVendor();
+    await _restored;
     if (orgId != _organization.id) {
       throw const WorkspaceException('열람할 수 없는 회사입니다.');
     }
@@ -379,7 +507,7 @@ class DemoRepository implements RifitRepository {
   ) async {
     _requireVendor();
     final archive = await loadArchive(_organization.id, archiveId);
-    _opened[archiveId] = changeDemoWorkflow(archive, action, input);
+    await _saveArchive(changeDemoWorkflow(archive, action, input));
   }
 
   @override
@@ -409,14 +537,19 @@ class DemoRepository implements RifitRepository {
       uploadedAt: now,
       readingIssue: readingIssue,
     );
-    _uploads[path] = Uint8List.fromList(bytes);
-    _opened[archiveId] = archive
-        .withFile(file)
-        .withPlanning(
-          plan: kind == FileKind.rfp
-              ? {...archive.workflow, 'confirmed': false}
-              : archive.workflow,
-        );
+    final binary = Uint8List.fromList(bytes);
+    await _saveArchive(
+      archive
+          .withFile(file)
+          .withPlanning(
+            plan: kind == FileKind.rfp
+                ? {...archive.workflow, 'confirmed': false}
+                : archive.workflow,
+          ),
+      filePath: path,
+      bytes: binary,
+    );
+    if (previewStorage == null) _uploads[path] = binary;
     return file;
   }
 
@@ -437,6 +570,16 @@ class DemoRepository implements RifitRepository {
       }
       final bytes = await rootBundle.load('assets/rfp/review-example.pdf');
       return bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes);
+    }
+    if (previewStorage != null) {
+      _requireVendor();
+      await _restored;
+      if (_opened.values.any(
+        (archive) => archive.files.any((entry) => entry.path == file.path),
+      )) {
+        final bytes = await previewStorage!.readFile(file.path);
+        if (bytes != null) return bytes;
+      }
     }
     return _uploads[file.path] ??
         (throw const WorkspaceException('예시 파일은 제출 이력의 형태만 보여줍니다.'));

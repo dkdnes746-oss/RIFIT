@@ -8,14 +8,14 @@
 
   ```sh
   flutter pub get
-  flutter build web --target lib/role_workspace.dart --base-href /workspace/ --output ../../blue/public/workspace --no-web-resources-cdn
+  flutter build web --target lib/role_workspace.dart --base-href /workspace/ --output ../../blue/public/workspace --no-web-resources-cdn --dart-define=REFIT_HOSTED_WORKFLOW=true --dart-define=REFIT_BUYER_RFP_LIVE=true --dart-define=RIFIT_WORKSPACE_ADMIN_ENABLED=false
   ```
 
 - `app/flutter_app`에서 실행
 
   ```sh
   flutter pub get
-  flutter build web --target lib/role_workspace.dart --base-href /workspace/ --output ../blue/public/workspace --no-web-resources-cdn
+  flutter build web --target lib/role_workspace.dart --base-href /workspace/ --output ../blue/public/workspace --no-web-resources-cdn --dart-define=REFIT_HOSTED_WORKFLOW=true --dart-define=REFIT_BUYER_RFP_LIVE=true --dart-define=RIFIT_WORKSPACE_ADMIN_ENABLED=false
   ```
 
 Firebase CLI에 로그인한 뒤 `MS/blue`에서 아래 명령으로 두 사이트를 함께 배포합니다.

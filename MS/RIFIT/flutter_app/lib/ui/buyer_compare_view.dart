@@ -91,6 +91,7 @@ class BuyerCompareView extends StatefulWidget {
     this.dartError = false,
     this.dartAccess,
     this.publicSourceData = false,
+    this.includePreviewSamples = false,
   });
 
   final BuyerComparisonSession session;
@@ -100,6 +101,7 @@ class BuyerCompareView extends StatefulWidget {
   final bool dartError;
   final DartCompanyRepository? dartAccess;
   final bool publicSourceData;
+  final bool includePreviewSamples;
 
   @override
   State<BuyerCompareView> createState() => _BuyerCompareViewState();
@@ -115,7 +117,8 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
     if (!_sampleSelected)
       for (final profile in widget.profiles)
         ComparisonCompany.fromDart(profile),
-    if (!_officialSelected && !widget.publicSourceData)
+    if (!_officialSelected &&
+        (!widget.publicSourceData || widget.includePreviewSamples))
       ...buyerComparisonCatalog,
   ];
   bool _editing = false;
@@ -180,7 +183,7 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
         title: '업체 비교',
         subtitle: '한눈에 읽는 비교표',
         description: '선택한 업체의 재무 규모와 수행 실적을 같은 기준으로 비교합니다.',
-        sourceLabel: widget.publicSourceData
+        sourceLabel: widget.publicSourceData && !widget.includePreviewSamples
             ? 'OpenDART 공개 공시'
             : _officialSelected
             ? (selection.any(
@@ -203,6 +206,7 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
           session: session,
           onClose: () => setState(() => _showFavorites = false),
           onOpenCompany: _open,
+          profiles: widget.includePreviewSamples ? widget.profiles : const [],
         ),
       ],
       if (_editing) ...[
@@ -891,7 +895,7 @@ class _ComparisonOpinion extends StatelessWidget {
                   text:
                       '확인된 업체 간 해당 분야 매출액의 최고·최저 차이는 '
                       '${summaryNumber(_spread(fieldSales))}억 원이고, 비중의 차이는 '
-                      '${summaryNumber(_spread(shares))}%p입니다.',
+                      '${summaryNumber(_spread(shares))}%입니다.',
                 ),
             ],
           ]),
@@ -901,7 +905,7 @@ class _ComparisonOpinion extends StatelessWidget {
             if (margins.length > 1)
               TextSpan(
                 text:
-                    '확인된 업체 간 영업이익률의 최고·최저 차이는 ${_spread(margins).toStringAsFixed(2)}%p입니다. ',
+                    '확인된 업체 간 영업이익률의 최고·최저 차이는 ${_spread(margins).toStringAsFixed(2)}%입니다. ',
               ),
             const TextSpan(
               text:

@@ -6,11 +6,13 @@ class _NoticeCard extends StatefulWidget {
     required this.notice,
     required this.selected,
     required this.open,
+    this.bookmark,
   });
 
   final VendorBidNotice notice;
   final bool selected;
   final VoidCallback open;
+  final Widget? bookmark;
 
   @override
   State<_NoticeCard> createState() => _NoticeCardState();
@@ -174,12 +176,12 @@ class _NoticeCardState extends State<_NoticeCard> {
         ),
       ),
     );
-    if (research == null ||
-        original == null ||
-        original.scheme != 'https' ||
-        !original.hasAuthority) {
-      return card;
-    }
+    final showOriginal =
+        research != null &&
+        original != null &&
+        original.scheme == 'https' &&
+        original.hasAuthority;
+    if (!showOriginal && widget.bookmark == null) return card;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -189,15 +191,22 @@ class _NoticeCardState extends State<_NoticeCard> {
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             child: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 10),
-              child: TextButton.icon(
-                icon: const Icon(Icons.open_in_new, size: 15),
-                onPressed: () => _openBidOriginal(context, original),
-                label: Text(
-                  notice.status == VendorBidStatus.review
-                      ? '조사 출처 보기'
-                      : '원문 보기',
-                ),
+              padding: const EdgeInsetsDirectional.only(start: 10, bottom: 4),
+              child: Wrap(
+                spacing: 6,
+                children: [
+                  ?widget.bookmark,
+                  if (showOriginal)
+                    TextButton.icon(
+                      icon: const Icon(Icons.open_in_new, size: 15),
+                    onPressed: () => _openBidOriginal(context, original),
+                      label: Text(
+                        notice.status == VendorBidStatus.review
+                            ? '조사 출처 보기'
+                            : '원문 보기',
+                      ),
+                    ),
+                ],
               ),
             ),
           ),

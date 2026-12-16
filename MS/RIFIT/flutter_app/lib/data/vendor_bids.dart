@@ -128,6 +128,7 @@ class VendorBidNotice {
     this.number,
     this.revision,
     this.eligibility = const [],
+    this.requiredDocuments = const [],
     this.sourceUrl,
     this.attachments = const [],
     this.corrected = false,
@@ -156,6 +157,13 @@ class VendorBidNotice {
     number: data['number'] as String?,
     revision: data['revision'] as String?,
     eligibility: List<String>.from(data['eligibility'] as List? ?? const []),
+    requiredDocuments: (data['requiredDocuments'] as List? ?? const [])
+        .whereType<String>()
+        .map((title) => title.trim())
+        .where((title) => title.isNotEmpty && title.length <= 160)
+        .take(40)
+        .toSet()
+        .toList(),
     sourceUrl: Uri.tryParse(data['sourceUrl'] as String? ?? ''),
     attachments: (data['attachments'] as List? ?? const [])
         .map(
@@ -192,6 +200,7 @@ class VendorBidNotice {
   final String? number;
   final String? revision;
   final List<String> eligibility;
+  final List<String> requiredDocuments;
   final Uri? sourceUrl;
   final List<VendorBidAttachment> attachments;
   final bool corrected;
