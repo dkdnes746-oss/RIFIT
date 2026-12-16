@@ -653,7 +653,7 @@
       "id": "research-198f73b6f7e783a1ce09fd1ede2316fe",
       "kind": "private",
       "source": "private-bpo-csv",
-      "title": "영업 및 생산부문 업무위탁",
+      "title": "영업 및 생산부문 업무 위탁 업체 선정 입찰 공고",
       "agency": "하이트진로",
       "fields": [
         "제조 운영",
@@ -666,28 +666,29 @@
       "sourceUrl": "https://www.hitejinro.com/socialmedia/notice_view.asp?seq=32910&page=1",
       "deadline": "2026-11-06T08:00:00.000Z",
       "startAt": null,
-      "updatedAt": "2026-12-16T01:15:04.174Z",
-      "review": true,
+      "updatedAt": "2026-12-16T04:10:20.820Z",
+      "review": false,
       "cancelled": false,
       "superseded": false,
       "correction": false,
       "reissued": false,
-      "entryClosesAt": null,
+      "entryClosesAt": "2026-11-03T03:00:00.000Z",
       "entryTimeUnverified": false,
+      "eligibility": [
+        "운영계획 설명회 참석이 입찰 참가 조건입니다."
+      ],
       "research": {
         "buyerType": "민간기업",
         "sourceType": "발주처 공고",
-        "verification": "추가 확인 필요",
-        "sourceCheckedOn": null,
+        "verification": "발주처 원문 대조",
+        "sourceCheckedOn": "2026-12-16",
         "postedOn": "2026-10-27",
-        "preApplicationLabel": null,
-        "preApplicationOn": null,
-        "preApplicationAt": null,
+        "preApplicationLabel": "운영계획 설명회 참가 신청 마감",
+        "preApplicationOn": "2026-11-03",
+        "preApplicationAt": "2026-11-03T03:00:00.000Z",
         "proposalMeetingAt": null,
-        "finalLabel": null,
-        "reviewReasons": [
-          "발주처 원문 일정과 최초 참여 조건 대조 필요"
-        ]
+        "finalLabel": "입찰 접수 마감",
+        "reviewReasons": []
       }
     },
     {
@@ -1293,7 +1294,7 @@
       "id": "research-92359fd9938a49f623ba6f92f8892b0a",
       "kind": "private",
       "source": "private-bpo-csv",
-      "title": "물류 부문 도급",
+      "title": "물류 부문 도급 업체 선정 입찰 공고",
       "agency": "하이트진로",
       "fields": [
         "물류 운영"
@@ -1305,28 +1306,29 @@
       "sourceUrl": "https://www.hitejinro.com/socialmedia/notice_view.asp?seq=32909&page=1",
       "deadline": "2026-11-06T07:00:00.000Z",
       "startAt": null,
-      "updatedAt": "2026-12-16T01:15:04.174Z",
-      "review": true,
+      "updatedAt": "2026-12-16T04:10:20.820Z",
+      "review": false,
       "cancelled": false,
       "superseded": false,
       "correction": false,
       "reissued": false,
-      "entryClosesAt": null,
+      "entryClosesAt": "2026-11-04T05:00:00.000Z",
       "entryTimeUnverified": false,
+      "eligibility": [
+        "사업설명회 참석이 입찰 참가 조건입니다."
+      ],
       "research": {
         "buyerType": "민간기업",
         "sourceType": "발주처 공고",
-        "verification": "추가 확인 필요",
-        "sourceCheckedOn": null,
+        "verification": "발주처 원문 대조",
+        "sourceCheckedOn": "2026-12-16",
         "postedOn": "2026-10-26",
-        "preApplicationLabel": null,
-        "preApplicationOn": null,
-        "preApplicationAt": null,
+        "preApplicationLabel": "사업설명회 참가 신청 마감",
+        "preApplicationOn": "2026-11-04",
+        "preApplicationAt": "2026-11-04T05:00:00.000Z",
         "proposalMeetingAt": null,
-        "finalLabel": null,
-        "reviewReasons": [
-          "발주처 원문 일정과 최초 참여 조건 대조 필요"
-        ]
+        "finalLabel": "입찰 접수 마감",
+        "reviewReasons": []
       }
     },
     {
@@ -2007,6 +2009,172 @@
           "시각이 명시된 제출 마감 확인 필요",
           "발주처 원문 일정과 최초 참여 조건 대조 필요"
         ]
+      }
+    },
+    {
+      "id": "dodram-1678696",
+      "kind": "private",
+      "source": "private-bpo-csv",
+      "title": "(주)도드람푸드 2027년 도드람 허브물류센터 입, 출고 도급사 선정",
+      "agency": "도드람푸드",
+      "fields": [
+        "물류 운영"
+      ],
+      "field": "물류 운영",
+      "engagement": "도급",
+      "number": null,
+      "revision": null,
+      "sourceUrl": "https://bhwizard.nonghyup.com/bbs/dodram/18374/1678696/artclView.do",
+      "deadline": "2026-11-19T05:00:00.000Z",
+      "startAt": null,
+      "updatedAt": "2026-12-16T04:10:20.820Z",
+      "review": false,
+      "cancelled": false,
+      "superseded": false,
+      "correction": false,
+      "reissued": false,
+      "entryClosesAt": "2026-11-16T05:00:00.000Z",
+      "entryTimeUnverified": false,
+      "eligibility": [
+        "입찰설명회 참석 업체에 제안요청서를 배포합니다.",
+        "저온 상품 또는 축산물 물류센터의 피킹·출고 경험이 필요합니다."
+      ],
+      "research": {
+        "buyerType": "민간기업",
+        "sourceType": "발주처 공고",
+        "verification": "발주처 원문 대조",
+        "sourceCheckedOn": "2026-12-16",
+        "postedOn": "2026-10-29",
+        "preApplicationLabel": "필수 입찰설명회",
+        "preApplicationOn": "2026-11-16",
+        "preApplicationAt": "2026-11-16T05:00:00.000Z",
+        "proposalMeetingAt": null,
+        "finalLabel": "제안서 제출 마감",
+        "reviewReasons": []
+      }
+    },
+    {
+      "id": "dodram-1678082",
+      "kind": "private",
+      "source": "private-bpo-csv",
+      "title": "(주)도드람푸드 2027년 유통점 업무위탁 파트너사 선정",
+      "agency": "도드람푸드",
+      "fields": [
+        "유통 운영"
+      ],
+      "field": "유통 운영",
+      "engagement": "확인 필요",
+      "number": "2026-001",
+      "revision": null,
+      "sourceUrl": "https://bhwizard.nonghyup.com/bbs/dodram/18374/1678082/artclView.do",
+      "deadline": "2026-11-13T08:00:00.000Z",
+      "startAt": null,
+      "updatedAt": "2026-12-16T04:10:20.820Z",
+      "review": false,
+      "cancelled": false,
+      "superseded": false,
+      "correction": false,
+      "reissued": false,
+      "entryClosesAt": "2026-11-04T01:00:00.000Z",
+      "entryTimeUnverified": false,
+      "eligibility": [
+        "제안서는 지정된 접수처에서 방문 접수합니다."
+      ],
+      "research": {
+        "buyerType": "민간기업",
+        "sourceType": "발주처 공고",
+        "verification": "발주처 원문 대조",
+        "sourceCheckedOn": "2026-12-16",
+        "postedOn": "2026-10-28",
+        "preApplicationLabel": "현장설명회",
+        "preApplicationOn": "2026-11-04",
+        "preApplicationAt": "2026-11-04T01:00:00.000Z",
+        "proposalMeetingAt": null,
+        "finalLabel": "제안서 제출 마감",
+        "reviewReasons": []
+      }
+    },
+    {
+      "id": "dodram-1679825",
+      "kind": "private",
+      "source": "private-bpo-csv",
+      "title": "도드람안성축산물공판장 운영지원 및 물류 협력사 선정 재입찰 공고",
+      "agency": "도드람안성축산물공판장",
+      "fields": [
+        "물류 운영"
+      ],
+      "field": "물류 운영",
+      "engagement": "확인 필요",
+      "number": "2026-08",
+      "revision": null,
+      "sourceUrl": "https://bhwizard.nonghyup.com/bbs/dodram/18374/1679825/artclView.do",
+      "deadline": "2026-12-04T07:00:00.000Z",
+      "startAt": null,
+      "updatedAt": "2026-12-16T04:10:20.820Z",
+      "review": false,
+      "cancelled": false,
+      "superseded": false,
+      "correction": false,
+      "reissued": true,
+      "originalNumber": "2026-07",
+      "entryClosesAt": "2026-11-13T00:00:00.000Z",
+      "entryTimeUnverified": false,
+      "eligibility": [
+        "현장설명회 참석이 입찰 참가 조건입니다."
+      ],
+      "research": {
+        "buyerType": "협동조합",
+        "sourceType": "발주처 공고",
+        "verification": "발주처 원문 대조",
+        "sourceCheckedOn": "2026-12-16",
+        "postedOn": "2026-11-05",
+        "preApplicationLabel": "필수 현장설명회",
+        "preApplicationOn": "2026-11-13",
+        "preApplicationAt": "2026-11-13T00:00:00.000Z",
+        "proposalMeetingAt": null,
+        "finalLabel": "입찰참가신청서·제안서 접수 마감",
+        "reviewReasons": []
+      }
+    },
+    {
+      "id": "dodram-1528497",
+      "kind": "private",
+      "source": "private-bpo-csv",
+      "title": "2026년 도드람타워 부동산종합관리용역 입찰공고",
+      "agency": "도드람양돈협동조합",
+      "fields": [
+        "시설관리"
+      ],
+      "field": "시설관리",
+      "engagement": "확인 필요",
+      "number": "2026-03",
+      "revision": null,
+      "sourceUrl": "https://bhwizard.nonghyup.com/bbs/dodram/18374/1528497/artclView.do",
+      "deadline": "2026-05-11T07:00:00.000Z",
+      "startAt": null,
+      "updatedAt": "2026-12-16T04:10:20.820Z",
+      "review": false,
+      "cancelled": false,
+      "superseded": false,
+      "correction": false,
+      "reissued": false,
+      "entryClosesAt": null,
+      "entryTimeUnverified": false,
+      "eligibility": [
+        "시설경비업 허가와 위생관리용역업 신고 등 공고에 명시된 자격을 갖춘 업체가 대상입니다."
+      ],
+      "research": {
+        "buyerType": "협동조합",
+        "sourceType": "발주처 공고",
+        "verification": "발주처 원문 대조",
+        "sourceCheckedOn": "2026-12-16",
+        "postedOn": "2026-04-20",
+        "preApplicationLabel": null,
+        "preApplicationOn": null,
+        "preApplicationAt": null,
+        "proposalMeetingAt": null,
+        "finalLabel": "입찰참가신청서·제안서 접수 마감",
+        "reviewReasons": []
       }
     }
   ]
