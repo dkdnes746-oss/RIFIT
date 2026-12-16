@@ -194,7 +194,8 @@ function mountWorkflow() {
   const community = root.querySelector('[data-community]');
   const consulting = root.querySelector('[data-consulting]');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const readingTime = 2250;
+  const readingTime = hasReturnPath ? 1050 : 2250;
+  const handoffTime = 700;
   let role = 'buyer';
   let mode = 'open';
   let current = 0;
@@ -295,7 +296,7 @@ function mountWorkflow() {
     }
     route.setAttribute('data-moving', '');
     const duration = hasReturnPath
-      ? Math.min(1600, Math.max(450, Math.abs(end - start) * 3.2))
+      ? Math.min(900, Math.max(250, Math.abs(end - start) * 1.9))
       : Math.min(960, Math.max(450, Math.abs(end - start) * 2));
     const started = performance.now();
     function frame(now) {
@@ -311,7 +312,7 @@ function mountWorkflow() {
   function queueNext() {
     if (current >= steps.length - 1) {
       if (hasReturnPath && role === 'buyer') {
-        nextTimer = setTimeout(() => selectRole(roleButtons[1]), readingTime);
+        nextTimer = setTimeout(() => selectRole(roleButtons[1]), handoffTime);
         return;
       }
       playing = false;
