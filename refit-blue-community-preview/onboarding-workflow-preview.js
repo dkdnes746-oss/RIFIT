@@ -157,8 +157,8 @@ const rMapStops = [
   { x: 263, y: 264, label: 'r-tip', path: 'L 266 257 Q 273 264 263 264' },
   { x: 227, y: 264, label: 'r-sole', path: 'H 227' },
   { x: 150, y: 232.3, label: 'r-inner-leg', path: 'H 178 L 150 232.3' },
-  { x: 117, y: 206, label: 'r-inner-join', path: 'L 123 202 Q 117 195 117 206' },
-  { x: 41, y: 264, label: 'r-base', path: 'V 264 H 41' },
+  { x: 187, y: 125, label: 'r-loop', path: 'L 124 203 Q 117 195 117 183 V 153 H 153 C 174 153 187 143 187 125' },
+  { x: 41, y: 264, label: 'r-base', path: 'C 187 108 174 97 153 97 H 117 V 264 H 41' },
 ];
 
 const rStopIndices = { buyer: [0, 1, 2, 3, 4, 5, 6], supplier: [6, 7, 8, 9, 10] };
@@ -180,8 +180,7 @@ function mountWorkflow() {
   const mapPath = route.querySelector('.workflow-map-line');
   const mapProgress = route.querySelector('.workflow-map-progress');
   const mapOutline = route.querySelector('.workflow-map-outline');
-  const supplierGuide = route.querySelector('.workflow-map-supplier');
-  const mapReturn = supplierGuide?.querySelector('.workflow-map-return');
+  const mapReturn = route.querySelector('.workflow-map-return');
   const light = route.querySelector('.workflow-light');
   const list = root.querySelector('.workflow-steps');
   const detail = root.querySelector('.workflow-detail');
@@ -239,7 +238,7 @@ function mountWorkflow() {
       const returnSegments = mapStops.slice(returnStart + 1).map(stop => stop.path);
       mapOutline.setAttribute('d', [origin, ...outerSegments].join(' '));
       mapReturn.setAttribute('d', [`M ${x} ${y}`, ...returnSegments].join(' '));
-      supplierGuide.toggleAttribute('data-visible', role === 'supplier');
+      mapReturn.toggleAttribute('data-visible', role === 'supplier');
     }
     routeLength = allDistances.at(-1);
     const indices = stopIndices[role];
