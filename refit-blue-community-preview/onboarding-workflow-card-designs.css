@@ -6,9 +6,8 @@
   --card-paper: #142541;
   --card-edge: #425b80;
   --card-surface: #16263c;
-  --card-text-inset: 10px;
-  min-block-size: 94px;
-  align-content: start;
+  min-block-size: 68px;
+  align-content: center;
   border: 1px solid var(--card-edge);
   border-radius: 12px;
   background: var(--card-surface);
@@ -21,9 +20,8 @@
   border-color: var(--card-phase);
 }
 :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list > li > button {
-  min-block-size: 25px;
-  align-items: flex-start;
-  padding: 3px var(--card-text-inset) 4px;
+  min-block-size: 31px;
+  padding: 4px 10px 2px;
   color: var(--card-ink);
   font-size: clamp(13px, 1.02vw, 16px);
   font-weight: 760;
@@ -39,14 +37,14 @@
   outline-offset: -3px;
 }
 :root[data-overview-design] :where([data-layout="journey"]) .workflow-step-list .workflow-stop-detail {
-  padding: 0 var(--card-text-inset) 8px;
+  padding: 0 10px 7px;
 }
 :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list .workflow-task {
   color: var(--card-copy);
   font-size: clamp(11px, .92vw, 13px);
 }
 :root[data-overview-design] :where([data-layout="journey"]) .workflow-step-list .workflow-step-role {
-  padding: 8px var(--card-text-inset) 0;
+  padding: 5px 10px 0;
   color: var(--card-icon);
   font-weight: 650;
   white-space: normal;
@@ -54,9 +52,7 @@
 }
 :root[data-overview-design] :where([data-layout="journey"]) .workflow-step-list > li .workflow-recap-icon {
   --focus-accent: var(--card-icon);
-  box-sizing: content-box;
-  inline-size: 9.52em;
-  font-size: clamp(3px, .36vw, 5.2px);
+  font-size: clamp(3.35px, .44vw, 5.75px);
 }
 :root[data-overview-design] .workflow-recap-icon :is(.workflow-motion-paper, .workflow-motion-tray) {
   background: var(--card-paper);
@@ -148,15 +144,10 @@
 }
 @media (max-width: 959px) {
   :root[data-overview-design] .workflow-journey-viewport {
-    min-height: min(520px, max(440px, calc(100svh - 108px)));
+    min-height: min(550px, max(440px, calc(100svh - 108px)));
   }
   :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list {
     margin-block-start: -14px;
-    margin-inline: 0;
-  }
-  :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list > li {
-    align-self: stretch;
-    min-block-size: 74px;
   }
 }
 @media (max-width: 430px) {
@@ -165,7 +156,9 @@
   }
   :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list > li {
     --index-width: 23px;
-    --card-text-inset: 7px;
+  }
+  :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list > li > :is(button, .workflow-step-role, .workflow-stop-detail) {
+    padding-inline: 7px 3px;
   }
   :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list > li > button { font-size: 13px; }
   :root[data-overview-design] :where([data-layout="journey"]) .workflow-step-list > li .workflow-recap-icon { margin-inline-end: 5px; }
