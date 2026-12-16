@@ -2,12 +2,21 @@ const frame = document.querySelector('#comparison-frame');
 const preview = document.querySelector('.comparison-preview');
 const error = document.querySelector('.comparison-error');
 const designButtons = [...document.querySelectorAll('[data-design]')];
+const background = document.querySelector('#comparison-background');
 const replay = document.querySelector('#comparison-replay');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const previewPage = './onboarding-workflow-r-preview.html?layout=journey&visual=motion&view=recap&v=r-overview-cards';
-const stylesheet = './onboarding-workflow-card-styles.css?v=3';
+const stylesheet = './onboarding-workflow-card-styles.css?v=4';
 let activeDesign = designButtons[0].dataset.design;
 let overview;
+
+function applyBackground(white) {
+  const mode = white ? 'white' : 'navy';
+  background.setAttribute('aria-pressed', String(white));
+  document.documentElement.dataset.overviewBackground = mode;
+  document.querySelector('meta[name="theme-color"]').content = white ? '#ffffff' : '#0a1524';
+  if (overview) overview.page.documentElement.dataset.overviewBackground = mode;
+}
 
 function syncControls() {
   const { hero, workflow } = overview;
@@ -64,10 +73,12 @@ frame.addEventListener('load', () => {
   css.rel = 'stylesheet';
   css.href = stylesheet;
   page.documentElement.dataset.overviewDesign = activeDesign;
+  page.documentElement.dataset.overviewBackground = document.documentElement.dataset.overviewBackground;
   css.addEventListener('error', failLoading, { once: true });
   css.addEventListener('load', async () => {
     await page.fonts.ready;
     overview = { page, hero, workflow };
+    applyBackground(background.getAttribute('aria-pressed') === 'true');
     const observer = new MutationObserver(syncControls);
     observer.observe(hero, { attributeFilter: ['data-map-focus', 'data-map-tracking'] });
     observer.observe(workflow, { attributeFilter: ['data-journey-recap'] });
@@ -85,6 +96,7 @@ frame.addEventListener('load', () => {
 for (const button of designButtons) {
   button.addEventListener('click', () => selectDesign(button));
 }
+background.addEventListener('click', () => applyBackground(background.getAttribute('aria-pressed') !== 'true'));
 replay.addEventListener('click', revealIcons);
 reducedMotion.addEventListener('change', () => { if (overview) syncControls(); });
 document.querySelector('#comparison-retry').addEventListener('click', () => {
