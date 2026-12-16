@@ -33,6 +33,14 @@
         ]
       },
       {
+        "source": "/showroom-qa/**",
+        "headers": [{"key": "Cache-Control", "value": "no-cache"}]
+      },
+      {
+        "source": "/showroom-qa/**/*.vtt",
+        "headers": [{"key": "Content-Type", "value": "text/vtt; charset=utf-8"}]
+      },
+      {
         "headers": [
           {
             "value": "noindex",

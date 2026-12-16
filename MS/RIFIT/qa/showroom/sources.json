@@ -1,0 +1,54 @@
+[
+  {
+    "id": "dart-00414850",
+    "name": "효성ITX",
+    "color": "A8C1F5",
+    "background": "182C46",
+    "panel": "3D577A",
+    "work": [
+      "컨택센터 위탁 운영",
+      "기업 고객 상담 업무"
+    ],
+    "scope": [
+      "운영과 구축을 함께 지원",
+      "인프라 구축 · 운영 진단 · 상담 교육"
+    ],
+    "source": "효성ITX 공식 홈페이지 · Contact Center Service",
+    "url": "https://www.hyosungitx.com/ko/business/contactCenterService.do"
+  },
+  {
+    "id": "dart-00372873",
+    "name": "KT is",
+    "color": "9DDAC7",
+    "background": "153630",
+    "panel": "365E53",
+    "work": [
+      "KT 고객센터 운영",
+      "유·무선 상품과 서비스 상담"
+    ],
+    "scope": [
+      "컨택센터 운영과 품질관리",
+      "운영 진단 · 상담 품질관리 · 후속 교육"
+    ],
+    "source": "KT is 공식 홈페이지 · 고객센터와 BPO 서비스",
+    "url": "https://www.ktis.co.kr/BPOService",
+    "supportingUrl": "https://www.ktis.co.kr/customerCenterTask"
+  },
+  {
+    "id": "dart-00372882",
+    "name": "KT CS",
+    "color": "F1BD99",
+    "background": "301A2A",
+    "panel": "60364E",
+    "work": [
+      "기업·기관 고객센터 운영",
+      "고객센터 위탁 운영"
+    ],
+    "scope": [
+      "시스템과 운영을 함께 지원",
+      "시스템 구축 · 상담 인력 양성 · 컨설팅"
+    ],
+    "source": "KT CS 공식 홈페이지 · AICC 사업 소개",
+    "url": "https://www.ktcs.co.kr/bizContactIntroduce.do"
+  }
+]

@@ -738,11 +738,15 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
           ),
         ),
         WorkMenu.showroom => BuyerShowroomView(
-          subscriptionLimitsApplied: model.subscriptionLimitsApplied,
-          key: ValueKey(state.uri.path),
+          key: ValueKey((model, model.organization?.id, state.uri.path)),
           location: state.uri,
           favorites: model.buyerFavorites,
           promotionId: state.pathParameters['promotionId'],
+          includeReviewVideos: model.isPublicPreview,
+          store: switch (model.repository) {
+            final FirebaseRepository repository => repository.showroom,
+            _ => null,
+          },
         ),
         WorkMenu.rfp =>
           state.uri.path == '/rfp/matching'
@@ -825,8 +829,13 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
           model: model,
         ),
         WorkMenu.profile => RoleProfile(
+          key: ValueKey((model, model.organization!.id)),
           organization: model.organization!,
           subscriptionLimitsApplied: model.subscriptionLimitsApplied,
+          showroom: switch (model.repository) {
+            final FirebaseRepository repository => repository.showroom,
+            _ => null,
+          },
         ),
         WorkMenu.companyDeck => VendorCompanyDeckView(
           key: ValueKey((
@@ -1041,6 +1050,8 @@ class _WorkShellState extends State<_WorkShell> {
     final organization = widget.organization;
     final selected = widget.selected;
     final buyer = organization.role == CompanyRole.buyer;
+    final showAdminLink = widget.onAdmin != null && !widget.inspection;
+    final showLeaveLink = !model.isPublicPreview || widget.inspection;
     final chatOpen = buyer && model.buyerAssistantOpen;
     final fullChat = width < 1320;
     void closeChat() {
@@ -1236,35 +1247,31 @@ class _WorkShellState extends State<_WorkShell> {
                   ),
                 ),
         ],
-        const Divider(height: 24, color: Color(0xFF496682)),
-        if (widget.onAdmin != null && !widget.inspection)
+        if (showAdminLink || showLeaveLink)
+          const Divider(height: 24, color: Color(0xFF496682)),
+        if (showAdminLink)
           ListTile(
             leading: const Icon(Icons.admin_panel_settings_outlined, size: 20),
             title: const Text('관리자 콘솔'),
             onTap: widget.onAdmin,
           ),
-        if (!widget.inspection)
+        if (showLeaveLink)
           ListTile(
-            leading: const Icon(Icons.home_outlined, size: 20),
-            title: const Text('온보딩으로'),
-            onTap: _openHome,
+            leading: const Icon(Icons.logout, size: 20),
+            title: Text(
+              widget.inspection
+                  ? '관리자 콘솔로'
+                  : model.isDemo
+                  ? '샘플 체험 종료'
+                  : '로그아웃',
+            ),
+            onTap: model.busy
+                ? null
+                : () {
+                    if (narrow) Scaffold.of(navContext).closeDrawer();
+                    widget.onLeave();
+                  },
           ),
-        ListTile(
-          leading: const Icon(Icons.logout, size: 20),
-          title: Text(
-            widget.inspection
-                ? '관리자 콘솔로'
-                : model.isDemo
-                ? (model.isPublicPreview ? '공개 자료 닫기' : '샘플 체험 종료')
-                : '로그아웃',
-          ),
-          onTap: model.busy
-              ? null
-              : () {
-                  if (narrow) Scaffold.of(navContext).closeDrawer();
-                  widget.onLeave();
-                },
-        ),
       ],
     );
     Widget navigation(BuildContext navContext) => !buyer

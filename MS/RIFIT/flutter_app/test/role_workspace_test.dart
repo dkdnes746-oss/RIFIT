@@ -82,6 +82,16 @@ void main() {
         WorkMenu.first(role).path,
       );
       expect(await live.sessions.first, isNull);
+      if (role == CompanyRole.vendor) {
+        await tester.tap(find.byTooltip('업무 메뉴 열기'));
+        await tester.pumpAndSettle();
+      }
+      expect(
+        find.byKey(ValueKey('role-menu-${WorkMenu.first(role).name}')),
+        findsOneWidget,
+      );
+      expect(find.text('온보딩으로'), findsNothing);
+      expect(find.text('공개 자료 닫기'), findsNothing);
 
       router.go('/admin');
       await tester.pumpAndSettle();
@@ -288,6 +298,11 @@ void main() {
       );
       await tester.tap(showroomMenu);
       await tester.pumpAndSettle();
+      final left = tester.getRect(find.byKey(const ValueKey('showroom-card-sample-logistics-a')));
+      final right = tester.getRect(find.byKey(const ValueKey('showroom-card-sample-facilities')));
+      expect(left.top, right.top);
+      expect(left.right, lessThan(right.left));
+      expect(left.width, closeTo(right.width, 0.1));
       final query = find.byKey(const ValueKey('showroom-search'));
       final logistics = find.byKey(const ValueKey('showroom-field-logistics'));
       final manufacturing = find.byKey(
@@ -297,6 +312,15 @@ void main() {
         const ValueKey('open-promotion-sample-logistics-a'),
       );
       expect(listing, findsOneWidget);
+      expect(find.textContaining('유료 홍보'), findsNothing);
+      expect(find.textContaining('리핏의 업체 추천이나 검증과 무관합니다'), findsOneWidget);
+      final favorite = find.byKey(
+        const ValueKey('showroom-favorite-sample-logistics-a'),
+      );
+      await tester.tap(favorite);
+      await tester.pumpAndSettle();
+      expect(tester.widget<IconButton>(favorite).isSelected, isTrue);
+      expect(query, findsOneWidget);
       expect(
         find.byKey(const ValueKey('showroom-card-sample-operator-a')),
         findsNothing,
@@ -316,12 +340,20 @@ void main() {
 
       await tester.tap(listing);
       await tester.pumpAndSettle();
-      expect(find.text('유료 홍보 · 공급기업 제공'), findsOneWidget);
+      expect(find.text('공급기업 제공'), findsOneWidget);
+      expect(find.textContaining('유료 홍보'), findsNothing);
       expect(find.text('물류센터 2곳 운영 지원'), findsWidgets);
+      expect(find.text('찜한 기업'), findsOneWidget);
+      await tester.tap(favorite);
+      await tester.pumpAndSettle();
+      expect(find.text('찜하기'), findsOneWidget);
+      await tester.tap(favorite);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('홍보관 목록'));
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(query).controller!.text, '피킹');
       expect(tester.widget<ChoiceChip>(logistics).selected, isTrue);
+      expect(tester.widget<IconButton>(favorite).isSelected, isTrue);
 
       await tester.tap(listing);
       await tester.pumpAndSettle();
@@ -336,6 +368,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('종료된 홍보입니다'), findsOneWidget);
       expect(find.text('기업요약 보기'), findsNothing);
+
+      router.go(comparisonDirectPath);
+      await tester.pumpAndSettle();
+      final remove = find.byTooltip('${logisticsComparisonA.name} 제거');
+      if (remove.evaluate().isNotEmpty) {
+        await tester.tap(remove);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('찜한 기업 불러오기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('favorite-choice-${logisticsComparisonA.id}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('선택한 기업 추가'));
+      await tester.pumpAndSettle();
+      expect(remove, findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },
@@ -353,7 +400,7 @@ void main() {
     router.go('$buyerShowroomPath/sample-logistics-a');
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, WorkMenu.inbox.path);
-    expect(find.text('유료 홍보 · 공급기업 제공'), findsNothing);
+    expect(find.text('공급기업 제공'), findsNothing);
   });
 
   test(

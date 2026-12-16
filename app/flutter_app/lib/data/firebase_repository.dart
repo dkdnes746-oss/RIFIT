@@ -14,6 +14,7 @@ import 'models.dart';
 import 'platform_admin.dart';
 import 'vendor_bids.dart';
 import 'repository.dart';
+import 'showroom_profile.dart';
 import 'workspace_account.dart';
 
 class FirebaseRepository
@@ -87,6 +88,15 @@ class FirebaseRepository
   );
 
   CompanyDeckStore get companyDecks => CompanyDeckStore(_call);
+
+  ShowroomProfileStore? get showroom =>
+      inspectionId == null &&
+          (const bool.fromEnvironment('REFIT_SHOWROOM_LIVE') ||
+              (const bool.fromEnvironment('RIFIT_LIVE_DATA_QA') &&
+                  isLocalWebPreview &&
+                  auth.app.options.projectId == localQaProject))
+      ? ShowroomProfileStore(_call)
+      : null;
 
   @override
   bool get isDemo => false;

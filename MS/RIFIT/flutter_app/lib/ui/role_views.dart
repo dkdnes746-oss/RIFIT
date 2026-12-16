@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import '../data/showroom_profile.dart';
 import 'app.dart' show PageHeading, PageSurface, Panel, StatusLabel;
 import 'vendor_bids_view.dart';
+import 'vendor_showroom_profile.dart';
 import 'workspace_controller.dart';
 
 class _Fact extends StatelessWidget {
@@ -128,9 +130,11 @@ class RoleProfile extends StatelessWidget {
     super.key,
     required this.organization,
     this.subscriptionLimitsApplied = true,
+    this.showroom,
   });
   final Organization organization;
   final bool subscriptionLimitsApplied;
+  final ShowroomProfileStore? showroom;
 
   @override
   Widget build(BuildContext context) => PageSurface(
@@ -149,11 +153,14 @@ class RoleProfile extends StatelessWidget {
             _Fact('업무 권한', organization.isAdmin ? '관리자' : '팀원'),
             if (subscriptionLimitsApplied)
               _Fact('현재 플랜', organization.hasPremiumAlerts ? '유료' : '무료'),
-            const Divider(),
-            const _Fact('기업 소개 편집·공개 프로필', '준비 중'),
           ],
         ),
       ),
+      const SizedBox(height: 14),
+      if (showroom case final store?)
+        VendorShowroomProfile(store: store, canEdit: organization.isAdmin)
+      else
+        const Panel(child: Text('기업 홍보관 게시는 준비 중입니다.')),
     ],
   );
 }

@@ -4,6 +4,7 @@ import '../company_summary/buyer_comparison.dart';
 const buyerShowroomPath = '/work/buyer/showroom';
 const buyerShowroomDetailPath = '$buyerShowroomPath/:promotionId';
 const buyerShowroomLabel = 'BPO 기업 홍보관';
+const _featuredShowroomOrder = {'dart-00414850': 0, 'dart-00372873': 1};
 
 const showroomFields = {
   RevenueField.logistics: '물류',
@@ -55,9 +56,18 @@ class ShowroomFilter {
         ...entry.services,
       ].join(' ').toLowerCase();
       return terms.every(searchable.contains);
-    }).toList()..sort((a, b) => a.company.compareTo(b.company));
+    }).toList()..sort((a, b) {
+      final featured = (_featuredShowroomOrder[a.companyId] ?? 2).compareTo(
+        _featuredShowroomOrder[b.companyId] ?? 2,
+      );
+      return featured == 0 ? a.company.compareTo(b.company) : featured;
+    });
   }
 }
+
+typedef IntroductionSlide = ({String title, String body});
+
+const refitShowroomSampleLabel = '리핏 제작 · 공개자료 기반 샘플';
 
 class BuyerPromotion {
   const BuyerPromotion({
@@ -73,7 +83,39 @@ class BuyerPromotion {
     required this.services,
     required this.startsAt,
     required this.expiresAt,
+    this.videoUrl,
+    this.captionsUrl,
+    this.posterUrl,
+    this.sourceUrl,
+    this.sourceLabel,
+    this.publishedRevision,
+    this.companyVideo = false,
+    this.slides = const [],
   });
+
+  factory BuyerPromotion.fromPublished(Map row) {
+    final companyId = row['companyId'] as String;
+    return BuyerPromotion(
+      id: 'profile-$companyId',
+      companyId: companyId,
+      company: row['company'] as String,
+      field: RevenueField.values.byName(row['field'] as String),
+      serviceSummary: row['summary'] as String,
+      caseTitle: '',
+      tasks: const [],
+      scale: '',
+      duration: '',
+      services: const [],
+      startsAt: DateTime.utc(1970),
+      expiresAt: DateTime.utc(9999),
+      publishedRevision: row['revision'] as String,
+      companyVideo: row['kind'] == 'video',
+      slides: [
+        for (final Map slide in (row['slides'] as List? ?? const []))
+          (title: slide['title'] as String, body: slide['body'] as String),
+      ],
+    );
+  }
 
   final String id;
   final String companyId;
@@ -87,6 +129,25 @@ class BuyerPromotion {
   final List<String> services;
   final DateTime startsAt;
   final DateTime expiresAt;
+  final String? videoUrl;
+  final String? captionsUrl;
+  final String? posterUrl;
+  final String? sourceUrl;
+  final String? sourceLabel;
+  final String? publishedRevision;
+  final bool companyVideo;
+  final List<IntroductionSlide> slides;
+
+  bool get hasVideo => videoUrl != null || companyVideo;
+  bool get isRefitSample => sourceUrl != null;
+  List<IntroductionSlide> get introduction => slides.isEmpty
+      ? [
+          (title: '기업 소개', body: serviceSummary),
+          if (tasks.isNotEmpty) (title: caseTitle, body: tasks.join(' · ')),
+          if (services.isNotEmpty)
+            (title: '제공 서비스', body: services.join(' · ')),
+        ]
+      : slides;
 
   String get fieldLabel => showroomFields[field]!;
 
@@ -94,6 +155,12 @@ class BuyerPromotion {
       !now.isBefore(startsAt) && now.isBefore(expiresAt);
 
   Uri? get companyDashboard {
+    if (isRefitSample) {
+      return Uri(
+        path: '/work/buyer/companies',
+        queryParameters: {'company': companyId},
+      );
+    }
     final companyInfo = showroomCompany(companyId);
     return companyInfo.name == company ? companyInfo.dashboard : null;
   }

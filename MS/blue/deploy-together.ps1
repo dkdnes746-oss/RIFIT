@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$SharedBluePath,
-    [string]$FirebaseCli
+    [string]$FirebaseCli,
+    [switch]$IncludeMsShowroomPreview
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,6 +41,25 @@ $stage = [System.IO.Directory]::CreateTempSubdirectory('refit-dual-hosting-').Fu
 try {
     foreach ($source in $sources) {
         Copy-Item -LiteralPath $source.files -Destination (Join-Path $stage $source.publicPath) -Recurse
+    }
+    if ($IncludeMsShowroomPreview) {
+        $mediaRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../RIFIT/qa/showroom')).ProviderPath
+        $manifest = Join-Path $mediaRoot 'sources.json'
+        $clips = Get-Content -LiteralPath $manifest -Raw -Encoding UTF8 | ConvertFrom-Json
+        $mediaStage = Join-Path $stage 'ms-public/showroom-qa'
+        New-Item -ItemType Directory -Path $mediaStage | Out-Null
+        Copy-Item -LiteralPath $manifest -Destination $mediaStage
+        foreach ($clip in $clips) {
+            if ($clip.id -cnotmatch '^dart-[0-9]{8}$') {
+                throw 'Unexpected showroom preview company ID.'
+            }
+            $destination = Join-Path $mediaStage $clip.id
+            New-Item -ItemType Directory -Path $destination | Out-Null
+            foreach ($file in @('intro.mp4', 'poster.jpg', 'captions.vtt')) {
+                $sourceFile = Join-Path (Join-Path $mediaRoot $clip.id) $file
+                Copy-Item -LiteralPath $sourceFile -Destination $destination
+            }
+        }
     }
     @{ hosting = @($hosting) } | ConvertTo-Json -Depth 16 |
         Set-Content -LiteralPath (Join-Path $stage 'firebase.json') -Encoding utf8NoBOM
