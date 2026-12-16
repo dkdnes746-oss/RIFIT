@@ -16,8 +16,8 @@
   <link rel="stylesheet" href="./style.css?v=9">
   <link rel="stylesheet" href="./role-preview.css?v=4">
   <link rel="stylesheet" href="./onboarding-company-intro-preview.css?v=close-aligned">
-  <link rel="stylesheet" href="./onboarding-workflow-preview.css?v=r-inner-route">
-  <script type="module" src="./onboarding-workflow-preview.js?v=r-inner-route"></script>
+  <link rel="stylesheet" href="./onboarding-workflow-preview.css?v=r-stop-cards">
+  <script type="module" src="./onboarding-workflow-preview.js?v=r-stop-cards"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -57,16 +57,6 @@
           </div>
 
           <section class="workflow-board" id="workflow-panel" role="tabpanel" aria-labelledby="circuit-buyer-tab" tabindex="0">
-            <header class="workflow-board-header">
-              <div class="workflow-example">
-                <span class="workflow-mark" aria-hidden="true"><img src="./assets/refit-icon.png" width="24" height="24" alt=""></span>
-                <div>
-                  <p>공개입찰 예시</p>
-                  <h2>물류 운영 아웃소싱</h2>
-                </div>
-              </div>
-            </header>
-
             <div class="workflow-body">
               <div class="workflow-route">
                 <svg class="workflow-map" viewBox="0 0 320 320" preserveAspectRatio="none" aria-hidden="true">
@@ -79,26 +69,28 @@
                 <ol class="workflow-steps" aria-label="입찰 단계"></ol>
               </div>
 
-              <section class="workflow-detail" aria-labelledby="workflow-tab-name">
-                <div>
-                  <p class="workflow-detail-label">리핏에서 여는 탭</p>
-                  <h3 id="workflow-tab-name">RFP등록</h3>
-                  <p class="workflow-task">운영 범위와 조건을 정리하고 제안요청서를 등록해요.</p>
-                  <ul class="workflow-keywords" aria-label="실무 활용 키워드">
-                    <li>업무 범위</li><li>입찰 조건</li><li>RFP 첨부</li>
-                  </ul>
-                </div>
-                <div class="workflow-detail-footer">
-                  <p class="workflow-note">체험판에서는 비공개 문서로 등록돼요.</p>
-                  <a class="workflow-open" href="./blue-workspace/?role=buyer&amp;v=buyer-drawer#/rfp/register">업무 화면 열기 <span class="arrow" aria-hidden="true"></span></a>
-                </div>
-              </section>
+              <div class="workflow-detail-dock" data-detail-dock></div>
             </div>
             <div class="workflow-controls">
               <output class="workflow-progress" aria-label="현재 단계"></output>
               <button type="button" data-flow-play>처음부터 보기</button>
             </div>
             <p class="sr-only" data-flow-announcement role="status"></p>
+            <template data-stop-detail>
+              <section class="workflow-detail workflow-stop-detail" id="workflow-active-detail" aria-label="이 단계에서 활용할 기능">
+                <div>
+                  <p class="workflow-detail-stage" data-detail-stage></p>
+                  <p class="workflow-detail-label">리핏에서 여는 탭</p>
+                  <h3 id="workflow-tab-name"></h3>
+                  <p class="workflow-task"></p>
+                  <ul class="workflow-keywords" aria-label="실무 활용 키워드"></ul>
+                </div>
+                <div class="workflow-detail-footer">
+                  <p class="workflow-note"></p>
+                  <a class="workflow-open" hidden>업무 화면 열기 <span class="arrow" aria-hidden="true"></span></a>
+                </div>
+              </section>
+            </template>
           </section>
         </div>
         <div class="role-preview-actions">

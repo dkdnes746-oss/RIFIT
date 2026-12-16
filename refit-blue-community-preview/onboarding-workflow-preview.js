@@ -148,17 +148,17 @@ const bentMapStops = [
 ];
 
 const rMapStops = [
-  { x: 41, y: 264, label: 'r-base' },
+  { x: 41, y: 254, label: 'r-base' },
   { x: 41, y: 189, label: 'r-stem', path: 'V 189' },
   { x: 51, y: 41, label: 'r-shoulder', path: 'V 51 Q 41 41 51 41' },
   { x: 164, y: 41, label: 'r-crown', path: 'H 164' },
   { x: 238, y: 78, label: 'r-bowl', path: 'C 201 41 225 55 238 78' },
   { x: 224, y: 228, label: 'r-leg', path: 'C 248 93 253 107 253 127 C 253 161 233 179 214 190 C 199 200 198 211 212 220 L 224 228' },
-  { x: 263, y: 264, label: 'r-tip', path: 'L 266 257 Q 273 264 263 264' },
+  { x: 260, y: 264, label: 'r-tip', path: 'L 263 255 Q 273 264 260 264' },
   { x: 227, y: 264, label: 'r-sole', path: 'H 227' },
-  { x: 150, y: 232.3, label: 'r-inner-leg', path: 'H 178 L 150 232.3' },
-  { x: 187, y: 125, label: 'r-loop', path: 'L 124 203 Q 117 195 117 183 V 153 H 153 C 174 153 187 143 187 125' },
-  { x: 41, y: 264, label: 'r-base', path: 'C 187 108 174 97 153 97 H 117 V 264 H 41' },
+  { x: 150, y: 232.3, label: 'r-inner-leg', path: 'H 184 Q 178 264 174 259 L 150 232.3' },
+  { x: 187, y: 125, label: 'r-loop', path: 'L 124 203 Q 117 195 117 183 V 162 Q 117 153 126 153 H 153 C 174 153 187 143 187 125' },
+  { x: 41, y: 254, label: 'r-base', path: 'C 187 108 174 97 153 97 H 126 Q 117 97 117 106 V 255 Q 117 264 108 264 H 51 Q 41 264 41 254' },
 ];
 
 const rStopIndices = { buyer: [0, 1, 2, 3, 4, 5, 6], supplier: [6, 7, 8, 9, 10] };
@@ -183,7 +183,11 @@ function mountWorkflow() {
   const mapReturn = route.querySelector('.workflow-map-return');
   const light = route.querySelector('.workflow-light');
   const list = root.querySelector('.workflow-steps');
-  const detail = root.querySelector('.workflow-detail');
+  const stopTemplate = root.querySelector('[data-stop-detail]');
+  const detail = stopTemplate?.content.firstElementChild.cloneNode(true) ?? root.querySelector('.workflow-detail');
+  const detailDock = root.querySelector('[data-detail-dock]');
+  const detailStage = detail.querySelector('[data-detail-stage]');
+  const attachedDetails = window.matchMedia('(min-width: 1150px)');
   const label = detail.querySelector('.workflow-detail-label');
   const tabName = detail.querySelector('h3');
   const task = detail.querySelector('.workflow-task');
@@ -254,6 +258,11 @@ function mountWorkflow() {
     mapProgress.style.visibility = distance > 0 ? 'visible' : 'hidden';
   }
 
+  function placeDetail() {
+    const target = attachedDetails.matches ? stageButtons[current].parentElement : detailDock;
+    if (detail.parentElement !== target) target.append(detail);
+  }
+
   function show(index, announce = false) {
     current = index;
     const { stage, page, title, task: description, keywords: tags, note: explanation } = steps[index];
@@ -261,6 +270,7 @@ function mountWorkflow() {
     stageButtons.forEach((button, order) => {
       if (order === index) button.setAttribute('aria-current', 'step');
       else button.removeAttribute('aria-current');
+      if (stopTemplate) button.setAttribute('aria-expanded', String(order === index));
     });
     label.textContent = destination ? '리핏에서 여는 탭' : '기능 확인 필요';
     tabName.textContent = destination ? destination[0] : title;
@@ -276,6 +286,11 @@ function mountWorkflow() {
     link.hidden = !destination;
     if (destination) link.href = workspace(destination[1]);
     else link.removeAttribute('href');
+    if (stopTemplate) {
+      detailStage.textContent = stage;
+      tabName.hidden = stage.replace(/\s/g, '') === tabName.textContent.replace(/\s/g, '');
+      placeDetail();
+    }
     progress.textContent = `${index + 1} / ${steps.length} 단계`;
     if (announce) announcement.textContent = `${stage}. ${tabName.textContent}.`;
   }
@@ -337,7 +352,7 @@ function mountWorkflow() {
     stop();
     steps = flows[role][mode];
     const stops = drawMap();
-    stageButtons = steps.map(({ stage }, index) => {
+    const rows = steps.map(({ stage }, index) => {
       const { x, y, label: placement } = stops[index];
       const row = document.createElement('li');
       row.dataset.label = placement;
@@ -350,11 +365,19 @@ function mountWorkflow() {
         stop();
         travel(index, true);
       });
-      row.append(button);
+      if (stopTemplate) {
+        const stopCard = document.createElement('div');
+        stopCard.className = 'workflow-stop';
+        button.setAttribute('aria-controls', detail.id);
+        stopCard.append(button);
+        row.append(stopCard);
+      } else {
+        row.append(button);
+      }
       return row;
     });
-    list.replaceChildren(...stageButtons);
-    stageButtons = stageButtons.map(row => row.firstElementChild);
+    list.replaceChildren(...rows);
+    stageButtons = rows.map(row => row.querySelector('button'));
     moveLight(distances[0]);
     show(0, auto);
     if (auto && !reducedMotion.matches) {
@@ -406,6 +429,7 @@ function mountWorkflow() {
   detail.addEventListener('focusin', () => {
     if (playing) stop();
   });
+  if (stopTemplate) attachedDetails.addEventListener('change', placeDetail);
   reducedMotion.addEventListener('change', stop);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop();
