@@ -11,10 +11,11 @@ const demoScreens = {
 const demoAssets = './assets/onboarding-tour/chapters/';
 const travelScale = 1.32;
 
-export function mountWorkflowZoom(hero, reducedMotion) {
+export function mountWorkflowZoom(hero, reducedMotion, cameraRegion) {
   const template = document.querySelector('template[data-workflow-zoom]');
-  const world = hero.querySelector('.role-layout');
-  const map = hero.querySelector('.workflow-map');
+  const viewport = cameraRegion ?? hero;
+  const world = cameraRegion?.firstElementChild ?? hero.querySelector('.role-layout');
+  const map = world.querySelector('.workflow-map');
   const focusView = template.content.firstElementChild.cloneNode(true);
   const anchor = focusView.querySelector('.workflow-focus-anchor');
   const closeButton = focusView.querySelector('.workflow-focus-back');
@@ -24,9 +25,10 @@ export function mountWorkflowZoom(hero, reducedMotion) {
   const note = focusView.querySelector('.workflow-focus-note');
   const link = focusView.querySelector('.workflow-focus-link');
   const screen = focusView.querySelector('.workflow-focus-screen');
+  const picture = screen.querySelector('picture');
   const mobileSource = screen.querySelector('source');
   const image = screen.querySelector('img');
-  hero.append(focusView);
+  viewport.append(focusView);
 
   let activeMarker;
   let returnButton;
@@ -55,17 +57,17 @@ export function mountWorkflowZoom(hero, reducedMotion) {
   }
 
   function travelTarget(view) {
-    const area = hero.getBoundingClientRect();
+    const area = viewport.getBoundingClientRect();
     const top = Math.max(area.top, 0);
     const bottom = Math.min(area.bottom, innerHeight);
     return {
-      x: area.left + area.width * (innerWidth < 760 ? .5 : .59) - view.left,
+      x: area.left + area.width * (cameraRegion || innerWidth < 760 ? .5 : .59) - view.left,
       y: (top + bottom) / 2 - view.top,
     };
   }
 
   function trackingRoute(route, start, units) {
-    const area = hero.getBoundingClientRect();
+    const area = viewport.getBoundingClientRect();
     if (reducedMotion.matches || activeMarker ||
         Math.min(area.bottom, innerHeight) - Math.max(area.top, 0) < innerHeight * .25) return undefined;
 
@@ -94,8 +96,12 @@ export function mountWorkflowZoom(hero, reducedMotion) {
   }
 
   function focusTransform() {
-    const offset = Math.min(Math.max(0, -hero.getBoundingClientRect().top),
-      Math.max(0, hero.clientHeight - focusView.offsetHeight));
+    if (cameraRegion && !screen.hidden) {
+      const remainder = focusView.offsetHeight - picture.offsetHeight;
+      focusView.style.setProperty('--journey-shot-height-cap', `${Math.max(60, viewport.clientHeight - remainder - 2)}px`);
+    }
+    const offset = Math.min(Math.max(0, -viewport.getBoundingClientRect().top),
+      Math.max(0, viewport.clientHeight - focusView.offsetHeight));
     focusView.style.setProperty('--focus-offset', `${offset}px`);
     const view = measure();
     const target = anchor.getBoundingClientRect();
@@ -179,25 +185,30 @@ export function mountWorkflowZoom(hero, reducedMotion) {
     if (activeMarker || !marker) return false;
     if (automatic) {
       const { top, bottom } = hero.getBoundingClientRect();
-      if (document.hidden || top < -innerHeight / 3 || bottom < innerHeight / 2 ||
+      if (document.hidden || (!cameraRegion && (top < -innerHeight / 3 || bottom < innerHeight / 2)) ||
           (document.activeElement !== document.body && !hero.contains(document.activeElement))) return false;
+      if (cameraRegion) {
+        const area = cameraRegion.getBoundingClientRect();
+        if (Math.min(area.bottom, innerHeight) - Math.max(area.top, 0) < Math.min(area.height * .35, 220)) return false;
+      }
     }
 
     activeMarker = marker;
     returnButton = button;
     onReturn = done;
     paused = false;
-    title.textContent = button.textContent;
-    roleLabel.textContent = role === 'buyer' ? '사용기업' : '공급기업';
+    const company = role === 'buyer' ? '사용기업' : '공급기업';
+    title.textContent = step.feature ?? button.textContent;
+    roleLabel.textContent = step.feature ? `${step.handoff ?? company} · ${step.stage}` : company;
     focusView.dataset.role = role;
     task.textContent = step.task;
     link.hidden = !href;
     if (href) link.setAttribute('href', href);
     else link.removeAttribute('href');
 
-    const demo = demoScreens[step.page];
+    const demo = demoScreens[step.previewPage ?? step.page];
     screen.hidden = !demo;
-    note.hidden = Boolean(demo) || !step.note;
+    note.hidden = !step.note || (Boolean(demo) && !cameraRegion);
     note.textContent = step.note ?? '';
     if (demo) {
       mobileSource.srcset = `${demoAssets}${demo}-mobile.webp`;
@@ -218,7 +229,7 @@ export function mountWorkflowZoom(hero, reducedMotion) {
       hero.dataset.mapFocus = 'reading';
       focusView.inert = false;
       if (!automatic) closeButton.focus({ preventScroll: true });
-      if (automatic && !paused) timer = setTimeout(() => close(true), 4700);
+      if (automatic && !paused) timer = setTimeout(() => close(true), cameraRegion ? 3600 : 4700);
     });
     return true;
   }

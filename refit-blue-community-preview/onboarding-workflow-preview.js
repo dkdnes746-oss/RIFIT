@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=3';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=4';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -188,6 +188,33 @@ const rMapStops = [
 const rStopIndices = { buyer: [0, 1, 2, 3, 4, 5, 6], supplier: [6, 7, 8, 9, 10] };
 const bentStopIndices = { buyer: [0, 1, 2, 3, 4, 5, 6], supplier: [0, 2, 3, 4, 6] };
 
+const tenderJourney = [
+  {
+    ...rfp, role: 'buyer', stop: 0, stage: '공고 준비', feature: 'RFP 등록', caption: '업무 범위·입찰 조건 정리',
+    task: '사용기업이 물류센터 운영 범위와 입찰 조건을 담아 RFP를 등록해요.',
+    note: '체험판에서는 RFP가 비공개로 등록돼요. 공고 공개 연동은 확인이 필요해요.',
+  },
+  {
+    ...vendorFiles, role: 'supplier', stop: 2, stage: '서류 준비', feature: '구비서류 확인·첨부', caption: '공고에서 업무함으로',
+    handoff: '사용기업 → 공급기업',
+    task: '공급기업이 같은 공고를 업무함으로 불러와 필수 서류를 확인하고 제안서와 구비서류를 첨부해요.',
+  },
+  {
+    ...vendorRecord, role: 'supplier', stop: 4, stage: '제안서 제출', feature: '제출 기록 보관', caption: '제출 일시·접수증 저장',
+    previewPage: 'history',
+    task: '공고에서 안내한 방식으로 제안서를 제출한 뒤, 업무함에 제출 일시와 접수증을 남겨요.',
+  },
+  {
+    ...flows.buyer.open[4], role: 'buyer', stop: 6, stage: '지원업체 비교', feature: '실적·재무 비교', caption: '제안·실적·재무 검토',
+    handoff: '공급기업 → 사용기업',
+    task: '사용기업이 접수한 제안을 검토하고, 비교할 운영사를 직접 선택해 유사 실적과 재무를 나란히 살펴봐요.',
+    note: '리핏 내 제안서 접수와 지원업체 자동 연결은 확인이 필요해요.',
+  },
+  {
+    ...flows.buyer.open[5], role: 'buyer', stop: 9, caption: '제안 검토 후 운영사 결정',
+  },
+];
+
 const compactCopy = {
   buyer: [
     ['입찰 조건을 등록해요.', '체험판 · 비공개 등록'],
@@ -258,9 +285,10 @@ function mountWorkflow() {
   const root = document.querySelector('[data-workflow]');
   const hasReturnPath = root.dataset.routeShape === 'r';
   const layout = new URLSearchParams(location.search).get('layout');
-  const compact = hasReturnPath && ['accordion', 'labels', 'features', 'zoom'].includes(layout);
+  const compact = hasReturnPath && ['accordion', 'labels', 'features', 'zoom', 'journey'].includes(layout);
   const accordion = compact && layout === 'accordion';
-  const zoom = compact && layout === 'zoom';
+  const journey = compact && layout === 'journey';
+  const zoom = compact && (layout === 'zoom' || journey);
   const features = compact && (layout === 'features' || zoom);
   if (compact) {
     root.dataset.layout = layout;
@@ -268,6 +296,11 @@ function mountWorkflow() {
     root.querySelector('.company-circuit__summary').textContent = features
       ? '업체 비교부터 입찰 서류 관리까지.'
       : '기업 아웃소싱 입찰과 제안서를 한곳에서.';
+    if (journey) {
+      root.querySelector('.workflow-case').hidden = false;
+      root.querySelector('[role="tablist"]').hidden = true;
+      root.querySelector('.company-circuit__summary').textContent = '하나의 공고가 제안서 제출과 업체 선정까지 이어지는 과정을 살펴보세요.';
+    }
   }
   const mapStops = hasReturnPath ? rMapStops : bentMapStops;
   const stopIndices = hasReturnPath ? rStopIndices : bentStopIndices;
@@ -295,7 +328,23 @@ function mountWorkflow() {
   const consulting = root.querySelector('[data-consulting]');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const sideLayout = window.matchMedia('(min-width: 960px)');
-  const zoomView = zoom ? mountWorkflowZoom(root.closest('.workflow-hero'), reducedMotion) : null;
+  const hero = root.closest('.workflow-hero');
+  let cameraRegion;
+  if (journey) {
+    cameraRegion = document.createElement('div');
+    cameraRegion.className = 'workflow-journey-viewport';
+    const world = document.createElement('div');
+    world.className = 'workflow-journey-world';
+    const body = route.closest('.workflow-body');
+    body.before(cameraRegion);
+    cameraRegion.append(world);
+    world.append(body);
+    cameraRegion.after(progress.closest('.workflow-controls'));
+    panel.removeAttribute('role');
+    panel.removeAttribute('aria-labelledby');
+    panel.setAttribute('aria-label', '물류센터 운영 아웃소싱 입찰 여정');
+  }
+  const zoomView = zoom ? mountWorkflowZoom(hero, reducedMotion, cameraRegion) : null;
   const zoomStops = { buyer: [0, 4], supplier: [2] };
   const readingTime = zoom ? 1050 : 2250;
   const openingDelay = zoom ? 1050 : 120;
@@ -313,9 +362,11 @@ function mountWorkflow() {
   let handoffDistance = 0;
   let distances;
   let routeLength;
+  let journeyProgress = [];
+  let startObserver;
 
-  function workspace(path) {
-    const account = role === 'supplier' ? 'vendor' : 'buyer';
+  function workspace(path, stepRole = role) {
+    const account = stepRole === 'supplier' ? 'vendor' : 'buyer';
     return './blue-workspace/?role=' + account + '&v=buyer-drawer#' + path;
   }
 
@@ -336,7 +387,28 @@ function mountWorkflow() {
     }
     mapPath.setAttribute('d', path);
     mapProgress.setAttribute('d', path);
-    if (mapOutline && mapReturn) {
+    if (journey) {
+      mapProgress.removeAttribute('d');
+      const parts = steps.filter((step, i) => i === 0 || step.handoff);
+      const group = document.createElementNS(svgNamespace, 'g');
+      group.classList.add('workflow-journey-path');
+      route.querySelector('.workflow-journey-path')?.remove();
+      journeyProgress = parts.map((part, index) => {
+        const end = parts[index + 1]?.stop ?? steps.at(-1).stop;
+        const { x, y } = mapStops[part.stop];
+        const segments = mapStops.slice(part.stop + 1, end + 1).map(stop => stop.path);
+        const path = [`M ${x} ${y}`, ...segments].join(' ');
+        const outline = document.createElementNS(svgNamespace, 'path');
+        outline.setAttribute('d', path);
+        outline.dataset.role = part.role;
+        const progressPath = outline.cloneNode();
+        progressPath.dataset.progress = '';
+        progressPath.setAttribute('pathLength', '1');
+        group.append(outline, progressPath);
+        return { path: progressPath, start: allDistances[part.stop], end: allDistances[end] };
+      });
+      mapMarkers.before(group);
+    } else if (mapOutline && mapReturn) {
       const returnStart = rStopIndices.supplier[0];
       const { x, y } = mapStops[returnStart];
       const outerSegments = mapStops.slice(1, returnStart + 1).map(stop => stop.path);
@@ -351,15 +423,17 @@ function mountWorkflow() {
       mapReturn.toggleAttribute('data-visible', role === 'supplier');
     }
     routeLength = allDistances.at(-1);
-    const indices = stopIndices[role];
+    const indices = journey ? steps.map(step => step.stop) : stopIndices[role];
     distances = indices.map(index => allDistances[index]);
     const stops = indices.map(index => mapStops[index]);
     if (mapMarkers) {
-      mapMarkers.replaceChildren(...stops.map(({ x, y }) => {
+      mapMarkers.replaceChildren(...stops.map(({ x, y }, index) => {
         const dot = document.createElementNS(svgNamespace, 'circle');
         dot.setAttribute('cx', x);
         dot.setAttribute('cy', y);
-        dot.setAttribute('r', 3.5);
+        if (journey) dot.dataset.role = steps[index].role;
+        dot.toggleAttribute('data-handoff', journey && Boolean(steps[index].handoff));
+        dot.setAttribute('r', dot.hasAttribute('data-handoff') ? 6 : 3.5);
         return dot;
       }));
     }
@@ -383,6 +457,9 @@ function mountWorkflow() {
     drawProgress(mapProgress, distance / (handoffDistance || routeLength));
     if (returnProgress) {
       drawProgress(returnProgress, (distance - handoffDistance) / (routeLength - handoffDistance));
+    }
+    for (const { path, start, end } of journeyProgress) {
+      drawProgress(path, (distance - start) / (end - start));
     }
     return point;
   }
@@ -444,9 +521,10 @@ function mountWorkflow() {
     tabName.textContent = stopTemplate ? summaryTitle ?? fullTitle : fullTitle;
     if (stopTemplate) tabName.hidden = compact || stage.replace(/\s/g, '') === tabName.textContent.replace(/\s/g, '');
     detail.querySelector('.workflow-detail-label').textContent = destination ? '리핏에서 여는 탭' : '기능 확인 필요';
-    const [shortTask, shortNote] = compact ? compactCopy[role][index] : [];
+    const [shortTask, shortNote] = compact && !journey ? compactCopy[role][index] : [];
     const taskElement = detail.querySelector('.workflow-task');
-    taskElement.textContent = features ? featureCopy[role][index][1] : shortTask ?? (stopTemplate ? summary ?? task : task);
+    taskElement.textContent = journey ? steps[index].caption
+      : features ? featureCopy[role][index][1] : shortTask ?? (stopTemplate ? summary ?? task : task);
     const activeTags = compact ? [] : stopTemplate ? summaryTags ?? keywords.slice(0, 2) : keywords;
     const tagList = detail.querySelector('.workflow-keywords');
     tagList.hidden = !activeTags.length;
@@ -455,7 +533,7 @@ function mountWorkflow() {
       item.textContent = text;
       return item;
     }));
-    const noteText = (compact ? shortNote : stopTemplate ? summaryNote ?? note : note) ?? '';
+    const noteText = (journey ? note : compact ? shortNote : stopTemplate ? summaryNote ?? note : note) ?? '';
     const noteElement = detail.querySelector('.workflow-note');
     noteElement.hidden = !noteText;
     noteElement.textContent = noteText;
@@ -466,7 +544,7 @@ function mountWorkflow() {
       link.firstChild.textContent = features ? '업무 화면 열기 ' : `${summaryTitle ?? fullTitle} 열기 `;
       if (features) link.setAttribute('aria-label', `${fullTitle} 업무 화면 열기`);
     }
-    if (destination) link.href = workspace(destination[1]);
+    if (destination) link.href = workspace(destination[1], steps[index].role);
     else link.removeAttribute('href');
   }
 
@@ -483,6 +561,8 @@ function mountWorkflow() {
   function show(index, announce = false) {
     current = index;
     lastVisited = Math.max(lastVisited, index);
+    const step = steps[index];
+    if (journey) root.dataset.activeRole = step.role;
     stageButtons.forEach((button, order) => {
       if (order === index) button.setAttribute('aria-current', 'step');
       else button.removeAttribute('aria-current');
@@ -497,11 +577,16 @@ function mountWorkflow() {
       if (stopTemplate) revealDetail(index, announce || playing);
       else updateDetail(legacyDetail, index);
     }
-    progress.textContent = `${index + 1} / ${steps.length} 단계`;
-    if (announce) announcement.textContent = stageButtons[index].textContent;
+    const stepRole = step.role === 'supplier' ? '공급기업' : '사용기업';
+    progress.textContent = `${index + 1} / ${steps.length} 단계${journey ? ` · ${stepRole}` : ''}`;
+    if (announce || (journey && step.handoff)) {
+      announcement.textContent = step.handoff ? `${step.handoff}, ${step.stage}` : stageButtons[index].textContent;
+    }
   }
 
   function stop() {
+    startObserver?.disconnect();
+    startObserver = undefined;
     clearTimeout(nextTimer);
     cancelAnimationFrame(travelFrame);
     zoomView?.pause();
@@ -526,16 +611,16 @@ function mountWorkflow() {
       legacyDetail.removeAttribute('data-arrival');
       requestAnimationFrame(() => legacyDetail.setAttribute('data-arrival', ''));
     }
-    const automaticZoom = zoom && playing && zoomStops[role].includes(index);
+    const automaticZoom = zoom && playing && (journey || zoomStops[role].includes(index));
     if (zoomView && (announce || automaticZoom)) {
       const step = steps[index];
       const destination = pages[step.page];
       const opened = zoomView.open({
         button: stageButtons[index],
         marker,
-        role,
+        role: step.role ?? role,
         step,
-        href: destination ? workspace(destination[1]) : undefined,
+        href: destination ? workspace(destination[1], step.role) : undefined,
         automatic: automaticZoom,
       }, continueTour => {
         if (continueTour && playing) queueNext(550);
@@ -610,7 +695,7 @@ function mountWorkflow() {
 
   function queueNext(delay = readingTime) {
     if (current >= steps.length - 1) {
-      if (hasReturnPath && role === 'buyer') {
+      if (!journey && hasReturnPath && role === 'buyer') {
         nextTimer = setTimeout(() => returnToRoute(() => selectRole(roleButtons[1])), readingTime);
         return;
       }
@@ -628,9 +713,10 @@ function mountWorkflow() {
     lightAtCard = false;
     callout?.removeAttribute('d');
     root.dataset.activeRole = role;
-    steps = flows[role][mode];
+    steps = journey ? tenderJourney : flows[role][mode];
     const stops = drawMap();
-    const rows = steps.map(({ stage }, index) => {
+    const rows = steps.map((step, index) => {
+      const { stage } = step;
       const { x, y, label: placement } = stops[index];
       const row = document.createElement('li');
       row.dataset.label = placement;
@@ -638,7 +724,16 @@ function mountWorkflow() {
       row.style.setProperty('--map-y', `${100 * y / mapSize}%`);
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = features ? featureCopy[role][index][0] : stage;
+      button.textContent = features && !journey ? featureCopy[role][index][0] : stage;
+      if (journey) {
+        row.dataset.stepRole = step.role;
+        if (step.handoff) {
+          const label = document.createElement('span');
+          label.className = 'workflow-handoff';
+          label.textContent = step.handoff;
+          row.append(label);
+        }
+      }
       if (zoom) button.setAttribute('aria-controls', 'workflow-focus-view');
       button.addEventListener('click', () => {
         stop();
@@ -709,7 +804,7 @@ function mountWorkflow() {
 
   play.addEventListener('click', () => {
     if (reducedMotion.matches) {
-      if (hasReturnPath && role === 'buyer' && current === steps.length - 1) {
+      if (!journey && hasReturnPath && role === 'buyer' && current === steps.length - 1) {
         selectRole(roleButtons[1]);
       } else {
         travel((current + 1) % steps.length, true);
@@ -738,7 +833,15 @@ function mountWorkflow() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop();
   });
-  if (hasReturnPath && document.hidden && !reducedMotion.matches) {
+  if (journey) {
+    render();
+    if (!reducedMotion.matches) {
+      startObserver = new IntersectionObserver(([entry]) => {
+        if (entry.intersectionRatio >= .35) render(true, openingDelay);
+      }, { threshold: .35 });
+      startObserver.observe(cameraRegion);
+    }
+  } else if (hasReturnPath && document.hidden && !reducedMotion.matches) {
     render();
     document.addEventListener('visibilitychange', () => render(true, openingDelay), { once: true });
   } else {

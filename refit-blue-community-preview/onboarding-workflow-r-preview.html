@@ -16,8 +16,8 @@
   <link rel="stylesheet" href="./style.css?v=9">
   <link rel="stylesheet" href="./role-preview.css?v=4">
   <link rel="stylesheet" href="./onboarding-company-intro-preview.css?v=close-aligned">
-  <link rel="stylesheet" href="./onboarding-workflow-preview.css?v=r-follow">
-  <script type="module" src="./onboarding-workflow-preview.js?v=r-follow"></script>
+  <link rel="stylesheet" href="./onboarding-workflow-preview.css?v=r-journey">
+  <script type="module" src="./onboarding-workflow-preview.js?v=r-journey"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -70,6 +70,11 @@
           <div class="company-circuit__intro workflow-intro">
             <h1 id="company-intro-title"><span>요청부터 공급까지,</span> <span>한곳에서</span></h1>
             <p class="company-circuit__summary">리핏은 사용기업과 공급기업이 민간 입찰공고, 제안서와 입찰 기록을 한곳에서 관리하는 아웃소싱 플랫폼입니다.</p>
+            <div class="workflow-case" hidden>
+              <p class="workflow-case-label">입찰 예시</p>
+              <p class="workflow-case-title">물류센터 운영 아웃소싱</p>
+              <p class="workflow-case-roles"><span>사용기업</span><span>공급기업</span><span>역할 전환</span></p>
+            </div>
             <div class="company-circuit__tabs" role="tablist" aria-label="기업 유형">
               <button id="circuit-buyer-tab" type="button" role="tab" aria-selected="true" aria-controls="workflow-panel" data-side="buyer">사용기업</button>
               <button id="circuit-supplier-tab" type="button" role="tab" aria-selected="false" aria-controls="workflow-panel" tabindex="-1" data-side="supplier">공급기업</button>
