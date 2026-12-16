@@ -133,10 +133,13 @@
     column-gap: clamp(5px, .55vw, 8px);
   }
   :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-route {
-    width: min(100%, 390px, max(235px, calc(100svh - 228px - var(--journey-visual-top))));
+    width: min(100%, 390px, max(235px, calc(100svh - 228px - var(--journey-visual-bottom))));
     align-self: start;
     /* The first visible stroke is at y=41 in the 320-unit route. */
     translate: 0 -12.8125%;
+  }
+  :root[data-overview-design] :where([data-layout="journey"]) .workflow-step-list > :is([data-label="r-base"], [data-label="r-loop"]) {
+    align-self: end;
   }
 }
 @media (max-width: 959px) {

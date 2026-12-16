@@ -302,6 +302,7 @@ function mountWorkflow() {
     if (journey) {
       root.querySelector('.workflow-case').hidden = false;
       root.querySelector('[role="tablist"]').hidden = true;
+      root.querySelector('.workflow-controls')?.remove();
       root.querySelector('.company-circuit__summary').textContent = '하나의 공고가 제안서 제출과 업체 선정까지 이어지는 과정을 살펴보세요.';
     }
   }
@@ -346,7 +347,6 @@ function mountWorkflow() {
     cameraRegion.append(lens);
     lens.append(world);
     world.append(body);
-    cameraRegion.after(progress.closest('.workflow-controls'));
     panel.removeAttribute('role');
     panel.removeAttribute('aria-labelledby');
     panel.setAttribute('aria-label', '물류센터 운영 아웃소싱 입찰 여정');
@@ -389,6 +389,7 @@ function mountWorkflow() {
   }
 
   function updateControl() {
+    if (!play) return;
     play.textContent = reducedMotion.matches ? '다음 단계' : playing ? '흐름 멈추기' : '처음부터 보기';
   }
 
@@ -608,7 +609,7 @@ function mountWorkflow() {
       else updateDetail(legacyDetail, index);
     }
     const stepRole = companyNames[step.role ?? role];
-    progress.textContent = `${index + 1} / ${steps.length} 단계${journey ? ` · ${stepRole}` : ''}`;
+    if (progress) progress.textContent = `${index + 1} / ${steps.length} 단계`;
     if (announce || (journey && step.handoff)) {
       announcement.textContent = journey ? `${stepRole}, ${step.stage}` : stageButtons[index].textContent;
     }
@@ -847,9 +848,9 @@ function mountWorkflow() {
     render(true);
   }));
 
-  play.addEventListener('click', () => {
+  play?.addEventListener('click', () => {
     if (reducedMotion.matches) {
-      if (!journey && hasReturnPath && role === 'buyer' && current === steps.length - 1) {
+      if (hasReturnPath && role === 'buyer' && current === steps.length - 1) {
         selectRole(roleButtons[1]);
       } else {
         travel((current + 1) % steps.length, true);
