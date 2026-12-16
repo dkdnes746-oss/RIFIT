@@ -8,6 +8,7 @@ import 'package:rifit/data/buyer_showroom.dart';
 import 'package:rifit/data/demo_repository.dart';
 import 'package:rifit/data/entry_config.dart';
 import 'package:rifit/data/models.dart';
+import 'package:rifit/data/public_workspace_repository.dart';
 import 'package:rifit/data/vendor_bids.dart';
 import 'package:rifit/data/workspace_account.dart';
 import 'package:rifit/role_workspace.dart';
@@ -114,6 +115,50 @@ void main() {
       expect(await live.sessions.first, isNull);
     });
   }
+
+  testWidgets(
+    'company profile sends the public preview through Google sign-in',
+    (tester) async {
+      _resize(tester, const Size(1440, 900));
+      final live = _AccountFixture(CompanyRole.vendor);
+      await live.signOut();
+      await tester.pumpWidget(
+        RoleWorkspaceApp(
+          repository: () async => live,
+          entryConfig: () async => const EntryConfig(
+            publicRolePreview: true,
+            publicSourceData: true,
+          ),
+          publishedRepository: ({required role}) => PublicWorkspaceRepository(
+            role: role,
+            load: () async => {'schema': 1},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final choice = find.text('공급기업 로그인');
+      final router = GoRouter.of(tester.element(choice));
+      await tester.tap(choice);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Company Profile'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Google로 로그인'));
+      await tester.pumpAndSettle();
+      final signIn = router.routeInformationProvider.value.uri;
+      expect(signIn.path, WorkMenu.profile.path);
+      expect(signIn.queryParameters['method'], 'google');
+      expect(choice, findsNothing);
+      expect(await live.sessions.first, isNull);
+
+      await tester.tap(find.text('로그인'));
+      await tester.pumpAndSettle();
+      expect(await live.sessions.first, isNotNull);
+      expect(find.text('Company Profile'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+    skip: !const bool.fromEnvironment('REFIT_SHOWROOM_LIVE'),
+  );
 
   for (final role in CompanyRole.values) {
     testWidgets('local role login opens the signed-in ${role.name} workspace', (tester) async {

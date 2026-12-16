@@ -831,7 +831,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
           onPublisherSignIn:
               model.isPublicPreview &&
                   const bool.fromEnvironment('REFIT_SHOWROOM_LIVE')
-              ? () => context.go('/login?method=google')
+              ? () => _router.go('${WorkMenu.profile.path}?method=google')
               : null,
           showroom: switch (model.repository) {
             final FirebaseRepository repository => repository.showroom,
