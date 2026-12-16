@@ -35,11 +35,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   const motionScenes = [...motion.querySelectorAll('[data-motion]')];
   focusView.toggleAttribute('data-motion-view', Boolean(useMotion));
   if (useMotion) {
-    const actions = document.createElement('div');
-    actions.className = 'workflow-focus-actions';
-    closeButton.before(actions);
-    actions.append(link, closeButton);
-    motion.after(description);
+    motion.after(description, link);
     link.firstChild.textContent = '업무 화면으로 이동 ';
   }
   viewport.append(focusView);
