@@ -8,7 +8,9 @@ const replay = document.querySelector('#comparison-replay');
 const root = document.documentElement;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const previewPage = './onboarding-workflow-r-preview.html?layout=journey&visual=motion&view=recap&v=r-centered-panel';
-const stylesheet = './onboarding-workflow-card-styles.css?v=9';
+const stylesheet = './onboarding-workflow-card-styles.css?v=10';
+const glassPreview = new URLSearchParams(location.search).get('card') === 'glass'
+  ? expandedButtons.find(button => button.dataset.expanded === 'glass') : null;
 let activeDesign = designButtons[0].dataset.design;
 let activeExpanded = expandedButtons.find(button => button.getAttribute('aria-pressed') === 'true').dataset.expanded;
 let overview;
@@ -49,7 +51,7 @@ function alignRegion() {
   const header = overview.page.querySelector('.site-header');
   const top = region.getBoundingClientRect().top;
   if (frame.clientWidth < 960 || top < header.offsetHeight || top > frame.clientHeight / 2) {
-    frame.contentWindow.scrollBy({ top: top - header.offsetHeight - 8, behavior: 'instant' });
+    frame.contentWindow.scrollBy({ top: top - header.offsetHeight - 4, behavior: 'instant' });
   }
 }
 
@@ -119,6 +121,7 @@ frame.addEventListener('load', () => {
     if (frame.clientWidth < 960) alignRegion();
     syncControls();
     preview.setAttribute('aria-busy', 'false');
+    if (glassPreview && activeExpanded === 'glass') selectExpanded(glassPreview);
   }, { once: true });
   page.head.append(css);
 });
@@ -142,4 +145,5 @@ document.querySelector('#comparison-retry').addEventListener('click', () => {
   frame.src = previewPage;
 });
 
+if (glassPreview) selectExpanded(glassPreview);
 frame.src = previewPage;
