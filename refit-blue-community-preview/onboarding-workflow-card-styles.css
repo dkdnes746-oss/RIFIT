@@ -361,11 +361,37 @@
 :root[data-overview-background="white"] .workflow-hero .workflow-map-stops [data-handoff] { stroke: #627e9d; }
 :root[data-overview-background="white"] .workflow-hero .refit-flow[data-active-role="buyer"] {
   --route-light: #3266a5;
-  --route-halo: #3266a54d;
+  --route-halo: #517fc4;
 }
 :root[data-overview-background="white"] .workflow-hero .refit-flow[data-active-role="supplier"] {
   --route-light: #21786b;
-  --route-halo: #21786b4d;
+  --route-halo: #3caa98;
+}
+:root[data-overview-background="white"] .workflow-hero .refit-flow[data-route-shape="r"] .workflow-light {
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--route-light);
+  background: #fff;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--route-halo) 36%, transparent);
+}
+:root[data-overview-background="white"] .workflow-hero .refit-flow[data-route-shape="r"] .workflow-light::before {
+  inset: -12px;
+  z-index: -1;
+  background: radial-gradient(circle, transparent 23%,
+    color-mix(in srgb, var(--route-halo) 59%, transparent) 35%,
+    color-mix(in srgb, var(--route-halo) 28%, transparent) 53%, transparent 73%);
+}
+:root[data-overview-background="white"] .workflow-hero:is([data-map-focus="entering"], [data-map-focus="reading"]) .workflow-light {
+  scale: .82;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-overview-background="white"] .workflow-route[data-moving] .workflow-light::before {
+    animation: workflow-white-light-glow 650ms ease-in-out infinite alternate;
+  }
+}
+@keyframes workflow-white-light-glow {
+  from { opacity: .78; scale: .94; }
+  to { opacity: 1; scale: 1.12; }
 }
 
 :root[data-overview-background="white"] .workflow-hero [data-layout="journey"] .workflow-step-list > li {
