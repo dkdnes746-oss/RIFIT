@@ -719,12 +719,12 @@ body:has(.workflow-hero) .bids-layout {
   inherits: false;
   initial-value: 720px;
 }
-.workflow-hero[data-map-focus] .workflow-map {
+.workflow-hero[data-map-focus] :is(.workflow-map, .workflow-journey-background) {
   mask-image: radial-gradient(circle at var(--map-spot-x) var(--map-spot-y),
     #000 calc(var(--map-focus-radius) * .3), transparent var(--map-focus-radius));
   transition: --map-focus-radius 720ms cubic-bezier(.28, .66, .24, 1);
 }
-.workflow-hero:is([data-map-focus="entering"], [data-map-focus="reading"]) .workflow-map { --map-focus-radius: 24px; }
+.workflow-hero:is([data-map-focus="entering"], [data-map-focus="reading"]) :is(.workflow-map, .workflow-journey-background) { --map-focus-radius: 24px; }
 .workflow-hero[data-map-focus] .workflow-map path { opacity: .47; }
 .workflow-hero[data-map-focus] .workflow-map-stops circle { opacity: 0; }
 .workflow-hero:has([data-layout="zoom"]) .workflow-light { transition: scale 530ms ease; }
@@ -852,7 +852,7 @@ body:has(.workflow-hero) .bids-layout {
 .workflow-hero[data-map-focus="reading"] :is(.workflow-focus-back, .workflow-focus-link) { pointer-events: auto; }
 
 @media (max-width: 759px) {
-  .workflow-hero:is([data-map-focus="entering"], [data-map-focus="reading"]) .workflow-map { --map-focus-radius: 14px; }
+  .workflow-hero:is([data-map-focus="entering"], [data-map-focus="reading"]) :is(.workflow-map, .workflow-journey-background) { --map-focus-radius: 14px; }
   .workflow-focus { padding-block: 16px; }
   .workflow-focus-layout {
     width: min(calc(100% - 36px), 510px);
@@ -909,26 +909,31 @@ body:has(.workflow-hero) .bids-layout {
 .workflow-hero:has([data-layout="journey"]):is([data-map-focus], [data-map-tracking]) :is(.workflow-intro, .role-preview-actions) {
   opacity: 1;
 }
-.workflow-hero:has(> .workflow-journey-background) { isolation: isolate; }
-.workflow-hero:has(> .workflow-journey-background) .role-layout { z-index: 1; }
-.workflow-journey-background {
+.workflow-hero:has(> .workflow-journey-backdrop) { isolation: isolate; }
+.workflow-hero:has(> .workflow-journey-backdrop) .role-layout { z-index: 1; }
+.workflow-journey-backdrop {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
   z-index: 0;
   pointer-events: none;
   opacity: 0;
+  overflow: clip;
+  mask-image:
+    linear-gradient(to right, transparent, #0002 11%, #0008 23%, #000 37%, #000 96%, transparent),
+    linear-gradient(to bottom, transparent, #000 48px, #000 calc(100% - 22px), transparent);
+  mask-composite: intersect;
   transition: opacity 220ms ease;
 }
-.workflow-hero:is([data-map-focus], [data-map-tracking]) > .workflow-journey-background { opacity: 1; }
+.workflow-journey-background { position: absolute; overflow: visible; }
+.workflow-hero:is([data-map-focus], [data-map-tracking]) > .workflow-journey-backdrop { opacity: 1; }
 .workflow-journey-background .workflow-journey-path > path {
   fill: none;
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
 }
+.workflow-hero[data-map-focus] .workflow-journey-background path { opacity: .47; }
+.workflow-hero[data-map-focus] .workflow-background-markers { opacity: 0; }
 .workflow-background-markers circle {
   fill: #111e34;
   stroke: #819ac8;
@@ -937,16 +942,8 @@ body:has(.workflow-hero) .bids-layout {
 }
 .workflow-background-markers [data-role="supplier"] { stroke: #74bcad; }
 .workflow-background-markers [data-handoff] { stroke: #e1ebfe; }
-.workflow-background-light {
-  fill: #e3edff;
-  filter: drop-shadow(0 0 4px #749eff);
-}
-.workflow-hero:has([data-layout="journey"][data-active-role="supplier"]) .workflow-background-light {
-  fill: #bbffed;
-  filter: drop-shadow(0 0 4px #63d6ba);
-}
-.workflow-journey-viewport :is(.workflow-map, .workflow-light) { transition: opacity 180ms ease; }
-.workflow-hero:is([data-map-focus], [data-map-tracking]) .workflow-journey-viewport :is(.workflow-map, .workflow-light) {
+.workflow-journey-viewport .workflow-map { transition: opacity 180ms ease; }
+.workflow-hero:is([data-map-focus], [data-map-tracking]) .workflow-journey-viewport .workflow-map {
   opacity: 0;
 }
 
@@ -1095,17 +1092,22 @@ body:has(.workflow-hero) .bids-layout {
   transition: opacity 220ms ease;
 }
 .workflow-hero[data-map-focus="reading"] .workflow-focus[data-motion-view] .workflow-focus-layout { opacity: 1; }
-.workflow-journey-viewport .workflow-focus[data-motion-view] .workflow-focus-layout :is(.workflow-focus-back, .workflow-focus-role, h2, .workflow-focus-description, .workflow-motion) {
+.workflow-journey-viewport .workflow-focus[data-motion-view] .workflow-focus-layout :is(.workflow-focus-actions, .workflow-focus-back, .workflow-focus-role, h2, .workflow-focus-description, .workflow-motion) {
   opacity: 1;
   translate: none;
   transition: none;
 }
-.workflow-journey-viewport .workflow-focus[data-motion-view] .workflow-focus-back {
+.workflow-focus-actions {
+  grid-area: 1 / 2;
+  align-self: start;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   z-index: 1;
-  margin: 0;
 }
 .workflow-journey-viewport .workflow-focus[data-motion-view] .workflow-focus-copy {
-  grid-column: 1 / -1;
+  grid-column: 1;
   margin-inline-start: 0;
   padding: 0;
   border: 0;
@@ -1117,14 +1119,13 @@ body:has(.workflow-hero) .bids-layout {
   top: 8px;
   left: calc(-1 * (var(--motion-padding) + 12px));
 }
-.workflow-journey-viewport [data-motion-view] :is(.workflow-focus-role, .workflow-focus-copy h2) { padding-inline-end: 92px; }
 .workflow-journey-viewport [data-motion-view] .workflow-focus-role {
   margin-bottom: 4px;
   font-size: 12px;
   line-height: 1.35;
 }
 .workflow-journey-viewport [data-motion-view] .workflow-focus-copy h2 {
-  font-size: clamp(22px, 2.3vw, 30px);
+  font-size: clamp(19px, 1.85vw, 25px);
   line-height: 1.17;
 }
 .workflow-journey-viewport [data-motion-view] .workflow-focus-description {
@@ -1140,7 +1141,11 @@ body:has(.workflow-hero) .bids-layout {
 }
 .workflow-journey-viewport [data-motion-view] .workflow-focus-task { font-size: 12px; }
 .workflow-journey-viewport [data-motion-view] .workflow-focus-note { margin-top: 4px; font-size: 11px; }
-.workflow-journey-viewport [data-motion-view] .workflow-focus-link { margin-top: 3px; font-size: 12px; }
+.workflow-journey-viewport [data-motion-view] .workflow-focus-link {
+  margin: 0;
+  font-size: 11px;
+  white-space: nowrap;
+}
 .workflow-journey-viewport .workflow-focus-screen.workflow-motion:not([hidden]) {
   display: grid;
   justify-self: stretch;
@@ -1302,7 +1307,7 @@ body:has(.workflow-hero) .bids-layout {
 @keyframes workflow-motion-bar-in { from { scale: 0 1; } }
 
 @media (prefers-reduced-motion: no-preference) {
-  .workflow-hero:has([data-motion-view])[data-map-focus] .workflow-map { transition-duration: 610ms; }
+  .workflow-hero:has([data-motion-view])[data-map-focus] :is(.workflow-map, .workflow-journey-background) { transition-duration: 610ms; }
   .workflow-hero[data-map-focus="reading"] .workflow-motion :is(.workflow-motion-check, .workflow-motion-status strong) {
     animation: workflow-motion-finish 1150ms 165ms ease both;
   }
@@ -1333,6 +1338,11 @@ body:has(.workflow-hero) .bids-layout {
   .workflow-hero[data-map-focus="reading"] .workflow-motion-checklist i:nth-child(3)::before { animation-delay: 550ms; }
 }
 @media (max-width: 620px) {
+  .workflow-journey-backdrop {
+    mask-image:
+      linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent),
+      linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 15px), transparent);
+  }
   .workflow-journey-lens { --lens-bleed: 9px; }
   .workflow-hero:is([data-map-focus], [data-map-tracking]) .workflow-journey-lens {
     mask-image:
@@ -1346,11 +1356,19 @@ body:has(.workflow-hero) .bids-layout {
   .workflow-journey-viewport [data-motion-view] .workflow-focus-anchor {
     left: calc(-1 * (var(--motion-padding) + 8px));
   }
-  .workflow-journey-viewport [data-motion-view] :is(.workflow-focus-role, .workflow-focus-copy h2) { padding-inline-end: 76px; }
-  .workflow-journey-viewport [data-motion-view] .workflow-focus-copy h2 { font-size: clamp(21px, 5.5vw, 26px); }
+  .workflow-focus-actions { gap: 6px; }
+  .workflow-journey-viewport [data-motion-view] .workflow-focus-copy h2 { font-size: clamp(18px, 4.5vw, 22px); }
+}
+@media (max-width: 420px) {
+  .workflow-journey-viewport .workflow-focus[data-motion-view] .workflow-focus-copy { grid-column: 1 / -1; }
+  .workflow-focus-actions { grid-area: 2 / 1 / 3 / -1; }
+  .workflow-journey-viewport .workflow-focus[data-motion-view] .workflow-motion { grid-row: 3; }
+  .workflow-journey-viewport [data-motion-view] .workflow-focus-description { grid-row: 4; }
+  .workflow-journey-viewport [data-motion-view]:not([data-has-motion]) .workflow-focus-description { grid-row: 3; }
 }
 @media (prefers-reduced-motion: reduce) {
   .workflow-focus[data-motion-view] .workflow-focus-layout,
+  .workflow-journey-backdrop,
   .workflow-journey-background,
   .workflow-journey-viewport :is(.workflow-map, .workflow-light) { transition-property: none; }
 }

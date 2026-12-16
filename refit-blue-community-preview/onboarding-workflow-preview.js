@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=8';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=9';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -332,7 +332,6 @@ function mountWorkflow() {
   const hero = root.closest('.workflow-hero');
   let cameraRegion;
   let backgroundMap;
-  let backgroundLight;
   if (journey) {
     cameraRegion = document.createElement('div');
     cameraRegion.className = 'workflow-journey-viewport';
@@ -349,15 +348,15 @@ function mountWorkflow() {
     panel.removeAttribute('role');
     panel.removeAttribute('aria-labelledby');
     panel.setAttribute('aria-label', '물류센터 운영 아웃소싱 입찰 여정');
+    const backdrop = document.createElement('div');
+    backdrop.className = 'workflow-journey-backdrop';
     backgroundMap = document.createElementNS(svgNamespace, 'svg');
     backgroundMap.classList.add('workflow-journey-background');
-    backgroundMap.setAttribute('viewBox', '20 18 277 278');
-    backgroundMap.setAttribute('preserveAspectRatio', 'xMaxYMid meet');
+    backgroundMap.setAttribute('viewBox', `0 0 ${mapSize} ${mapSize}`);
+    backgroundMap.setAttribute('preserveAspectRatio', 'none');
     backgroundMap.setAttribute('aria-hidden', 'true');
-    backgroundLight = document.createElementNS(svgNamespace, 'circle');
-    backgroundLight.classList.add('workflow-background-light');
-    backgroundLight.setAttribute('r', 4);
-    hero.prepend(backgroundMap);
+    backdrop.append(backgroundMap);
+    hero.prepend(backdrop);
   }
   const motion = journey && preview.get('visual') === 'motion';
   const zoomView = zoom ? mountWorkflowZoom(hero, reducedMotion, cameraRegion, motion) : null;
@@ -428,7 +427,7 @@ function mountWorkflow() {
       backgroundPath.querySelectorAll('[data-progress]').forEach((path, index) => {
         journeyProgress[index].backgroundPath = path;
       });
-      backgroundMap.replaceChildren(backgroundPath, backgroundLight);
+      backgroundMap.replaceChildren(backgroundPath);
     } else if (mapOutline && mapReturn) {
       const returnStart = rStopIndices.supplier[0];
       const { x, y } = mapStops[returnStart];
@@ -460,7 +459,7 @@ function mountWorkflow() {
       if (backgroundMap) {
         const markers = mapMarkers.cloneNode(true);
         markers.setAttribute('class', 'workflow-background-markers');
-        backgroundLight.before(markers);
+        backgroundMap.append(markers);
       }
     }
     return stops;
@@ -469,10 +468,6 @@ function mountWorkflow() {
   function moveMarker({ x, y }) {
     light.style.left = `${100 * x / mapSize}%`;
     light.style.top = `${100 * y / mapSize}%`;
-    if (backgroundLight) {
-      backgroundLight.setAttribute('cx', x);
-      backgroundLight.setAttribute('cy', y);
-    }
   }
 
   function drawProgress(path, fraction) {

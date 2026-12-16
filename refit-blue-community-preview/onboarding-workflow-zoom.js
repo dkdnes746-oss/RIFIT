@@ -16,6 +16,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   const viewport = cameraRegion ?? hero;
   const world = cameraRegion?.querySelector('.workflow-journey-world') ?? hero.querySelector('.role-layout');
   const map = world.querySelector('.workflow-map');
+  const backgroundMap = hero.querySelector('.workflow-journey-background');
   const focusView = template.content.firstElementChild.cloneNode(true);
   const anchor = focusView.querySelector('.workflow-focus-anchor');
   const closeButton = focusView.querySelector('.workflow-focus-back');
@@ -34,6 +35,10 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   const motionScenes = [...motion.querySelectorAll('[data-motion]')];
   focusView.toggleAttribute('data-motion-view', Boolean(useMotion));
   if (useMotion) {
+    const actions = document.createElement('div');
+    actions.className = 'workflow-focus-actions';
+    closeButton.before(actions);
+    actions.append(link, closeButton);
     motion.after(description);
     link.firstChild.textContent = '업무 화면으로 이동 ';
   }
@@ -41,7 +46,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
 
   let activeMarker;
   let returnButton;
-  let camera;
+  let cameras = [];
   let timer;
   let onReturn;
   let paused = false;
@@ -51,6 +56,31 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     const { left, top } = world.getBoundingClientRect();
     const matrix = new DOMMatrixReadOnly(getComputedStyle(world).transform);
     return { matrix, left: left - matrix.e, top: top - matrix.f };
+  }
+
+  function alignBackgroundMap(view = measure()) {
+    if (!backgroundMap) return;
+    const box = map.getBoundingClientRect();
+    const frame = hero.getBoundingClientRect();
+    const x = (box.left - view.left - view.matrix.e) / view.matrix.a;
+    const y = (box.top - view.top - view.matrix.f) / view.matrix.d;
+    Object.assign(backgroundMap.style, {
+      left: `${view.left + x - frame.left}px`,
+      top: `${view.top + y - frame.top}px`,
+      width: `${box.width / view.matrix.a}px`,
+      height: `${box.height / view.matrix.d}px`,
+      transformOrigin: `${-x}px ${-y}px`,
+    });
+  }
+
+  function stopCamera() {
+    for (const animation of cameras) animation.cancel();
+    cameras = [];
+  }
+
+  function setCameraTransform(transform) {
+    world.style.transform = transform;
+    if (backgroundMap) backgroundMap.style.transform = transform;
   }
 
   function transformAround(point, target, scale) {
@@ -89,18 +119,19 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     const startX = view.matrix.e + (originX + start.x * scaleX) * view.matrix.a;
     const startY = view.matrix.f + (originY + start.y * scaleY) * view.matrix.d;
     const target = travelTarget(view);
-    camera?.cancel();
-    world.style.transform = view.matrix.toString();
+    alignBackgroundMap(view);
+    stopCamera();
+    setCameraTransform(view.matrix.toString());
     hero.setAttribute('data-map-tracking', '');
 
     return (point, progress) => {
       const blend = 1 - (1 - progress) ** 3;
       const scale = view.matrix.a + (travelScale - view.matrix.a) * blend;
-      world.style.transform = transformAround(
+      setCameraTransform(transformAround(
         { x: originX + point.x * scaleX, y: originY + point.y * scaleY },
         { x: startX + (target.x - startX) * blend, y: startY + (target.y - startY) * blend },
         scale,
-      );
+      ));
     };
   }
 
@@ -113,6 +144,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
       Math.max(0, viewport.clientHeight - focusView.offsetHeight));
     focusView.style.setProperty('--focus-offset', `${offset}px`);
     const view = measure();
+    alignBackgroundMap(view);
     const target = anchor.getBoundingClientRect();
     return transformAround(
       localPoint(activeMarker, view),
@@ -123,16 +155,19 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
 
   function moveCamera(transform, duration) {
     const from = getComputedStyle(world).transform;
-    camera?.cancel();
-    world.style.transform = transform;
+    stopCamera();
+    setCameraTransform(transform);
     if (reducedMotion.matches) return Promise.resolve(true);
-    const motion = world.animate([{ transform: from }, { transform }], {
+    const frames = [{ transform: from }, { transform }];
+    const timing = {
       duration,
       easing: 'cubic-bezier(.24, .70, .18, 1)',
-    });
-    camera = motion;
+    };
+    const motion = world.animate(frames, timing);
+    cameras = [motion];
+    if (backgroundMap) cameras.push(backgroundMap.animate(frames, timing));
     return motion.finished.then(() => {
-      if (camera === motion) camera = undefined;
+      if (cameras[0] === motion) cameras = [];
       return true;
     }, () => false);
   }
@@ -152,8 +187,8 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
       });
     } else {
       hero.removeAttribute('data-map-tracking');
-      camera?.cancel();
-      world.style.removeProperty('transform');
+      stopCamera();
+      setCameraTransform('');
     }
   }
 
@@ -171,7 +206,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
       hero.setAttribute('data-map-tracking', '');
     } else {
       await moveCamera('none', returnDuration);
-      world.style.removeProperty('transform');
+      setCameraTransform('');
       hero.removeAttribute('data-map-tracking');
     }
     delete hero.dataset.mapFocus;
@@ -192,7 +227,8 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     close(false);
   });
   window.addEventListener('resize', () => {
-    if (hero.dataset.mapFocus === 'reading') world.style.transform = focusTransform();
+    if (hero.dataset.mapFocus === 'reading') setCameraTransform(focusTransform());
+    else alignBackgroundMap();
   });
 
   function open({ button, marker, role, step, href, automatic }, done) {
@@ -226,6 +262,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     screen.hidden = !demo;
     motion.hidden = !scene;
     task.hidden = Boolean(scene);
+    description.hidden = Boolean(scene);
     focusView.toggleAttribute('data-has-motion', Boolean(scene));
     for (const item of motionScenes) item.hidden = item !== scene;
     if (scene) {
@@ -244,12 +281,14 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     hero.dataset.mapFocus = 'entering';
     hero.removeAttribute('data-map-tracking');
     const { viewBox } = map;
-    map.style.setProperty('--map-spot-x', `${100 * marker.cx.baseVal.value / viewBox.baseVal.width}%`);
-    map.style.setProperty('--map-spot-y', `${100 * marker.cy.baseVal.value / viewBox.baseVal.height}%`);
+    for (const plane of backgroundMap ? [map, backgroundMap] : [map]) {
+      plane.style.setProperty('--map-spot-x', `${100 * marker.cx.baseVal.value / viewBox.baseVal.width}%`);
+      plane.style.setProperty('--map-spot-y', `${100 * marker.cy.baseVal.value / viewBox.baseVal.height}%`);
+    }
     world.inert = true;
     moveCamera(focusTransform(), useMotion ? 760 : 900).then(arrived => {
       if (!arrived || closing) return;
-      world.style.transform = focusTransform();
+      setCameraTransform(focusTransform());
       hero.dataset.mapFocus = 'reading';
       focusView.inert = false;
       if (!automatic) closeButton.focus({ preventScroll: true });
