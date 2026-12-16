@@ -274,7 +274,6 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     motion.hidden = !scene;
     task.hidden = Boolean(scene);
     description.hidden = Boolean(scene);
-    focusView.toggleAttribute('data-has-motion', Boolean(scene));
     for (const item of motionScenes) item.hidden = item !== scene;
     if (scene) {
       scene.querySelector('.workflow-motion-feature').textContent = step.feature;
