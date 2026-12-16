@@ -191,8 +191,8 @@
 .workflow-steps [data-label="r-shoulder"] button { top: 9px; left: 4px; }
 .workflow-steps [data-label="r-crown"] button { left: 0; bottom: 0; translate: -50% 0; }
 .workflow-steps [data-label="r-leg"] button { bottom: 4px; left: 7px; }
-.workflow-steps [data-label="r-tip"] button { top: 6px; left: 0; translate: -50% 0; }
-.workflow-steps [data-label="r-return"] button { bottom: 0; left: 0; translate: -50% 0; }
+.workflow-steps [data-label="r-base"] button,
+.workflow-steps [data-label="r-tip"] button { top: 12px; left: 0; translate: -50% 0; }
 .workflow-steps [data-label="r-return-top"] button { bottom: 16px; left: 0; translate: -50% 0; }
 .refit-flow[data-route-shape="r"] .workflow-route {
   align-self: center;
@@ -203,13 +203,15 @@
 }
 .refit-flow[data-route-shape="r"] .workflow-map :is(.workflow-map-outline, .workflow-map-return, .workflow-map-line, .workflow-map-progress) {
   fill: none;
-  stroke-width: 2.5;
+  stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: none;
 }
+.workflow-map-brand { fill: #243e6d; }
+.workflow-map-brand-accent { fill: #2a58b3; }
 .workflow-map-outline,
-.workflow-map-return { stroke: #627da8; }
+.workflow-map-return { stroke: #819ccc; }
 .workflow-map-return:not([data-visible]) { visibility: hidden; }
 .refit-flow[data-route-shape="r"] .workflow-map-line { stroke: none; }
 .refit-flow[data-route-shape="r"] .workflow-map-progress { stroke: #b6d0ff; }

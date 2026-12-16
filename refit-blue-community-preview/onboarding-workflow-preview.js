@@ -148,17 +148,17 @@ const bentMapStops = [
 ];
 
 const rMapStops = [
-  { x: 71, y: 263, label: 'bottom' },
-  { x: 71, y: 218, label: 'r-stem', path: 'V 218' },
-  { x: 90, y: 44, label: 'r-shoulder', path: 'V 63 Q 71 44 90 44' },
-  { x: 173, y: 44, label: 'r-crown', path: 'H 173' },
-  { x: 253, y: 102, label: 'left', path: 'H 191 C 236 44 253 70 253 102' },
-  { x: 163, y: 213, label: 'r-leg', path: 'C 253 132 226 154 190 154 H 126 C 107 154 101 172 115 181 L 163 213' },
-  { x: 238, y: 263, label: 'r-tip', path: 'L 238 263' },
-  { x: 152, y: 226.42, label: 'r-leg', path: 'C 252 271 244 286 230 278 L 152 226.42' },
-  { x: 190, y: 138, label: 'r-return', path: 'L 106 196 C 89 185 92 138 125 138 H 190' },
-  { x: 191, y: 60, label: 'r-return-top', path: 'C 219 138 237 124 237 102 C 237 78 222 60 191 60' },
-  { x: 87, y: 263, label: 'bottom', path: 'H 99 Q 87 60 87 72 V 263' },
+  { x: 62, y: 249, label: 'r-base' },
+  { x: 62, y: 201, label: 'r-stem', path: 'V 201' },
+  { x: 78, y: 61, label: 'r-shoulder', path: 'V 77 Q 62 61 78 61' },
+  { x: 170, y: 61, label: 'r-crown', path: 'H 170' },
+  { x: 232, y: 125, label: 'left', path: 'C 208 61 232 86 232 125' },
+  { x: 207, y: 211, label: 'r-leg', path: 'C 232 150 215 174 194 183 Q 187 187 194 196 L 207 211' },
+  { x: 248, y: 252, label: 'r-tip', path: 'L 248 252' },
+  { x: 191, y: 211, label: 'r-leg', path: 'C 253 258 245 265 238 258 L 191 211' },
+  { x: 214, y: 124, label: 'left', path: 'L 174 194 Q 161 180 174 173 C 202 167 214 149 214 124' },
+  { x: 170, y: 79, label: 'r-return-top', path: 'C 214 95 199 79 170 79' },
+  { x: 91, y: 249, label: 'r-base', path: 'H 105 Q 91 79 91 94 V 249' },
 ];
 
 const rStopIndices = { buyer: [0, 1, 2, 3, 4, 5, 6], supplier: [6, 7, 8, 9, 10] };
@@ -179,6 +179,7 @@ function mountWorkflow() {
   const route = root.querySelector('.workflow-route');
   const mapPath = route.querySelector('.workflow-map-line');
   const mapProgress = route.querySelector('.workflow-map-progress');
+  const mapOutline = route.querySelector('.workflow-map-outline');
   const mapReturn = route.querySelector('.workflow-map-return');
   const light = route.querySelector('.workflow-light');
   const list = root.querySelector('.workflow-steps');
@@ -230,10 +231,12 @@ function mountWorkflow() {
     }
     mapPath.setAttribute('d', path);
     mapProgress.setAttribute('d', path);
-    if (mapReturn) {
+    if (mapOutline && mapReturn) {
       const returnStart = rStopIndices.supplier[0];
       const { x, y } = mapStops[returnStart];
+      const outerSegments = mapStops.slice(1, returnStart + 1).map(stop => stop.path);
       const returnSegments = mapStops.slice(returnStart + 1).map(stop => stop.path);
+      mapOutline.setAttribute('d', [origin, ...outerSegments].join(' '));
       mapReturn.setAttribute('d', [`M ${x} ${y}`, ...returnSegments].join(' '));
       mapReturn.toggleAttribute('data-visible', role === 'supplier');
     }
