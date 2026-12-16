@@ -772,6 +772,7 @@ class _Filters extends StatelessWidget {
                     label: '업무 분야',
                     current: query.field,
                     options: const [...vendorBidFields, '확인 필요'],
+                    removeOptionSpaces: true,
                     change: onField,
                   ),
                 ),
@@ -837,12 +838,14 @@ class _FilterSelect extends StatelessWidget {
     required this.options,
     required this.change,
     this.includeAll = true,
+    this.removeOptionSpaces = false,
   });
   final String label;
   final String? current;
   final List<String> options;
   final ValueChanged<String?> change;
   final bool includeAll;
+  final bool removeOptionSpaces;
 
   @override
   Widget build(BuildContext context) => DropdownButtonFormField<String>(
@@ -852,15 +855,19 @@ class _FilterSelect extends StatelessWidget {
     decoration: InputDecoration(labelText: label),
     items: [
       if (includeAll) const DropdownMenuItem(value: '', child: Text('전체')),
-      for (final option in options)
-        DropdownMenuItem(
+      ...options.map((option) {
+        final optionLabel = removeOptionSpaces
+            ? option.replaceAll(' ', '')
+            : option;
+        return DropdownMenuItem(
           value: option,
           child: Semantics(
-            label: option,
+            label: optionLabel,
             excludeSemantics: true,
-            child: Text(option),
+            child: Text(optionLabel),
           ),
-        ),
+        );
+      }),
     ],
     onChanged: (value) => change(value == '' ? null : value),
   );

@@ -782,7 +782,10 @@ void main() {
       await tester.ensureVisible(filters.first);
       await tester.tap(filters.first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('유통 운영').last);
+      for (final label in ['물류운영', '제조운영', '유통운영', '의료지원', '확인필요']) {
+        expect(find.text(label), findsWidgets);
+      }
+      await tester.tap(find.text('유통운영').last);
       await tester.pumpAndSettle();
       await tester.ensureVisible(filters.at(1));
       await tester.tap(filters.at(1));
