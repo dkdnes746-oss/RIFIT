@@ -627,10 +627,15 @@ void main() {
       await _openSample(tester, '사용기업');
       final name = find.byKey(const ValueKey('buyer-company-name'));
       final scale = find.byKey(const ValueKey('buyer-revenue-scale'));
-      final field = find.byKey(const ValueKey('buyer-revenue-field'));
+      final operation = find.widgetWithText(
+        DropdownButtonFormField<RevenueField>,
+        '모든업무분야',
+      );
       expect(tester.widget<TextField>(name).controller!.text, isEmpty);
-      expect(find.text('전체'), findsNWidgets(2));
-      final sameRow = tester.getTopLeft(name).dy == tester.getTopLeft(field).dy;
+      expect(find.text('매출포지션'), findsNothing);
+      expect(find.text('전체'), findsOneWidget);
+      final sameRow =
+          tester.getTopLeft(name).dy == tester.getTopLeft(operation).dy;
       expect(sameRow, width >= 1050);
 
       await tester.enterText(name, '  운영사  ');
@@ -656,9 +661,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(RevenueScale.under1000.label).last);
       await tester.pumpAndSettle();
-      await tester.tap(field);
+      await tester.tap(operation);
       await tester.pumpAndSettle();
-      await tester.tap(find.text(RevenueField.logistics.label).last);
+      for (final label in ['물류운영', '제조운영', '유통운영', '컨택센터', '시설관리', '의료지원']) {
+        expect(find.text(label), findsWidgets);
+      }
+      await tester.tap(find.text('물류운영').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('검색'));
       await tester.pumpAndSettle();
@@ -672,7 +680,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('검색 결과 1건'), findsOneWidget);
       expect(find.text(RevenueScale.under1000.label), findsOneWidget);
-      expect(find.text(RevenueField.logistics.label), findsOneWidget);
+      expect(find.text('물류운영'), findsOneWidget);
 
       await tester.enterText(name, '없는 기업');
       await tester.testTextInput.receiveAction(TextInputAction.search);
@@ -682,7 +690,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('검색 결과 3건'), findsOneWidget);
       expect(tester.widget<TextField>(name).controller!.text, isEmpty);
-      expect(find.text('전체'), findsNWidgets(2));
+      expect(find.text('전체'), findsOneWidget);
+      expect(find.text('모든업무분야'), findsOneWidget);
+
+      final router = GoRouter.of(tester.element(name));
+      router.go('${WorkMenu.companies.path}?search=1&field=manufacturing');
+      await tester.pumpAndSettle();
+      expect(find.text('검색 결과 3건'), findsOneWidget);
+      expect(find.text('매출포지션'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

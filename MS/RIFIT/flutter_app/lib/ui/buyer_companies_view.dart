@@ -16,7 +16,9 @@ import 'browser_back_stub.dart'
 
 extension BuyerCompanyLocation on Uri {
   Uri get removeCompanySelection => replace(
-    queryParameters: {...queryParameters, 'search': '1'}..remove('company'),
+    queryParameters: {...queryParameters, 'search': '1'}
+      ..remove('company')
+      ..remove('field'),
   );
 }
 
@@ -53,7 +55,7 @@ class RoleCompanyDashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final query = location.queryParameters;
-    final filter = BuyerCompanyFilter.fromQuery(query);
+    final filter = BuyerCompanyFilter.fromQuery({...query}..remove('field'));
     final hasSearch = query['search'] == '1' || query.containsKey('company');
     final comparisonRoute = comparisonReturnPath(location);
     final defaultProfile = hasSearch
@@ -145,6 +147,7 @@ class RoleCompanyDashboard extends StatelessWidget {
             appliedLocation: location,
             appliedFilter: filter,
             hasSearch: hasSearch,
+            showRevenuePosition: false,
             showOperationFilter: true,
             onSubmit: search,
           ),
@@ -216,7 +219,7 @@ class RoleCompanyDashboard extends StatelessWidget {
                         : records.values,
                   )
                   .toList(),
-              field: filter.field,
+              field: filter.operation,
               onSelect: select,
               onReset: () => search(const BuyerCompanyFilter()),
             ),
@@ -243,12 +246,14 @@ class BuyerCompanySearchForm extends StatefulWidget {
     required this.appliedFilter,
     required this.hasSearch,
     required this.onSubmit,
+    this.showRevenuePosition = true,
     this.showOperationFilter = false,
   });
 
   final Uri appliedLocation;
   final BuyerCompanyFilter appliedFilter;
   final bool hasSearch;
+  final bool showRevenuePosition;
   final bool showOperationFilter;
   final ValueChanged<BuyerCompanyFilter> onSubmit;
 
@@ -292,7 +297,7 @@ class _CompanySearchFormState extends State<BuyerCompanySearchForm> {
       BuyerCompanyFilter(
         name: name,
         scale: _scale,
-        field: _field,
+        field: widget.showRevenuePosition ? _field : null,
         operation: _operation,
       ),
     );
@@ -384,27 +389,30 @@ class _CompanySearchFormState extends State<BuyerCompanySearchForm> {
                 isExpanded: true,
                 decoration: _decoration('업무 분야'),
                 items: [
-                  const DropdownMenuItem(child: Text('모든 업무 분야')),
+                  const DropdownMenuItem(child: Text('모든업무분야')),
                   for (final field in RevenueField.values)
                     if (field != RevenueField.staffing)
-                      DropdownMenuItem(value: field, child: Text(field.label)),
+                      DropdownMenuItem(
+                        value: field,
+                        child: Text(field.label.replaceAll(' ', '')),
+                      ),
                 ],
                 onChanged: (value) => setState(() => _operation = value),
               );
               const gap = 12.0;
+              final filters = [
+                (nameInput, 11),
+                (scaleFilter, 12),
+                if (widget.showRevenuePosition) (fieldFilter, 9),
+                if (widget.showOperationFilter) (operationFilter, 9),
+              ];
               if (constraints.maxWidth >= 640) {
                 return Row(
                   children: [
-                    Expanded(flex: 11, child: nameInput),
-                    const SizedBox(width: gap),
-                    Expanded(flex: 12, child: scaleFilter),
-                    const SizedBox(width: gap),
-                    Expanded(flex: 9, child: fieldFilter),
-                    if (widget.showOperationFilter) ...[
+                    for (final (filter, flex) in filters) ...[
+                      Expanded(flex: flex, child: filter),
                       const SizedBox(width: gap),
-                      Expanded(flex: 9, child: operationFilter),
                     ],
-                    const SizedBox(width: gap),
                     submitButton,
                   ],
                 );
@@ -412,16 +420,10 @@ class _CompanySearchFormState extends State<BuyerCompanySearchForm> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  nameInput,
-                  const SizedBox(height: gap),
-                  scaleFilter,
-                  const SizedBox(height: gap),
-                  fieldFilter,
-                  if (widget.showOperationFilter) ...[
+                  for (final (filter, _) in filters) ...[
+                    filter,
                     const SizedBox(height: gap),
-                    operationFilter,
                   ],
-                  const SizedBox(height: gap),
                   submitButton,
                 ],
               );

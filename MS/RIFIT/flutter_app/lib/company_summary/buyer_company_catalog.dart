@@ -137,6 +137,7 @@ const buyerLogisticsCompany = BuyerCompanyRecord(
   name: buyerSampleCompanyName,
   summary: companySummarySample,
   fieldRevenues: buyerLogisticsFieldRevenues,
+  operationalFields: {RevenueField.logistics},
 );
 
 final buyerCompanyCatalog = [

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,7 @@ import 'package:rifit/role_workspace.dart';
 import 'package:rifit/ui/buyer_comparison_table.dart';
 import 'package:rifit/ui/dart_company_summary.dart';
 import 'package:rifit/ui/dart_review_panel.dart';
+import 'package:rifit/ui/pdf_download_button.dart';
 
 const _filing = <String, dynamic>{
   'receipt': '20260318006285',
@@ -256,6 +258,80 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(sources, findsOneWidget);
       expect(find.textContaining('2025-01-01 ~ 2025-12-31'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Hyosung shows the approved consolidated opinion on screen and in the PDF',
+    (tester) async {
+      _resize(tester, 390);
+      await tester.runAsync(() async {
+        final font = FontLoader('NotoSansKR')
+          ..addFont(rootBundle.load('assets/fonts/NotoSansKR-Variable.ttf'));
+        await font.load();
+      });
+      const annualFiling = {
+        'receipt': '20260318001001',
+        'title': '사업보고서 (2025.12)',
+        'filedAt': '2026-03-18',
+        'url': 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318001001',
+      };
+      final profile = DartCompanyProfile({
+        ..._first.data,
+        'companyId': hyosungItxProfileId,
+        'name': '효성ITX',
+        'years': [
+          for (final (year, sales, profit) in [
+            (2025, 519013909878, 18958791370),
+            (2024, 506354423294, 18749635222),
+            (2023, 503774955158, 19190293316),
+          ])
+            {
+              ..._year,
+              'year': year,
+              'sales': sales,
+              'profit': profit,
+              'filing': annualFiling,
+            },
+          {..._year, 'scope': 'OFS'},
+        ],
+        'segments': [
+          {..._segment, 'share': 75.1565598871, 'filing': annualFiling},
+        ],
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(fontFamily: 'NotoSansKR'),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: DartCompanySummary(profile: profile),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final pdf = find.byType(PdfDownloadButton);
+      final opinion = tester
+          .widget<PdfDownloadButton>(pdf)
+          .report()
+          .sections
+          .last;
+      expect(opinion.title, '종합 의견 · 2023~2025년 연결 공시 기준');
+      expect(opinion.paragraphs, hasLength(3));
+      expect(opinion.paragraphs[0], contains('3,901억 원으로 전사 매출의 75%'));
+      expect(opinion.paragraphs[1], contains('5,038억 → 5,064억 → 5,190억 원'));
+      expect(opinion.paragraphs[2], contains('62억 원에서 29억 원'));
+      for (final paragraph in opinion.paragraphs) {
+        expect(find.text(paragraph, findRichText: true), findsOneWidget);
+      }
+      expect(find.text('발주 전 확인'), findsNothing);
+
+      await _press(tester, find.text('별도 기준'));
+      final standalone = tester.widget<PdfDownloadButton>(pdf).report();
+      expect(standalone.sections[1].title, contains('별도 기준'));
+      expect(standalone.sections.last.paragraphs, opinion.paragraphs);
+      expect(find.text('2023~2025년 연결 공시 기준'), findsOneWidget);
     },
   );
 

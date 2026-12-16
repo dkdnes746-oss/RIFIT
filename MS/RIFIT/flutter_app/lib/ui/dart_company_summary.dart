@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../company_summary/buyer_company_catalog.dart';
+import '../company_summary/buyer_comparison.dart' show hyosungItxProfileId;
 import '../company_summary/dashboard.dart' show summaryNumber;
 import '../company_summary/data.dart' show summaryWholeNumber;
 import '../company_summary/pdf_report.dart';
@@ -39,6 +40,109 @@ String dartFieldLabel(Object? value) =>
         .firstOrNull
         ?.label ??
     '분야 범위 확인 필요';
+
+typedef _DashboardOpinion = ({List<TextSpan> paragraphs, Json filing});
+
+const _opinionBasis = '2023~2025년 연결 공시 기준';
+const _opinionEmphasis = TextStyle(fontWeight: FontWeight.w700);
+
+_DashboardOpinion? _hyosungDashboardOpinion(DartCompanyProfile profile) {
+  if (profile.id != hyosungItxProfileId) return null;
+
+  const annualReceipt = '20260318001001';
+  final years = profile.years.where((row) => row.scope == 'CFS').toList()
+    ..sort((a, b) => b.year.compareTo(a.year));
+  final periods = years.take(3).toList().reversed.toList();
+  if (periods.length != 3 ||
+      periods[0].year != 2023 ||
+      periods[1].year != 2024 ||
+      periods[2].year != 2025 ||
+      periods.last.filing['receipt'] != annualReceipt ||
+      periods.any(
+        (row) =>
+            row.currency != 'KRW' || row.sales == null || row.profit == null,
+      )) {
+    return null;
+  }
+  final segment = profile
+      .disclosedSegments(RevenueField.contactCenter.name)
+      .where(
+        (row) =>
+            row['label'] == '컨택센터 서비스' &&
+            row['scope'] == 'CFS' &&
+            row['currency'] == 'KRW' &&
+            row['year'] == 2025 &&
+            dartMap(row['filing'])['receipt'] == annualReceipt,
+      )
+      .firstOrNull;
+  final share = segment?['share'];
+  if (segment == null ||
+      share is! num ||
+      !share.isFinite ||
+      share < 0 ||
+      share > 100) {
+    return null;
+  }
+
+  String series(num? Function(DartFinancialPeriod) amount) => periods
+      .map((row) => '${summaryWholeNumber(amount(row)! / 1e8)}억')
+      .join(' → ');
+
+  // The annual report's consolidated cash flow statement supplies the
+  // supplemental cash measures used here alongside the approved profile.
+  return (
+    filing: periods.last.filing,
+    paragraphs: [
+      TextSpan(
+        children: [
+          const TextSpan(text: '효성ITX는 '),
+          const TextSpan(
+            text: '컨택센터 시스템 구축과 상담 운영을 함께 맡기는 사업',
+            style: _opinionEmphasis,
+          ),
+          const TextSpan(text: '에서 검토할 만한 업체입니다. 2025년 컨택센터 서비스 매출은 '),
+          TextSpan(
+            text:
+                '${_dashboardAmount(segment['amount'], 'KRW')}으로 전사 매출의 ${summaryWholeNumber(share)}%',
+            style: _opinionEmphasis,
+          ),
+          const TextSpan(
+            text: '를 차지했습니다. 상담 운영과 컨설팅, 시스템 구축, AI 컨택센터 인프라 운영을 함께 제공합니다.',
+          ),
+        ],
+      ),
+      TextSpan(
+        children: [
+          const TextSpan(text: '2023~2025년 연결 매출은 '),
+          TextSpan(
+            text: '${series((row) => row.sales)} 원',
+            style: _opinionEmphasis,
+          ),
+          const TextSpan(text: '으로 늘었고, 영업이익은 '),
+          TextSpan(
+            text: '${series((row) => row.profit)} 원',
+            style: _opinionEmphasis,
+          ),
+          const TextSpan(text: '으로 2025년에 일부 회복했습니다. 영업활동 현금흐름은 '),
+          const TextSpan(text: '406억 → 351억 → 351억 원', style: _opinionEmphasis),
+          const TextSpan(text: '으로, 2024년 감소한 뒤 비슷한 수준을 유지했습니다.'),
+        ],
+      ),
+      const TextSpan(
+        children: [
+          TextSpan(text: '상담 운영만 위탁할 경우', style: _opinionEmphasis),
+          TextSpan(text: ' 유사 업종의 월 상담량, 상담사 배치, 응답률과 품질관리 실적을 살펴봅니다. '),
+          TextSpan(text: '시스템 구축까지 포함할 경우', style: _opinionEmphasis),
+          TextSpan(text: ' 기존 시스템과의 연동 범위, AI 적용 업무, 구축 완료 기준을 제안서에 명시합니다. '),
+          TextSpan(text: '인건비 선지급 부담이 큰 계약', style: _opinionEmphasis),
+          TextSpan(text: '은 2025년 말 현금및현금성자산이 전년 말 '),
+          TextSpan(text: '62억 원에서 29억 원', style: _opinionEmphasis),
+          TextSpan(text: '으로 줄어든 점도 함께 고려합니다.'),
+        ],
+      ),
+    ],
+  );
+}
 
 class DartFilingLink extends StatelessWidget {
   const DartFilingLink({super.key, required this.filing, this.lead});
@@ -141,10 +245,16 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
         .where((row) => row['field'] != 'staffing')
         .map((row) => dartFieldLabel(row['field']))
         .toSet();
+    final opinion = _hyosungDashboardOpinion(profile);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _CompanyOverview(profile: profile, scope: _scope, periods: recent),
+        _CompanyOverview(
+          profile: profile,
+          scope: _scope,
+          periods: recent,
+          opinion: opinion,
+        ),
         const SizedBox(height: 20),
         Panel(
           card: true,
@@ -241,17 +351,28 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
             children: [
               const _DetailTitle('종합 의견'),
               const SizedBox(height: 14),
-              _DetailFact(
-                '확인된 운영 분야',
-                operations.isEmpty
-                    ? '확인된 운영 분야 자료가 없습니다.'
-                    : operations.join(' · '),
-              ),
-              const SizedBox(height: 12),
-              const _DetailFact(
-                '발주 전 확인',
-                '현장별 수행 범위, 계약의 현재 상태와 분야 매출의 집계 기준을 추가로 확인하세요.',
-              ),
+              if (opinion != null) ...[
+                const Text(_opinionBasis, style: _detailMeta),
+                for (final paragraph in opinion.paragraphs) ...[
+                  const SizedBox(height: 10),
+                  Text.rich(
+                    paragraph,
+                    style: const TextStyle(fontSize: 15, height: 1.6),
+                  ),
+                ],
+              ] else ...[
+                _DetailFact(
+                  '확인된 운영 분야',
+                  operations.isEmpty
+                      ? '확인된 운영 분야 자료가 없습니다.'
+                      : operations.join(' · '),
+                ),
+                const SizedBox(height: 12),
+                const _DetailFact(
+                  '발주 전 확인',
+                  '현장별 수행 범위, 계약의 현재 상태와 분야 매출의 집계 기준을 추가로 확인하세요.',
+                ),
+              ],
             ],
           ),
         ),
@@ -311,10 +432,12 @@ class _CompanyOverview extends StatelessWidget {
     required this.profile,
     required this.scope,
     required this.periods,
+    required this.opinion,
   });
   final DartCompanyProfile profile;
   final String scope;
   final List<DartFinancialPeriod> periods;
+  final _DashboardOpinion? opinion;
 
   @override
   Widget build(BuildContext context) {
@@ -503,7 +626,7 @@ class _CompanyOverview extends StatelessWidget {
         ],
       ),
       PdfReportSection(
-        '운영 근거와 발주 전 확인',
+        opinion == null ? '운영 근거와 발주 전 확인' : '운영 근거',
         paragraphs: [
           if (profile.operations.isEmpty) '공시상 운영 근거 미확인',
           for (final row in profile.operations)
@@ -519,7 +642,7 @@ class _CompanyOverview extends StatelessWidget {
             ...profile.purposes,
           ].any((row) => row['field'] == 'staffing'))
             '근로자파견 · 허가 여부 미확인',
-          '현장별 수행 범위, 계약의 현재 상태와 분야 매출의 집계 기준을 추가로 확인하세요.',
+          if (opinion == null) '현장별 수행 범위, 계약의 현재 상태와 분야 매출의 집계 기준을 추가로 확인하세요.',
         ],
         links: [
           for (final row in profile.operations)
@@ -534,6 +657,14 @@ class _CompanyOverview extends StatelessWidget {
             dartPdfFiling(dartMap(row['filing']), dartText(row['label'])),
         ],
       ),
+      if (opinion case final assessment?)
+        PdfReportSection(
+          '종합 의견 · $_opinionBasis',
+          paragraphs: assessment.paragraphs
+              .map((paragraph) => paragraph.toPlainText())
+              .toList(),
+          links: [dartPdfFiling(assessment.filing, '종합 의견 출처')],
+        ),
     ],
   );
 }
