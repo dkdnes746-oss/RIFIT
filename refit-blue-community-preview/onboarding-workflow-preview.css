@@ -1404,7 +1404,8 @@ body:has(.workflow-hero) .bids-layout {
 
 @media (min-width: 960px) {
   .workflow-hero:has([data-layout="journey"]) .role-layout {
-    --journey-visual-bottom: clamp(12px, 2.6svh, 24px);
+    --journey-base-inset: clamp(12px, 2.6svh, 24px);
+    --journey-visual-bottom: calc(var(--journey-base-inset) + clamp(8px, 13svh - 72px, 42px));
     row-gap: clamp(6px, 1svh, 10px);
     min-height: calc(100svh - var(--role-header-height, 73px));
   }
