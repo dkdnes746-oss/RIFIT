@@ -90,70 +90,37 @@
   to { opacity: 1; scale: 1.12; }
 }
 
-:root:is([data-expanded-design="paper"], [data-overview-background="white"]:not([data-expanded-design])) .workflow-hero [data-motion-view] {
+:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] {
   --focus-accent: #285493;
   color: #14253c;
 }
-:root:is([data-expanded-design="paper"], [data-overview-background="white"]:not([data-expanded-design])) .workflow-hero [data-motion-view][data-role="supplier"] { --focus-accent: #176451; }
-:root:is([data-expanded-design="paper"], [data-overview-background="white"]:not([data-expanded-design])) .workflow-hero [data-motion-view] .workflow-focus-layout {
+:root[data-expanded-design="paper"] .workflow-hero [data-motion-view][data-role="supplier"] { --focus-accent: #176451; }
+:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] .workflow-focus-layout {
   background: #f5f7fa;
   border-color: #d4dfe9;
 }
-:root:is([data-expanded-design="paper"], [data-overview-background="white"]:not([data-expanded-design])) .workflow-hero [data-motion-view] .workflow-focus-back {
+:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] .workflow-focus-back {
   background: #fbfcfe;
   border-color: #9aacc4;
   color: #233751;
 }
-:root:is([data-expanded-design="paper"], [data-overview-background="white"]:not([data-expanded-design])) .workflow-hero [data-motion-view] :is(.workflow-focus-task, .workflow-focus-note, .workflow-motion-status) {
+:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] :is(.workflow-focus-task, .workflow-focus-note, .workflow-motion-status) {
   color: #374d68;
 }
-:root:is([data-expanded-design="paper"], [data-overview-background="white"]:not([data-expanded-design])) .workflow-hero [data-motion-view] .workflow-motion-feature { color: #13253f; }
-:root:is([data-expanded-design="paper"], [data-overview-background="white"]:not([data-expanded-design])) .workflow-hero [data-motion-view] :is(.workflow-motion-paper, .workflow-motion-tray) {
+:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] .workflow-motion-feature { color: #13253f; }
+:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] :is(.workflow-motion-paper, .workflow-motion-tray) {
   background: #fff;
   box-shadow: 0 9px 18px #1e3b7420;
 }
-:root:is([data-expanded-design="paper"], [data-overview-background="white"]:not([data-expanded-design])) .workflow-hero [data-motion-view] .workflow-motion-check {
+:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] .workflow-motion-check {
   color: #fff;
   box-shadow: 0 0 0 .15em #f5f7fa;
 }
-:root:is([data-expanded-design="paper"], [data-overview-background="white"]:not([data-expanded-design])) .workflow-hero [data-motion-view] .workflow-focus-link {
+:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] .workflow-focus-link {
   padding-inline: 10px;
   border: 1px solid #9aacc4;
   border-radius: 6px;
   background: #fff;
   color: var(--focus-accent);
   text-decoration: none;
-}
-
-:root[data-overview-background="white"]:not([data-overview-design]) .workflow-hero [data-layout="journey"] .workflow-step-list > li {
-  --phase-ink: #3266a5;
-  background: #f5f9fe;
-  border-color: #c3d4e8;
-  box-shadow: none;
-}
-:root[data-overview-background="white"]:not([data-overview-design]) .workflow-hero [data-layout="journey"] .workflow-step-list > [data-step-role="supplier"] {
-  --phase-ink: #21786b;
-  border-color: #b7d6cd;
-}
-:root[data-overview-background="white"]:not([data-overview-design]) .workflow-hero [data-layout="journey"] .workflow-step-list > li:has(> button[aria-current="step"]) {
-  border-color: var(--phase-ink);
-}
-:root[data-overview-background="white"]:not([data-overview-design]) .workflow-hero [data-layout="journey"] .workflow-step-list > li > button {
-  color: #172e4c;
-}
-:root[data-overview-background="white"]:not([data-overview-design]) .workflow-hero [data-layout="journey"] .workflow-stop-detail .workflow-task {
-  color: #405879;
-}
-:root[data-overview-background="white"]:not([data-overview-design]) .workflow-hero [data-layout="journey"] .workflow-handoff {
-  color: var(--phase-ink);
-}
-:root[data-overview-background="white"]:not([data-overview-design]) .workflow-recap-icon {
-  --focus-accent: var(--phase-ink);
-}
-:root[data-overview-background="white"]:not([data-overview-design]) .workflow-recap-icon :is(.workflow-motion-paper, .workflow-motion-tray) {
-  background: #fff;
-}
-:root[data-overview-background="white"]:not([data-overview-design]) .workflow-recap-icon .workflow-motion-check {
-  color: #fff;
-  box-shadow: 0 0 0 1px #f5f9fe;
 }

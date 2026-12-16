@@ -7,10 +7,10 @@ const background = document.querySelector('#comparison-background');
 const replay = document.querySelector('#comparison-replay');
 const root = document.documentElement;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const previewPage = './onboarding-workflow-r-preview.html?layout=journey&visual=motion&view=recap&v=r-auto-theme';
-const stylesheet = './onboarding-workflow-card-styles.css?v=8';
+const previewPage = './onboarding-workflow-r-preview.html?layout=journey&visual=motion&view=recap&v=r-selected-cards';
+const stylesheet = './onboarding-workflow-card-styles.css?v=9';
 let activeDesign = designButtons[0].dataset.design;
-let activeExpanded = expandedButtons[0].dataset.expanded;
+let activeExpanded = expandedButtons.find(button => button.getAttribute('aria-pressed') === 'true').dataset.expanded;
 let overview;
 
 function syncBackground() {

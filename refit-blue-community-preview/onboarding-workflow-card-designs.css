@@ -1,0 +1,186 @@
+:root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list > li {
+  --card-phase: #abc9f6;
+  --card-icon: var(--card-phase);
+  --card-ink: #eaf2ff;
+  --card-copy: #c2cfe3;
+  --card-paper: #142541;
+  --card-edge: #425b80;
+  --card-surface: #16263c;
+  min-block-size: 68px;
+  align-content: center;
+  border: 1px solid var(--card-edge);
+  border-radius: 12px;
+  background: var(--card-surface);
+  box-shadow: none;
+}
+:root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list > [data-step-role="supplier"] {
+  --card-phase: #a0e5d4;
+}
+:root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list > li:has(> button[aria-current="step"]) {
+  border-color: var(--card-phase);
+}
+:root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list > li > button {
+  min-block-size: 31px;
+  padding: 4px 10px 2px;
+  color: var(--card-ink);
+  font-size: clamp(14px, 1.15vw, 18px);
+  font-weight: 760;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+:root[data-overview-design] :where([data-layout="journey"]) .workflow-step-list > li > button:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+:root[data-overview-design] :where([data-layout="journey"]) .workflow-step-list > li > button:focus-visible {
+  outline: 2px solid var(--card-phase);
+  outline-offset: -3px;
+}
+:root[data-overview-design] :where([data-layout="journey"]) .workflow-step-list .workflow-stop-detail {
+  padding: 0 10px 7px;
+}
+:root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list .workflow-task {
+  color: var(--card-copy);
+  font-size: clamp(11px, .92vw, 13px);
+}
+:root[data-overview-design] :where([data-layout="journey"]) .workflow-step-list .workflow-handoff {
+  padding: 5px 10px 0;
+  color: var(--card-icon);
+  font-weight: 650;
+  white-space: normal;
+  word-break: keep-all;
+}
+:root[data-overview-design] :where([data-layout="journey"]) .workflow-step-list > li .workflow-recap-icon {
+  --focus-accent: var(--card-icon);
+  font-size: clamp(3.35px, .44vw, 5.75px);
+}
+:root[data-overview-design] .workflow-recap-icon :is(.workflow-motion-paper, .workflow-motion-tray) {
+  background: var(--card-paper);
+}
+
+:root[data-overview-design="route"] .workflow-hero [data-layout="journey"] .workflow-step-list > li {
+  --card-surface: #101c2ee8;
+  --card-edge: #435e81;
+}
+:root[data-overview-design="route"] .workflow-hero [data-layout="journey"] .workflow-step-list > [data-step-role="supplier"] {
+  --card-edge: #3b6768;
+}
+:root[data-overview-design="route"] :where([data-layout="journey"]) .workflow-step-list .workflow-recap-icon {
+  padding-inline-start: 7px;
+  border-inline-start: 1px solid var(--card-edge);
+}
+
+:root[data-overview-design="paper"] .workflow-hero [data-layout="journey"] .workflow-step-list > li {
+  --card-ink: #11233e;
+  --card-copy: #3e536d;
+  --card-icon: #275789;
+  --card-edge: #bdcfe8;
+  --card-paper: #fff;
+  --card-surface: #f3f7fc;
+}
+:root[data-overview-design="paper"] .workflow-hero [data-layout="journey"] .workflow-step-list > [data-step-role="supplier"] {
+  --card-icon: #1d6256;
+  --card-edge: #acd3ca;
+}
+:root[data-overview-design="paper"] :where([data-layout="journey"]) .workflow-step-list .workflow-motion-check {
+  color: #fff;
+  box-shadow: 0 0 0 1px #f3f7fc;
+}
+:root[data-overview-design="paper"] :where([data-layout="journey"]) .workflow-step-list > li > button:focus-visible {
+  outline-color: var(--card-icon);
+}
+
+:root[data-overview-design="index"] :where([data-layout="journey"]) .workflow-step-list { counter-reset: tender-step; }
+:root[data-overview-design="index"] .workflow-hero [data-layout="journey"] .workflow-step-list > li {
+  --card-surface: #202b40;
+  --card-edge: #4d5e78;
+  --index-width: clamp(25px, 2.45vw, 35px);
+  counter-increment: tender-step;
+}
+:root[data-overview-design="index"] :where([data-layout="journey"]) .workflow-step-list > li::before {
+  content: counter(tender-step, decimal-leading-zero);
+  position: absolute;
+  display: grid;
+  place-items: center;
+  inset: 0 auto 0 0;
+  width: var(--index-width);
+  height: auto;
+  translate: none;
+  border: 0;
+  border-inline-end: 1px solid var(--card-edge);
+  border-radius: 11px 0 0 11px;
+  background: #111c2e;
+  color: var(--card-phase);
+  font-size: clamp(13px, 1.65vw, 23px);
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+:root[data-overview-design="index"] .workflow-hero [data-layout="journey"] .workflow-step-list > li > :is(button, .workflow-handoff, .workflow-stop-detail) {
+  padding-inline-start: calc(var(--index-width) + 8px);
+}
+
+@media (min-width: 960px) and (max-width: 1130px) {
+  :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-body {
+    grid-template-columns: minmax(145px, 1fr) minmax(0, 2.15fr) minmax(145px, 1fr);
+  }
+}
+@media (max-width: 959px) {
+  :root[data-overview-design] .workflow-journey-viewport {
+    min-height: min(550px, max(440px, calc(100svh - 108px)));
+  }
+}
+@media (max-width: 430px) {
+  :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-route {
+    width: min(100%, 172px);
+  }
+  :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list > li {
+    --index-width: 23px;
+  }
+  :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list > li > :is(button, .workflow-handoff, .workflow-stop-detail) {
+    padding-inline: 7px 3px;
+  }
+  :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list > li > button { font-size: 14px; }
+  :root[data-overview-design] :where([data-layout="journey"]) .workflow-step-list > li .workflow-recap-icon { margin-inline-end: 5px; }
+  :root[data-overview-design="route"] :where([data-layout="journey"]) .workflow-step-list .workflow-recap-icon { padding-inline-start: 4px; }
+  :root[data-overview-design="index"] .workflow-hero [data-layout="journey"] .workflow-step-list > li > :is(button, .workflow-handoff, .workflow-stop-detail) {
+    padding-inline-start: calc(var(--index-width) + 6px);
+  }
+}
+
+:root[data-overview-background="white"] .workflow-hero [data-layout="journey"] .workflow-step-list > li {
+  --card-phase: #3266a5;
+  --card-ink: #172e4c;
+  --card-copy: #405879;
+  --card-paper: #fff;
+  --card-edge: #c3d4e8;
+  --card-surface: #f5f9fe;
+}
+:root[data-overview-background="white"] .workflow-hero [data-layout="journey"] .workflow-step-list > [data-step-role="supplier"] {
+  --card-phase: #21786b;
+  --card-edge: #b7d6cd;
+}
+:root[data-overview-background="white"] :where([data-layout="journey"]) .workflow-step-list .workflow-motion-check {
+  color: #fff;
+  box-shadow: 0 0 0 1px var(--card-surface);
+}
+:root[data-overview-background="white"][data-overview-design="paper"] .workflow-hero [data-layout="journey"] .workflow-step-list > li {
+  --card-surface: #fff;
+  box-shadow: 0 4px 12px #152e4e12;
+}
+:root[data-overview-background="white"][data-overview-design="index"] .workflow-hero [data-layout="journey"] .workflow-step-list > li {
+  --card-surface: #f0f5fb;
+}
+:root[data-overview-background="white"][data-overview-design="index"] :where([data-layout="journey"]) .workflow-step-list > li::before {
+  background: #e5eefb;
+}
+:root[data-overview-background="white"][data-overview-design="index"] :where([data-layout="journey"]) .workflow-step-list > [data-step-role="supplier"]::before {
+  background: #e5f2ee;
+}
+
+:root[data-overview-background="white"][data-expanded-design="classic"] .workflow-hero [data-motion-view] .workflow-focus-layout {
+  background-color: #111a2e;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-overview-design] :where([data-layout="journey"]) .workflow-step-list > li { transition: none; }
+}
