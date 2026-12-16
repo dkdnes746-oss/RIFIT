@@ -887,20 +887,7 @@ body:has(.workflow-hero) .bids-layout {
   }
 }
 
-.workflow-case { margin-block: 22px 8px; }
-.workflow-case-label {
-  margin: 0;
-  color: #aebfdb;
-  font-size: 12px;
-  font-weight: 680;
-}
-.workflow-case-title {
-  margin: 4px 0 9px;
-  color: #f3f5ff;
-  font-size: clamp(16px, 1.55vw, 21px);
-  font-weight: 740;
-  letter-spacing: -.025em;
-}
+.workflow-case { margin-block: 14px 8px; }
 .workflow-case-roles {
   display: flex;
   flex-wrap: wrap;
@@ -918,10 +905,49 @@ body:has(.workflow-hero) .bids-layout {
   background: #b6d0ff;
 }
 .workflow-case-roles span:nth-child(2)::before { background: #81e8d1; }
-.workflow-case-roles span:last-child::before { border: 2px solid #cbd6ec; background: transparent; }
 .refit-flow[data-layout="journey"] .company-circuit__tabs[hidden] { display: none; }
 .workflow-hero:has([data-layout="journey"]):is([data-map-focus], [data-map-tracking]) :is(.workflow-intro, .role-preview-actions) {
   opacity: 1;
+}
+.workflow-hero:has(> .workflow-journey-background) { isolation: isolate; }
+.workflow-hero:has(> .workflow-journey-background) .role-layout { z-index: 1; }
+.workflow-journey-background {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+.workflow-hero:is([data-map-focus], [data-map-tracking]) > .workflow-journey-background { opacity: 1; }
+.workflow-journey-background .workflow-journey-path > path {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.workflow-background-markers circle {
+  fill: #111e34;
+  stroke: #819ac8;
+  stroke-width: 1.3;
+  vector-effect: non-scaling-stroke;
+}
+.workflow-background-markers [data-role="supplier"] { stroke: #74bcad; }
+.workflow-background-markers [data-handoff] { stroke: #e1ebfe; }
+.workflow-background-light {
+  fill: #e3edff;
+  filter: drop-shadow(0 0 4px #749eff);
+}
+.workflow-hero:has([data-layout="journey"][data-active-role="supplier"]) .workflow-background-light {
+  fill: #bbffed;
+  filter: drop-shadow(0 0 4px #63d6ba);
+}
+.workflow-journey-viewport :is(.workflow-map, .workflow-light) { transition: opacity 180ms ease; }
+.workflow-hero:is([data-map-focus], [data-map-tracking]) .workflow-journey-viewport :is(.workflow-map, .workflow-light) {
+  opacity: 0;
 }
 
 .workflow-journey-viewport {
@@ -989,7 +1015,13 @@ body:has(.workflow-hero) .bids-layout {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
 }
-.workflow-journey-viewport .workflow-focus-back { grid-area: 1 / 2; align-self: start; }
+.workflow-journey-viewport .workflow-focus-back {
+  grid-area: 1 / 2;
+  align-self: start;
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
 .workflow-journey-viewport .workflow-focus-copy {
   grid-area: 1 / 1;
   margin-inline-start: 15px;
@@ -1030,13 +1062,12 @@ body:has(.workflow-hero) .bids-layout {
   .refit-flow[data-layout="journey"] .workflow-step-list > [data-label="r-base"] { grid-area: 3 / 1; }
   .refit-flow[data-layout="journey"] .workflow-step-list > [data-label="r-shoulder"] { grid-area: 1 / 1; }
   .refit-flow[data-layout="journey"] .workflow-step-list > [data-label="r-bowl"] { grid-area: 1 / 3; }
-  .refit-flow[data-layout="journey"] .workflow-step-list > [data-label="r-tip"] { grid-area: 3 / 3; }
-  .refit-flow[data-layout="journey"] .workflow-step-list > [data-label="r-loop"] { grid-area: 2 / 3; }
+  .refit-flow[data-layout="journey"] .workflow-step-list > [data-label="r-tip"] { grid-area: 2 / 3; }
+  .refit-flow[data-layout="journey"] .workflow-step-list > [data-label="r-loop"] { grid-area: 3 / 3; }
 }
 @media (max-width: 959px) {
   .workflow-journey-viewport { min-height: min(660px, max(510px, calc(100svh - 80px))); }
   .refit-flow[data-layout="journey"] .workflow-route { width: min(100%, 210px); }
-  .workflow-case { margin-block-start: 14px; }
 }
 @media (max-width: 620px) {
   .workflow-journey-viewport .workflow-focus-layout { width: calc(100% - 16px); }
@@ -1059,7 +1090,7 @@ body:has(.workflow-hero) .bids-layout {
   padding: var(--motion-padding);
   border: 1px solid #3c5277;
   border-radius: 15px;
-  background: radial-gradient(ellipse at 50% 46%, color-mix(in srgb, var(--focus-accent) 12%, #101b31), #101b31 68%);
+  background: radial-gradient(ellipse at 50% 46%, color-mix(in srgb, var(--focus-accent) 10%, #101b31b3), #101b3199 68%);
   opacity: 0;
   transition: opacity 220ms ease;
 }
@@ -1116,13 +1147,6 @@ body:has(.workflow-hero) .bids-layout {
   width: 100%;
   border: 0;
   background: none;
-}
-.workflow-journey-viewport .workflow-motion figcaption {
-  order: 1;
-  margin: 0;
-  color: #a6b9d7;
-  font-size: 11px;
-  text-align: center;
 }
 .workflow-motion-canvas {
   display: grid;
@@ -1326,5 +1350,7 @@ body:has(.workflow-hero) .bids-layout {
   .workflow-journey-viewport [data-motion-view] .workflow-focus-copy h2 { font-size: clamp(21px, 5.5vw, 26px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .workflow-focus[data-motion-view] .workflow-focus-layout { transition-property: none; }
+  .workflow-focus[data-motion-view] .workflow-focus-layout,
+  .workflow-journey-background,
+  .workflow-journey-viewport :is(.workflow-map, .workflow-light) { transition-property: none; }
 }

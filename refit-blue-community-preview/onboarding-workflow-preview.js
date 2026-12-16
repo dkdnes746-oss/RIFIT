@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=7';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=8';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -331,6 +331,8 @@ function mountWorkflow() {
   const sideLayout = window.matchMedia('(min-width: 960px)');
   const hero = root.closest('.workflow-hero');
   let cameraRegion;
+  let backgroundMap;
+  let backgroundLight;
   if (journey) {
     cameraRegion = document.createElement('div');
     cameraRegion.className = 'workflow-journey-viewport';
@@ -347,6 +349,15 @@ function mountWorkflow() {
     panel.removeAttribute('role');
     panel.removeAttribute('aria-labelledby');
     panel.setAttribute('aria-label', '물류센터 운영 아웃소싱 입찰 여정');
+    backgroundMap = document.createElementNS(svgNamespace, 'svg');
+    backgroundMap.classList.add('workflow-journey-background');
+    backgroundMap.setAttribute('viewBox', '20 18 277 278');
+    backgroundMap.setAttribute('preserveAspectRatio', 'xMaxYMid meet');
+    backgroundMap.setAttribute('aria-hidden', 'true');
+    backgroundLight = document.createElementNS(svgNamespace, 'circle');
+    backgroundLight.classList.add('workflow-background-light');
+    backgroundLight.setAttribute('r', 4);
+    hero.prepend(backgroundMap);
   }
   const motion = journey && preview.get('visual') === 'motion';
   const zoomView = zoom ? mountWorkflowZoom(hero, reducedMotion, cameraRegion, motion) : null;
@@ -413,6 +424,11 @@ function mountWorkflow() {
         return { path: progressPath, start: allDistances[part.stop], end: allDistances[end] };
       });
       mapMarkers.before(group);
+      const backgroundPath = group.cloneNode(true);
+      backgroundPath.querySelectorAll('[data-progress]').forEach((path, index) => {
+        journeyProgress[index].backgroundPath = path;
+      });
+      backgroundMap.replaceChildren(backgroundPath, backgroundLight);
     } else if (mapOutline && mapReturn) {
       const returnStart = rStopIndices.supplier[0];
       const { x, y } = mapStops[returnStart];
@@ -441,6 +457,11 @@ function mountWorkflow() {
         dot.setAttribute('r', dot.hasAttribute('data-handoff') ? 6 : 3.5);
         return dot;
       }));
+      if (backgroundMap) {
+        const markers = mapMarkers.cloneNode(true);
+        markers.setAttribute('class', 'workflow-background-markers');
+        backgroundLight.before(markers);
+      }
     }
     return stops;
   }
@@ -448,6 +469,10 @@ function mountWorkflow() {
   function moveMarker({ x, y }) {
     light.style.left = `${100 * x / mapSize}%`;
     light.style.top = `${100 * y / mapSize}%`;
+    if (backgroundLight) {
+      backgroundLight.setAttribute('cx', x);
+      backgroundLight.setAttribute('cy', y);
+    }
   }
 
   function drawProgress(path, fraction) {
@@ -463,8 +488,10 @@ function mountWorkflow() {
     if (returnProgress) {
       drawProgress(returnProgress, (distance - handoffDistance) / (routeLength - handoffDistance));
     }
-    for (const { path, start, end } of journeyProgress) {
-      drawProgress(path, (distance - start) / (end - start));
+    for (const { path, backgroundPath, start, end } of journeyProgress) {
+      const fraction = (distance - start) / (end - start);
+      drawProgress(path, fraction);
+      drawProgress(backgroundPath, fraction);
     }
     return point;
   }
@@ -700,7 +727,12 @@ function mountWorkflow() {
 
   function queueNext(delay = readingTime) {
     if (current >= steps.length - 1) {
-      if (!journey && hasReturnPath && role === 'buyer') {
+      if (journey) {
+        zoomView?.resetTracking(true);
+        nextTimer = setTimeout(() => render(true, openingDelay), readingTime);
+        return;
+      }
+      if (hasReturnPath && role === 'buyer') {
         nextTimer = setTimeout(() => returnToRoute(() => selectRole(roleButtons[1])), readingTime);
         return;
       }

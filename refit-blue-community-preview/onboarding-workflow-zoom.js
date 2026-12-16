@@ -33,7 +33,10 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   const motionLabel = motion.querySelector('[data-motion-label]');
   const motionScenes = [...motion.querySelectorAll('[data-motion]')];
   focusView.toggleAttribute('data-motion-view', Boolean(useMotion));
-  if (useMotion) motion.after(description);
+  if (useMotion) {
+    motion.after(description);
+    link.firstChild.textContent = '업무 화면으로 이동 ';
+  }
   viewport.append(focusView);
 
   let activeMarker;
@@ -222,13 +225,14 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     const scene = useMotion ? motionScenes.find(item => item.dataset.motion === previewPage) : undefined;
     screen.hidden = !demo;
     motion.hidden = !scene;
+    task.hidden = Boolean(scene);
     focusView.toggleAttribute('data-has-motion', Boolean(scene));
     for (const item of motionScenes) item.hidden = item !== scene;
     if (scene) {
       scene.querySelector('.workflow-motion-feature').textContent = step.feature;
-      motionLabel.textContent = ` · ${step.feature}`;
+      motionLabel.textContent = `${step.feature} 동작 미리보기`;
     }
-    note.hidden = !step.note || (Boolean(demo) && !cameraRegion);
+    note.hidden = Boolean(scene) || !step.note || (Boolean(demo) && !cameraRegion);
     note.textContent = step.note ?? '';
     if (demo) {
       mobileSource.srcset = `${demoAssets}${demo}-mobile.webp`;
