@@ -180,7 +180,8 @@ function mountWorkflow() {
   const mapPath = route.querySelector('.workflow-map-line');
   const mapProgress = route.querySelector('.workflow-map-progress');
   const mapOutline = route.querySelector('.workflow-map-outline');
-  const mapReturn = route.querySelector('.workflow-map-return');
+  const supplierGuide = route.querySelector('.workflow-map-supplier');
+  const mapReturn = supplierGuide?.querySelector('.workflow-map-return');
   const light = route.querySelector('.workflow-light');
   const list = root.querySelector('.workflow-steps');
   const detail = root.querySelector('.workflow-detail');
@@ -238,7 +239,7 @@ function mountWorkflow() {
       const returnSegments = mapStops.slice(returnStart + 1).map(stop => stop.path);
       mapOutline.setAttribute('d', [origin, ...outerSegments].join(' '));
       mapReturn.setAttribute('d', [`M ${x} ${y}`, ...returnSegments].join(' '));
-      mapReturn.toggleAttribute('data-visible', role === 'supplier');
+      supplierGuide.toggleAttribute('data-visible', role === 'supplier');
     }
     routeLength = allDistances.at(-1);
     const indices = stopIndices[role];

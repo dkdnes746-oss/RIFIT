@@ -195,7 +195,7 @@
   min-height: 0;
   aspect-ratio: 1;
 }
-.refit-flow[data-route-shape="r"] .workflow-map :is(.workflow-map-outline, .workflow-map-return, .workflow-map-line, .workflow-map-progress) {
+.refit-flow[data-route-shape="r"] .workflow-map path {
   fill: none;
   stroke-width: 3;
   stroke-linecap: round;
@@ -203,16 +203,20 @@
   vector-effect: none;
 }
 .workflow-map-outline,
-.workflow-map-return { stroke: #819ccc; }
-.workflow-map-return {
-  visibility: hidden;
+.workflow-map-supplier path { stroke: #819ccc; }
+.workflow-map-supplier { visibility: hidden; }
+.workflow-map-supplier path {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
 }
-.workflow-map-return[data-visible] {
-  visibility: visible;
+.workflow-map-supplier[data-visible] { visibility: visible; }
+.workflow-map-supplier[data-visible] path {
   stroke-dashoffset: 0;
   transition: stroke-dashoffset 760ms cubic-bezier(.32, 0, .3, 1);
+}
+.workflow-map-supplier[data-visible] .workflow-map-counter {
+  transition-duration: 580ms;
+  transition-delay: 240ms;
 }
 .refit-flow[data-route-shape="r"] .workflow-map-line { stroke: none; }
 .refit-flow[data-route-shape="r"] .workflow-map-progress { stroke: #b6d0ff; }
@@ -342,6 +346,6 @@ body:has(.workflow-hero) .bids-layout {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .workflow-map-return[data-visible] { transition: none; }
+  .workflow-map-supplier[data-visible] :is(.workflow-map-return, .workflow-map-counter) { transition: none; }
   .workflow-detail[data-arrival] { animation: none; }
 }
