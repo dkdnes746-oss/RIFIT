@@ -14,7 +14,7 @@ const travelScale = 1.32;
 export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) {
   const template = document.querySelector('template[data-workflow-zoom]');
   const viewport = cameraRegion ?? hero;
-  const world = cameraRegion?.firstElementChild ?? hero.querySelector('.role-layout');
+  const world = cameraRegion?.querySelector('.workflow-journey-world') ?? hero.querySelector('.role-layout');
   const map = world.querySelector('.workflow-map');
   const focusView = template.content.firstElementChild.cloneNode(true);
   const anchor = focusView.querySelector('.workflow-focus-anchor');
@@ -30,6 +30,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   const image = screen.querySelector('img');
   const motion = focusView.querySelector('.workflow-motion');
   const motionScenes = [...motion.querySelectorAll('[data-motion]')];
+  focusView.toggleAttribute('data-motion-view', Boolean(useMotion));
   viewport.append(focusView);
 
   let activeMarker;
@@ -137,10 +138,14 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
 
   function resetTracking(smooth = false) {
     if (activeMarker || !hero.hasAttribute('data-map-tracking')) return;
-    hero.removeAttribute('data-map-tracking');
     if (smooth) {
-      moveCamera('none', 570);
+      moveCamera('none', useMotion ? 460 : 570).then(finished => {
+        if (finished && !activeMarker && world.style.transform === 'none') {
+          hero.removeAttribute('data-map-tracking');
+        }
+      });
     } else {
+      hero.removeAttribute('data-map-tracking');
       camera?.cancel();
       world.style.removeProperty('transform');
     }
@@ -153,12 +158,13 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     focusView.inert = true;
     hero.dataset.mapFocus = 'leaving';
     const resumeTracking = continueTour && !reducedMotion.matches;
+    const returnDuration = useMotion ? 600 : 720;
     if (resumeTracking) {
       const view = measure();
-      await moveCamera(transformAround(localPoint(activeMarker, view), travelTarget(view), travelScale), 720);
+      await moveCamera(transformAround(localPoint(activeMarker, view), travelTarget(view), travelScale), returnDuration);
       hero.setAttribute('data-map-tracking', '');
     } else {
-      await moveCamera('none', 720);
+      await moveCamera('none', returnDuration);
       world.style.removeProperty('transform');
       hero.removeAttribute('data-map-tracking');
     }
@@ -229,13 +235,13 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     map.style.setProperty('--map-spot-x', `${100 * marker.cx.baseVal.value / viewBox.baseVal.width}%`);
     map.style.setProperty('--map-spot-y', `${100 * marker.cy.baseVal.value / viewBox.baseVal.height}%`);
     world.inert = true;
-    moveCamera(focusTransform(), 900).then(arrived => {
+    moveCamera(focusTransform(), useMotion ? 760 : 900).then(arrived => {
       if (!arrived || closing) return;
       world.style.transform = focusTransform();
       hero.dataset.mapFocus = 'reading';
       focusView.inert = false;
       if (!automatic) closeButton.focus({ preventScroll: true });
-      if (automatic && !paused) timer = setTimeout(() => close(true), cameraRegion ? 3600 : 4700);
+      if (automatic && !paused) timer = setTimeout(() => close(true), useMotion ? 3000 : cameraRegion ? 3600 : 4700);
     });
     return true;
   }

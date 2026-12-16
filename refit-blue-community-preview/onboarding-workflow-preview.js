@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=5';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=6';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -334,11 +334,14 @@ function mountWorkflow() {
   if (journey) {
     cameraRegion = document.createElement('div');
     cameraRegion.className = 'workflow-journey-viewport';
+    const lens = document.createElement('div');
+    lens.className = 'workflow-journey-lens';
     const world = document.createElement('div');
     world.className = 'workflow-journey-world';
     const body = route.closest('.workflow-body');
     body.before(cameraRegion);
-    cameraRegion.append(world);
+    cameraRegion.append(lens);
+    lens.append(world);
     world.append(body);
     cameraRegion.after(progress.closest('.workflow-controls'));
     panel.removeAttribute('role');
@@ -349,7 +352,7 @@ function mountWorkflow() {
   const zoomView = zoom ? mountWorkflowZoom(hero, reducedMotion, cameraRegion, motion) : null;
   const zoomStops = { buyer: [0, 4], supplier: [2] };
   const readingTime = zoom ? 1050 : 2250;
-  const openingDelay = zoom ? 1050 : 120;
+  const openingDelay = motion ? 780 : zoom ? 1050 : 120;
   let role = 'buyer';
   let mode = 'open';
   let current = 0;
@@ -625,7 +628,7 @@ function mountWorkflow() {
         href: destination ? workspace(destination[1], step.role) : undefined,
         automatic: automaticZoom,
       }, continueTour => {
-        if (continueTour && playing) queueNext(550);
+        if (continueTour && playing) queueNext(motion ? 420 : 550);
         else stop();
       });
       if (opened) return;
@@ -681,7 +684,7 @@ function mountWorkflow() {
         ? Math.min(1600, Math.max(450, Math.abs(end - start) * 3.2))
         : Math.min(960, Math.max(450, Math.abs(end - start) * 2));
       const move = follow ? (distance, progress) => follow(moveLight(distance), progress) : moveLight;
-      animateSegment(start, end, duration, move, () => {
+      animateSegment(start, end, motion ? duration * .85 : duration, move, () => {
         if (zoom || !stopTemplate) {
           arrive(index, announce);
           return;
