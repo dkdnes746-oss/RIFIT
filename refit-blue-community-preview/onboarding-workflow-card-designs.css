@@ -120,6 +120,17 @@
   padding-inline-start: calc(var(--index-width) + 8px);
 }
 
+@media (min-width: 960px) {
+  :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-body {
+    --card-inset: clamp(24px, calc(9vw - 60px), 64px);
+  }
+  :root[data-overview-design] :where([data-layout="journey"]) .workflow-step-list > :is([data-label="r-base"], [data-label="r-shoulder"]) {
+    inset-inline-start: var(--card-inset);
+  }
+  :root[data-overview-design] :where([data-layout="journey"]) .workflow-step-list > :is([data-label="r-bowl"], [data-label="r-tip"], [data-label="r-loop"]) {
+    inset-inline-start: calc(-1 * var(--card-inset));
+  }
+}
 @media (min-width: 960px) and (max-width: 1130px) {
   :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-body {
     grid-template-columns: minmax(145px, 1fr) minmax(0, 2.15fr) minmax(145px, 1fr);
@@ -128,6 +139,9 @@
 @media (max-width: 959px) {
   :root[data-overview-design] .workflow-journey-viewport {
     min-height: min(550px, max(440px, calc(100svh - 108px)));
+  }
+  :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list {
+    margin-block-start: -14px;
   }
 }
 @media (max-width: 430px) {
