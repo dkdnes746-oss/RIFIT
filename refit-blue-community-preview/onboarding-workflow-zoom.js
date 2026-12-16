@@ -231,6 +231,21 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     else alignBackgroundMap();
   });
 
+  function sceneFor(step) {
+    const page = step.previewPage ?? step.page;
+    return useMotion ? motionScenes.find(scene => scene.dataset.motion === page) : undefined;
+  }
+
+  function stageIcon(step) {
+    const icon = sceneFor(step)?.querySelector('.workflow-motion-icon');
+    if (!icon) return null;
+    const recap = document.createElement('span');
+    recap.className = 'workflow-recap-icon';
+    recap.setAttribute('aria-hidden', 'true');
+    recap.append(icon.cloneNode(true));
+    return recap;
+  }
+
   function open({ button, marker, role, step, href, automatic }, done) {
     if (activeMarker || !marker) return false;
     if (automatic) {
@@ -258,7 +273,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
 
     const previewPage = step.previewPage ?? step.page;
     const demo = useMotion ? undefined : demoScreens[previewPage];
-    const scene = useMotion ? motionScenes.find(item => item.dataset.motion === previewPage) : undefined;
+    const scene = sceneFor(step);
     screen.hidden = !demo;
     motion.hidden = !scene;
     task.hidden = Boolean(scene);
@@ -305,5 +320,5 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     }
   }
 
-  return { open, pause, trackingRoute, resetTracking };
+  return { open, pause, trackingRoute, resetTracking, stageIcon };
 }

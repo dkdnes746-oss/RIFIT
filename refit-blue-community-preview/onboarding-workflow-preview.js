@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=9';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=10';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -693,6 +693,7 @@ function mountWorkflow() {
   }
 
   function travel(index, announce = false) {
+    root.removeAttribute('data-journey-recap');
     if (index === current && (zoom || !stopTemplate || lightAtCard)) {
       arrive(index, announce);
       return;
@@ -724,7 +725,8 @@ function mountWorkflow() {
     if (current >= steps.length - 1) {
       if (journey) {
         zoomView?.resetTracking(true);
-        nextTimer = setTimeout(() => render(true, openingDelay), readingTime);
+        if (motion) root.setAttribute('data-journey-recap', '');
+        nextTimer = setTimeout(() => render(true, openingDelay), motion ? 3600 : readingTime);
         return;
       }
       if (hasReturnPath && role === 'buyer') {
@@ -741,6 +743,7 @@ function mountWorkflow() {
 
   function render(auto = false, firstDelay = readingTime) {
     stop();
+    root.removeAttribute('data-journey-recap');
     lastVisited = 0;
     lightAtCard = false;
     callout?.removeAttribute('d');
@@ -787,6 +790,10 @@ function mountWorkflow() {
         row.append(button, detail);
       } else {
         row.append(button);
+      }
+      if (motion) {
+        const icon = zoomView.stageIcon(step);
+        if (icon) row.append(icon);
       }
       return row;
     });
