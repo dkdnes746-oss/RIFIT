@@ -23,7 +23,7 @@
   min-block-size: 31px;
   padding: 4px 10px 2px;
   color: var(--card-ink);
-  font-size: clamp(14px, 1.15vw, 18px);
+  font-size: clamp(13px, 1.02vw, 16px);
   font-weight: 760;
   line-height: 1.3;
   word-break: keep-all;
@@ -43,7 +43,7 @@
   color: var(--card-copy);
   font-size: clamp(11px, .92vw, 13px);
 }
-:root[data-overview-design] :where([data-layout="journey"]) .workflow-step-list .workflow-handoff {
+:root[data-overview-design] :where([data-layout="journey"]) .workflow-step-list .workflow-step-role {
   padding: 5px 10px 0;
   color: var(--card-icon);
   font-weight: 650;
@@ -116,13 +116,19 @@
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
-:root[data-overview-design="index"] .workflow-hero [data-layout="journey"] .workflow-step-list > li > :is(button, .workflow-handoff, .workflow-stop-detail) {
+:root[data-overview-design="index"] .workflow-hero [data-layout="journey"] .workflow-step-list > li > :is(button, .workflow-step-role, .workflow-stop-detail) {
   padding-inline-start: calc(var(--index-width) + 8px);
 }
 
 @media (min-width: 960px) {
+  :root[data-overview-design] .workflow-journey-viewport {
+    min-height: min(550px, max(320px, calc(100svh - 218px)));
+  }
   :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-body {
     --card-inset: clamp(24px, calc(9vw - 60px), 64px);
+  }
+  :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-route {
+    width: min(100%, 390px, max(235px, calc(100svh - 235px)));
   }
   :root[data-overview-design] :where([data-layout="journey"]) .workflow-step-list > :is([data-label="r-base"], [data-label="r-shoulder"]) {
     inset-inline-start: var(--card-inset);
@@ -151,13 +157,13 @@
   :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list > li {
     --index-width: 23px;
   }
-  :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list > li > :is(button, .workflow-handoff, .workflow-stop-detail) {
+  :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list > li > :is(button, .workflow-step-role, .workflow-stop-detail) {
     padding-inline: 7px 3px;
   }
-  :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list > li > button { font-size: 14px; }
+  :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list > li > button { font-size: 13px; }
   :root[data-overview-design] :where([data-layout="journey"]) .workflow-step-list > li .workflow-recap-icon { margin-inline-end: 5px; }
   :root[data-overview-design="route"] :where([data-layout="journey"]) .workflow-step-list .workflow-recap-icon { padding-inline-start: 4px; }
-  :root[data-overview-design="index"] .workflow-hero [data-layout="journey"] .workflow-step-list > li > :is(button, .workflow-handoff, .workflow-stop-detail) {
+  :root[data-overview-design="index"] .workflow-hero [data-layout="journey"] .workflow-step-list > li > :is(button, .workflow-step-role, .workflow-stop-detail) {
     padding-inline-start: calc(var(--index-width) + 6px);
   }
 }

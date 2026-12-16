@@ -260,7 +260,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     paused = false;
     const company = role === 'buyer' ? '사용기업' : '공급기업';
     title.textContent = useMotion ? step.stage : step.feature ?? button.textContent;
-    roleLabel.textContent = step.feature && !useMotion ? `${step.handoff ?? company} · ${step.stage}` : step.handoff ?? company;
+    roleLabel.textContent = step.feature && !useMotion ? `${company} · ${step.stage}` : company;
     focusView.dataset.role = role;
     task.textContent = useMotion ? step.caption ?? step.task : step.task;
     link.hidden = !href;

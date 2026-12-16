@@ -906,6 +906,11 @@ body:has(.workflow-hero) .bids-layout {
 }
 .workflow-case-roles span:nth-child(2)::before { background: #81e8d1; }
 .refit-flow[data-layout="journey"] .company-circuit__tabs[hidden] { display: none; }
+.refit-flow[data-layout="journey"] .workflow-support { display: none; }
+.workflow-hero:has([data-layout="journey"]) .role-layout {
+  gap: clamp(10px, 2svh, 16px);
+  padding-block: clamp(14px, 3svh, 26px) 16px;
+}
 .workflow-hero:has([data-layout="journey"]):is([data-map-focus], [data-map-tracking]) :is(.workflow-intro, .role-preview-actions) {
   opacity: 1;
 }
@@ -980,7 +985,7 @@ body:has(.workflow-hero) .bids-layout {
 
 .refit-flow[data-layout="journey"] .workflow-step-list > li[data-step-role] { border-inline-start-color: #8ca8df; }
 .refit-flow[data-layout="journey"] .workflow-step-list > li[data-step-role="supplier"] { border-inline-start-color: #81e8d1; }
-.workflow-handoff {
+.workflow-step-role {
   display: block;
   padding: 5px 9px 0;
   color: #c6e9e5;
@@ -1123,7 +1128,7 @@ body:has(.workflow-hero) .bids-layout {
   line-height: 1.35;
 }
 .workflow-journey-viewport [data-motion-view] .workflow-focus-copy h2 {
-  font-size: clamp(19px, 1.85vw, 25px);
+  font-size: clamp(17px, 1.65vw, 22px);
   line-height: 1.17;
 }
 .workflow-journey-viewport [data-motion-view] .workflow-focus-description {
@@ -1283,7 +1288,7 @@ body:has(.workflow-hero) .bids-layout {
 .workflow-motion-feature {
   margin: 6px 0 0;
   color: #f2f6ff;
-  font-size: clamp(20px, 2vw, 27px);
+  font-size: clamp(18px, 1.8vw, 24px);
   line-height: 1.1;
   font-weight: 750;
   letter-spacing: -.03em;
@@ -1383,7 +1388,7 @@ body:has(.workflow-hero) .bids-layout {
   .workflow-journey-viewport [data-motion-view] .workflow-focus-anchor {
     left: calc(-1 * (var(--motion-padding) + 8px));
   }
-  .workflow-journey-viewport [data-motion-view] .workflow-focus-copy h2 { font-size: clamp(18px, 4.5vw, 22px); }
+  .workflow-journey-viewport [data-motion-view] .workflow-focus-copy h2 { font-size: clamp(17px, 4.25vw, 20px); }
 }
 @media (max-width: 420px) {
   .workflow-journey-viewport .workflow-focus[data-motion-view] .workflow-focus-layout {
@@ -1400,4 +1405,41 @@ body:has(.workflow-hero) .bids-layout {
   .workflow-journey-backdrop,
   .workflow-journey-background,
   .workflow-journey-viewport :is(.workflow-map, .workflow-light) { transition-property: none; }
+}
+
+@media (min-width: 960px) {
+  .workflow-hero:has([data-layout="journey"]) .role-layout {
+    min-height: calc(100svh - var(--role-header-height, 73px));
+  }
+}
+@media (min-width: 960px) and (max-height: 760px) {
+  .workflow-journey-viewport .workflow-focus[data-motion-view] { padding-block: 24px 10px; }
+  .workflow-journey-viewport .workflow-focus[data-motion-view] .workflow-focus-layout {
+    --motion-padding: clamp(12px, 2.5svh, 19px);
+    --motion-icon-font: clamp(15px, 3.1svh, 25px);
+    gap: 10px;
+  }
+}
+@media (max-width: 959px) {
+  .workflow-hero:has([data-layout="journey"]) .role-layout { grid-template-rows: auto auto auto; }
+  .refit-flow[data-layout="journey"] { display: contents; }
+  .refit-flow[data-layout="journey"] .workflow-intro { grid-row: 1; }
+  .refit-flow[data-layout="journey"] .workflow-board { grid-row: 3; }
+  .workflow-hero:has([data-layout="journey"]) .role-preview-actions { grid-row: 2; }
+  .workflow-hero:has([data-layout="journey"]) .role-preview-actions .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    width: min(100%, 440px);
+    margin-inline: auto;
+  }
+  .workflow-hero:has([data-layout="journey"]) .role-preview-actions .button {
+    justify-content: center;
+    padding-inline: 7px;
+    font-size: clamp(12px, 3.3vw, 14px);
+    text-align: center;
+  }
+}
+@media (max-width: 420px) {
+  .workflow-hero:has([data-layout="journey"]) .role-preview-actions .arrow { display: none; }
 }

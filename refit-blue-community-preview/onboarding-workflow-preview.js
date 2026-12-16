@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=12';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=13';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -188,6 +188,8 @@ const rMapStops = [
 const rStopIndices = { buyer: [0, 1, 2, 3, 4, 5, 6], supplier: [6, 7, 8, 9, 10] };
 const bentStopIndices = { buyer: [0, 1, 2, 3, 4, 5, 6], supplier: [0, 2, 3, 4, 6] };
 
+const companyNames = { buyer: '사용기업', supplier: '공급기업' };
+
 const tenderJourney = [
   {
     ...rfp, role: 'buyer', stop: 0, stage: '공고 준비', feature: 'RFP 등록', caption: '업무 범위·입찰 조건 정리',
@@ -196,7 +198,7 @@ const tenderJourney = [
   },
   {
     ...vendorFiles, role: 'supplier', stop: 2, stage: '서류 준비', feature: '구비서류 확인·첨부', caption: '공고에서 업무함으로',
-    handoff: '사용기업 → 공급기업',
+    handoff: true,
     task: '공급기업이 같은 공고를 업무함으로 불러와 필수 서류를 확인하고 제안서와 구비서류를 첨부해요.',
   },
   {
@@ -206,7 +208,7 @@ const tenderJourney = [
   },
   {
     ...flows.buyer.open[4], role: 'buyer', stop: 6, stage: '지원업체 비교', feature: '실적·재무 비교', caption: '제안·실적·재무 검토',
-    handoff: '공급기업 → 사용기업',
+    handoff: true,
     task: '사용기업이 접수한 제안을 검토하고, 비교할 운영사를 직접 선택해 유사 실적과 재무를 나란히 살펴봐요.',
     note: '리핏 내 제안서 접수와 지원업체 자동 연결은 확인이 필요해요.',
   },
@@ -605,10 +607,10 @@ function mountWorkflow() {
       if (stopTemplate) revealDetail(index, announce || playing);
       else updateDetail(legacyDetail, index);
     }
-    const stepRole = step.role === 'supplier' ? '공급기업' : '사용기업';
+    const stepRole = companyNames[step.role ?? role];
     progress.textContent = `${index + 1} / ${steps.length} 단계${journey ? ` · ${stepRole}` : ''}`;
     if (announce || (journey && step.handoff)) {
-      announcement.textContent = step.handoff ? `${step.handoff}, ${step.stage}` : stageButtons[index].textContent;
+      announcement.textContent = journey ? `${stepRole}, ${step.stage}` : stageButtons[index].textContent;
     }
   }
 
@@ -764,14 +766,14 @@ function mountWorkflow() {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = features && !journey ? featureCopy[role][index][0] : stage;
+      const stepId = `workflow-step-${role}-${index + 1}`;
       if (journey) {
         row.dataset.stepRole = step.role;
-        if (step.handoff) {
-          const label = document.createElement('span');
-          label.className = 'workflow-handoff';
-          label.textContent = step.handoff;
-          row.append(label);
-        }
+        const label = document.createElement('span');
+        label.id = `${stepId}-role`;
+        label.className = 'workflow-step-role';
+        label.textContent = companyNames[step.role];
+        row.append(label);
       }
       if (zoom) button.setAttribute('aria-controls', 'workflow-focus-view');
       button.addEventListener('click', () => {
@@ -780,11 +782,11 @@ function mountWorkflow() {
       });
       if (stopTemplate) {
         const detail = stopTemplate.content.firstElementChild.cloneNode(true);
-        detail.id = `workflow-step-${role}-${index + 1}`;
+        detail.id = stepId;
         if (features) {
           const description = detail.querySelector('.workflow-task');
           description.id = `${detail.id}-description`;
-          button.setAttribute('aria-describedby', description.id);
+          button.setAttribute('aria-describedby', journey ? `${stepId}-role ${description.id}` : description.id);
           updateDetail(detail, index);
           detail.hidden = false;
         } else {
