@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=2';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=3';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -378,11 +378,13 @@ function mountWorkflow() {
   }
 
   function moveLight(distance) {
-    moveMarker(mapPath.getPointAtLength(distance));
+    const point = mapPath.getPointAtLength(distance);
+    moveMarker(point);
     drawProgress(mapProgress, distance / (handoffDistance || routeLength));
     if (returnProgress) {
       drawProgress(returnProgress, (distance - handoffDistance) / (routeLength - handoffDistance));
     }
+    return point;
   }
 
   function drawCallout(index, parkLight = false) {
@@ -503,6 +505,7 @@ function mountWorkflow() {
     clearTimeout(nextTimer);
     cancelAnimationFrame(travelFrame);
     zoomView?.pause();
+    zoomView?.resetTracking();
     route.removeAttribute('data-moving');
     if (distances) moveLight(distances[current]);
     if (lightAtCard) drawCallout(current, true);
@@ -545,7 +548,7 @@ function mountWorkflow() {
 
   function animateSegment(start, end, duration, move, done) {
     if (start === end || reducedMotion.matches) {
-      move(end);
+      move(end, 1);
       done();
       return;
     }
@@ -553,7 +556,7 @@ function mountWorkflow() {
     function frame(now) {
       const progress = Math.min(1, (now - started) / duration);
       const eased = (1 - Math.cos(Math.PI * progress)) / 2;
-      move(start + (end - start) * eased);
+      move(start + (end - start) * eased, progress);
       if (progress < 1) travelFrame = requestAnimationFrame(frame);
       else done();
     }
@@ -586,10 +589,12 @@ function mountWorkflow() {
     returnToRoute(() => {
       const start = distances[current];
       const end = distances[index];
+      const follow = zoomView?.trackingRoute(route, mapPath.getPointAtLength(start), mapSize);
       const duration = hasReturnPath
         ? Math.min(1600, Math.max(450, Math.abs(end - start) * 3.2))
         : Math.min(960, Math.max(450, Math.abs(end - start) * 2));
-      animateSegment(start, end, duration, moveLight, () => {
+      const move = follow ? (distance, progress) => follow(moveLight(distance), progress) : moveLight;
+      animateSegment(start, end, duration, move, () => {
         if (zoom || !stopTemplate) {
           arrive(index, announce);
           return;
@@ -610,6 +615,7 @@ function mountWorkflow() {
         return;
       }
       playing = false;
+      zoomView?.resetTracking(true);
       updateControl();
       return;
     }

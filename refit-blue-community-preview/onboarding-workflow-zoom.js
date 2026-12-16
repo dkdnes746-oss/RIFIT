@@ -9,10 +9,12 @@ const demoScreens = {
   history: 'hd/supplier-history',
 };
 const demoAssets = './assets/onboarding-tour/chapters/';
+const travelScale = 1.32;
 
 export function mountWorkflowZoom(hero, reducedMotion) {
   const template = document.querySelector('template[data-workflow-zoom]');
   const world = hero.querySelector('.role-layout');
+  const map = hero.querySelector('.workflow-map');
   const focusView = template.content.firstElementChild.cloneNode(true);
   const anchor = focusView.querySelector('.workflow-focus-anchor');
   const closeButton = focusView.querySelector('.workflow-focus-back');
@@ -34,20 +36,74 @@ export function mountWorkflowZoom(hero, reducedMotion) {
   let paused = false;
   let closing = false;
 
+  function measure() {
+    const { left, top } = world.getBoundingClientRect();
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(world).transform);
+    return { matrix, left: left - matrix.e, top: top - matrix.f };
+  }
+
+  function transformAround(point, target, scale) {
+    return `translate(${target.x - point.x * scale}px, ${target.y - point.y * scale}px) scale(${scale})`;
+  }
+
+  function localPoint(marker, view) {
+    const point = marker.getBoundingClientRect();
+    return {
+      x: (point.left + point.width / 2 - view.left - view.matrix.e) / view.matrix.a,
+      y: (point.top + point.height / 2 - view.top - view.matrix.f) / view.matrix.d,
+    };
+  }
+
+  function travelTarget(view) {
+    const area = hero.getBoundingClientRect();
+    const top = Math.max(area.top, 0);
+    const bottom = Math.min(area.bottom, innerHeight);
+    return {
+      x: area.left + area.width * (innerWidth < 760 ? .5 : .59) - view.left,
+      y: (top + bottom) / 2 - view.top,
+    };
+  }
+
+  function trackingRoute(route, start, units) {
+    const area = hero.getBoundingClientRect();
+    if (reducedMotion.matches || activeMarker ||
+        Math.min(area.bottom, innerHeight) - Math.max(area.top, 0) < innerHeight * .25) return undefined;
+
+    const view = measure();
+    const bounds = route.getBoundingClientRect();
+    const originX = (bounds.left - view.left - view.matrix.e) / view.matrix.a;
+    const originY = (bounds.top - view.top - view.matrix.f) / view.matrix.d;
+    const scaleX = bounds.width / view.matrix.a / units;
+    const scaleY = bounds.height / view.matrix.d / units;
+    const startX = view.matrix.e + (originX + start.x * scaleX) * view.matrix.a;
+    const startY = view.matrix.f + (originY + start.y * scaleY) * view.matrix.d;
+    const target = travelTarget(view);
+    camera?.cancel();
+    world.style.transform = view.matrix.toString();
+    hero.setAttribute('data-map-tracking', '');
+
+    return (point, progress) => {
+      const blend = 1 - (1 - progress) ** 3;
+      const scale = view.matrix.a + (travelScale - view.matrix.a) * blend;
+      world.style.transform = transformAround(
+        { x: originX + point.x * scaleX, y: originY + point.y * scaleY },
+        { x: startX + (target.x - startX) * blend, y: startY + (target.y - startY) * blend },
+        scale,
+      );
+    };
+  }
+
   function focusTransform() {
     const offset = Math.min(Math.max(0, -hero.getBoundingClientRect().top),
       Math.max(0, hero.clientHeight - focusView.offsetHeight));
     focusView.style.setProperty('--focus-offset', `${offset}px`);
-    const previous = world.style.transform;
-    world.style.transform = 'none';
-    const { left, top } = world.getBoundingClientRect();
-    const point = activeMarker.getBoundingClientRect();
+    const view = measure();
     const target = anchor.getBoundingClientRect();
-    world.style.transform = previous;
-    const scale = innerWidth < 760 ? 2.2 : 2.65;
-    const x = target.left - left - (point.left + point.width / 2 - left) * scale;
-    const y = target.top - top - (point.top + point.height / 2 - top) * scale;
-    return `translate(${x}px, ${y}px) scale(${scale})`;
+    return transformAround(
+      localPoint(activeMarker, view),
+      { x: target.left - view.left, y: target.top - view.top },
+      innerWidth < 760 ? 4.15 : 4.8,
+    );
   }
 
   function moveCamera(transform, duration) {
@@ -71,14 +127,33 @@ export function mountWorkflowZoom(hero, reducedMotion) {
     clearTimeout(timer);
   }
 
+  function resetTracking(smooth = false) {
+    if (activeMarker || !hero.hasAttribute('data-map-tracking')) return;
+    hero.removeAttribute('data-map-tracking');
+    if (smooth) {
+      moveCamera('none', 570);
+    } else {
+      camera?.cancel();
+      world.style.removeProperty('transform');
+    }
+  }
+
   async function close(continueTour) {
     if (!activeMarker || closing) return;
     closing = true;
     pause();
     focusView.inert = true;
     hero.dataset.mapFocus = 'leaving';
-    await moveCamera('none', 720);
-    world.style.removeProperty('transform');
+    const resumeTracking = continueTour && !reducedMotion.matches;
+    if (resumeTracking) {
+      const view = measure();
+      await moveCamera(transformAround(localPoint(activeMarker, view), travelTarget(view), travelScale), 720);
+      hero.setAttribute('data-map-tracking', '');
+    } else {
+      await moveCamera('none', 720);
+      world.style.removeProperty('transform');
+      hero.removeAttribute('data-map-tracking');
+    }
     delete hero.dataset.mapFocus;
     focusView.hidden = true;
     world.inert = false;
@@ -132,6 +207,10 @@ export function mountWorkflowZoom(hero, reducedMotion) {
 
     focusView.hidden = false;
     hero.dataset.mapFocus = 'entering';
+    hero.removeAttribute('data-map-tracking');
+    const { viewBox } = map;
+    map.style.setProperty('--map-spot-x', `${100 * marker.cx.baseVal.value / viewBox.baseVal.width}%`);
+    map.style.setProperty('--map-spot-y', `${100 * marker.cy.baseVal.value / viewBox.baseVal.height}%`);
     world.inert = true;
     moveCamera(focusTransform(), 900).then(arrived => {
       if (!arrived || closing) return;
@@ -150,5 +229,5 @@ export function mountWorkflowZoom(hero, reducedMotion) {
     preload.src = `${demoAssets}${demoScreens[page]}-${device}.webp`;
   }
 
-  return { open, pause };
+  return { open, pause, trackingRoute, resetTracking };
 }
