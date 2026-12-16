@@ -4,25 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a1524">
-  <title>리핏 | 입찰 단계 카드 디자인 비교</title>
+  <title>리핏 | 전체 R 단계 카드 비교</title>
   <link rel="icon" href="./assets/refit-icon.png" type="image/png">
   <link rel="stylesheet" href="./assets/pretendard/pretendard.css?v=20261209-18">
-  <link rel="stylesheet" href="./onboarding-workflow-card-styles.css?v=1">
-  <script type="module" src="./onboarding-workflow-card-styles.js?v=1"></script>
+  <link rel="stylesheet" href="./onboarding-workflow-card-styles.css?v=2">
+  <script type="module" src="./onboarding-workflow-card-styles.js?v=2"></script>
 </head>
 <body class="card-comparison">
   <header class="comparison-bar">
-    <h1>입찰 단계 카드 비교</h1>
+    <h1>전체 R 단계 카드 비교</h1>
     <div class="comparison-styles" role="group" aria-label="카드 디자인">
-      <button type="button" data-design="blueprint" aria-pressed="true"><span>A</span> 블루프린트</button>
-      <button type="button" data-design="paper" aria-pressed="false"><span>B</span> 라이트 문서</button>
-      <button type="button" data-design="stage" aria-pressed="false"><span>C</span> 스테이지</button>
+      <button type="button" data-design="route" aria-pressed="true"><span>A</span> 경로 라벨</button>
+      <button type="button" data-design="paper" aria-pressed="false"><span>B</span> 문서 카드</button>
+      <button type="button" data-design="index" aria-pressed="false"><span>C</span> 번호 카드</button>
     </div>
     <div class="comparison-actions">
-      <select id="comparison-step" aria-label="비교할 입찰 단계" disabled>
-        <option value="">전체 R 경로</option>
-      </select>
-      <button type="button" id="comparison-replay" disabled>모션 다시 보기</button>
+      <button type="button" id="comparison-replay" disabled>아이콘 다시 보기</button>
     </div>
   </header>
   <main class="comparison-preview" aria-busy="true">

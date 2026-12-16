@@ -359,6 +359,7 @@ function mountWorkflow() {
     hero.prepend(backdrop);
   }
   const motion = journey && preview.get('visual') === 'motion';
+  const recapPreview = motion && preview.get('view') === 'recap';
   const zoomView = zoom ? mountWorkflowZoom(hero, reducedMotion, cameraRegion, motion) : null;
   const zoomStops = { buyer: [0, 4], supplier: [2] };
   const readingTime = zoom ? 1050 : 2250;
@@ -651,7 +652,10 @@ function mountWorkflow() {
         automatic: automaticZoom,
       }, continueTour => {
         if (continueTour && playing) queueNext(motion ? 420 : 550);
-        else stop();
+        else {
+          stop();
+          if (recapPreview) root.setAttribute('data-journey-recap', '');
+        }
       });
       if (opened) return;
     }
@@ -874,7 +878,12 @@ function mountWorkflow() {
   });
   if (journey) {
     render();
-    if (!reducedMotion.matches) {
+    if (recapPreview) {
+      const finalStage = steps.length - 1;
+      show(finalStage);
+      moveLight(distances[finalStage]);
+      root.setAttribute('data-journey-recap', '');
+    } else if (!reducedMotion.matches) {
       startObserver = new IntersectionObserver(([entry]) => {
         if (entry.intersectionRatio >= .35) render(true, openingDelay);
       }, { threshold: .35 });
