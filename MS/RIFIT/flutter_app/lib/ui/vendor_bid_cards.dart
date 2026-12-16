@@ -23,6 +23,8 @@ class _NoticeCardState extends State<_NoticeCard> {
   Widget build(BuildContext context) {
     final notice = widget.notice;
     final colors = Theme.of(context).colorScheme;
+    final research = notice.research;
+    final original = notice.sourceUrl;
     final classification = [
       notice.fieldLabel,
       if (notice.engagement == '근로자파견') notice.engagement,
@@ -62,6 +64,11 @@ class _NoticeCardState extends State<_NoticeCard> {
             color: _bidNavy,
           ),
         ),
+        if (research != null)
+          Text(
+            [research.buyerType, notice.status.label].join(' · '),
+            style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
+          ),
         if (notice.corrected || widget.selected) ...[
           const SizedBox(height: 7),
           Wrap(
@@ -89,19 +96,21 @@ class _NoticeCardState extends State<_NoticeCard> {
       ],
     );
     final deadline = _CardDeadline(notice);
+    final listedDeadline = research?.nextDeadline ?? notice.deadline;
     final a11y = [
       notice.title,
       notice.agency,
       classification,
+      if (research != null) research.buyerType,
       if (notice.corrected) '변경',
-      if (notice.deadline == null)
+      if (listedDeadline == null)
         '마감일 확인 필요'
       else
-        '제출 마감 ${_date(notice.deadline)} 한국시간',
+        '${research?.nextDeadline != null ? '다음 마감' : '제출 마감'} ${_date(listedDeadline)} 한국시간',
       notice.status.label,
     ].join(', ');
 
-    return Semantics(
+    final card = Semantics(
       button: true,
       selected: widget.selected,
       focusable: true,
@@ -165,6 +174,36 @@ class _NoticeCardState extends State<_NoticeCard> {
         ),
       ),
     );
+    if (research == null ||
+        original == null ||
+        original.scheme != 'https' ||
+        !original.hasAuthority) {
+      return card;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        card,
+        Material(
+          color: widget.selected ? workspaceSelection : colors.surface,
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(start: 10),
+              child: TextButton.icon(
+                icon: const Icon(Icons.open_in_new, size: 15),
+                onPressed: () => _openBidOriginal(context, original),
+                label: Text(
+                  notice.status == VendorBidStatus.review
+                      ? '조사 출처 보기'
+                      : '원문 보기',
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -174,7 +213,8 @@ class _CardDeadline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final closes = notice.deadline;
+    final nextDeadline = notice.research?.nextDeadline;
+    final closes = nextDeadline ?? notice.deadline;
     final colors = Theme.of(context).colorScheme;
     final label = TextStyle(
       fontFamily: 'Pretendard',
@@ -182,6 +222,9 @@ class _CardDeadline extends StatelessWidget {
       color: colors.onSurfaceVariant,
       height: 1.3,
     );
+    if (notice.status == VendorBidStatus.review) {
+      return Text('일정 확인 필요', textAlign: TextAlign.end, style: label);
+    }
     if (closes == null) {
       return Text('마감일 확인 필요', textAlign: TextAlign.end, style: label);
     }
@@ -199,6 +242,8 @@ class _CardDeadline extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
+        if (nextDeadline != null)
+          Text('다음 마감', textAlign: TextAlign.end, style: label),
         Text(
           date.first,
           textAlign: TextAlign.end,
@@ -209,6 +254,8 @@ class _CardDeadline extends StatelessWidget {
         Text(
           open
               ? (days == 0 ? '오늘 마감' : 'D-$days')
+              : notice.status == VendorBidStatus.registrationClosed
+              ? notice.status.label
               : notice.status == VendorBidStatus.cancelled
               ? '취소'
               : '마감',

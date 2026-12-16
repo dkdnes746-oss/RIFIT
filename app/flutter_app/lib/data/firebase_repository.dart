@@ -289,7 +289,9 @@ class FirebaseRepository
         'cursor': cursor,
       }),
     );
-    return results.feed == PublicBidFeedStatus.unconfigured
+    return kind == BidKind.public &&
+            results.feed == PublicBidFeedStatus.unconfigured &&
+            results.lastSuccessAt == null
         ? sampleVendorBidPage(kind, query)
         : results;
   }

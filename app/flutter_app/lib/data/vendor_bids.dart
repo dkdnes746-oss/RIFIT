@@ -8,6 +8,8 @@ const vendorContractTypes = ['도급', '근로자파견', '확인 필요'];
 enum VendorBidStatus {
   open('진행 중'),
   upcoming('접수 예정'),
+  registrationClosed('신규 신청 마감'),
+  review('확인 필요'),
   closed('마감'),
   cancelled('취소');
 
@@ -39,6 +41,7 @@ class VendorBidQuery {
     this.field,
     this.engagement,
     this.closed = false,
+    this.review = false,
     this.sort,
   });
 
@@ -46,13 +49,18 @@ class VendorBidQuery {
   final String? field;
   final String? engagement;
   final bool closed;
+  final bool review;
   final VendorBidSort? sort;
 
   Json toJson() => {
     'search': search,
     'field': field,
     'engagement': engagement,
-    'status': closed ? 'closed' : 'active',
+    'status': review
+        ? 'review'
+        : closed
+        ? 'closed'
+        : 'active',
     if (sort != null) 'sort': sort!.name,
   };
 }
@@ -69,6 +77,37 @@ class VendorBidAttachment {
   final String id;
   final String name;
   final bool original;
+}
+
+class VendorBidResearch {
+  VendorBidResearch.fromJson(Json data)
+    : buyerType = data['buyerType'] as String,
+      nextDeadline = _parseDate(data['nextDeadlineAt']),
+      sourceType = data['sourceType'] as String?,
+      checkedOn = data['sourceCheckedOn'] as String?,
+      verification = data['verification'] as String?,
+      postedOn = data['postedOn'] as String?,
+      applicationLabel = data['preApplicationLabel'] as String?,
+      applicationDay = data['preApplicationOn'] as String?,
+      applicationAt = _parseDate(data['preApplicationAt']),
+      proposalMeetingAt = _parseDate(data['proposalMeetingAt']),
+      finalLabel = data['finalLabel'] as String?,
+      reviewReasons = List<String>.from(
+        data['reviewReasons'] as List? ?? const [],
+      );
+
+  final String buyerType;
+  final DateTime? nextDeadline;
+  final String? sourceType;
+  final String? checkedOn;
+  final String? verification;
+  final String? postedOn;
+  final String? applicationLabel;
+  final String? applicationDay;
+  final DateTime? applicationAt;
+  final DateTime? proposalMeetingAt;
+  final String? finalLabel;
+  final List<String> reviewReasons;
 }
 
 class VendorBidNotice {
@@ -96,6 +135,7 @@ class VendorBidNotice {
     this.originalId,
     this.originalNumber,
     this.supersededBy,
+    this.research,
     this.sample = false,
   });
 
@@ -129,6 +169,11 @@ class VendorBidNotice {
     originalId: data['originalId'] as String?,
     originalNumber: data['originalNumber'] as String?,
     supersededBy: data['supersededBy'] as String?,
+    research: data['research'] is Map
+        ? VendorBidResearch.fromJson(
+            Map<String, dynamic>.from(data['research'] as Map),
+          )
+        : null,
   );
 
   final String id;
@@ -154,6 +199,7 @@ class VendorBidNotice {
   final String? originalId;
   final String? originalNumber;
   final String? supersededBy;
+  final VendorBidResearch? research;
   final bool sample;
 
   List<String> get fieldTags => fields.isNotEmpty
@@ -168,6 +214,7 @@ class VendorBidNotice {
   String? get sourceLabel => switch (source) {
     'nara' => '나라장터 · 공공',
     'nuri' => '누리장터 · 민간',
+    'private-bpo-csv' => status == VendorBidStatus.review ? '조사 자료' : '발주처 원문',
     _ => null,
   };
 
@@ -541,7 +588,10 @@ List<VendorBidNotice> filterVendorNotices(
     '',
   );
   final notices = source.where((notice) {
-    return query.closed != notice.status.active &&
+    final review = notice.status == VendorBidStatus.review;
+    return (query.review
+            ? review
+            : !review && query.closed != notice.status.active) &&
         (query.field == null ||
             (query.field == '확인 필요'
                 ? notice.fieldTags.isEmpty

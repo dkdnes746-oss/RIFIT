@@ -42,6 +42,17 @@ String _detailPath(BidKind kind, String id, [Map<String, String>? filters]) =>
 String _error(Object error, String fallback) =>
     error is WorkspaceException ? error.message : fallback;
 
+Future<void> _openBidOriginal(BuildContext context, Uri url) async {
+  try {
+    if (await launchUrl(url, webOnlyWindowName: '_blank')) return;
+  } catch (_) {
+    // Browser popup restrictions and URL errors use the same recovery message.
+  }
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context)
+      .showSnackBar(const SnackBar(content: Text('공고 원문을 열지 못했습니다.')));
+}
+
 class VendorBidsView extends StatefulWidget {
   const VendorBidsView({
     super.key,
@@ -72,6 +83,7 @@ class _VendorBidsViewState extends State<VendorBidsView> {
     field: _params['field'],
     engagement: _params['contract'],
     closed: _params['status'] == 'closed',
+    review: _kind == BidKind.private && _params['status'] == 'review',
     sort: VendorBidSort.values
         .where((sort) => sort.name == _params['sort'])
         .firstOrNull,
@@ -437,15 +449,14 @@ class _VendorBidsViewState extends State<VendorBidsView> {
             _Filters(
               controller: _text,
               query: _query,
+              kind: _kind,
               onSearch: () => _change({'q': _text.text.trim()}),
               onField: (field) =>
                   _change({'field': field, 'q': _text.text.trim()}),
               onContract: (contract) =>
                   _change({'contract': contract, 'q': _text.text.trim()}),
-              onStatus: (closed) => _change({
-                'status': closed ? 'closed' : null,
-                'q': _text.text.trim(),
-              }),
+              onStatus: (status) =>
+                  _change({'status': status, 'q': _text.text.trim()}),
               onSort: (sort) =>
                   _change({'sort': sort?.name, 'q': _text.text.trim()}),
               onReset: () {
@@ -720,6 +731,7 @@ class _Filters extends StatelessWidget {
   const _Filters({
     required this.controller,
     required this.query,
+    required this.kind,
     required this.onSearch,
     required this.onReset,
     required this.onField,
@@ -729,11 +741,12 @@ class _Filters extends StatelessWidget {
   });
   final TextEditingController controller;
   final VendorBidQuery query;
+  final BidKind kind;
   final VoidCallback onSearch;
   final VoidCallback onReset;
   final ValueChanged<String?> onField;
   final ValueChanged<String?> onContract;
-  final ValueChanged<bool> onStatus;
+  final ValueChanged<String?> onStatus;
   final ValueChanged<VendorBidSort?> onSort;
 
   @override
@@ -747,6 +760,7 @@ class _Filters extends StatelessWidget {
             ? 2
             : 1;
         final itemWidth = (width - (slots - 1) * 12) / slots;
+        final pastLabel = kind == BidKind.private ? '지난 공고' : '마감·취소';
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -789,10 +803,22 @@ class _Filters extends StatelessWidget {
                   width: itemWidth,
                   child: _FilterSelect(
                     label: '진행 상태',
-                    current: query.closed ? '마감·취소' : '진행 중',
-                    options: const ['진행 중', '마감·취소'],
+                    current: query.review
+                        ? '확인 필요'
+                        : query.closed
+                        ? pastLabel
+                        : '진행 중',
+                    options: [
+                      '진행 중',
+                      pastLabel,
+                      if (kind == BidKind.private) '확인 필요',
+                    ],
                     includeAll: false,
-                    change: (value) => onStatus(value == '마감·취소'),
+                    change: (value) => onStatus(switch (value) {
+                      '확인 필요' => 'review',
+                      _ when value == pastLabel => 'closed',
+                      _ => null,
+                    }),
                   ),
                 ),
                 SizedBox(

@@ -83,17 +83,6 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
     }
   }
 
-  Future<void> _original(Uri url) async {
-    try {
-      if (await launchUrl(url, webOnlyWindowName: '_blank')) return;
-    } catch (_) {
-      // A blocked or unavailable browser window uses the same recovery message.
-    }
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('공고 원문을 열지 못했습니다.')));
-  }
-
   Future<void> _start(Bid bid) async {
     if (_starting) return;
     setState(() => _starting = true);
@@ -231,6 +220,8 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
         ? Uri.https('www.g2b.go.kr', '/')
         : null;
     final previous = notice.previousDeadline;
+    final research = notice.research;
+    final review = notice.status == VendorBidStatus.review;
     final deadlineChanged =
         previous != null &&
         notice.deadline != null &&
@@ -292,6 +283,7 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
       ),
       const SizedBox(height: 12),
       _DetailField(listing, notice.agency),
+      if (research != null) _DetailField('발주처 유형', research.buyerType),
       _DetailField('업무 분야', notice.fieldLabel),
       _DetailField('계약 유형', notice.engagement),
       if (notice.source != null)
@@ -311,11 +303,22 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
       ],
       section('공고 요약'),
       _DetailField('진행 상태', notice.status.label),
+      if (review) ...[
+        const Text('조사 자료입니다. 발주처 원문과 신규 참여 가능 여부를 확인하세요.'),
+        for (final reason in research?.reviewReasons ?? const <String>[])
+          _DetailField('확인할 사항', reason),
+      ],
       if (notice.number != null)
         _DetailField(
           '공고번호·차수',
           [notice.number, notice.revision].whereType<String>().join(' · '),
         ),
+      if (research != null) ...[
+        _DetailField('공고 게시일', research.postedOn ?? '확인 필요'),
+        _DetailField('출처 유형', research.sourceType ?? '확인 필요'),
+        _DetailField('원문 확인일', research.checkedOn ?? '확인 필요'),
+        _DetailField('확인 수준', research.verification ?? '확인 필요'),
+      ],
       _DetailField(
         '최종 갱신',
         notice.updatedAt == null ? '확인 필요' : '${_date(notice.updatedAt)} KST',
@@ -340,7 +343,19 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
             ),
           ),
       section('제출 일정'),
-      _DetailField('입찰 제출 마감', date),
+      if (research?.applicationLabel case final label?)
+        _DetailField(
+          '사전 참여 · $label',
+          research?.applicationAt == null
+              ? '${research?.applicationDay ?? '확인 필요'} · 시각 미공개'
+              : '${_date(research!.applicationAt)} KST',
+        ),
+      _DetailField(
+        review ? '조사 자료상 제출 마감' : research?.finalLabel ?? '입찰 제출 마감',
+        date,
+      ),
+      if (research?.proposalMeetingAt case final meeting?)
+        _DetailField('제안설명회', '${_date(meeting)} KST'),
       if (registration != null)
         _DetailField(
           registrationLabel,
@@ -396,13 +411,13 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
           if (!notice.sample && original != null)
             OutlinedButton.icon(
               icon: const Icon(Icons.open_in_new, size: 18),
-              onPressed: () => _original(original),
-              label: const Text('원문 공고 보기'),
+              onPressed: () => _openBidOriginal(context, original),
+              label: Text(review ? '조사 출처 보기' : '원문 공고 보기'),
             ),
           if (!notice.sample && original == null && nuriLookup != null)
             OutlinedButton.icon(
               icon: const Icon(Icons.open_in_new, size: 18),
-              onPressed: () => _original(nuriLookup),
+              onPressed: () => _openBidOriginal(context, nuriLookup),
               label: const Text('누리장터에서 공고 검색'),
             ),
           if (!notice.sample)

@@ -1,6 +1,7 @@
 import { bidFields, contractTypes, safeNaraUrl } from './public_bids.mjs';
 import { normalizeBidText } from './bid_classification.mjs';
 import { bidAttachmentLimit, readBidSourceFile } from './bid_source_documents.mjs';
+import { isListedResearchReview, researchedBidSource, researchBidStatus, researchReviewVisibility, researchSourceUrl } from './private_bid_participation.mjs';
 
 const pageSize = 20;
 const scanSize = 64;
@@ -31,7 +32,12 @@ function publicBid(row) {
 }
 
 function privateBid(row, now) {
-  return approvedBid(row, now) && (row.source !== 'nuri' || row.included === true);
+  if (!approvedBid(row, now)) return false;
+  if (row.source === 'nuri') return row.included === true;
+  if (row.source !== researchedBidSource) return true;
+  const status = researchBidStatus(row, now);
+  return row.research?.verification === '발주처 원문 대조' && Boolean(researchSourceUrl(row.sourceUrl)) &&
+    status !== 'unknown' && !(row.research.preApplicationDateOnly && status === 'open');
 }
 
 export function feedState(data, now) {
@@ -45,6 +51,7 @@ export function feedState(data, now) {
 
 function bidStatus(row, now) {
   if (row.withdrawn) return 'cancelled';
+  if (row.source === researchedBidSource && !row.supersededBy) return researchBidStatus(row, now);
   if (row.supersededBy || dateValue(row.deadline) <= now) return 'closed';
   if (dateValue(row.startAt) > now) return 'upcoming';
   return 'open';
@@ -59,20 +66,45 @@ function attachments(row) {
 function bidView(doc, row, kind, now, detail = false) {
   const sourceChange = row.vendorConfirmedChange ?? row.changeNotice;
   const changeNotice = ['공고 정정', '마감일 변경'].includes(sourceChange) ? sourceChange : null;
-  const source = kind === 'private' && row.source === 'nuri' ? 'nuri' :
+  const research = kind === 'private' && row.source === researchedBidSource ? row.research : null;
+  const source = research ? researchedBidSource : kind === 'private' && row.source === 'nuri' ? 'nuri' :
     kind === 'public' && (row.source === 'nara' || doc.id.startsWith('nara-') || safeNaraUrl(row.sourceUrl)) ? 'nara' : null;
   const fields = Array.isArray(row.fields) ? [...new Set(row.fields.filter((field) => bidFields.includes(field)))] :
     bidFields.includes(row.field) ? [row.field] : [];
+  const review = isListedResearchReview(row);
+  const status = review ? 'review' : bidStatus(row, now);
+  const sourceUrl = research ? researchSourceUrl(row.sourceUrl) :
+    kind === 'public' || source === 'nuri' ? safeNaraUrl(row.sourceUrl) : null;
   return {
     id: doc.id, kind,
     title: safeText(row.title, 240), agency: safeText(row.agency, 140) || '확인 필요',
     source, fields, field: fields[0] ?? '확인 필요',
     engagement: contractTypes.includes(row.engagement) ? row.engagement : '확인 필요',
     deadline: Object.hasOwn(row, 'submissionDeadline') ? iso(row.submissionDeadline) : iso(row.deadline),
-    status: bidStatus(row, now),
+    status,
     correction: !row.withdrawn && (changeNotice != null || kind === 'private' && row.correction === true),
     reissued: row.reissued === true, number: safeText(row.number, 50) || null,
     revision: safeText(row.revision, 4) || null,
+    ...(research ? {
+      sourceUrl,
+      research: {
+        buyerType: safeText(research.buyerType, 40),
+        nextDeadlineAt: status === 'open' ? iso(row.deadline) : status === 'registrationClosed' ? iso(row.submissionDeadline) : null,
+        ...(detail ? {
+          sourceType: safeText(research.sourceType, 60),
+          sourceCheckedOn: safeText(research.sourceCheckedOn, 10),
+          verification: safeText(research.verification, 40),
+          ...(review ? { reviewReasons: (Array.isArray(row.reviewReasons) ? row.reviewReasons : [])
+            .filter((reason) => typeof reason === 'string').slice(0, 8).map((reason) => reason.slice(0, 160)) } : {}),
+          postedOn: safeText(research.postedOn, 10),
+          preApplicationLabel: safeText(research.preApplicationLabel, 100) || null,
+          preApplicationOn: safeText(research.preApplicationOn, 10) || null,
+          preApplicationAt: iso(research.preApplicationAt),
+          proposalMeetingAt: iso(research.proposalMeetingAt),
+          finalLabel: safeText(research.finalLabel, 40) || null,
+        } : {}),
+      },
+    } : {}),
     ...(detail ? {
       updatedAt: iso(row.updatedAt) ?? iso(row.publishedAt),
       changeNotice,
@@ -82,8 +114,8 @@ function bidView(doc, row, kind, now, detail = false) {
       originalNumber: source ? row.originalNumber ?? null : null,
       eligibility: (Array.isArray(row.eligibility) ? row.eligibility : [])
         .filter((item) => typeof item === 'string').slice(0, 10).map((item) => item.slice(0, 300)),
-      sourceUrl: kind === 'public' || source === 'nuri' ? safeNaraUrl(row.sourceUrl) : null,
-      attachments: kind === 'private' ? attachments(row).map(({ id, name, original }) =>
+      sourceUrl,
+      attachments: kind === 'private' && !review ? attachments(row).map(({ id, name, original }) =>
         ({ id, name: safeText(name, 150), original: original === true })) : [],
     } : {}),
   };
@@ -96,7 +128,7 @@ function storedPreferences(data) {
 }
 
 export function isNewBidForInterest(row, starts, subscriptionStart, now) {
-  if (row?.source === 'nuri') return false;
+  if (row?.source === 'nuri' || row?.source === researchedBidSource) return false;
   const since = dateValue(starts[row.field]);
   const posted = dateValue(row.publishedAt);
   return approvedBid(row, now) && ['open', 'upcoming'].includes(bidStatus(row, now)) &&
@@ -134,14 +166,15 @@ export function vendorBidHandlers({ db, bucket, company, need, documentId, clock
     const field = req.data?.field ?? '';
     const engagement = req.data?.engagement ?? '';
     const status = req.data?.status ?? 'active';
+    const review = kind === 'private' && status === 'review';
     const sort = req.data?.sort;
     const cursor = req.data?.cursor;
     need(typeof search === 'string' && search.length <= 100 &&
       ['', '확인 필요', ...bidFields].includes(field) && ['', ...contractTypes].includes(engagement) &&
-      ['active', 'closed'].includes(status) && (sort == null || ['earliest', 'latest'].includes(sort)),
+      (['active', 'closed'].includes(status) || review) && (sort == null || ['earliest', 'latest'].includes(sort)),
       'invalid-argument', '검색 조건을 확인하세요.');
     if (cursor != null) {
-      need(typeof cursor.deadline === 'string' && iso(cursor.deadline) === cursor.deadline,
+      need(review && cursor.deadline === null || typeof cursor.deadline === 'string' && iso(cursor.deadline) === cursor.deadline,
         'invalid-argument', '목록 위치를 확인하세요.');
       requireId(cursor.id);
     }
@@ -154,12 +187,12 @@ export function vendorBidHandlers({ db, bucket, company, need, documentId, clock
     const active = status === 'active';
     const direction = sort == null ? (active ? 'asc' : 'desc') : sort === 'earliest' ? 'asc' : 'desc';
     const deadline = new Date(now).toISOString();
-    let ordered = (kind === 'private'
-      ? market.where('visibility', '==', 'refit-public').where('approvalStatus', '==', 'approved')
-        .where('audience', '==', 'subscribers')
-      : publicNotices.where('kind', '==', 'public'))
-      .where('deadline', active ? '>' : '<=', deadline)
-      .orderBy('deadline', direction).orderBy(documentId, direction);
+    let ordered = kind === 'private'
+      ? market.where('visibility', '==', review ? researchReviewVisibility : 'refit-public')
+        .where('approvalStatus', '==', review ? 'pending' : 'approved').where('audience', '==', 'subscribers')
+      : publicNotices.where('kind', '==', 'public');
+    if (!review) ordered = ordered.where('deadline', active ? '>' : '<=', deadline);
+    ordered = ordered.orderBy('deadline', direction).orderBy(documentId, direction);
     if (cursor) ordered = ordered.startAfter(cursor.deadline, cursor.id);
     const results = [];
     let next = null;
@@ -171,10 +204,10 @@ export function vendorBidHandlers({ db, bucket, company, need, documentId, clock
         inspected++;
         scanned = { id: doc.id, deadline: doc.get('deadline') };
         const row = doc.data();
-        if (kind === 'private' ? !privateBid(row, now) : !publicBid(row)) continue;
+        if (kind === 'private' ? !(review ? isListedResearchReview(row) : privateBid(row, now)) : !publicBid(row)) continue;
         next = scanned;
         const view = bidView(doc, row, kind, now);
-        if (active !== ['open', 'upcoming'].includes(view.status) ||
+        if (!review && active !== ['open', 'upcoming'].includes(view.status) ||
             field && !(field === '확인 필요' ? !view.fields.length : view.fields.includes(field)) ||
             engagement && view.engagement !== engagement ||
             !normalizeBidText([view.title, view.agency, view.number, ...view.fields].join(' ')).includes(searchKey)) continue;
@@ -200,7 +233,7 @@ export function vendorBidHandlers({ db, bucket, company, need, documentId, clock
     const doc = await (kind === 'private' ? market : publicNotices).doc(id).get();
     const row = doc.data();
     const now = clock();
-    need(kind === 'private' ? privateBid(row, now) : publicBid(row), 'not-found', '열람할 수 없는 공고입니다.');
+    need(kind === 'private' ? privateBid(row, now) || isListedResearchReview(row) : publicBid(row), 'not-found', '열람할 수 없는 공고입니다.');
     return { data, kind, doc, row, now };
   }
 
@@ -213,6 +246,7 @@ export function vendorBidHandlers({ db, bucket, company, need, documentId, clock
   async function download(req) {
     need(req.data?.kind === 'private', 'invalid-argument', '첨부파일 유형을 확인하세요.');
     const { doc, row } = await authorizedDetail(req);
+    need(!isListedResearchReview(row), 'not-found', '열람할 수 없는 첨부파일입니다.');
     const fileId = requireId(req.data?.fileId);
     const file = attachments(row).find((entry) => entry.id === fileId);
     need(file, 'not-found', '열람할 수 없는 첨부파일입니다.');
@@ -318,7 +352,7 @@ export function vendorBidHandlers({ db, bucket, company, need, documentId, clock
     const latest = clock();
     if (!validBidSubscription((await org.get()).data(), latest)) return { access: 'subscription', notices: [], fields: [] };
     return { access: 'allowed', fields, notices: documents.filter((doc) =>
-      doc.get('source') !== 'nuri' && approvedBid(doc.data(), latest))
+      doc.get('source') !== 'nuri' && doc.get('source') !== researchedBidSource && approvedBid(doc.data(), latest))
       .map((doc) => bidView(doc, doc.data(), 'private', latest)) };
   }
 
