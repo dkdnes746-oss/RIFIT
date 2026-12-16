@@ -204,20 +204,15 @@ function mountWorkflow() {
   const mapProgress = route.querySelector('.workflow-map-progress');
   const mapOutline = route.querySelector('.workflow-map-outline');
   const mapReturn = route.querySelector('.workflow-map-return');
+  const returnProgress = route.querySelector('.workflow-map-return-progress');
+  const mapMarkers = route.querySelector('.workflow-map-stops');
   const callout = route.querySelector('.workflow-map-callout');
   const light = route.querySelector('.workflow-light');
   const list = root.querySelector('.workflow-steps');
   const stopTemplate = root.querySelector('[data-stop-detail]');
-  const detail = stopTemplate?.content.firstElementChild.cloneNode(true) ?? root.querySelector('.workflow-detail');
-  const detailDock = root.querySelector('[data-detail-dock]');
-  const detailStage = detail.querySelector('[data-detail-stage]');
-  const attachedDetails = window.matchMedia('(min-width: 1280px)');
-  const label = detail.querySelector('.workflow-detail-label');
-  const tabName = detail.querySelector('h3');
-  const task = detail.querySelector('.workflow-task');
-  const keywords = detail.querySelector('.workflow-keywords');
-  const note = detail.querySelector('.workflow-note');
-  const link = detail.querySelector('.workflow-open');
+  const legacyDetail = root.querySelector('.workflow-detail');
+  const revealed = { buyer: new Set(), supplier: new Set() };
+  const svgNamespace = 'http://www.w3.org/2000/svg';
   const play = root.querySelector('[data-flow-play]');
   const progress = root.querySelector('.workflow-progress');
   const announcement = root.querySelector('[data-flow-announcement]');
@@ -230,11 +225,14 @@ function mountWorkflow() {
   let mode = 'open';
   let current = 0;
   let lastVisited = 0;
+  let lightAtCard = false;
   let nextTimer = 0;
   let travelFrame = 0;
   let playing = false;
   let steps;
   let stageButtons;
+  let stageDetails;
+  let handoffDistance = 0;
   let distances;
   let routeLength;
 
@@ -249,7 +247,7 @@ function mountWorkflow() {
 
   function drawMap() {
     const first = mapStops[0];
-    const measure = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const measure = document.createElementNS(svgNamespace, 'path');
     const origin = `M ${first.x} ${first.y}`;
     let path = origin;
     const allDistances = [0];
@@ -265,77 +263,119 @@ function mountWorkflow() {
       const { x, y } = mapStops[returnStart];
       const outerSegments = mapStops.slice(1, returnStart + 1).map(stop => stop.path);
       const returnSegments = mapStops.slice(returnStart + 1).map(stop => stop.path);
-      mapOutline.setAttribute('d', [origin, ...outerSegments].join(' '));
-      mapReturn.setAttribute('d', [`M ${x} ${y}`, ...returnSegments].join(' '));
+      const outerPath = [origin, ...outerSegments].join(' ');
+      const innerPath = [`M ${x} ${y}`, ...returnSegments].join(' ');
+      handoffDistance = allDistances[returnStart];
+      mapOutline.setAttribute('d', outerPath);
+      mapProgress.setAttribute('d', outerPath);
+      mapReturn.setAttribute('d', innerPath);
+      returnProgress.setAttribute('d', innerPath);
       mapReturn.toggleAttribute('data-visible', role === 'supplier');
     }
     routeLength = allDistances.at(-1);
     const indices = stopIndices[role];
     distances = indices.map(index => allDistances[index]);
-    return indices.map(index => mapStops[index]);
+    const stops = indices.map(index => mapStops[index]);
+    if (mapMarkers) {
+      mapMarkers.replaceChildren(...stops.map(({ x, y }) => {
+        const dot = document.createElementNS(svgNamespace, 'circle');
+        dot.setAttribute('cx', x);
+        dot.setAttribute('cy', y);
+        dot.setAttribute('r', 3.5);
+        return dot;
+      }));
+    }
+    return stops;
+  }
+
+  function moveMarker({ x, y }) {
+    light.style.left = `${100 * x / mapSize}%`;
+    light.style.top = `${100 * y / mapSize}%`;
+  }
+
+  function drawProgress(path, fraction) {
+    const visible = Math.max(0, Math.min(1, fraction));
+    path.style.strokeDasharray = `${visible} 1`;
+    path.style.visibility = visible > 0 ? 'visible' : 'hidden';
   }
 
   function moveLight(distance) {
-    const point = mapPath.getPointAtLength(distance);
-    light.style.left = `${100 * point.x / mapSize}%`;
-    light.style.top = `${100 * point.y / mapSize}%`;
-    mapProgress.style.strokeDasharray = `${distance / routeLength} 1`;
-    mapProgress.style.visibility = distance > 0 ? 'visible' : 'hidden';
+    moveMarker(mapPath.getPointAtLength(distance));
+    drawProgress(mapProgress, distance / (handoffDistance || routeLength));
+    if (returnProgress) {
+      drawProgress(returnProgress, (distance - handoffDistance) / (routeLength - handoffDistance));
+    }
   }
 
-  function placeDetail() {
-    const button = stageButtons[current];
-    const target = attachedDetails.matches ? button.parentElement : detailDock;
-    if (detail.parentElement !== target) target.append(detail);
-    if (!attachedDetails.matches || button.closest('li').dataset.label !== 'r-inner-leg') {
-      callout.removeAttribute('d');
-      return;
-    }
+  function drawCallout(index) {
     const { left, top, width, height } = route.getBoundingClientRect();
-    const card = button.getBoundingClientRect();
-    const point = mapPath.getPointAtLength(distances[current]);
+    const card = stageButtons[index].getBoundingClientRect();
+    const { x, y } = mapPath.getPointAtLength(distances[index]);
     const endX = (card.left - left - 6) * mapSize / width;
     const endY = (card.top + card.height / 2 - top) * mapSize / height;
-    callout.setAttribute('d', `M ${point.x} ${point.y} C ${point.x + 12} ${point.y} ${point.x + 8} ${endY} ${point.x + 30} ${endY} H ${endX}`);
+    const gutter = endX - 13;
+    const turn = Math.min(13, Math.abs(endY - y) / 2);
+    const direction = Math.sign(endY - y) || 1;
+    const path = card.top >= top + height
+      ? `M ${x} ${y} C ${x} ${y + 26} ${gutter} 300 ${gutter} 320 V ${endY - 10} Q ${gutter} ${endY} ${endX} ${endY}`
+      : `M ${x} ${y} H ${gutter - turn} Q ${gutter} ${y} ${gutter} ${y + direction * turn} V ${endY - direction * turn} Q ${gutter} ${endY} ${endX} ${endY}`;
+    callout.setAttribute('d', path);
+    return callout.getTotalLength();
+  }
+
+  function moveAlongCallout(distance) {
+    moveMarker(callout.getPointAtLength(distance));
+  }
+
+  function updateDetail(detail, index) {
+    const { stage, page, title, task, keywords, note, summary, summaryNote, summaryTitle, summaryTags } = steps[index];
+    const destination = pages[page];
+    const tabName = detail.querySelector('h3');
+    const fullTitle = destination ? destination[0] : title;
+    tabName.textContent = stopTemplate ? summaryTitle ?? fullTitle : fullTitle;
+    if (stopTemplate) tabName.hidden = stage.replace(/\s/g, '') === tabName.textContent.replace(/\s/g, '');
+    detail.querySelector('.workflow-detail-label').textContent = destination ? '리핏에서 여는 탭' : '기능 확인 필요';
+    detail.querySelector('.workflow-task').textContent = stopTemplate ? summary ?? task : task;
+    const activeTags = stopTemplate ? summaryTags ?? keywords.slice(0, 2) : keywords;
+    detail.querySelector('.workflow-keywords').replaceChildren(...activeTags.map(text => {
+      const item = document.createElement('li');
+      item.textContent = text;
+      return item;
+    }));
+    const noteText = (stopTemplate ? summaryNote ?? note : note) ?? '';
+    const noteElement = detail.querySelector('.workflow-note');
+    noteElement.hidden = !noteText;
+    noteElement.textContent = noteText;
+    detail.toggleAttribute('data-pending', !destination);
+    const link = detail.querySelector('.workflow-open');
+    link.hidden = !destination;
+    if (destination) link.href = workspace(destination[1]);
+    else link.removeAttribute('href');
+  }
+
+  function revealDetail(index, animate) {
+    const detail = stageDetails[index];
+    if (!detail.hidden) return;
+    revealed[role].add(index);
+    updateDetail(detail, index);
+    detail.hidden = false;
+    detail.toggleAttribute('data-arrival', animate);
+    stageButtons[index].setAttribute('aria-expanded', 'true');
   }
 
   function show(index, announce = false) {
     current = index;
     lastVisited = Math.max(lastVisited, index);
-    const { stage, page, title, task: description, keywords: tags, note: explanation, summary, summaryNote, summaryTitle, summaryTags } = steps[index];
-    const destination = pages[page];
     stageButtons.forEach((button, order) => {
       if (order === index) button.setAttribute('aria-current', 'step');
       else button.removeAttribute('aria-current');
-      if (stopTemplate) {
-        button.setAttribute('aria-expanded', String(order === index));
-        button.toggleAttribute('data-visited', order <= lastVisited);
-      }
+      if (stopTemplate) button.toggleAttribute('data-visited', order <= lastVisited || revealed[role].has(order));
+      mapMarkers?.children[order].toggleAttribute('data-current', order === index);
     });
-    label.textContent = destination ? '리핏에서 여는 탭' : '기능 확인 필요';
-    const fullTitle = destination ? destination[0] : title;
-    tabName.textContent = stopTemplate ? summaryTitle ?? fullTitle : fullTitle;
-    task.textContent = stopTemplate ? summary ?? description : description;
-    const activeTags = stopTemplate ? summaryTags ?? tags.slice(0, 2) : tags;
-    keywords.replaceChildren(...activeTags.map(text => {
-      const row = document.createElement('li');
-      row.textContent = text;
-      return row;
-    }));
-    const noteText = (stopTemplate ? summaryNote ?? explanation : explanation) ?? '';
-    note.hidden = !noteText;
-    note.textContent = noteText;
-    detail.toggleAttribute('data-pending', !destination);
-    link.hidden = !destination;
-    if (destination) link.href = workspace(destination[1]);
-    else link.removeAttribute('href');
-    if (stopTemplate) {
-      detailStage.textContent = stage;
-      tabName.hidden = stage.replace(/\s/g, '') === tabName.textContent.replace(/\s/g, '');
-      placeDetail();
-    }
+    if (stopTemplate) revealDetail(index, announce || playing);
+    else updateDetail(legacyDetail, index);
     progress.textContent = `${index + 1} / ${steps.length} 단계`;
-    if (announce) announcement.textContent = `${stage}. ${tabName.textContent}.`;
+    if (announce) announcement.textContent = steps[index].stage;
   }
 
   function stop() {
@@ -343,6 +383,8 @@ function mountWorkflow() {
     cancelAnimationFrame(travelFrame);
     route.removeAttribute('data-moving');
     if (distances) moveLight(distances[current]);
+    if (lightAtCard) moveAlongCallout(drawCallout(current));
+    else callout?.removeAttribute('d');
     playing = false;
     updateControl();
   }
@@ -350,38 +392,77 @@ function mountWorkflow() {
   function arrive(index, announce) {
     route.removeAttribute('data-moving');
     show(index, announce);
-    detail.removeAttribute('data-arrival');
-    requestAnimationFrame(() => detail.setAttribute('data-arrival', ''));
+    if (legacyDetail) {
+      legacyDetail.removeAttribute('data-arrival');
+      requestAnimationFrame(() => legacyDetail.setAttribute('data-arrival', ''));
+    }
     if (playing) queueNext();
   }
 
-  function travel(index, announce = false) {
-    const start = distances[current];
-    const end = distances[index];
-    if (index === current || reducedMotion.matches) {
-      moveLight(end);
-      arrive(index, announce);
+  function animateSegment(start, end, duration, move, done) {
+    if (start === end || reducedMotion.matches) {
+      move(end);
+      done();
       return;
     }
-    route.setAttribute('data-moving', '');
-    const duration = hasReturnPath
-      ? Math.min(1600, Math.max(450, Math.abs(end - start) * 3.2))
-      : Math.min(960, Math.max(450, Math.abs(end - start) * 2));
     const started = performance.now();
     function frame(now) {
       const progress = Math.min(1, (now - started) / duration);
       const eased = (1 - Math.cos(Math.PI * progress)) / 2;
-      moveLight(start + (end - start) * eased);
+      move(start + (end - start) * eased);
       if (progress < 1) travelFrame = requestAnimationFrame(frame);
-      else arrive(index, announce);
+      else done();
     }
     travelFrame = requestAnimationFrame(frame);
+  }
+
+  function calloutDuration(length) {
+    return Math.min(620, Math.max(250, length * 1.7));
+  }
+
+  function returnToRoute(done) {
+    if (!lightAtCard) {
+      done();
+      return;
+    }
+    const length = drawCallout(current);
+    animateSegment(length, 0, calloutDuration(length), moveAlongCallout, () => {
+      lightAtCard = false;
+      callout.removeAttribute('d');
+      done();
+    });
+  }
+
+  function travel(index, announce = false) {
+    if (index === current && (!stopTemplate || lightAtCard)) {
+      arrive(index, announce);
+      return;
+    }
+    route.setAttribute('data-moving', '');
+    returnToRoute(() => {
+      const start = distances[current];
+      const end = distances[index];
+      const duration = hasReturnPath
+        ? Math.min(1600, Math.max(450, Math.abs(end - start) * 3.2))
+        : Math.min(960, Math.max(450, Math.abs(end - start) * 2));
+      animateSegment(start, end, duration, moveLight, () => {
+        if (!stopTemplate) {
+          arrive(index, announce);
+          return;
+        }
+        const length = drawCallout(index);
+        animateSegment(0, length, calloutDuration(length), moveAlongCallout, () => {
+          lightAtCard = true;
+          arrive(index, announce);
+        });
+      });
+    });
   }
 
   function queueNext(delay = readingTime) {
     if (current >= steps.length - 1) {
       if (hasReturnPath && role === 'buyer') {
-        nextTimer = setTimeout(() => selectRole(roleButtons[1]), readingTime);
+        nextTimer = setTimeout(() => returnToRoute(() => selectRole(roleButtons[1])), readingTime);
         return;
       }
       playing = false;
@@ -394,6 +475,9 @@ function mountWorkflow() {
   function render(auto = false, firstDelay = readingTime) {
     stop();
     lastVisited = 0;
+    lightAtCard = false;
+    callout?.removeAttribute('d');
+    root.dataset.activeRole = role;
     steps = flows[role][mode];
     const stops = drawMap();
     const rows = steps.map(({ stage }, index) => {
@@ -410,11 +494,11 @@ function mountWorkflow() {
         travel(index, true);
       });
       if (stopTemplate) {
-        const stopCard = document.createElement('div');
-        stopCard.className = 'workflow-stop';
+        const detail = stopTemplate.content.firstElementChild.cloneNode(true);
+        detail.id = `workflow-step-${role}-${index + 1}`;
         button.setAttribute('aria-controls', detail.id);
-        stopCard.append(button);
-        row.append(stopCard);
+        button.setAttribute('aria-expanded', 'false');
+        row.append(button, detail);
       } else {
         row.append(button);
       }
@@ -422,12 +506,17 @@ function mountWorkflow() {
     });
     list.replaceChildren(...rows);
     stageButtons = rows.map(row => row.querySelector('button'));
+    if (stopTemplate) {
+      stageDetails = rows.map(row => row.querySelector('.workflow-stop-detail'));
+      for (const index of revealed[role]) revealDetail(index, false);
+    }
     moveLight(distances[0]);
     show(0, auto);
     if (auto && !reducedMotion.matches) {
       playing = true;
       updateControl();
-      queueNext(firstDelay);
+      if (stopTemplate) nextTimer = setTimeout(() => travel(0), firstDelay);
+      else queueNext(firstDelay);
     }
   }
 
@@ -467,15 +556,20 @@ function mountWorkflow() {
     } else if (playing) {
       stop();
     } else {
+      if (stopTemplate) {
+        revealed.buyer.clear();
+        revealed.supplier.clear();
+      }
       render(true);
     }
   });
-  detail.addEventListener('focusin', () => {
-    if (playing) stop();
+  panel.addEventListener('focusin', event => {
+    if (playing && event.target.closest('.workflow-detail')) stop();
   });
   if (stopTemplate) {
-    attachedDetails.addEventListener('change', placeDetail);
-    new ResizeObserver(placeDetail).observe(route);
+    new ResizeObserver(() => {
+      if (lightAtCard && !route.hasAttribute('data-moving')) moveAlongCallout(drawCallout(current));
+    }).observe(route);
   }
   reducedMotion.addEventListener('change', stop);
   document.addEventListener('visibilitychange', () => {

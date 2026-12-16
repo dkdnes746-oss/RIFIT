@@ -7,6 +7,8 @@
   --role-blue-text: #d5e0ff;
 }
 
+.workflow-hero .role-layout:has(.workflow-step-list) { align-content: start; }
+
 .workflow-hero .role-layout {
   display: grid;
   align-content: center;
@@ -178,49 +180,29 @@
 .workflow-steps [data-label="right"] button { top: 0; left: 10px; translate: 0 -50%; }
 .workflow-steps [data-label="top"] button { left: 0; bottom: 0; translate: -50% 0; }
 .workflow-steps [data-label="bottom-end"] button { top: 0; right: -9px; }
-.workflow-stop { position: absolute; width: max-content; }
-.workflow-steps .workflow-stop > button {
-  position: relative;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  padding: 4px 9px;
-  font-weight: 720;
-  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+.refit-flow[data-route-shape="r"] {
+  --route-signal: #b6d0ff;
+  --route-light: #e3edff;
+  --route-halo: #719dff8c;
+  align-items: start;
 }
-.workflow-stop:has([aria-expanded="true"]) { z-index: 2; }
-.workflow-stop > button[data-visited] {
-  border-color: #5f759c;
-  background: #202e48;
-  color: #dbe6fa;
+.refit-flow[data-route-shape="r"][data-active-role="supplier"] {
+  --route-signal: #81e8d1;
+  --route-light: #bbffed;
+  --route-halo: #50d6b59c;
 }
-.workflow-stop > button[aria-expanded="true"] {
-  border-color: #93afd9;
-  background: #263858;
-  color: #fff;
+.refit-flow[data-route-shape="r"] .workflow-intro { padding-top: clamp(12px, 5vh, 44px); }
+.refit-flow[data-route-shape="r"] .workflow-body {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(24px, 3vw, 48px);
+  margin-top: 0;
 }
-.workflow-steps [data-label="r-stem"] .workflow-stop { top: 0; left: 10px; translate: 0 -50%; }
-.workflow-steps [data-label="r-shoulder"] .workflow-stop { top: 9px; left: 4px; }
-.workflow-steps [data-label="r-crown"] .workflow-stop { left: 0; bottom: 0; translate: -50% 0; }
-.workflow-steps [data-label="r-bowl"] .workflow-stop { top: 0; right: 12px; translate: 0 -50%; }
-.workflow-steps [data-label="r-leg"] .workflow-stop { bottom: 4px; right: 8px; }
-.workflow-steps [data-label="r-base"] .workflow-stop { top: 9px; left: -8px; }
-.workflow-steps [data-label="r-tip"] .workflow-stop { top: 9px; right: -8px; }
-.workflow-steps [data-label="r-sole"] .workflow-stop { bottom: 6px; right: -19px; }
-.workflow-steps [data-label="r-inner-leg"] .workflow-stop { bottom: 6px; left: -20px; }
-.workflow-steps [data-label="r-loop"] .workflow-stop { top: 0; right: 7px; translate: 0 -50%; }
-.workflow-steps [data-label="r-loop"] .workflow-stop > button {
-  justify-content: center;
-  max-width: min(65px, 16vw);
-  padding-inline: 2px;
-  text-align: center;
-  white-space: normal;
-  word-break: keep-all;
-}
+.workflow-map-column { min-width: 0; }
 .refit-flow[data-route-shape="r"] .workflow-route {
-  align-self: center;
-  justify-self: center;
-  width: min(100%, 350px);
+  width: min(100%, 380px);
   min-height: 0;
+  margin-inline: auto;
   aspect-ratio: 1;
 }
 .refit-flow[data-route-shape="r"] .workflow-map path {
@@ -230,9 +212,9 @@
   stroke-linejoin: round;
   vector-effect: none;
 }
-.workflow-map-outline,
-.workflow-map-return { stroke: #819ccc; }
+.workflow-map-outline { stroke: #728bb8; }
 .workflow-map-return {
+  stroke: #529b90;
   visibility: hidden;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
@@ -242,10 +224,26 @@
   stroke-dashoffset: 0;
   transition: stroke-dashoffset 1000ms cubic-bezier(.32, 0, .3, 1);
 }
-.refit-flow[data-route-shape="r"] .workflow-map-callout { stroke: #7b98c4; stroke-width: 1.5; }
+.refit-flow[data-route-shape="r"] .workflow-map-callout {
+  stroke: var(--route-signal);
+  stroke-width: 1.6;
+  opacity: .7;
+}
 .refit-flow[data-route-shape="r"] .workflow-map-line { stroke: none; }
 .refit-flow[data-route-shape="r"] .workflow-map-progress { stroke: #b6d0ff; }
-.refit-flow[data-route-shape="r"] .workflow-light { width: 8px; height: 8px; }
+.workflow-map-return-progress { stroke: #81e8d1; visibility: hidden; }
+.workflow-map-stops circle { fill: #16223a; stroke: var(--route-signal); stroke-width: 1; }
+.workflow-map-stops [data-current] { fill: var(--route-signal); }
+.refit-flow[data-route-shape="r"] .workflow-light {
+  width: 8px;
+  height: 8px;
+  background: var(--route-light);
+  z-index: 2;
+}
+.refit-flow[data-route-shape="r"] .workflow-light::before {
+  background: radial-gradient(circle, transparent 19%, var(--route-halo) 34%, transparent 72%);
+}
+
 .workflow-steps button:hover,
 .workflow-steps [aria-current="step"] { color: #fff; }
 .workflow-steps [aria-current="step"] { font-weight: 790; }
@@ -319,18 +317,46 @@
 .workflow-open:hover { color: #fff; }
 .refit-flow [hidden] { display: none; }
 
-.refit-flow[data-route-shape="r"] .workflow-body {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-  margin-top: 0;
+.workflow-step-list {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
 }
-.workflow-detail-dock { justify-self: center; width: min(100%, 380px); min-height: 174px; }
-.workflow-detail-dock:empty { display: none; }
-.workflow-stop-detail {
+.workflow-step-list > li {
+  position: relative;
+  inset: auto;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  border: 1px solid var(--flow-border);
+  border-radius: 10px;
+  background: #121b2f;
+}
+.workflow-step-list > li::before { content: none; }
+.workflow-step-list > li:has(> button[aria-current="step"]) {
+  border-color: var(--route-signal);
+  background: #1d2b43;
+}
+.workflow-step-list > li > button {
+  position: relative;
+  width: 100%;
+  min-height: 43px;
+  padding: 9px 13px;
+  border: 0;
+  text-align: left;
+  color: #cbd7ee;
+  white-space: normal;
+}
+.workflow-step-list > li > button[data-visited] { color: #edf3ff; }
+.workflow-step-list > li > button[aria-current="step"] { color: var(--route-signal); }
+.workflow-step-list .workflow-stop-detail {
   justify-content: flex-start;
   min-height: 0;
-  gap: 6px;
-  padding: 10px 0 0;
+  gap: 4px;
+  padding: 0 13px 8px;
   border: 0;
   border-radius: 0;
   background: none;
@@ -340,12 +366,11 @@
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.workflow-detail-stage { margin: 0 0 7px; color: #f3f6ff; font-size: 16px; font-weight: 760; }
 .workflow-stop-detail:not([data-pending]) .workflow-detail-label { display: none; }
 .workflow-stop-detail .workflow-detail-label { font-size: 11px; }
-.workflow-stop-detail h3 { margin: 0 0 4px; font-size: 14px; letter-spacing: -.015em; }
+.workflow-stop-detail h3 { margin: 0 0 4px; font-size: 13px; letter-spacing: -.015em; }
 .workflow-stop-detail .workflow-task { font-size: 13px; }
-.workflow-stop-detail .workflow-keywords { gap: 4px 9px; margin: 7px 0 0; }
+.workflow-stop-detail .workflow-keywords { gap: 4px 9px; margin: 5px 0 0; }
 .workflow-stop-detail .workflow-keywords > li {
   padding: 0;
   border: 0;
@@ -356,37 +381,18 @@
 .workflow-stop-detail .workflow-keywords > li::before { content: '·'; margin-right: 3px; color: #97b0dd; }
 .workflow-stop-detail .workflow-detail-footer { padding: 0; border: 0; }
 .workflow-stop-detail .workflow-note { font-size: 11px; }
-.workflow-stop-detail .workflow-open { min-height: 36px; font-size: 12px; }
+.workflow-stop-detail .workflow-open { min-height: 32px; font-size: 12px; }
 
-@media (min-width: 1280px) {
-  .refit-flow[data-route-shape="r"] .workflow-body { padding: 98px 0 108px; }
-  .refit-flow[data-route-shape="r"] .workflow-route { width: min(60%, 400px); }
-  .workflow-stop:has([aria-expanded="true"]) { z-index: auto; }
-  .workflow-steps .workflow-stop > button { min-height: 36px; z-index: 3; }
-  .workflow-steps [data-label="r-base"] .workflow-stop { top: 40px; left: auto; right: 14px; }
-  .workflow-steps [data-label="r-stem"] .workflow-stop { top: -38px; left: auto; right: 14px; translate: none; }
-  .workflow-steps [data-label="r-shoulder"] .workflow-stop { top: auto; left: auto; right: 14px; bottom: 4px; }
-  .workflow-steps [data-label="r-crown"] .workflow-stop { bottom: 118px; }
-  .workflow-steps [data-label="r-bowl"] .workflow-stop { top: -54px; right: auto; left: 32px; translate: none; }
-  .workflow-steps [data-label="r-leg"] .workflow-stop { right: auto; left: 18px; bottom: 42px; }
-  .workflow-steps [data-label="r-tip"] .workflow-stop { right: auto; left: 22px; top: 32px; }
-  .workflow-steps [data-label="r-sole"] .workflow-stop { top: 18px; right: 10px; bottom: auto; }
-  .workflow-steps [data-label="r-inner-leg"] .workflow-stop { bottom: 59px; left: clamp(144px, 12.1vw, 200px); }
-  .workflow-steps [data-label="r-loop"] .workflow-stop { top: -118px; right: auto; left: clamp(79px, 7vw, 116px); translate: none; }
-  .workflow-steps [data-label="r-loop"] .workflow-stop > button { max-width: none; white-space: nowrap; }
-  .workflow-stop .workflow-stop-detail {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    z-index: 2;
-    width: clamp(155px, 13vw, 187px);
-    padding: 6px 8px 0;
-    pointer-events: none;
+@media (max-width: 1100px) {
+  .refit-flow[data-route-shape="r"] { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 650px) {
+  .refit-flow[data-route-shape="r"] .workflow-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
-  .workflow-stop .workflow-open { pointer-events: auto; }
-  .workflow-steps :is([data-label="r-stem"], [data-label="r-shoulder"], [data-label="r-base"]) .workflow-stop-detail { left: auto; right: 0; }
-  .workflow-steps [data-label="r-crown"] .workflow-stop-detail { left: 50%; width: clamp(205px, 16vw, 240px); translate: -50% 0; }
-  .workflow-stop .workflow-detail-stage { display: none; }
+  .refit-flow[data-route-shape="r"] :is(.workflow-step-list, .workflow-controls) { margin-inline-start: 23px; }
 }
 
 .workflow-controls {
@@ -412,7 +418,9 @@ body:has(.workflow-hero) .bids-layout {
 }
 
 @media (max-width: 560px) {
-  .workflow-hero .role-layout { padding-block: 28px 25px; }
+  .workflow-hero .role-layout:has(.workflow-step-list) { align-content: start; }
+
+.workflow-hero .role-layout { padding-block: 28px 25px; }
   .workflow-intro h1 { font-size: clamp(31px, 8.7vw, 46px); }
   .workflow-board-header { flex-wrap: wrap; row-gap: 9px; padding-bottom: 10px; }
   .workflow-mark { width: 27px; }
@@ -436,9 +444,6 @@ body:has(.workflow-hero) .bids-layout {
   .workflow-route { min-height: 340px; }
   .workflow-steps [data-label="right"] button { top: 23px; }
   .workflow-steps [data-label="top"] button { top: 0; bottom: auto; }
-  .workflow-steps [data-label="r-shoulder"] .workflow-stop { top: 0; }
-  .workflow-steps [data-label="r-shoulder"] .workflow-stop > button { min-height: 36px; }
-  .workflow-steps [data-label="r-sole"] .workflow-stop > button { max-width: 79px; white-space: normal; word-break: keep-all; }
 }
 
 @media (prefers-reduced-motion: reduce) {
