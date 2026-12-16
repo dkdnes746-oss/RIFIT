@@ -16,8 +16,8 @@
   <link rel="stylesheet" href="./style.css?v=9">
   <link rel="stylesheet" href="./role-preview.css?v=4">
   <link rel="stylesheet" href="./onboarding-company-intro-preview.css?v=close-aligned">
-  <link rel="stylesheet" href="./onboarding-workflow-preview.css?v=r-journey">
-  <script type="module" src="./onboarding-workflow-preview.js?v=r-journey"></script>
+  <link rel="stylesheet" href="./onboarding-workflow-preview.css?v=r-icons">
+  <script type="module" src="./onboarding-workflow-preview.js?v=r-icons"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -41,6 +41,41 @@
             <source media="(max-width: 620px)">
             <img alt="">
           </picture>
+        </figure>
+        <figure class="workflow-focus-screen workflow-motion" hidden>
+          <figcaption>기능 동작 예시</figcaption>
+          <div class="workflow-motion-canvas" aria-hidden="true">
+            <div class="workflow-motion-scene" data-motion="rfp" hidden>
+              <div class="workflow-motion-icon">
+                <div class="workflow-motion-paper"><b>RFP</b><i></i><i></i></div>
+                <span class="workflow-motion-spinner"></span>
+                <span class="workflow-motion-check"></span>
+              </div>
+              <p class="workflow-motion-status"><span>RFP 등록 중</span><strong>등록 완료</strong></p>
+            </div>
+            <div class="workflow-motion-scene" data-motion="workspace" hidden>
+              <div class="workflow-motion-icon">
+                <div class="workflow-motion-paper workflow-motion-checklist"><i></i><i></i><i></i></div>
+                <span class="workflow-motion-check"></span>
+              </div>
+              <p class="workflow-motion-status"><span>구비서류 확인 중</span><strong>구비서류 확인·첨부</strong></p>
+            </div>
+            <div class="workflow-motion-scene" data-motion="history" hidden>
+              <div class="workflow-motion-icon">
+                <div class="workflow-motion-paper workflow-motion-receipt"><b>접수증</b><i></i><i></i></div>
+                <span class="workflow-motion-tray"></span>
+                <span class="workflow-motion-check"></span>
+              </div>
+              <p class="workflow-motion-status"><span>제출 기록 저장 중</span><strong>제출 기록 보관</strong></p>
+            </div>
+            <div class="workflow-motion-scene" data-motion="compare" hidden>
+              <div class="workflow-motion-icon workflow-motion-compare">
+                <div class="workflow-motion-paper"><b>업체 A</b><i></i><i></i></div>
+                <div class="workflow-motion-paper"><b>업체 B</b><i></i><i></i></div>
+              </div>
+              <p class="workflow-motion-status"><span>비교 항목 정리 중</span><strong>실적·재무 나란히 비교</strong></p>
+            </div>
+          </div>
         </figure>
       </div>
     </section>

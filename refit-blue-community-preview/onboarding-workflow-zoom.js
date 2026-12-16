@@ -11,7 +11,7 @@ const demoScreens = {
 const demoAssets = './assets/onboarding-tour/chapters/';
 const travelScale = 1.32;
 
-export function mountWorkflowZoom(hero, reducedMotion, cameraRegion) {
+export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) {
   const template = document.querySelector('template[data-workflow-zoom]');
   const viewport = cameraRegion ?? hero;
   const world = cameraRegion?.firstElementChild ?? hero.querySelector('.role-layout');
@@ -28,6 +28,8 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion) {
   const picture = screen.querySelector('picture');
   const mobileSource = screen.querySelector('source');
   const image = screen.querySelector('img');
+  const motion = focusView.querySelector('.workflow-motion');
+  const motionScenes = [...motion.querySelectorAll('[data-motion]')];
   viewport.append(focusView);
 
   let activeMarker;
@@ -206,8 +208,12 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion) {
     if (href) link.setAttribute('href', href);
     else link.removeAttribute('href');
 
-    const demo = demoScreens[step.previewPage ?? step.page];
+    const previewPage = step.previewPage ?? step.page;
+    const demo = useMotion ? undefined : demoScreens[previewPage];
+    const scene = useMotion ? motionScenes.find(item => item.dataset.motion === previewPage) : undefined;
     screen.hidden = !demo;
+    motion.hidden = !scene;
+    for (const item of motionScenes) item.hidden = item !== scene;
     note.hidden = !step.note || (Boolean(demo) && !cameraRegion);
     note.textContent = step.note ?? '';
     if (demo) {
@@ -235,9 +241,11 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion) {
   }
 
   const device = matchMedia('(max-width: 620px)').matches ? 'mobile' : 'desktop';
-  for (const page of ['rfp', 'compare', 'workspace']) {
-    const preload = new Image();
-    preload.src = `${demoAssets}${demoScreens[page]}-${device}.webp`;
+  if (!useMotion) {
+    for (const page of ['rfp', 'compare', 'workspace']) {
+      const preload = new Image();
+      preload.src = `${demoAssets}${demoScreens[page]}-${device}.webp`;
+    }
   }
 
   return { open, pause, trackingRoute, resetTracking };

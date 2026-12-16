@@ -920,7 +920,9 @@ body:has(.workflow-hero) .bids-layout {
 .workflow-case-roles span:nth-child(2)::before { background: #81e8d1; }
 .workflow-case-roles span:last-child::before { border: 2px solid #cbd6ec; background: transparent; }
 .refit-flow[data-layout="journey"] .company-circuit__tabs[hidden] { display: none; }
-.workflow-hero:has([data-layout="journey"])[data-map-focus] :is(.workflow-intro, .role-preview-actions) { opacity: 1; }
+.workflow-hero:has([data-layout="journey"]):is([data-map-focus], [data-map-tracking]) :is(.workflow-intro, .role-preview-actions) {
+  opacity: 1;
+}
 
 .workflow-journey-viewport {
   position: relative;
@@ -1033,4 +1035,177 @@ body:has(.workflow-hero) .bids-layout {
 }
 @media (prefers-reduced-motion: reduce) {
   .workflow-journey-world, .workflow-journey-viewport .workflow-focus-copy { transition: none; }
+}
+
+.workflow-journey-viewport .workflow-focus-screen.workflow-motion { width: min(100%, 692px); }
+.workflow-motion-canvas {
+  display: grid;
+  place-items: center;
+  min-height: clamp(220px, 36svh, 320px);
+  border: 1px solid #354c71;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 50% 43%, color-mix(in srgb, var(--focus-accent) 12%, #101b31), #101b31 72%);
+}
+.workflow-motion-scene {
+  display: grid;
+  justify-items: center;
+  gap: 15px;
+  padding: 16px;
+}
+.workflow-motion-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 123px;
+  height: 117px;
+  color: var(--focus-accent);
+}
+.workflow-motion-paper {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  width: 78px;
+  min-height: 99px;
+  padding: 13px;
+  border: 2px solid currentColor;
+  border-radius: 9px;
+  background: #1b2a46;
+  box-shadow: 0 8px 20px #070e1c42;
+}
+.workflow-motion-paper b { font-size: 17px; line-height: 1.1; }
+.workflow-motion-paper i {
+  display: block;
+  width: 100%;
+  height: 3px;
+  border-radius: 4px;
+  background: currentColor;
+  opacity: .68;
+}
+.workflow-motion-paper i:last-child { width: 67%; opacity: .44; }
+.workflow-motion-spinner,
+.workflow-motion-check {
+  position: absolute;
+  inset: auto 8px 4px auto;
+  width: 37px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.workflow-motion-spinner {
+  opacity: 0;
+  border: 3px solid #435a83;
+  border-top-color: currentColor;
+  background: #15223a;
+}
+.workflow-motion-check {
+  display: grid;
+  place-items: center;
+  color: #101d32;
+  background: var(--focus-accent);
+  box-shadow: 0 0 0 4px #14223a;
+}
+.workflow-motion-check::after {
+  content: "";
+  width: 8px;
+  height: 14px;
+  border: solid currentColor;
+  border-width: 0 3px 3px 0;
+  rotate: 45deg;
+  translate: 0 -2px;
+}
+.workflow-motion-checklist i {
+  position: relative;
+  width: 57%;
+  margin: 4px 0 4px 16px;
+}
+.workflow-motion-checklist i:last-child { width: 57%; }
+.workflow-motion-checklist i::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: -4px;
+  width: 5px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.workflow-motion-receipt { width: 63px; min-height: 78px; gap: 6px; padding: 10px; translate: 0 -11px; }
+.workflow-motion-receipt b { font-size: 14px; }
+.workflow-motion-tray {
+  position: absolute;
+  bottom: 12px;
+  width: 94px;
+  height: 30px;
+  border: 2px solid currentColor;
+  border-radius: 5px 5px 8px 8px;
+  background: #1b2a46;
+}
+.workflow-motion-compare { display: flex; gap: 10px; width: auto; }
+.workflow-motion-compare .workflow-motion-paper { width: 75px; }
+.workflow-motion-compare .workflow-motion-paper b { font-size: 14px; }
+.workflow-motion-compare .workflow-motion-paper:nth-child(2) i { width: 62%; }
+.workflow-motion-compare .workflow-motion-paper:nth-child(2) i:last-child { width: 89%; opacity: .76; }
+.workflow-motion-status {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: #d5e2fa;
+  font-size: 15px;
+}
+.workflow-motion-status > * { grid-area: 1 / 1; }
+.workflow-motion-status span { opacity: 0; }
+.workflow-motion-status strong { color: var(--focus-accent); }
+
+@media (min-width: 800px) {
+  .workflow-motion-scene { gap: 24px; }
+  .workflow-motion-icon { scale: 1.22; }
+  .workflow-motion-status { font-size: 17px; }
+}
+
+@keyframes workflow-motion-finish {
+  0%, 57% { opacity: 0; transform: translateY(5px) scale(.85); }
+  79%, 100% { opacity: 1; transform: none; }
+}
+@keyframes workflow-motion-progress {
+  0%, 52% { opacity: 1; }
+  68%, 100% { opacity: 0; }
+}
+@keyframes workflow-motion-spin {
+  0% { opacity: 1; rotate: 0deg; }
+  53% { opacity: 1; }
+  68%, 100% { opacity: 0; rotate: 500deg; }
+}
+@keyframes workflow-motion-tray-in {
+  from { translate: 0 -30px; }
+  to { translate: 0 -11px; }
+}
+@keyframes workflow-motion-bar-in { from { scale: 0 1; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .workflow-hero[data-map-focus="reading"] .workflow-motion :is(.workflow-motion-check, .workflow-motion-status strong) {
+    animation: workflow-motion-finish 1470ms 230ms ease both;
+  }
+  .workflow-hero[data-map-focus="reading"] .workflow-motion-status span {
+    animation: workflow-motion-progress 1470ms 230ms ease both;
+  }
+  .workflow-hero[data-map-focus="reading"] .workflow-motion-spinner {
+    animation: workflow-motion-spin 1470ms 230ms ease-out both;
+  }
+  .workflow-hero[data-map-focus="reading"] .workflow-motion-receipt {
+    animation: workflow-motion-tray-in 700ms 360ms cubic-bezier(.32,.68,.26,1) both;
+  }
+  .workflow-hero[data-map-focus="reading"] .workflow-motion-compare i {
+    transform-origin: left;
+    animation: workflow-motion-bar-in 560ms 390ms ease-out both;
+  }
+  .workflow-hero[data-map-focus="reading"] .workflow-motion-compare i:last-child { animation-delay: 600ms; }
+  .workflow-hero[data-map-focus="reading"] .workflow-motion-checklist i::before {
+    animation: workflow-motion-finish 610ms 260ms ease both;
+  }
+  .workflow-hero[data-map-focus="reading"] .workflow-motion-checklist i:nth-child(2)::before { animation-delay: 480ms; }
+  .workflow-hero[data-map-focus="reading"] .workflow-motion-checklist i:nth-child(3)::before { animation-delay: 700ms; }
+}
+
+@media (max-width: 620px) {
+  .workflow-motion-canvas { min-height: 202px; }
 }

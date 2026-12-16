@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=4';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=5';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -284,7 +284,8 @@ function roundedCornerPath(points, radius) {
 function mountWorkflow() {
   const root = document.querySelector('[data-workflow]');
   const hasReturnPath = root.dataset.routeShape === 'r';
-  const layout = new URLSearchParams(location.search).get('layout');
+  const preview = new URLSearchParams(location.search);
+  const layout = preview.get('layout');
   const compact = hasReturnPath && ['accordion', 'labels', 'features', 'zoom', 'journey'].includes(layout);
   const accordion = compact && layout === 'accordion';
   const journey = compact && layout === 'journey';
@@ -344,7 +345,8 @@ function mountWorkflow() {
     panel.removeAttribute('aria-labelledby');
     panel.setAttribute('aria-label', '물류센터 운영 아웃소싱 입찰 여정');
   }
-  const zoomView = zoom ? mountWorkflowZoom(hero, reducedMotion, cameraRegion) : null;
+  const motion = journey && preview.get('visual') === 'motion';
+  const zoomView = zoom ? mountWorkflowZoom(hero, reducedMotion, cameraRegion, motion) : null;
   const zoomStops = { buyer: [0, 4], supplier: [2] };
   const readingTime = zoom ? 1050 : 2250;
   const openingDelay = zoom ? 1050 : 120;
