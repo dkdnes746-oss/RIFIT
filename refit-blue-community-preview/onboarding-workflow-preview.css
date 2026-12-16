@@ -1080,11 +1080,11 @@ body:has(.workflow-hero) .bids-layout {
   .workflow-journey-world, .workflow-journey-viewport .workflow-focus-copy { transition: none; }
 }
 
-.workflow-journey-viewport .workflow-focus[data-motion-view] { padding-block-start: 29px; }
+.workflow-journey-viewport .workflow-focus[data-motion-view] { padding-block-start: 39px; }
 .workflow-journey-viewport .workflow-focus[data-motion-view] .workflow-focus-layout {
   --motion-padding: clamp(15px, 2vw, 25px);
   position: relative;
-  inset-inline-start: 18px;
+  inset-inline-start: 28px;
   width: min(calc(100% - 62px), 870px);
   gap: 12px;
   padding: var(--motion-padding);
@@ -1376,9 +1376,9 @@ body:has(.workflow-hero) .bids-layout {
       linear-gradient(to right, transparent, #000 21px, #000 calc(100% - 21px), transparent),
       linear-gradient(to bottom, transparent, #000 13px, #000 calc(100% - 13px), transparent);
   }
-  .workflow-journey-viewport .workflow-focus[data-motion-view] { padding-block-start: 23px; }
+  .workflow-journey-viewport .workflow-focus[data-motion-view] { padding-block-start: 29px; }
   .workflow-journey-viewport .workflow-focus[data-motion-view] .workflow-focus-layout {
-    inset-inline-start: 7px;
+    inset-inline-start: 12px;
     width: calc(100% - 29px);
     gap: 10px;
   }
