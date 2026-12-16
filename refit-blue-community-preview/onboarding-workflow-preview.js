@@ -15,38 +15,51 @@ const pages = {
 const rfp = {
   stage: 'RFP 등록', page: 'rfp',
   task: '필요한 운영 범위와 입찰 조건을 정리해 제안요청서를 등록해요.',
+  summary: '업무 조건을 담아 RFP를 등록해요.',
   keywords: ['업무 범위', '입찰 조건', 'RFP 첨부'],
   note: '체험판에서는 제안요청서가 비공개 문서로 등록돼요.',
+  summaryNote: '체험판에서는 비공개로 등록돼요.',
 };
 const shortlist = {
   stage: '관심기업 찜', page: 'showroom',
   task: '업무 분야와 서비스 키워드로 운영사를 찾고 후보를 저장해요.',
+  summary: '분야별 운영사를 찾아 찜해요.',
   keywords: ['업무 분야', '서비스 키워드', '기업 찜'],
 };
 const review = {
   stage: '후기 작성', page: 'review',
   task: '계약을 마친 운영사에 별점과 후기를 남겨요.',
+  summary: '계약한 운영사에 별점과 후기를 남겨요.',
   keywords: ['계약 완료', '별점', '후기 작성'],
   note: '샘플 계약으로 후기 작성을 체험할 수 있어요.',
+  summaryNote: '샘플 계약으로 체험할 수 있어요.',
 };
 const vendorPreparation = {
   stage: '입찰 준비 만들기', page: 'prepare',
   task: '찜한 공고를 불러오거나 공고 정보를 직접 입력해 준비 업무함을 만들어요.',
+  summary: '찜한 공고를 불러와 준비 업무함을 만들어요.',
+  summaryTitle: 'Workspace',
   keywords: ['새 입찰 준비', '찜한 공고 불러오기', '구비서류'],
 };
 const vendorFiles = {
   stage: '제출서류 준비', page: 'workspace',
   task: '업무함을 열어 구비서류를 확인하고 준비한 파일을 첨부해요.',
+  summary: '구비서류를 점검하고 파일을 올려요.',
+  summaryTitle: 'Workspace',
+  summaryTags: ['업무함 열기', '파일 첨부'],
   keywords: ['업무함 열기', '서류 확인', '파일 첨부'],
 };
 const vendorRecord = {
   stage: '제출 기록 남기기', page: 'workspace',
   task: '공고에서 안내한 방법으로 제안서를 제출한 뒤, 실제 제출 내역을 업무함에 기록해요.',
+  summary: '제안서와 접수증을 보관해요.',
+  summaryTitle: 'Workspace',
   keywords: ['제출 일시', '최종 제안서', '접수증'],
 };
 const vendorHistory = {
   stage: '입찰 이력 확인', page: 'history',
   task: '공고명으로 지난 입찰을 찾아 제출 기록과 보관한 파일을 다시 열어요.',
+  summary: '지난 입찰과 제출 파일을 다시 찾아봐요.',
   keywords: ['공고명 검색', '제출 기록', '지난 파일'],
 };
 
@@ -58,26 +71,34 @@ const flows = {
       {
         stage: '입찰 안내', title: '관심기업에 안내 메일',
         task: '공고 공개 후 참여를 안내할 관심기업을 선택하는 단계예요.',
+        summary: '관심기업에 공고와 참여 방법을 안내해요.',
         keywords: ['공개 공고', '관심기업', '안내 메일'],
         note: '공고 공개 연결과 리핏 내 메일 발송은 확인이 필요해요.',
+        summaryNote: '공고 공개 연동과 메일 발송은 확인이 필요해요.',
       },
       {
         stage: '지원 제안서 받기', title: '제안서 접수',
         task: '응찰 기업이 보낸 제안서와 구비서류를 모으는 단계예요.',
+        summary: '기업별 제안서와 구비서류를 모아요.',
         keywords: ['지원 기업', '제안서', '접수 현황'],
         note: '리핏 내 제안서 접수는 확인이 필요해요.',
+        summaryNote: '',
       },
       {
         stage: '지원업체 비교', page: 'compare',
         task: '접수한 제안과 함께 확인할 운영사를 직접 선택해 수행 실적과 재무를 비교해요.',
+        summary: '유사 실적과 재무를 비교해요.',
         keywords: ['업체 직접선택', '유사 실적', '재무 비교'],
         note: '지원업체 목록 자동 연결은 확인이 필요해요.',
+        summaryNote: '지원업체 자동 연결 확인 필요',
       },
       {
         stage: '심사·선정', title: '운영사 심사·선정',
         task: '제안 내용과 비교 결과를 검토해 운영사를 결정하는 단계예요.',
+        summary: '제안을 검토하고 운영사를 선정해요.',
         keywords: ['평가 기준', '제안 검토', '운영사 결정'],
         note: '리핏 내 심사와 선정 결과 관리는 확인이 필요해요.',
+        summaryNote: '',
       },
       review,
     ],
@@ -114,8 +135,10 @@ const flows = {
       {
         stage: '입찰공고 찾기·찜', page: 'bids',
         task: '우리 업무 분야에 맞는 공고에서 조건과 마감일을 확인하고 찜해요.',
+        summary: '맞는 공고의 마감일을 확인하고 찜해요.',
         keywords: ['공고 검색', '마감일', '공고 찜'],
         note: '민간기업 공고 열람은 구독 대상이에요.',
+        summaryNote: '민간기업 공고 열람에는 구독이 필요해요.',
       },
       vendorPreparation, vendorFiles, vendorRecord, vendorHistory,
     ],
@@ -181,13 +204,14 @@ function mountWorkflow() {
   const mapProgress = route.querySelector('.workflow-map-progress');
   const mapOutline = route.querySelector('.workflow-map-outline');
   const mapReturn = route.querySelector('.workflow-map-return');
+  const callout = route.querySelector('.workflow-map-callout');
   const light = route.querySelector('.workflow-light');
   const list = root.querySelector('.workflow-steps');
   const stopTemplate = root.querySelector('[data-stop-detail]');
   const detail = stopTemplate?.content.firstElementChild.cloneNode(true) ?? root.querySelector('.workflow-detail');
   const detailDock = root.querySelector('[data-detail-dock]');
   const detailStage = detail.querySelector('[data-detail-stage]');
-  const attachedDetails = window.matchMedia('(min-width: 1150px)');
+  const attachedDetails = window.matchMedia('(min-width: 1280px)');
   const label = detail.querySelector('.workflow-detail-label');
   const tabName = detail.querySelector('h3');
   const task = detail.querySelector('.workflow-task');
@@ -205,6 +229,7 @@ function mountWorkflow() {
   let role = 'buyer';
   let mode = 'open';
   let current = 0;
+  let lastVisited = 0;
   let nextTimer = 0;
   let travelFrame = 0;
   let playing = false;
@@ -259,29 +284,47 @@ function mountWorkflow() {
   }
 
   function placeDetail() {
-    const target = attachedDetails.matches ? stageButtons[current].parentElement : detailDock;
+    const button = stageButtons[current];
+    const target = attachedDetails.matches ? button.parentElement : detailDock;
     if (detail.parentElement !== target) target.append(detail);
+    if (!attachedDetails.matches || button.closest('li').dataset.label !== 'r-inner-leg') {
+      callout.removeAttribute('d');
+      return;
+    }
+    const { left, top, width, height } = route.getBoundingClientRect();
+    const card = button.getBoundingClientRect();
+    const point = mapPath.getPointAtLength(distances[current]);
+    const endX = (card.left - left - 6) * mapSize / width;
+    const endY = (card.top + card.height / 2 - top) * mapSize / height;
+    callout.setAttribute('d', `M ${point.x} ${point.y} C ${point.x + 12} ${point.y} ${point.x + 8} ${endY} ${point.x + 30} ${endY} H ${endX}`);
   }
 
   function show(index, announce = false) {
     current = index;
-    const { stage, page, title, task: description, keywords: tags, note: explanation } = steps[index];
+    lastVisited = Math.max(lastVisited, index);
+    const { stage, page, title, task: description, keywords: tags, note: explanation, summary, summaryNote, summaryTitle, summaryTags } = steps[index];
     const destination = pages[page];
     stageButtons.forEach((button, order) => {
       if (order === index) button.setAttribute('aria-current', 'step');
       else button.removeAttribute('aria-current');
-      if (stopTemplate) button.setAttribute('aria-expanded', String(order === index));
+      if (stopTemplate) {
+        button.setAttribute('aria-expanded', String(order === index));
+        button.toggleAttribute('data-visited', order <= lastVisited);
+      }
     });
     label.textContent = destination ? '리핏에서 여는 탭' : '기능 확인 필요';
-    tabName.textContent = destination ? destination[0] : title;
-    task.textContent = description;
-    keywords.replaceChildren(...tags.map(text => {
+    const fullTitle = destination ? destination[0] : title;
+    tabName.textContent = stopTemplate ? summaryTitle ?? fullTitle : fullTitle;
+    task.textContent = stopTemplate ? summary ?? description : description;
+    const activeTags = stopTemplate ? summaryTags ?? tags.slice(0, 2) : tags;
+    keywords.replaceChildren(...activeTags.map(text => {
       const row = document.createElement('li');
       row.textContent = text;
       return row;
     }));
-    note.hidden = !explanation;
-    note.textContent = explanation || '';
+    const noteText = (stopTemplate ? summaryNote ?? explanation : explanation) ?? '';
+    note.hidden = !noteText;
+    note.textContent = noteText;
     detail.toggleAttribute('data-pending', !destination);
     link.hidden = !destination;
     if (destination) link.href = workspace(destination[1]);
@@ -350,6 +393,7 @@ function mountWorkflow() {
 
   function render(auto = false, firstDelay = readingTime) {
     stop();
+    lastVisited = 0;
     steps = flows[role][mode];
     const stops = drawMap();
     const rows = steps.map(({ stage }, index) => {
@@ -429,7 +473,10 @@ function mountWorkflow() {
   detail.addEventListener('focusin', () => {
     if (playing) stop();
   });
-  if (stopTemplate) attachedDetails.addEventListener('change', placeDetail);
+  if (stopTemplate) {
+    attachedDetails.addEventListener('change', placeDetail);
+    new ResizeObserver(placeDetail).observe(route);
+  }
   reducedMotion.addEventListener('change', stop);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop();
