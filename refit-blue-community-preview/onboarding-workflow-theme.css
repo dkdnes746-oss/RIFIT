@@ -1,7 +1,9 @@
 :root[data-overview-background="white"] {
   color-scheme: light;
+  background: #fff;
   scrollbar-color: #a9bad0 #fff;
 }
+:root[data-overview-background="white"] body { background: var(--ink); }
 :root[data-overview-background="white"] .site-header {
   background: #fff;
   border-color: #e0e7ef;
