@@ -206,6 +206,25 @@ const compactCopy = {
   ],
 };
 
+const featureCopy = {
+  buyer: [
+    ['RFP 등록', '업무 범위·조건 정리'],
+    ['운영사 찜', '관심 운영사 저장'],
+    ['입찰 안내', '메일 발송 확인 필요'],
+    ['제안서 접수', '접수 연동 확인 필요'],
+    ['실적·재무 비교', '유사 실적·재무 한눈에'],
+    ['심사·선정', '선정 기록 확인 필요'],
+    ['계약 후기 작성', '별점과 후기 남기기'],
+  ],
+  supplier: [
+    ['입찰공고 검색·찜', '분야·마감일로 찾기'],
+    ['입찰 준비 업무함', '찜한 공고로 준비 시작'],
+    ['제출서류 확인·첨부', '필수 서류·파일 관리'],
+    ['제출 기록 보관', '제안서·접수증 저장'],
+    ['지난 입찰 조회', '지난 제출 파일 열기'],
+  ],
+};
+
 function pressed(buttons, selected) {
   buttons.forEach(button => button.setAttribute('aria-pressed', String(button === selected)));
 }
@@ -238,11 +257,14 @@ function mountWorkflow() {
   const root = document.querySelector('[data-workflow]');
   const hasReturnPath = root.dataset.routeShape === 'r';
   const layout = new URLSearchParams(location.search).get('layout');
-  const compact = hasReturnPath && (layout === 'accordion' || layout === 'labels');
+  const compact = hasReturnPath && ['accordion', 'labels', 'features'].includes(layout);
   const accordion = compact && layout === 'accordion';
+  const features = compact && layout === 'features';
   if (compact) {
     root.dataset.layout = layout;
-    root.querySelector('.company-circuit__summary').textContent = '기업 아웃소싱 입찰과 제안서를 한곳에서.';
+    root.querySelector('.company-circuit__summary').textContent = features
+      ? '업체 비교부터 입찰 서류 관리까지.'
+      : '기업 아웃소싱 입찰과 제안서를 한곳에서.';
   }
   const mapStops = hasReturnPath ? rMapStops : bentMapStops;
   const stopIndices = hasReturnPath ? rStopIndices : bentStopIndices;
@@ -416,7 +438,8 @@ function mountWorkflow() {
     if (stopTemplate) tabName.hidden = compact || stage.replace(/\s/g, '') === tabName.textContent.replace(/\s/g, '');
     detail.querySelector('.workflow-detail-label').textContent = destination ? '리핏에서 여는 탭' : '기능 확인 필요';
     const [shortTask, shortNote] = compact ? compactCopy[role][index] : [];
-    detail.querySelector('.workflow-task').textContent = shortTask ?? (stopTemplate ? summary ?? task : task);
+    const taskElement = detail.querySelector('.workflow-task');
+    taskElement.textContent = features ? featureCopy[role][index][1] : shortTask ?? (stopTemplate ? summary ?? task : task);
     const activeTags = compact ? [] : stopTemplate ? summaryTags ?? keywords.slice(0, 2) : keywords;
     const tagList = detail.querySelector('.workflow-keywords');
     tagList.hidden = !activeTags.length;
@@ -432,7 +455,10 @@ function mountWorkflow() {
     detail.toggleAttribute('data-pending', !destination);
     const link = detail.querySelector('.workflow-open');
     link.hidden = !destination;
-    if (compact && destination) link.firstChild.textContent = `${summaryTitle ?? fullTitle} 열기 `;
+    if (compact && destination) {
+      link.firstChild.textContent = features ? '업무 화면 열기 ' : `${summaryTitle ?? fullTitle} 열기 `;
+      if (features) link.setAttribute('aria-label', `${fullTitle} 업무 화면 열기`);
+    }
     if (destination) link.href = workspace(destination[1]);
     else link.removeAttribute('href');
   }
@@ -460,10 +486,12 @@ function mountWorkflow() {
       if (stopTemplate) button.toggleAttribute('data-visited', order <= lastVisited || revealed[role].has(order));
       mapMarkers?.children[order].toggleAttribute('data-current', order === index);
     });
-    if (stopTemplate) revealDetail(index, announce || playing);
-    else updateDetail(legacyDetail, index);
+    if (!features) {
+      if (stopTemplate) revealDetail(index, announce || playing);
+      else updateDetail(legacyDetail, index);
+    }
     progress.textContent = `${index + 1} / ${steps.length} 단계`;
-    if (announce) announcement.textContent = steps[index].stage;
+    if (announce) announcement.textContent = stageButtons[index].textContent;
   }
 
   function stop() {
@@ -577,7 +605,7 @@ function mountWorkflow() {
       row.style.setProperty('--map-y', `${100 * y / mapSize}%`);
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = stage;
+      button.textContent = features ? featureCopy[role][index][0] : stage;
       button.addEventListener('click', () => {
         stop();
         travel(index, true);
@@ -585,8 +613,16 @@ function mountWorkflow() {
       if (stopTemplate) {
         const detail = stopTemplate.content.firstElementChild.cloneNode(true);
         detail.id = `workflow-step-${role}-${index + 1}`;
-        button.setAttribute('aria-controls', detail.id);
-        button.setAttribute('aria-expanded', 'false');
+        if (features) {
+          const description = detail.querySelector('.workflow-task');
+          description.id = `${detail.id}-description`;
+          button.setAttribute('aria-describedby', description.id);
+          updateDetail(detail, index);
+          detail.hidden = false;
+        } else {
+          button.setAttribute('aria-controls', detail.id);
+          button.setAttribute('aria-expanded', 'false');
+        }
         row.append(button, detail);
       } else {
         row.append(button);
@@ -597,7 +633,7 @@ function mountWorkflow() {
     stageButtons = rows.map(row => row.querySelector('button'));
     if (stopTemplate) {
       stageDetails = rows.map(row => row.querySelector('.workflow-stop-detail'));
-      if (!accordion) {
+      if (!accordion && !features) {
         for (const index of revealed[role]) revealDetail(index, false);
       }
     }
