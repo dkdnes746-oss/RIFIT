@@ -318,22 +318,15 @@ function mountWorkflow() {
     const middleY = mapY(card.top + card.height / 2);
     const onSide = card.right <= left || card.left >= left + width;
     let path;
-    if (!onSide && card.bottom < top) {
-      const edge = mapX(card.right + 6);
-      const gutter = mapX(button.parentElement.getBoundingClientRect().right + 8);
-      path = `${origin} C ${x} ${y - 16} ${gutter} 17 ${gutter} 0 V ${middleY + 10} Q ${gutter} ${middleY} ${edge} ${middleY}`;
-    } else if (!onSide && card.top >= top + height && card.left > left && card.right <= left + width) {
-      const center = mapX(card.left + card.width / 2);
-      const edge = mapY(card.top - 6);
-      path = `${origin} C ${x} ${y + 24} ${center} ${edge - 18} ${center} ${edge}`;
-    } else if (!onSide && card.top >= top + height) {
+    if (!onSide && card.top >= top + height) {
       const edge = mapX(card.left - 6);
       const gutter = edge - 13;
       path = `${origin} C ${x} ${y + 26} ${gutter} 300 ${gutter} 320 V ${middleY - 10} Q ${gutter} ${middleY} ${edge} ${middleY}`;
     } else {
       const side = card.right <= left ? -1 : 1;
       const edge = mapX(side < 0 ? card.right + 6 : card.left - 6);
-      const gutter = edge - side * 13;
+      const lane = button.parentElement.getBoundingClientRect();
+      const gutter = mapX(side < 0 ? lane.right + 10 : lane.left - 10);
       const turn = Math.min(13, Math.abs(middleY - y) / 2);
       const direction = Math.sign(middleY - y) || 1;
       path = `${origin} H ${gutter - side * turn} Q ${gutter} ${y} ${gutter} ${y + direction * turn} V ${middleY - direction * turn} Q ${gutter} ${middleY} ${edge} ${middleY}`;
