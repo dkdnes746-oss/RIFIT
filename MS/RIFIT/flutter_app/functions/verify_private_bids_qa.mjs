@@ -129,6 +129,12 @@ try {
   }, paid)).error.status, 'NOT_FOUND');
   for (const user of [free, expired]) {
     const list = await call('listVendorBids', { kind: 'private', status: 'review', search: '대동기어' }, user);
+    const account = await call('workspaceAccount', {}, user);
+    if (account.result.subscriptionLimitsApplied === false) {
+      assert.equal(list.result.access, 'allowed');
+      assert.deepEqual(list.result.notices.map(row => row.id), [hidden.id]);
+      continue;
+    }
     assert.deepEqual(list.result, { access: 'subscription', notices: [] });
     for (const action of ['getVendorBid', 'downloadVendorBidAttachment']) {
       const result = await call(action, { kind: 'private', id: insurance.id, fileId: 'original' }, user);
@@ -146,7 +152,7 @@ try {
     sourceDirectory: sources.size, active: active.result.notices.length, past: past.result.notices.length,
     reviewListed: reviewResults.length, kbStatus: kbResult.result.notices[0].status, insuranceStatus: realInsurance.result.notice.status,
     hjnc: terminal.map(row => row.number), repeatWrites: repeat.writes,
-    freeAndExpiredDenied: true, guestDenied: true, directFirestoreDenied: true, importAlertDelivered: false,
+    planPolicyChecked: true, guestDenied: true, directFirestoreDenied: true, importAlertDelivered: false,
   }, null, 2));
 } finally {
   await rules.cleanup();

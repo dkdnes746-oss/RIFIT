@@ -18,7 +18,7 @@ enum CompanyDeckFormat {
   final String mime;
 }
 
-typedef CompanyDeckAccess = ({bool paid, bool ai, String companyName});
+typedef CompanyDeckAccess = ({bool allowed, bool ai, String companyName});
 typedef CompanyDeckSource = ({String? text, String? issue, bool limited});
 typedef CompanyDeckEntry = ({String id, String title});
 
@@ -66,7 +66,7 @@ class CompanyDeckStore {
   Future<CompanyDeckAccess> status() async {
     final data = await _call('companyDeckStatus');
     return (
-      paid: data['paid'] == true,
+      allowed: (data['allowed'] as bool?) ?? data['paid'] == true,
       ai: data['ai'] == true,
       companyName: data['companyName'] as String,
     );

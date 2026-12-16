@@ -32,12 +32,14 @@ class VendorCompanyDeckView extends StatefulWidget {
     super.key,
     required this.store,
     this.initialId,
+    this.subscriptionLimitsApplied = true,
     this.pickFiles = _chooseFiles,
     this.downloadFile = downloadRfpFile,
   });
 
   final CompanyDeckStore? store;
   final String? initialId;
+  final bool subscriptionLimitsApplied;
   final Future<List<PlatformFile>> Function() pickFiles;
   final void Function(String, String, Uint8List) downloadFile;
 
@@ -78,7 +80,7 @@ class _VendorCompanyDeckViewState extends State<VendorCompanyDeckView> {
     final access = await _store.status();
     if (!mounted) return;
     setState(() => _setAccess(access));
-    if (!access.paid) return;
+    if (!access.allowed) return;
     await _loadSaved();
     if (widget.initialId case final id?) {
       final document = await _store.open(id);
@@ -88,7 +90,7 @@ class _VendorCompanyDeckViewState extends State<VendorCompanyDeckView> {
 
   void _setAccess(CompanyDeckAccess access) {
     _access = access;
-    if (access.paid) {
+    if (access.allowed) {
       _answers.putIfAbsent('companyName', () => access.companyName);
     } else {
       _document = null;
@@ -114,7 +116,7 @@ class _VendorCompanyDeckViewState extends State<VendorCompanyDeckView> {
       await action();
     } on WorkspaceException catch (error) {
       if (mounted) setState(() => _error = error.message);
-      if (_access?.paid == true) {
+      if (_access?.allowed == true) {
         try {
           final updated = await _store.status();
           if (mounted) setState(() => _setAccess(updated));
@@ -272,9 +274,12 @@ class _VendorCompanyDeckViewState extends State<VendorCompanyDeckView> {
         Semantics(liveRegion: true, child: Text(notice)),
         const SizedBox(height: 12),
       ],
-      if (widget.store == null || _access?.paid == false)
-        _subscription(context)
-      else if (_access?.paid == true) ...[
+      if (widget.store == null || _access?.allowed == false)
+        if (widget.subscriptionLimitsApplied)
+          _subscription(context)
+        else
+          const Text('이 회사 공간에서 회사소개서에 접근할 수 없습니다.')
+      else if (_access?.allowed == true) ...[
         if (_document == null)
           _questionsAndSources(context)
         else

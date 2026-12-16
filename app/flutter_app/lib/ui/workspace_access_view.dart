@@ -45,6 +45,7 @@ class WorkspaceAccessView extends StatefulWidget {
     required this.onLocalRoleSignIn,
     this.publicRolePreview = false,
     this.publicSourceData = false,
+    this.showAdmin = true,
     this.googleLoginPath = '/login?method=google',
     required this.onOpenSample,
     required this.onSample,
@@ -61,6 +62,7 @@ class WorkspaceAccessView extends StatefulWidget {
   final ValueChanged<CompanyRole>? onLocalRoleSignIn;
   final bool publicRolePreview;
   final bool publicSourceData;
+  final bool showAdmin;
   final String googleLoginPath;
   final VoidCallback? onOpenSample;
   final ValueChanged<CompanyRole> onSample;
@@ -127,7 +129,7 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
               onPressed: () => context.go('/signup'),
               child: const Text('회원가입'),
             ),
-          _adminConsoleButton(context),
+          if (widget.showAdmin) _adminConsoleButton(context),
           if (_busy)
             Semantics(liveRegion: true, child: const Text('테스트 계정 확인 중')),
           if (!publicPreview && widget.onOpenSample != null)
@@ -146,7 +148,9 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
         description: description,
         onHome: widget.onHome,
         content: content,
-        beforeTitle: admin || (widget.path == '/login' && widget.invite == null)
+        beforeTitle:
+            widget.showAdmin &&
+                (admin || (widget.path == '/login' && widget.invite == null))
             ? SegmentedButton<bool>(
                 showSelectedIcon: false,
                 expandedInsets: EdgeInsets.zero,
@@ -210,6 +214,7 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
                             const SizedBox(height: 24),
                             ...content,
                             if (widget.model?.signedIn == true &&
+                                widget.showAdmin &&
                                 widget.model?.account?.platformAdmin == true)
                               TextButton.icon(
                                 onPressed: () => context.go('/admin'),
@@ -487,7 +492,8 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
             ),
           ),
         ),
-        if (!signup && invite == null) _adminConsoleButton(context),
+        if (widget.showAdmin && !signup && invite == null)
+          _adminConsoleButton(context),
         if (!signup && invite == null && widget.onOpenSample != null)
           TextButton(
             onPressed: _busy ? null : widget.onOpenSample,

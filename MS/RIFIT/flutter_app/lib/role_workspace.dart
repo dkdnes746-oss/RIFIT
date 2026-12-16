@@ -44,6 +44,10 @@ const blue = Color(0xFF2563EB);
 const mist = Color(0xFFF4F7FB);
 const _liveDataQa = bool.fromEnvironment('RIFIT_LIVE_DATA_QA');
 const _rfpReviewBuild = bool.fromEnvironment('REFIT_RFP_REVIEW');
+const _workspaceAdminEnabled = bool.fromEnvironment(
+  'RIFIT_WORKSPACE_ADMIN_ENABLED',
+  defaultValue: true,
+);
 const _privateRfpLive = bool.fromEnvironment('REFIT_BUYER_RFP_LIVE');
 
 enum WorkMenu {
@@ -454,8 +458,8 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     );
     final routePath = state.uri.path;
     if (routePath == '/admin') {
-      if (_liveDataQa) {
-        return _inspectionBlocked('이 QA 환경에서는 관리자 콘솔을 사용할 수 없습니다.');
+      if (_liveDataQa || !_workspaceAdminEnabled) {
+        return _inspectionBlocked('현재 작업본에서는 관리자 콘솔을 사용할 수 없습니다.');
       }
       return _adminScreen(context, state, checkingAccess);
     }
@@ -568,6 +572,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
           inspection: inspection != null,
           onAdmin:
               !_liveDataQa &&
+                  _workspaceAdminEnabled &&
                   (inspection != null || model.account?.platformAdmin == true)
               ? () => context.go('/admin')
               : null,
@@ -608,6 +613,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
           ),
         ),
         WorkMenu.showroom => BuyerShowroomView(
+          subscriptionLimitsApplied: model.subscriptionLimitsApplied,
           key: ValueKey(state.uri.path),
           location: state.uri,
           favorites: model.buyerFavorites,
@@ -676,7 +682,10 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
           key: ValueKey((model, model.organization!.id)),
           model: model,
         ),
-        WorkMenu.profile => RoleProfile(organization: model.organization!),
+        WorkMenu.profile => RoleProfile(
+          organization: model.organization!,
+          subscriptionLimitsApplied: model.subscriptionLimitsApplied,
+        ),
         WorkMenu.companyDeck => VendorCompanyDeckView(
           key: ValueKey((
             model,
@@ -688,6 +697,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
             _ => null,
           },
           initialId: state.uri.queryParameters['document'],
+          subscriptionLimitsApplied: model.subscriptionLimitsApplied,
         ),
       };
 
@@ -732,7 +742,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
                 .toString(),
       publicRolePreview: _canChoosePublicRole(state.uri),
       publicSourceData: _entryConfig.publicSourceData,
-      showAdmin: !_liveDataQa,
+      showAdmin: !_liveDataQa && _workspaceAdminEnabled,
       onOpenSample: _entryConfig.showSampleEntries
           ? () => context.go('/sample', extra: state.uri)
           : null,
@@ -938,17 +948,22 @@ class _WorkShellState extends State<_WorkShell> {
                 organization.name,
                 style: const TextStyle(color: Color(0xFFD6E3F4)),
               ),
-              const SizedBox(height: 5),
-              Text(
-                widget.inspection
-                    ? (organization.plan == 'paid'
-                          ? '관리자 점검 · 유료'
-                          : '관리자 점검 · 일반')
-                    : model.isDemo
-                    ? (model.isPublicPreview ? '공개 자료 검수' : '샘플 체험 · 무료 플랜')
-                    : (organization.hasPremiumAlerts ? '유료 플랜' : '무료 플랜'),
-                style: const TextStyle(color: Color(0xFFD6E3F4), fontSize: 13),
-              ),
+              if (model.subscriptionLimitsApplied) ...[
+                const SizedBox(height: 5),
+                Text(
+                  widget.inspection
+                      ? (organization.plan == 'paid'
+                            ? '관리자 점검 · 유료'
+                            : '관리자 점검 · 일반')
+                      : model.isDemo
+                      ? (model.isPublicPreview ? '공개 자료 검수' : '샘플 체험 · 무료 플랜')
+                      : (organization.hasPremiumAlerts ? '유료 플랜' : '무료 플랜'),
+                  style: const TextStyle(
+                    color: Color(0xFFD6E3F4),
+                    fontSize: 13,
+                  ),
+                ),
+              ],
             ],
           ),
         ),

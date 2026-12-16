@@ -44,12 +44,14 @@ class WorkspaceAccount {
     required this.emailVerified,
     required this.workspaces,
     this.platformAdmin = false,
+    this.subscriptionLimitsApplied = true,
     this.adminSession = false,
   });
 
   factory WorkspaceAccount.fromJson(Json data) => WorkspaceAccount(
     emailVerified: data['emailVerified'] == true,
     platformAdmin: data['platformAdmin'] == true,
+    subscriptionLimitsApplied: data['subscriptionLimitsApplied'] != false,
     adminSession: data['adminSession'] == true,
     workspaces: [
       for (final row in data['workspaces'] as List)
@@ -59,6 +61,7 @@ class WorkspaceAccount {
 
   final bool emailVerified;
   final bool platformAdmin;
+  final bool subscriptionLimitsApplied;
   final bool adminSession;
   final List<AccountWorkspace> workspaces;
 

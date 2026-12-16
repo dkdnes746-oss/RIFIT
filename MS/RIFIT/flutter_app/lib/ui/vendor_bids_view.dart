@@ -376,6 +376,7 @@ class _VendorBidsViewState extends State<VendorBidsView> {
           ),
         _SourceTabs(
           kind: _kind,
+          showSubscriptionBadge: widget.model.subscriptionLimitsApplied,
           onChange: (kind) {
             if (kind != _kind) {
               _change({
@@ -413,7 +414,10 @@ class _VendorBidsViewState extends State<VendorBidsView> {
           const SizedBox(height: 12),
         ],
         if (page?.subscriptionRequired == true) ...[
-          const _SubscriptionNotice(),
+          if (widget.model.subscriptionLimitsApplied)
+            const _SubscriptionNotice()
+          else
+            const Text('이 회사 공간에서 민간 공고에 접근할 수 없습니다.'),
           if (widget.model.isPublicPreview)
             Align(
               alignment: Alignment.centerLeft,
@@ -546,9 +550,14 @@ class _BidHeading extends StatelessWidget {
 }
 
 class _SourceTabs extends StatelessWidget {
-  const _SourceTabs({required this.kind, required this.onChange});
+  const _SourceTabs({
+    required this.kind,
+    required this.onChange,
+    required this.showSubscriptionBadge,
+  });
   final BidKind kind;
   final ValueChanged<BidKind> onChange;
+  final bool showSubscriptionBadge;
 
   @override
   Widget build(BuildContext context) {
@@ -594,7 +603,7 @@ class _SourceTabs extends StatelessWidget {
                           _kindLabel(option),
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
-                        if (option == BidKind.private)
+                        if (option == BidKind.private && showSubscriptionBadge)
                           const StatusLabel('구독 전용'),
                       ],
                     ),
@@ -971,7 +980,11 @@ class _VendorPrivateAlertsState extends State<VendorPrivateAlerts> {
           ),
         );
       }
-      if (data.subscriptionRequired) return const _SubscriptionNotice();
+      if (data.subscriptionRequired) {
+        return widget.model.subscriptionLimitsApplied
+            ? const _SubscriptionNotice()
+            : const Text('이 회사 공간에서 민간 공고 알림에 접근할 수 없습니다.');
+      }
       return Panel(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

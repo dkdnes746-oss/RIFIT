@@ -2,6 +2,8 @@ import { bidFields, contractTypes, safeNaraUrl } from './public_bids.mjs';
 import { normalizeBidText } from './bid_classification.mjs';
 import { bidAttachmentLimit, readBidSourceFile } from './bid_source_documents.mjs';
 import { isListedResearchReview, researchedBidSource, researchBidStatus, researchReviewVisibility, researchSourceUrl } from './private_bid_participation.mjs';
+import { canUseSupplierSubscriptionFeatures, vendorAlertGenerationEnabled } from './subscription_policy.mjs';
+export { validBidSubscription } from './subscription_policy.mjs';
 
 const pageSize = 20;
 const scanSize = 64;
@@ -12,13 +14,6 @@ const safeText = (value, length) => typeof value === 'string' ? value.slice(0, l
 const dateValue = (value) => typeof value?.toMillis === 'function' ? value.toMillis() :
   typeof value === 'string' ? Date.parse(value) : NaN;
 const iso = (value) => Number.isFinite(dateValue(value)) ? new Date(dateValue(value)).toISOString() : null;
-
-export function validBidSubscription(data, now) {
-  return data?.role === 'vendor' && data.plan === 'paid' &&
-    (data.subscriptionStatus == null || data.subscriptionStatus === 'active') &&
-    dateValue(data.subscriptionExpiresAt) > now &&
-    (data.subscriptionStartedAt == null || dateValue(data.subscriptionStartedAt) <= now);
-}
 
 export function approvedBid(row, now) {
   return row?.visibility === 'refit-public' && row.approvalStatus === 'approved' &&
@@ -131,7 +126,7 @@ export function isNewBidForInterest(row, starts, subscriptionStart, now) {
   if (row?.source === 'nuri' || row?.source === researchedBidSource) return false;
   const since = dateValue(starts[row.field]);
   const posted = dateValue(row.publishedAt);
-  return approvedBid(row, now) && ['open', 'upcoming'].includes(bidStatus(row, now)) &&
+  return privateBid(row, now) && ['open', 'upcoming'].includes(bidStatus(row, now)) &&
     Number.isFinite(since) && posted >= Math.max(since, subscriptionStart);
 }
 
@@ -148,7 +143,7 @@ export function vendorBidHandlers({ db, bucket, company, need, documentId, clock
     need(typeof value === 'string' && idPattern.test(value), 'invalid-argument', '공고 주소를 확인하세요.');
     return value;
   };
-  const requirePremium = (data) => need(validBidSubscription(data, clock()),
+  const requirePrivateAccess = (data) => need(canUseSupplierSubscriptionFeatures(data, clock()),
     'permission-denied', '유효한 구독이 있어야 민간 공고를 열 수 있습니다.');
   const kindFor = (req) => {
     const kind = req.data?.kind ?? 'public';
@@ -160,7 +155,7 @@ export function vendorBidHandlers({ db, bucket, company, need, documentId, clock
     const { org, data } = await company(req, 'vendor');
     const now = clock();
     const kind = kindFor(req);
-    if (kind === 'private' && !validBidSubscription(data, now)) return { access: 'subscription', notices: [] };
+    if (kind === 'private' && !canUseSupplierSubscriptionFeatures(data, now)) return { access: 'subscription', notices: [] };
     if (req.data?.accessOnly === true) return { access: 'allowed', notices: [] };
     const search = req.data?.search ?? '';
     const field = req.data?.field ?? '';
@@ -221,14 +216,14 @@ export function vendorBidHandlers({ db, bucket, company, need, documentId, clock
       if (results.length === pageSize) break;
       ordered = ordered.startAfter(scanned.deadline, scanned.id);
     }
-    if (kind === 'private') requirePremium((await org.get()).data());
+    if (kind === 'private') requirePrivateAccess((await org.get()).data());
     return { access: 'allowed', notices: results, next, feed };
   }
 
   async function authorizedDetail(req) {
     const { data } = await company(req, 'vendor');
     const kind = kindFor(req);
-    if (kind === 'private') requirePremium(data);
+    if (kind === 'private') requirePrivateAccess(data);
     const id = requireId(req.data?.id);
     const doc = await (kind === 'private' ? market : publicNotices).doc(id).get();
     const row = doc.data();
@@ -239,7 +234,7 @@ export function vendorBidHandlers({ db, bucket, company, need, documentId, clock
 
   async function detail(req) {
     const { kind, doc, row, now } = await authorizedDetail(req);
-    if (kind === 'private') requirePremium((await company(req, 'vendor')).data);
+    if (kind === 'private') requirePrivateAccess((await company(req, 'vendor')).data);
     return { notice: bidView(doc, row, kind, now, true) };
   }
 
@@ -276,7 +271,7 @@ export function vendorBidHandlers({ db, bucket, company, need, documentId, clock
 
   async function interests(req) {
     const { org, data } = await company(req, 'vendor');
-    requirePremium(data);
+    requirePrivateAccess(data);
     const choices = req.data?.fields;
     if (choices == null) return { fields: Object.keys(storedPreferences((await settingsFor(org).get()).data())) };
     need(Array.isArray(choices) && choices.length <= bidFields.length && choices.every((field) => bidFields.includes(field)),
@@ -284,7 +279,7 @@ export function vendorBidHandlers({ db, bucket, company, need, documentId, clock
     const fields = [...new Set(choices)];
     await db.runTransaction(async (tx) => {
       const [current, settings] = await tx.getAll(org, settingsFor(org));
-      requirePremium(current.data());
+      requirePrivateAccess(current.data());
       const since = new Date(clock()).toISOString();
       const starts = storedPreferences(settings.data());
       tx.set(settingsFor(org), {
@@ -298,12 +293,12 @@ export function vendorBidHandlers({ db, bucket, company, need, documentId, clock
   async function alerts(req) {
     const { org, data } = await company(req, 'vendor');
     const now = clock();
-    if (!validBidSubscription(data, now)) return { access: 'subscription', notices: [], fields: [] };
+    if (!canUseSupplierSubscriptionFeatures(data, now)) return { access: 'subscription', notices: [], fields: [] };
     const settings = settingsFor(org);
     const starts = storedPreferences((await settings.get()).data());
     const fields = Object.keys(starts);
     const receipts = org.collection('privateBidAlerts');
-    if (fields.length) {
+    if (fields.length && vendorAlertGenerationEnabled()) {
       const start = dateValue(data.subscriptionStartedAt);
       const earliest = Math.max(Number.isFinite(start) ? start : 0, Math.min(...Object.values(starts).map(dateValue)));
       const earliestIso = new Date(earliest).toISOString();
@@ -323,7 +318,7 @@ export function vendorBidHandlers({ db, bucket, company, need, documentId, clock
           const [current, prefs, stored, ...documents] = await tx.getAll(org, settings, checkpoint,
             ...eligible.map((doc) => doc.ref));
           const fresh = current.data();
-          requirePremium(fresh);
+          requirePrivateAccess(fresh);
           const time = clock();
           const currentStarts = storedPreferences(prefs.data());
           const subscriptionStart = dateValue(fresh.subscriptionStartedAt);
@@ -350,9 +345,9 @@ export function vendorBidHandlers({ db, bucket, company, need, documentId, clock
     const recent = await receipts.orderBy('publishedAt', 'desc').limit(25).get();
     const documents = recent.empty ? [] : await db.getAll(...recent.docs.map((doc) => market.doc(doc.id)));
     const latest = clock();
-    if (!validBidSubscription((await org.get()).data(), latest)) return { access: 'subscription', notices: [], fields: [] };
+    if (!canUseSupplierSubscriptionFeatures((await org.get()).data(), latest)) return { access: 'subscription', notices: [], fields: [] };
     return { access: 'allowed', fields, notices: documents.filter((doc) =>
-      doc.get('source') !== 'nuri' && doc.get('source') !== researchedBidSource && approvedBid(doc.data(), latest))
+      doc.get('source') !== 'nuri' && doc.get('source') !== researchedBidSource && privateBid(doc.data(), latest))
       .map((doc) => bidView(doc, doc.data(), 'private', latest)) };
   }
 

@@ -85,6 +85,7 @@ class _VendorSmsControlState extends State<VendorSmsControl> {
       builder: (_) => _VendorSmsDialog(
         saved: _saved,
         readPrivateAccess: _refreshAccess,
+        subscriptionLimitsApplied: widget.model.subscriptionLimitsApplied,
         save: (settings) {
           if (!_current) {
             throw const WorkspaceException('계정이 변경되었습니다. 설정을 다시 열어 주세요.');
@@ -172,11 +173,13 @@ class _VendorSmsDialog extends StatefulWidget {
   const _VendorSmsDialog({
     required this.saved,
     required this.readPrivateAccess,
+    required this.subscriptionLimitsApplied,
     required this.save,
   });
 
   final VendorSmsSettings? saved;
   final Future<bool?> Function() readPrivateAccess;
+  final bool subscriptionLimitsApplied;
   final ValueChanged<VendorSmsSettings> save;
 
   @override
@@ -376,11 +379,19 @@ class _VendorSmsDialogState extends State<_VendorSmsDialog> {
               CheckboxListTile(
                 title: const Text('민간 신규 공고'),
                 subtitle: _checking
-                    ? const Text('구독 확인 중')
+                    ? Text(
+                        widget.subscriptionLimitsApplied
+                            ? '구독 확인 중'
+                            : '열람 권한 확인 중',
+                      )
                     : _privateAccess == true
                     ? null
                     : Text(
-                        _privateAccess == null ? '구독 전용 · 구독 확인 불가' : '구독 전용',
+                        widget.subscriptionLimitsApplied
+                            ? (_privateAccess == null
+                                  ? '구독 전용 · 구독 확인 불가'
+                                  : '구독 전용')
+                            : '민간 공고 열람 권한을 확인해 주세요.',
                       ),
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,

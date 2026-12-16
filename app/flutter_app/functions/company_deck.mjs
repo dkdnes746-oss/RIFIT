@@ -4,7 +4,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 
 import { monthInSeoul } from './contract.mjs';
-import { validBidSubscription } from './vendor_bids.mjs';
+import { canUseSupplierSubscriptionFeatures, subscriptionLimitsApplied, validBidSubscription } from './subscription_policy.mjs';
 
 export const deckFields = {
   companyName: ['회사명', 65],
@@ -110,7 +110,7 @@ export function companyDeckHandlers({
     source: snapshot.get('source'),
   });
   const entitled = (data) => {
-    need(validBidSubscription(data, clock()), 'permission-denied',
+    need(canUseSupplierSubscriptionFeatures(data, clock()), 'permission-denied',
       '활성 유료 구독에서 회사소개서를 이용할 수 있습니다.');
   };
   const key = (value) => {
@@ -139,7 +139,7 @@ export function companyDeckHandlers({
     return header.data();
   }
   const cap = (data, snapshot) => {
-    const limit = monthlyLimit(data.plan);
+    const limit = subscriptionLimitsApplied() ? monthlyLimit(data.plan) : null;
     need(limit == null || (snapshot.get('successes') ?? 0) < limit,
       'resource-exhausted', '이번 달 AI 초안 생성 한도에 도달했습니다.');
   };
@@ -147,8 +147,9 @@ export function companyDeckHandlers({
   return {
     async status(req) {
       const { data } = await company(req, 'vendor');
-      const paid = validBidSubscription(data, clock());
-      return { paid, ai: paid && aiAvailable(), companyName: data.name };
+      const now = clock();
+      const allowed = canUseSupplierSubscriptionFeatures(data, now);
+      return { allowed, paid: validBidSubscription(data, now), ai: allowed && aiAvailable(), companyName: data.name };
     },
     async list(req) {
       const { org } = await access(req);

@@ -22,11 +22,13 @@ class BuyerShowroomView extends StatefulWidget {
     required this.location,
     required this.favorites,
     this.promotionId,
+    this.subscriptionLimitsApplied = true,
   });
 
   final Uri location;
   final BuyerFavorites favorites;
   final String? promotionId;
+  final bool subscriptionLimitsApplied;
 
   @override
   State<BuyerShowroomView> createState() => _BuyerShowroomViewState();
@@ -134,15 +136,20 @@ class _BuyerShowroomViewState extends State<BuyerShowroomView> {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: const Color(0xFFD8E4F6)),
           ),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.info_outline, size: 18, color: _navy),
-                SizedBox(width: 9),
+                const Icon(Icons.info_outline, size: 18, color: _navy),
+                const SizedBox(width: 9),
                 Expanded(
-                  child: Text(_notice, style: TextStyle(color: _navy)),
+                  child: Text(
+                    widget.subscriptionLimitsApplied
+                        ? _notice
+                        : '공급기업이 제공한 홍보 자료이며, 리핏의 업체 추천이나 검증과 무관합니다.',
+                    style: const TextStyle(color: _navy),
+                  ),
                 ),
               ],
             ),

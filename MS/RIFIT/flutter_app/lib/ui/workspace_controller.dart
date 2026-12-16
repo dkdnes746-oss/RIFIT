@@ -59,6 +59,11 @@ class WorkspaceController extends ChangeNotifier {
   bool get isDemo => repository.isDemo;
   bool get isPublicPreview => repository is PublicWorkspaceRepository;
   Organization? get organization => workspace.organization;
+  bool get subscriptionLimitsApplied =>
+      !signedIn ||
+      isDemo ||
+      organization == null ||
+      account?.subscriptionLimitsApplied != false;
   (int, String)? _dartScope;
   Future<List<DartCompanyProfile>>? _dartCompanies;
 
@@ -609,7 +614,9 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<bool> requestPaidService(String service) => _perform(() async {
     await repository.requestPaidService(service);
-    notice = '유료 서비스 문의를 접수했습니다.';
+    notice = subscriptionLimitsApplied
+        ? '유료 서비스 문의를 접수했습니다.'
+        : '상담 문의를 접수했습니다.';
   });
 
   void _putArchive(Archive archive) => _replaceWorkspace(

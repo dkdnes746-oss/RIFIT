@@ -119,12 +119,13 @@ class _CompareViewState extends State<CompareView> {
                               onSelected: (_) =>
                                   setState(() => metric = entry.key),
                             ),
-                          StatusLabel(
-                            comparison.remaining == null
-                                ? 'RFP 등록 · 무제한'
-                                : '이번 달 남은 무료 조회 ${comparison.remaining}회',
-                            accent: true,
-                          ),
+                          if (model.subscriptionLimitsApplied)
+                            StatusLabel(
+                              comparison.remaining == null
+                                  ? 'RFP 등록 · 무제한'
+                                  : '이번 달 남은 무료 조회 ${comparison.remaining}회',
+                              accent: true,
+                            ),
                         ],
                       ),
                       if (comparison.suppliers.isEmpty)

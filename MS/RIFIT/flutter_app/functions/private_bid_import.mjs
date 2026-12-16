@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
-  firstParticipationBoundary, researchedBidSource, researchBidStatus, researchKstDate, researchSourceUrl,
-  researchReviewVisibility,
+  isListedResearchReview, researchReviewVisibility, firstParticipationBoundary, researchedBidSource, researchBidStatus, researchKstDate, researchSourceUrl,
 } from './private_bid_participation.mjs';
 
 const period = { from: '2025-12-16', to: '2026-12-16' };
@@ -187,7 +186,7 @@ function sourcesFrom(raw) {
   });
 }
 
-export function planPrivateBidImport({ bidCsv, sourceCsv, reviews, existing, now, showReview = false }) {
+export function planPrivateBidImport({ bidCsv, sourceCsv, reviews, existing, now }) {
   const intake = readResearchCsv(bidCsv, bidHeaders);
   const sources = sourcesFrom(readResearchCsv(sourceCsv, sourceHeaders));
   const index = new Map();
@@ -221,7 +220,7 @@ export function planPrivateBidImport({ bidCsv, sourceCsv, reviews, existing, now
     const approval = outcome === 'new';
     const priorVersions = group.filter(({ plan: previous }) => compareRevisions(row, previous.row) > 0)
       .map(({ plan: previous }) => historyRow(previous.row));
-    const visibility = approval ? 'refit-public' : showReview ? researchReviewVisibility : 'private';
+    const visibility = approval ? 'refit-public' : isListedResearchReview(current) ? researchReviewVisibility : 'private';
     const fingerprint = hash([row, approval, reasons, priorVersions, visibility]);
     if (current?.importFingerprint === fingerprint ||
         current && compareRevisions(current, row) > 0) {

@@ -14,7 +14,8 @@ import {
   mergeRequirements, monthInSeoul, pdfLimit, projectComparison, statuses,
 } from './contract.mjs';
 import { fetchPublicBids, noticeTerms, recordPublicBids } from './public_bids.mjs';
-import { vendorBidHandlers, validBidSubscription } from './vendor_bids.mjs';
+import { vendorBidHandlers } from './vendor_bids.mjs';
+import { canUseSupplierSubscriptionFeatures, isLocalWorkspaceQa, subscriptionLimitsApplied, workspaceAdminEnabled } from './subscription_policy.mjs';
 import { buyerRfpHandlers, decodeBuyerRfpFile } from './buyer_rfp.mjs';
 import { revisionPatch, vendorWorkflowPatch } from './vendor_workspace.mjs';
 import { companyDeckHandlers } from './company_deck.mjs';
@@ -28,9 +29,7 @@ import { adminAuthHandlers, adminAuthError, firebasePasswordApi, usesAdminAlias 
 initializeApp();
 const db = getFirestore();
 const common = { region: 'asia-northeast3', maxInstances: 5 };
-const localQaEmulator = process.env.FUNCTIONS_EMULATOR === 'true' &&
-  process.env.GCLOUD_PROJECT === 'demo-rifit-live-data-qa' &&
-  process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:58080';
+const localQaEmulator = isLocalWorkspaceQa();
 const callable = (handler, { inspection = false, ...options } = {}) =>
   onCall({ ...common, ...options }, (req) => {
     need(req.data?.inspectionOrgId == null || inspection, 'permission-denied',
@@ -43,7 +42,7 @@ const users = db.collection('rifitUsers');
 const orgs = db.collection('rifitOrgs');
 const bids = db.collection('rifitBids');
 const invites = db.collection('rifitInvites');
-const platform = platformAdminHandlers({ db, account: platformAccount, need });
+const platform = platformAdminHandlers({ db, account: platformAccount, need, enabled: workspaceAdminEnabled() });
 const adminAuth = adminAuthHandlers({ db, auth: getAuth(), need,
   api: () => firebasePasswordApi(process.env.RIFIT_ADMIN_AUTH_API_KEY?.trim()),
 });
@@ -124,11 +123,18 @@ export const workspaceAccount = callable(async (req) => {
     emailVerified: req.auth.token.email_verified === true,
     workspaces: workspaces.filter(Boolean),
     platformAdmin: await platform.hasGrant(uid),
+    subscriptionLimitsApplied: subscriptionLimitsApplied(),
   };
 });
 
-export const signInPlatformAdmin = callable(adminAuth.signIn, { maxInstances: 2, timeoutSeconds: 15 });
-export const resetPlatformAdminPassword = callable(adminAuth.reset, { maxInstances: 2, timeoutSeconds: 15 });
+export const signInPlatformAdmin = callable((req) => {
+  need(workspaceAdminEnabled(), 'permission-denied', adminAuthError);
+  return adminAuth.signIn(req);
+}, { maxInstances: 2, timeoutSeconds: 15 });
+export const resetPlatformAdminPassword = callable((req) => {
+  need(workspaceAdminEnabled(), 'permission-denied', adminAuthError);
+  return adminAuth.reset(req);
+}, { maxInstances: 2, timeoutSeconds: 15 });
 export const platformAdminOverview = callable(platform.overview);
 export const platformAdminCompany = callable(platform.detail);
 export const startPlatformInspection = callable(platform.start);
@@ -653,6 +659,7 @@ export const analyzeRfp = checkable(async (req) => {
 }, { memory: '512MiB', timeoutSeconds: 150 });
 
 async function recordComparison({ org, data }, category, hasResults) {
+  if (!subscriptionLimitsApplied()) return null;
   const usage = org.collection('quotas').doc(monthInSeoul() + '-comparison');
   return db.runTransaction(async (tx) => {
     const current = (await tx.get(usage)).data()?.categories ?? [];
@@ -751,7 +758,7 @@ export const setAlert = callable(async (req) => {
   const kind = choose(req.data?.kind, ['public', 'private'], '입찰 유형');
   const enabled = req.data?.enabled;
   need(typeof enabled === 'boolean', 'invalid-argument', '알림 설정을 확인해 주세요.');
-  need(kind !== 'private' || !enabled || validBidSubscription(data, Date.now()),
+  need(kind !== 'private' || !enabled || canUseSupplierSubscriptionFeatures(data, Date.now()),
     'permission-denied', '민간 공개입찰 알림은 유료 기능입니다.');
   await org.collection('settings').doc('alerts').set({
     kinds: enabled ? FieldValue.arrayUnion(kind) : FieldValue.arrayRemove(kind),

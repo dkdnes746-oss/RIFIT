@@ -122,7 +122,7 @@ test('feed errors preserve the timestamp and remain distinct from absent integra
   const latest = '2026-12-10T01:00:00.000Z';
   const now = Date.parse(latest) + 1000;
   assert.deepEqual(feedState(undefined, now), { status: 'unconfigured', lastSuccessAt: null });
-  assert.deepEqual(feedState({ status: 'failed', lastSuccessAt: latest }, now), { status: 'stale', lastSuccessAt: latest });
+  assert.deepEqual(feedState({ status: 'failed', lastSuccessAt: latest }, now), { status: 'failed', lastSuccessAt: latest });
   assert.deepEqual(feedState({ status: 'ready', lastSuccessAt: latest }, now), { status: 'ready', lastSuccessAt: latest });
 });
 

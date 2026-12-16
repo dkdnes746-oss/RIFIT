@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { AggregateField, FieldPath, FieldValue } from 'firebase-admin/firestore';
 
-import { validBidSubscription } from './vendor_bids.mjs';
+import { validBidSubscription } from './subscription_policy.mjs';
 import { adminAlias, usesAdminAlias } from './admin_auth.mjs';
 
 export const inspectionCollections = {
@@ -24,7 +24,7 @@ const date = (value) => value?.toDate?.()?.toISOString() ??
   (typeof value === 'string' ? value : null);
 const customerPageSize = 25;
 
-export function platformAdminHandlers({ db, account, need }) {
+export function platformAdminHandlers({ db, account, need, enabled = true }) {
   const grants = db.collection('rifitPlatformAdmins');
   const inspections = db.collection('rifitInspectionOrgs');
   const customers = db.collection('rifitOrgs');
@@ -33,6 +33,7 @@ export function platformAdminHandlers({ db, account, need }) {
   const validId = (value) => need(typeof value === 'string' &&
     /^[A-Za-z0-9_-]{1,110}$/.test(value), 'invalid-argument', '기업 주소를 확인하세요.');
   const hasGrant = async (uid, viaAlias = false) => {
+    if (!enabled) return false;
     const grant = await grants.doc(uid).get();
     return grant.get('active') === true && (!viaAlias || grant.get('loginAlias') === adminAlias);
   };

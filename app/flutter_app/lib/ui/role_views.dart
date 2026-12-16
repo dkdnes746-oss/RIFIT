@@ -54,7 +54,9 @@ class RoleAlerts extends StatelessWidget {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('공공 입찰공고'),
-                subtitle: const Text('무료·유료 플랜'),
+                subtitle: model.subscriptionLimitsApplied
+                    ? const Text('무료·유료 플랜')
+                    : null,
                 value: model.workspace.alertKinds.contains(BidKind.public),
                 onChanged: model.busy
                     ? null
@@ -97,7 +99,8 @@ class RoleConsulting extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const StatusLabel('유료 서비스 문의', accent: true),
+            if (model.subscriptionLimitsApplied)
+              const StatusLabel('유료 서비스 문의', accent: true),
             const SizedBox(height: 8),
             Text(
               model.isDemo
@@ -121,8 +124,13 @@ class RoleConsulting extends StatelessWidget {
 const companyProfileLabel = 'Company Profile';
 
 class RoleProfile extends StatelessWidget {
-  const RoleProfile({super.key, required this.organization});
+  const RoleProfile({
+    super.key,
+    required this.organization,
+    this.subscriptionLimitsApplied = true,
+  });
   final Organization organization;
+  final bool subscriptionLimitsApplied;
 
   @override
   Widget build(BuildContext context) => PageSurface(
@@ -139,7 +147,8 @@ class RoleProfile extends StatelessWidget {
             const SizedBox(height: 8),
             const _Fact('회사 역할', '공급기업'),
             _Fact('업무 권한', organization.isAdmin ? '관리자' : '팀원'),
-            _Fact('현재 플랜', organization.hasPremiumAlerts ? '유료' : '무료'),
+            if (subscriptionLimitsApplied)
+              _Fact('현재 플랜', organization.hasPremiumAlerts ? '유료' : '무료'),
             const Divider(),
             const _Fact('기업 소개 편집·공개 프로필', '준비 중'),
           ],

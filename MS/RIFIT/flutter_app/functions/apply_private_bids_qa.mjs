@@ -25,7 +25,7 @@ try {
   const report = await db.runTransaction(async transaction => {
     const [notices, currentSources] = await Promise.all([transaction.get(market), transaction.get(directory)]);
     const existing = notices.docs.map(doc => ({ id: doc.id, data: doc.data() }));
-    const plan = planPrivateBidImport({ bidCsv, sourceCsv, reviews, existing, now, showReview: true });
+    const plan = planPrivateBidImport({ bidCsv, sourceCsv, reviews, existing, now });
     const knownSources = new Map(currentSources.docs.map(doc => [doc.id, doc.data()]));
     const newSources = plan.sources.filter(source => !knownSources.has(source.id));
     if (mode === '--apply') {
