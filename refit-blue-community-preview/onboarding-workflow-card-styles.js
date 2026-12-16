@@ -5,7 +5,7 @@ const designButtons = [...document.querySelectorAll('[data-design]')];
 const replay = document.querySelector('#comparison-replay');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const previewPage = './onboarding-workflow-r-preview.html?layout=journey&visual=motion&view=recap&v=r-overview-cards';
-const stylesheet = './onboarding-workflow-card-styles.css?v=2';
+const stylesheet = './onboarding-workflow-card-styles.css?v=3';
 let activeDesign = designButtons[0].dataset.design;
 let overview;
 

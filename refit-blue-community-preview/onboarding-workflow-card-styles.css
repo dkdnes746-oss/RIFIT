@@ -244,6 +244,9 @@
   }
 }
 @media (max-width: 430px) {
+  :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-route {
+    width: min(100%, 172px);
+  }
   :root[data-overview-design] .workflow-hero [data-layout="journey"] .workflow-step-list > li {
     --index-width: 23px;
   }
