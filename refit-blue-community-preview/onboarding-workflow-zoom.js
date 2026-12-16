@@ -21,6 +21,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   const closeButton = focusView.querySelector('.workflow-focus-back');
   const title = focusView.querySelector('h2');
   const task = focusView.querySelector('.workflow-focus-task');
+  const description = task.parentElement;
   const roleLabel = focusView.querySelector('.workflow-focus-role');
   const note = focusView.querySelector('.workflow-focus-note');
   const link = focusView.querySelector('.workflow-focus-link');
@@ -29,8 +30,10 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   const mobileSource = screen.querySelector('source');
   const image = screen.querySelector('img');
   const motion = focusView.querySelector('.workflow-motion');
+  const motionLabel = motion.querySelector('[data-motion-label]');
   const motionScenes = [...motion.querySelectorAll('[data-motion]')];
   focusView.toggleAttribute('data-motion-view', Boolean(useMotion));
+  if (useMotion) motion.after(description);
   viewport.append(focusView);
 
   let activeMarker;
@@ -206,10 +209,10 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     onReturn = done;
     paused = false;
     const company = role === 'buyer' ? '사용기업' : '공급기업';
-    title.textContent = step.feature ?? button.textContent;
-    roleLabel.textContent = step.feature ? `${step.handoff ?? company} · ${step.stage}` : company;
+    title.textContent = useMotion ? step.stage : step.feature ?? button.textContent;
+    roleLabel.textContent = step.feature && !useMotion ? `${step.handoff ?? company} · ${step.stage}` : step.handoff ?? company;
     focusView.dataset.role = role;
-    task.textContent = step.task;
+    task.textContent = useMotion ? step.caption ?? step.task : step.task;
     link.hidden = !href;
     if (href) link.setAttribute('href', href);
     else link.removeAttribute('href');
@@ -219,7 +222,12 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     const scene = useMotion ? motionScenes.find(item => item.dataset.motion === previewPage) : undefined;
     screen.hidden = !demo;
     motion.hidden = !scene;
+    focusView.toggleAttribute('data-has-motion', Boolean(scene));
     for (const item of motionScenes) item.hidden = item !== scene;
+    if (scene) {
+      scene.querySelector('.workflow-motion-feature').textContent = step.feature;
+      motionLabel.textContent = ` · ${step.feature}`;
+    }
     note.hidden = !step.note || (Boolean(demo) && !cameraRegion);
     note.textContent = step.note ?? '';
     if (demo) {
