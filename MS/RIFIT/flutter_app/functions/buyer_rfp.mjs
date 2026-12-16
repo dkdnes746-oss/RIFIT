@@ -136,7 +136,9 @@ export function buyerRfpHandlers({ db, bucket, company, need, text }) {
     const stamp = new Date().toISOString();
     const result = await db.runTransaction(async (tx) => {
       const [membership, header, ...retired] = await tx.getAll(member, record, ...removedRefs);
-      need(membership.exists, 'permission-denied', '이 회사 공간에 접근할 수 없습니다.');
+      const status = membership.get('status');
+      need(membership.exists && (status === undefined || status === 'active'),
+        'permission-denied', '이 회사 공간에 접근할 수 없습니다.');
       const current = header.data();
       if (current && current.title === title &&
           Boolean(current.registeredAt) === register && sameFiles(current.files, ids)) {

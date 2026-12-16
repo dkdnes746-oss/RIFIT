@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/widgets.dart';
 
 import 'data/demo_repository.dart';
@@ -22,8 +21,13 @@ Future<RifitRepository> initializeRepository() async {
   const localQa = bool.fromEnvironment('RIFIT_LIVE_DATA_QA');
   const qa = bool.fromEnvironment('RIFIT_FIREBASE_QA');
   const qaProject = 'rifit-fb9a1-dart-qa';
-  final expectedProject = localQa ? localQaProject : qa ? qaProject : 'rifit-fb9a1';
-  final quickLogin = localQa && isLocalWebPreview && (await readEntryConfig()).localRoleLogin;
+  final expectedProject = localQa
+      ? localQaProject
+      : qa
+      ? qaProject
+      : 'rifit-fb9a1';
+  final quickLogin =
+      localQa && isLocalWebPreview && (await readEntryConfig()).localRoleLogin;
   const localOptions = FirebaseOptions(
     apiKey: 'fake-api-key',
     appId: '1:1234567890:web:0123456789',
@@ -40,14 +44,19 @@ Future<RifitRepository> initializeRepository() async {
     authDomain: 'rifit-fb9a1-dart-qa.firebaseapp.com',
     storageBucket: 'rifit-fb9a1-dart-qa.firebasestorage.app',
   );
-  if (qa && !localQa &&
+  if (qa &&
+      !localQa &&
       (qaOptions.apiKey.isEmpty ||
           !qaOptions.appId.startsWith('1:190084373739:web:'))) {
     throw StateError('Missing Firebase web configuration for OpenDART QA');
   }
   final app = await Firebase.initializeApp(
     name: quickLogin ? localRoleAuthApp : null,
-    options: localQa ? localOptions : qa ? qaOptions : DefaultFirebaseOptions.currentPlatform,
+    options: localQa
+        ? localOptions
+        : qa
+        ? qaOptions
+        : DefaultFirebaseOptions.currentPlatform,
   );
   if (app.options.projectId != expectedProject) {
     throw StateError('Unexpected Firebase project');
@@ -58,18 +67,11 @@ Future<RifitRepository> initializeRepository() async {
     app: app,
     region: 'asia-northeast3',
   );
-  final storage = FirebaseStorage.instanceFor(app: app);
   if (localQa) {
     const loopback = '127.0.0.1';
     await auth.useAuthEmulator(loopback, 59099);
     db.useFirestoreEmulator(loopback, 58080);
     functions.useFunctionsEmulator(loopback, 5001);
-    await storage.useStorageEmulator(loopback, 58199);
   }
-  return FirebaseRepository(
-    auth: auth,
-    db: db,
-    functions: functions,
-    storage: storage,
-  );
+  return FirebaseRepository(auth: auth, db: db, functions: functions);
 }

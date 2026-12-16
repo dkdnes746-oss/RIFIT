@@ -143,7 +143,7 @@ test('workspace membership gates list, archive, and private documents', async ()
   await assertFails(getDoc(doc(nonMember.firestore(), archive)));
   await assertFails(getDoc(doc(guest.firestore(), archive)));
   await assertFails(setDoc(doc(nonMember.firestore(), 'rifitOrgs/alpha/members/' + outsider), { access: 'admin' }));
-  await assertSucceeds(getBytes(ref(member.storage(), file)));
+  await assertFails(getBytes(ref(member.storage(), file)));
   await assertFails(getBytes(ref(nonMember.storage(), file)));
   await assertFails(getBytes(ref(guest.storage(), file)));
   await assertFails(uploadBytes(ref(member.storage(), file + '-forged'), new Uint8Array([0])));
@@ -155,7 +155,7 @@ test('workspace membership gates list, archive, and private documents', async ()
   await assertFails(getDoc(doc(member.firestore(), archive)));
   await assertFails(getBytes(ref(member.storage(), file)));
   await assertSucceeds(getDoc(doc(current.firestore(), archive)));
-  await assertSucceeds(getBytes(ref(current.storage(), file)));
+  await assertFails(getBytes(ref(current.storage(), file)));
 });
 
 test('buyer RFP files are format-checked', async () => {
@@ -210,7 +210,7 @@ test('buyer RFP upload, private commit, retry and access rules are consistent', 
     const { record: draft } = await handlers.save(request({ title: 'Sample RFP', ids: [id], register: false }));
     assert.equal(draft.registeredAt, null);
     assert.equal(draft.visibility, 'private');
-    await assertSucceeds(getBytes(objectRef(member, objectPath)));
+    await assertFails(getBytes(objectRef(member, objectPath)));
     await handlers.upload(request({ ...uploadData, id: secondId, name: '교체 자료.pdf' }));
     const { record: updated } = await handlers.save(request({
       title: 'Sample RFP updated', version: draft.version, ids: [secondId], register: false,
@@ -233,7 +233,7 @@ test('buyer RFP upload, private commit, retry and access rules are consistent', 
       await assertFails(getDoc(doc(context.firestore(), docPath)));
       await assertFails(getBytes(objectRef(context, docPath + '/' + secondId)));
     }
-    await assertSucceeds(getBytes(objectRef(member, docPath + '/' + secondId)));
+    await assertFails(getBytes(objectRef(member, docPath + '/' + secondId)));
     await db.doc(org.path + '/members/' + buyerTeam).delete();
     await assertFails(getDoc(doc(member.firestore(), docPath)));
     await assertFails(getBytes(objectRef(member, docPath + '/' + secondId)));
@@ -449,7 +449,7 @@ test('an archive and prices require a vendor membership even at a direct path', 
   const vendorMember = environment.authenticatedContext(teammate);
   const unrelated = environment.authenticatedContext(outsider);
   await assertSucceeds(getDoc(doc(vendorMember.firestore(), vendorArchive)));
-  await assertSucceeds(getBytes(ref(vendorMember.storage(), evidence)));
+  await assertFails(getBytes(ref(vendorMember.storage(), evidence)));
   await assertFails(getDoc(doc(unrelated.firestore(), vendorArchive)));
   await assertFails(getBytes(ref(unrelated.storage(), evidence)));
   await assertFails(getBytes(ref(buyerAccount.storage(), evidence)));

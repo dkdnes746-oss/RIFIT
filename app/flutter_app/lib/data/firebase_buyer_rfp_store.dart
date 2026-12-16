@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 
 import 'buyer_rfp_record.dart';
 import 'models.dart';
@@ -10,14 +9,12 @@ import 'models.dart';
 class FirebaseBuyerRfpStore implements BuyerRfpStore {
   const FirebaseBuyerRfpStore({
     required this.db,
-    required this.storage,
     required this.orgId,
     required this.call,
     this.orgCollection = 'rifitOrgs',
   });
 
   final FirebaseFirestore db;
-  final FirebaseStorage storage;
   final String orgId;
   final String orgCollection;
   final Future<Json> Function(String name, Json data) call;
@@ -47,11 +44,13 @@ class FirebaseBuyerRfpStore implements BuyerRfpStore {
 
   @override
   Future<Uint8List> readFile(String id, RfpFile file) async {
-    final bytes = await storage
-        .ref('$orgCollection/$orgId/buyerRfps/$id/${file.id}')
-        .getData(maxRfpFileBytes);
-    if (bytes == null) throw const WorkspaceException('저장된 파일을 찾을 수 없습니다.');
-    return bytes;
+    final result = await call('readWorkspaceFile', {
+      'kind': 'buyerRfp',
+      'orgId': orgId,
+      'recordId': id,
+      'fileId': file.id,
+    });
+    return base64Decode(result['base64'] as String);
   }
 
   @override

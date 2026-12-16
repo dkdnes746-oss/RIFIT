@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/widgets.dart';
 
 import 'data/demo_repository.dart';
@@ -43,18 +42,11 @@ Future<RifitRepository> initializeRepository() async {
     app: app,
     region: 'asia-northeast3',
   );
-  final storage = FirebaseStorage.instanceFor(app: app);
   if (qa) {
     const loopback = '127.0.0.1';
     await auth.useAuthEmulator(loopback, 59099);
     db.useFirestoreEmulator(loopback, 58080);
     functions.useFunctionsEmulator(loopback, 5001);
-    await storage.useStorageEmulator(loopback, 58199);
   }
-  return FirebaseRepository(
-    auth: auth,
-    db: db,
-    functions: functions,
-    storage: storage,
-  );
+  return FirebaseRepository(auth: auth, db: db, functions: functions);
 }

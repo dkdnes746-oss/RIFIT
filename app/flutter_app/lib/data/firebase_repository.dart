@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 
 import 'buyer_rfp_record.dart';
 import 'company_deck.dart';
@@ -29,18 +28,15 @@ class FirebaseRepository
     required this.auth,
     required this.db,
     required this.functions,
-    required this.storage,
   }) : inspectionId = null;
 
   FirebaseRepository._inspection(FirebaseRepository original, this.inspectionId)
     : auth = original.auth,
       db = original.db,
-      functions = original.functions,
-      storage = original.storage;
+      functions = original.functions;
   final FirebaseAuth auth;
   final FirebaseFirestore db;
   final FirebaseFunctions functions;
-  final FirebaseStorage storage;
   final String? inspectionId;
   String get _orgCollection =>
       inspectionId == null ? 'rifitOrgs' : 'rifitInspectionOrgs';
@@ -85,7 +81,6 @@ class FirebaseRepository
 
   BuyerRfpStore buyerRfps(String orgId) => FirebaseBuyerRfpStore(
     db: db,
-    storage: storage,
     orgId: orgId,
     orgCollection: _orgCollection,
     call: _call,
@@ -535,9 +530,19 @@ class FirebaseRepository
 
   @override
   Future<Uint8List> download(ArchiveFile file) async {
-    final bytes = await storage.ref(file.path).getData(8 * 1024 * 1024);
-    if (bytes == null) throw const WorkspaceException('파일을 가져올 수 없습니다.');
-    return bytes;
+    final parts = file.path.split('/');
+    if (parts.length != 5 ||
+        parts[0] != _orgCollection ||
+        parts[2] != 'archives') {
+      throw const WorkspaceException('저장된 파일 경로를 확인해 주세요.');
+    }
+    final result = await _call('readWorkspaceFile', {
+      'kind': 'archive',
+      'orgId': parts[1],
+      'recordId': parts[3],
+      'fileId': parts[4],
+    });
+    return base64Decode(result['base64'] as String);
   }
 
   @override

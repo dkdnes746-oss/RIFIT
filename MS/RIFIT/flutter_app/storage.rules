@@ -1,50 +1,9 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    function isMember(orgId) {
-      return request.auth != null && activeMembership(orgId, request.auth.uid);
-    }
-
-    function activeMembership(orgId, uid) {
-      let member = firestore.get(/databases/(default)/documents/rifitOrgs/$(orgId)/members/$(uid));
-      return member != null && member.data is map && member.data.get('status', 'active') == 'active';
-    }
-
-    function savedBuyerRfpFile(orgId, recordId, fileId) {
-      let record = firestore.get(/databases/(default)/documents/rifitOrgs/$(orgId)/buyerRfps/$(recordId));
-      return record != null && record.data is map && fileId in record.data.fileIds;
-    }
-    function ownsInspection(id) {
-      return request.auth != null && inspectionGrant(id, request.auth.uid);
-    }
-
-    function inspectionGrant(id, uid) {
-      let grant = firestore.get(/databases/(default)/documents/rifitPlatformAdmins/$(uid));
-      let org = firestore.get(/databases/(default)/documents/rifitInspectionOrgs/$(id));
-      return grant != null && grant.data is map && grant.data.active == true &&
-        org != null && org.data is map && org.data.ownerUid == uid;
-    }
-
-    match /rifitInspectionOrgs/{id}/archives/{archiveId}/{fileId} {
-      allow get: if ownsInspection(id) &&
-        firestore.exists(/databases/(default)/documents/rifitInspectionOrgs/$(id)/archives/$(archiveId)/files/$(fileId));
-    }
-    match /rifitInspectionOrgs/{id}/buyerRfps/{recordId}/{fileId} {
-      allow get: if ownsInspection(id) && inspectionRfpFile(id, recordId, fileId);
-    }
-
-    function inspectionRfpFile(id, recordId, fileId) {
-      let record = firestore.get(/databases/(default)/documents/rifitInspectionOrgs/$(id)/buyerRfps/$(recordId));
-      return record != null && record.data is map && fileId in record.data.fileIds;
-    }
-    match /rifitOrgs/{orgId}/archives/{archiveId}/{fileId} {
-      allow get: if isMember(orgId) &&
-        firestore.get(/databases/(default)/documents/rifitOrgs/$(orgId)).data.role == 'vendor' &&
-        firestore.exists(/databases/(default)/documents/rifitOrgs/$(orgId)/archives/$(archiveId)/files/$(fileId));
-    }
-    match /rifitOrgs/{orgId}/buyerRfps/{recordId}/{fileId} {
-      allow get: if isMember(orgId) &&
-        savedBuyerRfpFile(orgId, recordId, fileId);
+    // Workspace downloads use the authenticated file function.
+    match /{object=**} {
+      allow read, write: if false;
     }
   }
 }

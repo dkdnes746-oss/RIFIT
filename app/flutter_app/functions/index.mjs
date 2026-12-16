@@ -459,6 +459,41 @@ export const updateVendorWorkflow = checkable(async (req) => {
   return {};
 });
 
+export const readWorkspaceFile = checkable(async (req) => {
+  const kind = choose(req.data?.kind, ['buyerRfp', 'archive'], '문서 종류');
+  const role = kind === 'buyerRfp' ? 'buyer' : 'vendor';
+  const { org } = await company(req, role);
+  need(req.data?.orgId === org.id, 'permission-denied', '이 회사 공간에 접근할 수 없습니다.');
+  const recordId = id(req.data?.recordId);
+  const fileId = id(req.data?.fileId);
+  const folder = kind === 'buyerRfp' ? 'buyerRfps' : 'archives';
+  const record = org.collection(folder).doc(recordId);
+  const path = record.path + '/' + fileId;
+  async function recorded() {
+    if (kind === 'archive') return (await record.collection('files').doc(fileId).get()).get('path') === path;
+    const fileIds = (await record.get()).get('fileIds');
+    return Array.isArray(fileIds) && fileIds.includes(fileId);
+  }
+  need(await recorded(), 'not-found', '저장된 파일을 찾을 수 없습니다.');
+  const bucket = getStorage().bucket();
+  let bytes;
+  try {
+    const [metadata] = await bucket.file(path).getMetadata();
+    const size = Number(metadata.size);
+    need(Number.isSafeInteger(size) && size > 0 && size <= pdfLimit && /^\d+$/.test(metadata.generation ?? ''),
+      'failed-precondition', '다운로드 가능한 파일 크기를 확인해 주세요.');
+    [bytes] = await bucket.file(path, { generation: metadata.generation }).download();
+    need(bytes.length === size, 'aborted', '파일이 갱신되었습니다. 다시 열어 주세요.');
+  } catch (error) {
+    if (Number(error.code) === 404) throw new HttpsError('not-found', '저장된 파일을 찾을 수 없습니다.');
+    throw error;
+  }
+  const current = await company(req, role);
+  need(current.org.id === org.id, 'permission-denied', '이 회사 공간에 접근할 수 없습니다.');
+  need(await recorded(), 'not-found', '저장된 파일을 찾을 수 없습니다.');
+  return { base64: bytes.toString('base64') };
+}, { memory: '512MiB' });
+
 const workspaceMime = {
   pdf: 'application/pdf',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -496,7 +531,10 @@ export const archivePdf = checkable(async (req) => {
   const record = archive.collection('files').doc(path.split('/').at(-1));
   try {
     recorded = await db.runTransaction(async (tx) => {
-      const data = (await tx.get(archive)).data();
+      const [pending, organization, membership] = await tx.getAll(archive, org, org.collection('members').doc(uid));
+      need(organization.get('role') === 'vendor' && accessStatus(membership) === 'active',
+        'permission-denied', '이 회사 공간에 접근할 수 없습니다.');
+      const data = pending.data();
       need(data, 'not-found', '보관함을 찾을 수 없습니다.');
       const duplicate = data.files.find((entry) => entry.tag === tag && entry.kind === kind &&
         (!workspace || entry.name === name));

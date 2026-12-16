@@ -144,11 +144,18 @@ try {
   const recordId = randomUUID().replaceAll('-', '');
   const file = randomUUID().replaceAll('-', '');
   await ok('uploadBuyerRfpFile', { recordId, id: file, format: 'pdf', name: 'qa-private.pdf', base64: pdf.toString('base64') }, buyer);
+  const buyerFileRequest = { kind: 'buyerRfp', orgId: buyer.orgId, recordId, fileId: file };
+  await denied('readWorkspaceFile', buyerFileRequest, buyer, 'NOT_FOUND');
   for (const user of [buyer, paidBuyer]) {
     const saved = await ok('saveBuyerRfp', { recordId, title: '로컬 비공개 RFP 검수',
       ids: user === buyer ? [file] : [], register: user === buyer }, user);
     assert.equal(saved.record.visibility, 'private');
   }
+  const downloadedRfp = await ok('readWorkspaceFile', buyerFileRequest, buyer);
+  assert.deepEqual(Buffer.from(downloadedRfp.base64, 'base64'), pdf);
+  await denied('readWorkspaceFile', buyerFileRequest, paidBuyer, 'PERMISSION_DENIED', buyer.orgId);
+  await denied('readWorkspaceFile', buyerFileRequest, vendor);
+  await denied('readWorkspaceFile', buyerFileRequest, undefined, 'UNAUTHENTICATED');
   await ok('requestPaidService', { service: 'consulting' }, buyer);
   assert.equal((await db.doc(buyer.org.path + '/serviceRequests/consulting').get()).get('status'), 'received');
 
@@ -210,6 +217,14 @@ try {
     }, user);
     assert.equal((await db.doc(user.org.path + '/archives/' + archive.id).get()).get('requirements')[0].status, 'complete');
     user.archiveId = archive.id;
+    const archiveUpload = await ok('archivePdf', { archiveId: archive.id, name: 'qa-workspace.pdf',
+      kind: 'proposal', workspace: true, base64: pdf.toString('base64') }, user);
+    const archiveFileRequest = { kind: 'archive', orgId: user.orgId, recordId: archive.id,
+      fileId: archiveUpload.file.path.split('/').at(-1) };
+    const archiveDownload = await ok('readWorkspaceFile', archiveFileRequest, user);
+    assert.deepEqual(Buffer.from(archiveDownload.base64, 'base64'), pdf);
+    await denied('readWorkspaceFile', archiveFileRequest, buyer);
+    await denied('readWorkspaceFile', archiveFileRequest, user === vendor ? paidVendor : vendor);
     const access = await ok('companyDeckStatus', {}, user);
     assert.equal(access.allowed, true);
     assert.equal(access.paid, user === paidVendor);
@@ -255,7 +270,7 @@ try {
   assert.equal((await getDoc(doc(testFirestore(vendor), paths.archive))).exists(), true);
   const bucket = 'gs://' + projectId + '.appspot.com';
   const object = paths.rfp + '/' + file;
-  assert.equal((await getBytes(storageRef(tests.authenticatedContext(buyer.uid).storage(bucket), object))).byteLength, pdf.length);
+  await assertFails(getBytes(storageRef(tests.authenticatedContext(buyer.uid).storage(bucket), object)));
   await assertFails(getBytes(storageRef(tests.authenticatedContext(paidBuyer.uid).storage(bucket), object)));
   await assertFails(getBytes(storageRef(tests.unauthenticatedContext().storage(bucket), object)));
   assert.deepEqual(await Promise.all(users.map(async user => (await user.org.get()).data())), previousOrgs);
