@@ -190,9 +190,10 @@
 }
 .workflow-steps [data-label="r-shoulder"] button { top: 9px; left: 4px; }
 .workflow-steps [data-label="r-crown"] button { left: 0; bottom: 0; translate: -50% 0; }
-.workflow-steps [data-label="r-outer-leg"] button { bottom: 4px; left: 7px; }
+.workflow-steps [data-label="r-leg"] button { bottom: 4px; left: 7px; }
+.workflow-steps [data-label="r-tip"] button { top: 6px; left: 0; translate: -50% 0; }
 .workflow-steps [data-label="r-return"] button { bottom: 0; left: 0; translate: -50% 0; }
-.workflow-steps [data-label="r-inner-end"] button { top: -9px; left: 41px; }
+.workflow-steps [data-label="r-return-top"] button { bottom: 16px; left: 0; translate: -50% 0; }
 .refit-flow[data-route-shape="r"] .workflow-route {
   align-self: center;
   justify-self: center;
@@ -331,6 +332,7 @@ body:has(.workflow-hero) .bids-layout {
   .workflow-route { min-height: 340px; }
   .workflow-steps [data-label="right"] button { top: 23px; }
   .workflow-steps [data-label="top"] button { top: 0; bottom: auto; }
+  .workflow-steps [data-label="r-shoulder"] button { top: 0; min-height: 36px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

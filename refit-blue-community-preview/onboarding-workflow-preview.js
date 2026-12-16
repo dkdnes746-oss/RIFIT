@@ -152,10 +152,17 @@ const rMapStops = [
   { x: 71, y: 218, label: 'r-stem', path: 'V 218' },
   { x: 90, y: 44, label: 'r-shoulder', path: 'V 63 Q 71 44 90 44' },
   { x: 173, y: 44, label: 'r-crown', path: 'H 173' },
-  { x: 163, y: 213, label: 'r-outer-leg', path: 'H 191 C 236 44 253 70 253 102 C 253 132 226 154 190 154 H 126 C 107 154 101 172 115 181 L 163 213' },
-  { x: 190, y: 138, label: 'r-return', path: 'L 238 263 C 252 271 244 286 230 278 L 106 196 C 89 185 92 138 125 138 H 190' },
-  { x: 87, y: 263, label: 'r-inner-end', path: 'C 219 138 237 124 237 102 C 237 78 222 60 191 60 H 99 Q 87 60 87 72 V 263' },
+  { x: 253, y: 102, label: 'left', path: 'H 191 C 236 44 253 70 253 102' },
+  { x: 163, y: 213, label: 'r-leg', path: 'C 253 132 226 154 190 154 H 126 C 107 154 101 172 115 181 L 163 213' },
+  { x: 238, y: 263, label: 'r-tip', path: 'L 238 263' },
+  { x: 152, y: 226.42, label: 'r-leg', path: 'C 252 271 244 286 230 278 L 152 226.42' },
+  { x: 190, y: 138, label: 'r-return', path: 'L 106 196 C 89 185 92 138 125 138 H 190' },
+  { x: 191, y: 60, label: 'r-return-top', path: 'C 219 138 237 124 237 102 C 237 78 222 60 191 60' },
+  { x: 87, y: 263, label: 'bottom', path: 'H 99 Q 87 60 87 72 V 263' },
 ];
+
+const rStopIndices = { buyer: [0, 1, 2, 3, 4, 5, 6], supplier: [6, 7, 8, 9, 10] };
+const bentStopIndices = { buyer: [0, 1, 2, 3, 4, 5, 6], supplier: [0, 2, 3, 4, 6] };
 
 function pressed(buttons, selected) {
   buttons.forEach(button => button.setAttribute('aria-pressed', String(button === selected)));
@@ -165,6 +172,7 @@ function mountWorkflow() {
   const root = document.querySelector('[data-workflow]');
   const hasReturnPath = root.dataset.routeShape === 'r';
   const mapStops = hasReturnPath ? rMapStops : bentMapStops;
+  const stopIndices = hasReturnPath ? rStopIndices : bentStopIndices;
   const roleButtons = [...root.querySelectorAll('[data-side]')];
   const modeButtons = [...root.querySelectorAll('[data-mode]')];
   const panel = root.querySelector('#workflow-panel');
@@ -221,7 +229,7 @@ function mountWorkflow() {
     mapPath.setAttribute('d', path);
     mapProgress.setAttribute('d', path);
     routeLength = allDistances.at(-1);
-    const indices = role === 'buyer' ? [0, 1, 2, 3, 4, 5, 6] : [0, 2, 3, 4, 6];
+    const indices = stopIndices[role];
     distances = indices.map(index => allDistances[index]);
     return indices.map(index => mapStops[index]);
   }
@@ -302,6 +310,10 @@ function mountWorkflow() {
 
   function queueNext() {
     if (current >= steps.length - 1) {
+      if (hasReturnPath && role === 'buyer') {
+        nextTimer = setTimeout(() => selectRole(roleButtons[1]), readingTime);
+        return;
+      }
       playing = false;
       updateControl();
       return;
@@ -331,7 +343,7 @@ function mountWorkflow() {
     });
     list.replaceChildren(...stageButtons);
     stageButtons = stageButtons.map(row => row.firstElementChild);
-    moveLight(0);
+    moveLight(distances[0]);
     show(0, auto);
     if (auto && !reducedMotion.matches) {
       playing = true;
@@ -368,7 +380,11 @@ function mountWorkflow() {
 
   play.addEventListener('click', () => {
     if (reducedMotion.matches) {
-      travel((current + 1) % steps.length, true);
+      if (hasReturnPath && role === 'buyer' && current === steps.length - 1) {
+        selectRole(roleButtons[1]);
+      } else {
+        travel((current + 1) % steps.length, true);
+      }
     } else if (playing) {
       stop();
     } else {
