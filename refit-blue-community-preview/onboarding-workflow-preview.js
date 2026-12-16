@@ -1,4 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=1';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -257,11 +258,13 @@ function mountWorkflow() {
   const root = document.querySelector('[data-workflow]');
   const hasReturnPath = root.dataset.routeShape === 'r';
   const layout = new URLSearchParams(location.search).get('layout');
-  const compact = hasReturnPath && ['accordion', 'labels', 'features'].includes(layout);
+  const compact = hasReturnPath && ['accordion', 'labels', 'features', 'zoom'].includes(layout);
   const accordion = compact && layout === 'accordion';
-  const features = compact && layout === 'features';
+  const zoom = compact && layout === 'zoom';
+  const features = compact && (layout === 'features' || zoom);
   if (compact) {
     root.dataset.layout = layout;
+    root.toggleAttribute('data-feature-cards', features);
     root.querySelector('.company-circuit__summary').textContent = features
       ? '업체 비교부터 입찰 서류 관리까지.'
       : '기업 아웃소싱 입찰과 제안서를 한곳에서.';
@@ -292,8 +295,10 @@ function mountWorkflow() {
   const consulting = root.querySelector('[data-consulting]');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const sideLayout = window.matchMedia('(min-width: 960px)');
-  const readingTime = 2250;
-  const openingDelay = 120;
+  const zoomView = zoom ? mountWorkflowZoom(root.closest('.workflow-hero'), reducedMotion) : null;
+  const zoomStops = { buyer: [0, 4], supplier: [2] };
+  const readingTime = zoom ? 1050 : 2250;
+  const openingDelay = zoom ? 1050 : 120;
   let role = 'buyer';
   let mode = 'open';
   let current = 0;
@@ -497,6 +502,7 @@ function mountWorkflow() {
   function stop() {
     clearTimeout(nextTimer);
     cancelAnimationFrame(travelFrame);
+    zoomView?.pause();
     route.removeAttribute('data-moving');
     if (distances) moveLight(distances[current]);
     if (lightAtCard) drawCallout(current, true);
@@ -512,6 +518,22 @@ function mountWorkflow() {
     if (legacyDetail) {
       legacyDetail.removeAttribute('data-arrival');
       requestAnimationFrame(() => legacyDetail.setAttribute('data-arrival', ''));
+    }
+    const automaticZoom = zoom && playing && zoomStops[role].includes(index);
+    if (zoomView && (announce || automaticZoom)) {
+      const step = steps[index];
+      const destination = pages[step.page];
+      const opened = zoomView.open({
+        button: stageButtons[index],
+        role,
+        step,
+        href: destination ? workspace(destination[1]) : undefined,
+        automatic: automaticZoom,
+      }, continueTour => {
+        if (continueTour && playing) queueNext(550);
+        else stop();
+      });
+      if (opened) return;
     }
     if (playing) queueNext();
   }
@@ -606,6 +628,7 @@ function mountWorkflow() {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = features ? featureCopy[role][index][0] : stage;
+      if (zoom) button.setAttribute('aria-haspopup', 'dialog');
       button.addEventListener('click', () => {
         stop();
         travel(index, true);

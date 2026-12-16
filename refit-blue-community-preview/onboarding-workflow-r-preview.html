@@ -16,11 +16,34 @@
   <link rel="stylesheet" href="./style.css?v=9">
   <link rel="stylesheet" href="./role-preview.css?v=4">
   <link rel="stylesheet" href="./onboarding-company-intro-preview.css?v=close-aligned">
-  <link rel="stylesheet" href="./onboarding-workflow-preview.css?v=r-features">
-  <script type="module" src="./onboarding-workflow-preview.js?v=r-features"></script>
+  <link rel="stylesheet" href="./onboarding-workflow-preview.css?v=r-zoom">
+  <script type="module" src="./onboarding-workflow-preview.js?v=r-zoom"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
+  <template data-workflow-zoom>
+    <dialog class="workflow-zoom" aria-labelledby="workflow-zoom-title" aria-describedby="workflow-zoom-task">
+      <div class="workflow-zoom-frame">
+        <div class="workflow-zoom-header">
+          <div>
+            <p class="workflow-zoom-role"></p>
+            <h2 id="workflow-zoom-title"></h2>
+          </div>
+          <button type="button" class="workflow-zoom-close" autofocus><span aria-hidden="true">↙</span> 지도 보기</button>
+          <p id="workflow-zoom-task"></p>
+          <a class="workflow-zoom-link" hidden>업무 화면 열기 <span class="arrow" aria-hidden="true"></span></a>
+        </div>
+        <figure class="workflow-zoom-screen" hidden>
+          <picture>
+            <source media="(max-width: 620px)">
+            <img alt="">
+          </picture>
+          <figcaption>리핏 체험판 · 샘플 화면</figcaption>
+        </figure>
+        <p class="workflow-zoom-note" hidden></p>
+      </div>
+    </dialog>
+  </template>
   <header class="site-header">
     <div class="header-inner container">
       <a class="brand" href="#" aria-label="리핏 홈">
