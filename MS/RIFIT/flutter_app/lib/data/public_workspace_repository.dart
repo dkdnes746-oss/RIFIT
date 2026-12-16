@@ -138,7 +138,7 @@ class PublicWorkspaceRepository extends DemoRepository
   Future<VendorBidNotice> vendorBidDetail(BidKind kind, String id) async {
     _checkVendor();
     if (kind == BidKind.private) {
-      throw const WorkspaceException('유효한 구독이 있어야 민간 공고를 열 수 있습니다.');
+      throw const WorkspaceException('공급기업 계정으로 로그인해 민간 공고를 확인하세요.');
     }
     final notice = _notices(await _sources())
         .where((bid) => bid.id == id)
@@ -149,7 +149,7 @@ class PublicWorkspaceRepository extends DemoRepository
 
   @override
   Future<VendorBidDownload> vendorBidDownload(String id, String fileId) async {
-    throw const WorkspaceException('구독 계정으로 로그인해 첨부파일을 확인하세요.');
+    throw const WorkspaceException('공급기업 계정으로 로그인해 첨부파일을 확인하세요.');
   }
 
   @override

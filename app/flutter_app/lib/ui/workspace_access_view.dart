@@ -5,6 +5,7 @@ import '../data/models.dart';
 import '../data/platform_admin.dart';
 import '../data/workspace_account.dart';
 import 'admin_login_form.dart';
+import 'vendor_bids_view.dart' show vendorBidsPath;
 import 'workspace_controller.dart';
 
 const _navy = Color(0xFF17365D);
@@ -45,6 +46,7 @@ class WorkspaceAccessView extends StatefulWidget {
     required this.onLocalRoleSignIn,
     this.publicRolePreview = false,
     this.publicSourceData = false,
+    this.privateBidEntry = false,
     this.showAdmin = true,
     this.googleLoginPath = '/login?method=google',
     required this.onOpenSample,
@@ -62,6 +64,7 @@ class WorkspaceAccessView extends StatefulWidget {
   final ValueChanged<CompanyRole>? onLocalRoleSignIn;
   final bool publicRolePreview;
   final bool publicSourceData;
+  final bool privateBidEntry;
   final bool showAdmin;
   final String googleLoginPath;
   final VoidCallback? onOpenSample;
@@ -81,6 +84,10 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
 
   WorkspaceController? get _model => widget.model;
   bool get _busy => _model?.busy == true;
+  String _companyAccessPath(String path) =>
+      widget.privateBidEntry ? '$path?from=private-bids' : path;
+  String get _companyAccessReturn =>
+      widget.privateBidEntry ? '$vendorBidsPath?tab=private' : '/login';
 
   @override
   void dispose() {
@@ -102,7 +109,7 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
         title: publicPreview ? '리핏에 로그인' : '리핏 테스트 로그인',
         description: publicPreview
             ? (widget.publicSourceData
-                  ? '가입 없이 역할을 선택해 OpenDART 공시와 나라장터 공개 공고를 확인하세요.'
+                  ? '가입 없이 역할을 선택해 OpenDART 공시와 나라장터 공개 공고를 확인하세요. 민간 공고는 공급기업 계정으로 로그인하면 볼 수 있습니다.'
                   : '가입 없이 역할을 선택해 둘러보세요. 체험 화면에는 예시 데이터가 표시됩니다.')
             : '회원가입 없이 접속할 역할을 선택하세요.',
         onHome: widget.onHome,
@@ -364,6 +371,8 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
       hasPending ? '기업 소속 승인 대기' : '기업 소속 연결',
       hasPending
           ? '승인 후 해당 기업의 업무 공간을 이용할 수 있어요.'
+          : widget.privateBidEntry
+          ? '민간 공고를 보려면 공급기업 소속을 연결하세요. 공급기업을 등록하거나 기존 기업의 초대로 합류하면 구독 없이 열람할 수 있습니다.'
           : '새 기업을 등록하거나 관리자에게 받은 초대로 합류하세요.',
       [
         if (account?.emailVerified == true) _notice('Google 이메일 확인 완료'),
@@ -372,9 +381,14 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
         if (hasPending)
           _primary('승인 상태 다시 확인', () => model.refreshAccount())
         else
-          _primary('새 기업 등록', () => context.go('/register-company')),
+          _primary(
+            '새 기업 등록',
+            () => context.go(_companyAccessPath('/register-company')),
+          ),
         TextButton(
-          onPressed: _busy ? null : () => context.go('/invite'),
+          onPressed: _busy
+              ? null
+              : () => context.go(_companyAccessPath('/invite')),
           child: const Text('초대받은 기업에 합류'),
         ),
         _signOut(context, model),
@@ -396,6 +410,8 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
       signup ? '리핏 계정 만들기' : '리핏에 로그인',
       signup
           ? 'Google 계정을 확인한 뒤\n기업을 등록하거나 받은 초대를 수락하세요.'
+          : widget.privateBidEntry
+          ? '민간 공고는 공급기업 소속 계정으로 로그인하면 구독 없이 볼 수 있습니다.'
           : 'Google 계정으로 리핏 업무를 시작하세요.',
       [
         if (invite != null) _credentialNote('계정 확인 후 받은 기업 초대로 돌아갑니다.'),
@@ -573,7 +589,7 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
           _company.text.trim(),
           _role!,
         );
-        if (registered && context.mounted) context.go('/login');
+        if (registered && context.mounted) context.go(_companyAccessReturn);
       }),
       _back(context),
     ],
@@ -620,7 +636,7 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
           final code = _code.text.trim();
           if (checked != null && checked.code == code) {
             final joined = await model.joinWorkspace(code);
-            if (joined && context.mounted) context.go('/login');
+            if (joined && context.mounted) context.go(_companyAccessReturn);
           } else {
             final ticket = await model.inspectInvite(code);
             if (mounted && ticket != null) {

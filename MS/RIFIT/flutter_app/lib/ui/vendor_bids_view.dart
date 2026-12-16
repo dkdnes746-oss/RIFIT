@@ -58,9 +58,11 @@ class VendorBidsView extends StatefulWidget {
     super.key,
     required this.model,
     required this.location,
+    required this.onSupplierSignIn,
   });
   final WorkspaceController model;
   final Uri location;
+  final VoidCallback onSupplierSignIn;
 
   @override
   State<VendorBidsView> createState() => _VendorBidsViewState();
@@ -122,7 +124,7 @@ class _VendorBidsViewState extends State<VendorBidsView> {
       _loading = true;
       _checkingPrivateReturn = false;
       _problem = null;
-      // Check plan and permissions again before re-rendering private rows.
+      // Recheck access before re-rendering private rows.
       if (!append && _kind == BidKind.private) _page = null;
     }
 
@@ -200,6 +202,13 @@ class _VendorBidsViewState extends State<VendorBidsView> {
             child: Text(
               page.feed?.needsAttention == true
                   ? '이 조건에서 표시할 수 있는 마지막 목록이 없습니다. 동기화 복구 후 다시 확인하세요.'
+                  : _kind == BidKind.private &&
+                        !_query.closed &&
+                        !_query.review &&
+                        _query.search.isEmpty &&
+                        _query.field == null &&
+                        _query.engagement == null
+                  ? '현재 신규 참여가 가능한 민간 공고가 없습니다.'
                   : '조건에 맞는 공고가 없습니다. 검색어나 필터를 바꿔보세요.',
             ),
           )
@@ -376,7 +385,9 @@ class _VendorBidsViewState extends State<VendorBidsView> {
           ),
         _SourceTabs(
           kind: _kind,
-          showSubscriptionBadge: widget.model.subscriptionLimitsApplied,
+          showSubscriptionBadge:
+              !widget.model.isPublicPreview &&
+              widget.model.subscriptionLimitsApplied,
           onChange: (kind) {
             if (kind != _kind) {
               _change({
@@ -413,19 +424,21 @@ class _VendorBidsViewState extends State<VendorBidsView> {
           ),
           const SizedBox(height: 12),
         ],
-        if (page?.subscriptionRequired == true) ...[
+        if (_kind == BidKind.private && widget.model.isPublicPreview)
+          _NoticeStrip(
+            icon: Icons.business_outlined,
+            title: '공급기업 로그인 후 민간 공고를 볼 수 있습니다.',
+            description: '공급기업 소속이 확인되면 구독 없이 민간 공고의 목록과 상세를 열 수 있습니다.',
+            action: FilledButton(
+              onPressed: widget.onSupplierSignIn,
+              child: const Text('공급기업 계정으로 로그인'),
+            ),
+          )
+        else if (page?.subscriptionRequired == true) ...[
           if (widget.model.subscriptionLimitsApplied)
             const _SubscriptionNotice()
           else
             const Text('이 회사 공간에서 민간 공고에 접근할 수 없습니다.'),
-          if (widget.model.isPublicPreview)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton(
-                onPressed: () => context.go('/login?method=google'),
-                child: const Text('구독 계정으로 로그인'),
-              ),
-            ),
         ] else ...[
           if (_kind == BidKind.private && page != null) ...[
             Align(
@@ -491,6 +504,25 @@ class _VendorBidsViewState extends State<VendorBidsView> {
             ),
           ],
           if (page != null) ...[
+            if (_kind == BidKind.private &&
+                !_query.closed &&
+                !_query.review) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => _change({'status': 'closed'}),
+                    child: const Text('지난 공고 보기'),
+                  ),
+                  OutlinedButton(
+                    onPressed: () => _change({'status': 'review'}),
+                    child: const Text('확인 필요 자료 보기'),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 20),
             if (page.feed?.needsAttention != true || page.notices.isNotEmpty)
               Row(

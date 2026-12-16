@@ -476,9 +476,12 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
       '/register-company',
       '/sample',
     };
+    final privateBidDetail =
+        _sample?.isPublicPreview == true &&
+        state.pathParameters['bidKind'] == 'private';
     final model = inspection != null
         ? _inspection
-        : accessRoutes.contains(routePath)
+        : accessRoutes.contains(routePath) || privateBidDetail
         ? _live
         : _sample ?? _live;
     if (routePath == '/sample') return _access(context, state, null);
@@ -676,6 +679,19 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
             key: ValueKey((model, model.organization!.id)),
             model: model,
             location: state.uri,
+            onSupplierSignIn: () {
+              _clearSample();
+              _router.go(
+                state.uri
+                    .replace(
+                      queryParameters: {
+                        ...state.uri.queryParameters,
+                        'method': 'google',
+                      },
+                    )
+                    .toString(),
+              );
+            },
           ),
         },
         WorkMenu.alerts => RoleAlerts(
@@ -720,6 +736,12 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     return WorkspaceAccessView(
       key: ValueKey((state.uri.path, invite)),
       path: state.uri.path,
+      privateBidEntry:
+          state.pathParameters['bidKind'] == 'private' ||
+          (state.uri.path == vendorBidsPath &&
+              state.uri.queryParameters['tab'] == 'private') ||
+          (const {'/register-company', '/invite'}.contains(state.uri.path) &&
+              state.uri.queryParameters['from'] == 'private-bids'),
       invite: invite,
       appBar: _workspaceHeader(),
       model: model,
