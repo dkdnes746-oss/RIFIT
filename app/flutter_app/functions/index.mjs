@@ -19,6 +19,7 @@ import { canUseSupplierSubscriptionFeatures, isLocalWorkspaceQa, subscriptionLim
 import { buyerRfpHandlers, decodeBuyerRfpFile } from './buyer_rfp.mjs';
 import { revisionPatch, vendorWorkflowPatch } from './vendor_workspace.mjs';
 import { companyDeckHandlers } from './company_deck.mjs';
+import { companyShowroomHandlers } from './company_showroom.mjs';
 import { inspectionCollections, platformAdminHandlers } from './platform_admin.mjs';
 import { dartCollections, dartProfileHandlers } from './dart_profiles.mjs';
 import { openDartClient } from './opendart_api.mjs';
@@ -165,6 +166,12 @@ async function company(req, role) {
   need(!role || role === data.role, 'permission-denied', '회사 유형에 따라 제공되는 기능입니다.');
   return { org, data, uid, admin: member.data().access === 'admin' };
 }
+
+const companyShowroom = companyShowroomHandlers({
+  db, company, need, id, text, documentId: FieldPath.documentId(), bucket: () => getStorage().bucket(),
+});
+export const supplierShowroomProfile = callable(companyShowroom.supplier, { memory: '512MiB' });
+export const buyerShowroomPromotions = callable(companyShowroom.buyer, { memory: '512MiB' });
 
 const openDartSecret = defineSecret('RIFIT_OPENDART_API_KEY');
 let dartConnection;

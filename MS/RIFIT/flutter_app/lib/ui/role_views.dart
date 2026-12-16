@@ -131,10 +131,12 @@ class RoleProfile extends StatelessWidget {
     required this.organization,
     this.subscriptionLimitsApplied = true,
     this.showroom,
+    this.onPublisherSignIn,
   });
   final Organization organization;
   final bool subscriptionLimitsApplied;
   final ShowroomProfileStore? showroom;
+  final VoidCallback? onPublisherSignIn;
 
   @override
   Widget build(BuildContext context) => PageSurface(
@@ -159,6 +161,16 @@ class RoleProfile extends StatelessWidget {
       const SizedBox(height: 14),
       if (showroom case final store?)
         VendorShowroomProfile(store: store, canEdit: organization.isAdmin)
+      else if (onPublisherSignIn case final signIn?)
+        Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('소속 회사의 Google 계정으로 로그인하면 홍보관 게시를 관리할 수 있습니다.'),
+              TextButton(onPressed: signIn, child: const Text('Google로 로그인')),
+            ],
+          ),
+        )
       else
         const Panel(child: Text('기업 홍보관 게시는 준비 중입니다.')),
     ],

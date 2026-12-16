@@ -69,6 +69,7 @@ service cloud.firestore {
     match /rifitHrNewsDrafts/{record=**} { allow read, write: if false; }
     match /rifitHrNewsPublic/{record=**} { allow read, write: if false; }
     match /rifitHrNewsKeys/{record=**} { allow read, write: if false; }
+    match /rifitShowroomPublished/{record=**} { allow read, write: if false; }
     match /rifitHrNewsSources/{record=**} { allow read, write: if false; }
     match /rifitPlatformAdmins/{record=**} { allow read, write: if false; }
     match /rifitAdminAuthLimits/{record=**} { allow read, write: if false; }
@@ -79,6 +80,8 @@ service cloud.firestore {
 
     match /rifitOrgs/{orgId} {
       allow get: if isMember(orgId);
+
+      match /showroom/{record=**} { allow read, write: if false; }
 
       match /members/{memberId} {
         allow get: if request.auth != null && request.auth.uid == memberId && isMember(orgId);

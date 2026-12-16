@@ -832,6 +832,11 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
           key: ValueKey((model, model.organization!.id)),
           organization: model.organization!,
           subscriptionLimitsApplied: model.subscriptionLimitsApplied,
+          onPublisherSignIn:
+              model.isPublicPreview &&
+                  const bool.fromEnvironment('REFIT_SHOWROOM_LIVE')
+              ? () => context.go('/login?method=google')
+              : null,
           showroom: switch (model.repository) {
             final FirebaseRepository repository => repository.showroom,
             _ => null,
