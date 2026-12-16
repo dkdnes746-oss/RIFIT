@@ -4,12 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import '../company_summary/buyer_company_catalog.dart';
 import '../company_summary/buyer_comparison.dart';
 import '../company_summary/dashboard.dart';
+import '../company_summary/data.dart'
+    show companySummarySample, summaryWholeNumber;
+import '../company_summary/pdf_report.dart';
 import '../data/dart_company_profile.dart';
 import 'app.dart' show PageHeading, PageSurface, Panel, StatusLabel;
 import 'dart_company_summary.dart';
+import 'pdf_download_button.dart';
 import 'browser_back_stub.dart'
     if (dart.library.js_interop) 'browser_back_web.dart';
-import 'workspace_reading.dart';
 
 extension BuyerCompanyLocation on Uri {
   Uri get removeCompanySelection => replace(
@@ -53,6 +56,11 @@ class RoleCompanyDashboard extends StatelessWidget {
     final filter = BuyerCompanyFilter.fromQuery(query);
     final hasSearch = query['search'] == '1' || query.containsKey('company');
     final comparisonRoute = comparisonReturnPath(location);
+    final defaultProfile = hasSearch
+        ? null
+        : profiles
+              .where((profile) => profile.id == hyosungItxProfileId)
+              .firstOrNull;
     final comparison =
         (publicSourceData && !includePreviewSamples
                 ? const <ComparisonCompany>[]
@@ -156,13 +164,30 @@ class RoleCompanyDashboard extends StatelessWidget {
               ),
             ),
           ),
-        if ((!hasSearch &&
-                (includePreviewSamples ||
-                    (!publicSourceData && profiles.isEmpty))) ||
+        if (defaultProfile != null)
+          DartCompanySummary(
+            key: ValueKey(defaultProfile.id),
+            profile: defaultProfile,
+          )
+        else if (!hasSearch && publicSourceData) ...[
+          if (dartLoading)
+            const LinearProgressIndicator()
+          else if (!dartError)
+            const Text('효성ITX 승인 공시를 불러올 수 없습니다. 기업 검색을 이용하세요.'),
+        ] else if ((!hasSearch &&
+                (includePreviewSamples || profiles.isEmpty)) ||
             selection?.id == buyerLogisticsCompany.id)
-          const BuyerCompanySummary()
+          BuyerCompanySummary(
+            reportAction: _sampleDashboardDownload(buyerLogisticsCompany),
+          )
         else if (selection?.id == logisticsComparisonA.id)
-          BuyerCompanySummary(companyName: selection!.name)
+          BuyerCompanySummary(
+            companyName: selection!.name,
+            reportAction: _sampleDashboardDownload(
+              selection,
+              comparison: comparison,
+            ),
+          )
         else if (selection != null && includePreviewSamples)
           BuyerCompanySummary(
             key: ValueKey(selection.id),
@@ -173,6 +198,10 @@ class RoleCompanyDashboard extends StatelessWidget {
                 comparison?.work.keys.map((field) => field.label).join(' · '),
             project: selection.supplier?.performance ?? comparison?.project,
             evidence: selection.supplier?.source,
+            reportAction: _sampleDashboardDownload(
+              selection,
+              comparison: comparison,
+            ),
           )
         else if (selection != null)
           _OtherCompanySummary(company: selection, comparison: comparison)
@@ -192,7 +221,7 @@ class RoleCompanyDashboard extends StatelessWidget {
               onReset: () => search(const BuyerCompanyFilter()),
             ),
           ),
-        if (!hasSearch || selection != null) ...[
+        if (selection != null) ...[
           const SizedBox(height: 20),
           Align(
             alignment: Alignment.centerLeft,
@@ -201,10 +230,6 @@ class RoleCompanyDashboard extends StatelessWidget {
               child: const Text('업체 비교로 이동'),
             ),
           ),
-        ],
-        if (!hasSearch) ...[
-          const SizedBox(height: 24),
-          const WorkspaceReading(),
         ],
       ],
     );
@@ -427,7 +452,7 @@ class _CompanyResults extends StatelessWidget {
     final verified = [
       for (final field in fields)
         if (company.revenueShare(field) case final share?)
-          '${field.label} ${summaryNumber(share)}%',
+          '${field.label} ${summaryWholeNumber(share)}%',
     ];
     return verified.isEmpty ? '분야별 매출 비중 미확인' : verified.join(' · ');
   }
@@ -501,7 +526,7 @@ class _OtherCompanySummary extends StatelessWidget {
     final shares = [
       for (final field in company.fieldRevenues.keys)
         if (company.revenueShare(field) case final share?)
-          '${field.label} ${summaryNumber(share)}%',
+          '${field.label} ${summaryWholeNumber(share)}%',
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -512,12 +537,21 @@ class _OtherCompanySummary extends StatelessWidget {
             children: [
               const StatusLabel('샘플 · 가상 데이터'),
               const SizedBox(height: 8),
-              Semantics(
-                header: true,
-                child: Text(
-                  company.name,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      company.name,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                  ),
+                  _sampleDashboardDownload(company, comparison: comparison),
+                ],
               ),
               Text('전문 업무 · ${supplier?.expertise ?? work ?? '미확인'}'),
               Text(
@@ -532,8 +566,74 @@ class _OtherCompanySummary extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        CompanySummaryDashboard(data: company.summary),
+        CompanySummaryDashboard(data: company.summary, wholeNumbers: true),
       ],
     );
   }
 }
+
+Widget _sampleDashboardDownload(
+  BuyerCompanyRecord company, {
+  ComparisonCompany? comparison,
+}) => PdfDownloadButton(
+  key: ValueKey(('company-pdf', company.id)),
+  report: () {
+    final isLogisticsSample = identical(company.summary, companySummarySample);
+    final periods = company.summary.years;
+    final specialty =
+        company.supplier?.expertise ??
+        comparison?.work.values.expand((items) => items).join('·') ??
+        (isLogisticsSample ? '물류 운영 아웃소싱' : '미확인');
+    final project =
+        company.supplier?.performance ??
+        comparison?.project ??
+        (isLogisticsSample ? '물류센터 2곳 · 12개월 · 입고 검수·피킹·포장' : '미확인');
+    return PdfReport(
+      title: '기업정보 대시보드',
+      subject: company.name,
+      sections: [
+        PdfReportSection(
+          '기업 개요 · 샘플 · 가상 데이터',
+          paragraphs: [
+            '전문 업무 · $specialty',
+            '대표 수행 사례 · $project',
+            '확인 근거 · ${company.supplier?.source ?? '체험용 가상 데이터'}',
+          ],
+        ),
+        PdfReportSection(
+          '연도별 재무',
+          paragraphs: [if (periods.isEmpty) '연도별 재무 자료 미확인'],
+          columns: periods.isEmpty
+              ? []
+              : ['회계연도', '매출액 (억 원)', '영업이익 (억 원)', '유동비율 (%)'],
+          rows: [
+            for (final period in periods)
+              [
+                '${period.year}년',
+                for (final value in [
+                  period.revenue,
+                  period.operatingProfit,
+                  period.currentRatio,
+                ])
+                  value == null ? '미확인' : summaryWholeNumber(value),
+              ],
+          ],
+        ),
+        PdfReportSection(
+          '분야별 매출',
+          paragraphs: [
+            if (company.fieldRevenues.isEmpty) '분야별 매출 미확인',
+            for (final entry in company.fieldRevenues.entries)
+              [
+                '${entry.key.label} · ${entry.value.year}년 · ${summaryWholeNumber(entry.value.amount)}억 원',
+                if (company.revenueShare(entry.key) case final share?)
+                  '${summaryWholeNumber(share)}%',
+              ].join(' · '),
+          ],
+        ),
+        if (company.summary.assessmentDetail case final detail?)
+          PdfReportSection('종합 의견', paragraphs: [detail]),
+      ],
+    );
+  },
+);

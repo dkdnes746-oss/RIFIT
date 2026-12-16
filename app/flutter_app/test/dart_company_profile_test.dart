@@ -3,11 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rifit/company_summary/buyer_company_catalog.dart';
 import 'package:rifit/company_summary/buyer_comparison.dart';
+import 'package:rifit/company_summary/data.dart' show summaryWholeNumber;
 import 'package:rifit/data/dart_company_profile.dart';
 import 'package:rifit/data/demo_repository.dart';
 import 'package:rifit/data/models.dart';
 import 'package:rifit/data/platform_admin.dart';
 import 'package:rifit/role_workspace.dart';
+import 'package:rifit/ui/buyer_comparison_table.dart';
+import 'package:rifit/ui/dart_company_summary.dart';
 import 'package:rifit/ui/dart_review_panel.dart';
 
 const _filing = <String, dynamic>{
@@ -99,6 +102,12 @@ Future<void> _press(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  test('whole numbers group thousands after rounding', () {
+    expect(summaryWholeNumber(999.5), '1,000');
+    expect(summaryWholeNumber(-1234567.8), '-1,234,568');
+    expect(summaryWholeNumber(0), '0');
+  });
+
   test(
     'approved segment money keeps its disclosed scope and zero is a value',
     () {
@@ -120,6 +129,14 @@ void main() {
           RevenueField.contactCenter,
         ),
         '3900.73',
+      );
+      expect(
+        ComparisonMetric.fieldSales.displayApproved(
+          company,
+          RevenueField.contactCenter,
+          wholeNumbers: true,
+        ),
+        '3,901',
       );
       expect(
         ComparisonMetric.fieldShare.displayApproved(
@@ -149,6 +166,99 @@ void main() {
     },
   );
 
+  for (final width in [1040.0, 390.0]) {
+    testWidgets(
+      'comparison keeps disclosure evidence in company rows at $width',
+      (tester) async {
+        _resize(tester, width);
+        final second = DartCompanyProfile({
+          ..._second.data,
+          'years': [
+            {..._year, 'scope': 'OFS'},
+          ],
+        });
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: BuyerComparisonTable(
+                  companies: [
+                    ComparisonCompany.fromDart(_first),
+                    ComparisonCompany.fromDart(second),
+                  ],
+                  field: RevenueField.contactCenter,
+                  onOpen: (_) {},
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('2025년 별도 재무 · 컨택센터'), findsOneWidget);
+        final evidence = find.byKey(
+          const ValueKey('comparison-evidence-qa-contact'),
+        );
+        expect(
+          find.descendant(of: evidence, matching: find.text('연결')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: evidence, matching: find.text('원문 보기')),
+          findsOneWidget,
+        );
+        expect(find.text('컨택센터 서비스 3,901억 원'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('comparison-horizontal-scroll')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'financial sources reopen after the dashboard saves its scroll position',
+    (tester) async {
+      _resize(tester, 390);
+      final bucket = PageStorageBucket();
+      Widget page(Widget child) => MaterialApp(
+        home: Scaffold(
+          body: PageStorage(
+            bucket: bucket,
+            child: KeyedSubtree(
+              key: const PageStorageKey('/work/buyer/companies'),
+              child: child,
+            ),
+          ),
+        ),
+      );
+
+      const marker = Text('dashboard scroll state');
+      await tester.pumpWidget(page(marker));
+      bucket.writeState(tester.element(find.byWidget(marker)), 283.333);
+
+      final summary = SingleChildScrollView(
+        child: DartCompanySummary(profile: _first),
+      );
+      await tester.pumpWidget(page(summary));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final sources = find.text('재무 출처 및 결산기간');
+      await _press(tester, sources);
+      expect(find.textContaining('2025-01-01 ~ 2025-12-31'), findsOneWidget);
+
+      await tester.pumpWidget(page(marker));
+      bucket.writeState(tester.element(find.byWidget(marker)), 310.0);
+      await tester.pumpWidget(page(summary));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(sources, findsOneWidget);
+      expect(find.textContaining('2025-01-01 ~ 2025-12-31'), findsOneWidget);
+    },
+  );
+
   for (final width in [1440.0, 390.0]) {
     testWidgets(
       'buyer opens an approved company and switches scope at ${width.toInt()}px',
@@ -165,9 +275,9 @@ void main() {
         expect(nameSearch, findsNothing);
         expect(find.text('OpenDART · 관리자 검토 완료'), findsOneWidget);
         await _press(tester, find.text('별도 기준'));
-        expect(find.text('4750.00억 원'), findsNWidgets(2));
+        expect(find.text('4,750억 원'), findsNWidgets(2));
         await _press(tester, find.text('연결 기준'));
-        expect(find.text('0.00억 원'), findsNWidgets(2));
+        expect(find.text('0억 원'), findsNWidgets(2));
         final detailScroll = find
             .byKey(const PageStorageKey('dart-company-qa-contact'))
             .descendantScroll();

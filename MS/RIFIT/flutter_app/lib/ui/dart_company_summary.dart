@@ -5,20 +5,33 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../company_summary/buyer_company_catalog.dart';
 import '../company_summary/dashboard.dart' show summaryNumber;
+import '../company_summary/data.dart' show summaryWholeNumber;
+import '../company_summary/pdf_report.dart';
 import '../data/dart_company_profile.dart';
 import '../data/models.dart';
 import '../onboarding/components.dart' show blue, navy;
 import 'app.dart' show Panel, StatusLabel;
+import 'pdf_download_button.dart';
 
-String dartAmountLabel(Object? value, Object? currency) {
+String dartAmountLabel(
+  Object? value,
+  Object? currency, {
+  bool wholeNumbers = false,
+}) {
   if (value is! num) return '미공시';
   if (currency == 'KRW') {
-    return value != 0 && value.abs() < 1e7
-        ? '${value.toStringAsFixed(0)}원'
-        : '${(value / 1e8).toStringAsFixed(2)}억 원';
+    if (value != 0 && value.abs() < (wholeNumbers ? 5e7 : 1e7)) {
+      return '${wholeNumbers ? summaryWholeNumber(value) : value.round()}원';
+    }
+    final inHundredMillionWon = value / 1e8;
+    return '${wholeNumbers ? summaryWholeNumber(inHundredMillionWon) : inHundredMillionWon.toStringAsFixed(2)}억 원';
   }
-  return '${summaryNumber(value.toDouble())} ${dartText(currency, '')}'.trim();
+  return '${wholeNumbers ? summaryWholeNumber(value) : summaryNumber(value.toDouble())} ${dartText(currency, '')}'
+      .trim();
 }
+
+String _dashboardAmount(Object? value, Object? currency) =>
+    dartAmountLabel(value, currency, wholeNumbers: true);
 
 String dartFieldLabel(Object? value) =>
     RevenueField.values
@@ -54,10 +67,14 @@ class DartExternalLink extends StatelessWidget {
     required this.url,
     required this.label,
     this.compact = false,
+    this.showExternalIcon = false,
+    this.unavailableLabel,
   });
   final Object? url;
   final String label;
   final bool compact;
+  final bool showExternalIcon;
+  final String? unavailableLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -65,21 +82,27 @@ class DartExternalLink extends StatelessWidget {
     if (link == null ||
         !['https', 'http'].contains(link.scheme) ||
         link.host.isEmpty) {
-      return Text(label);
+      return Text(unavailableLabel ?? label);
     }
-    final button = TextButton(
-      onPressed: () async {
-        final opened = await launchUrl(
-          link,
-          mode: LaunchMode.externalApplication,
-        );
-        if (!opened && context.mounted) {
-          ScaffoldMessenger.maybeOf(context)
-              ?.showSnackBar(const SnackBar(content: Text('원문을 열 수 없습니다.')));
-        }
-      },
-      child: Text(label),
-    );
+    Future<void> open() async {
+      final opened = await launchUrl(
+        link,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened && context.mounted) {
+        ScaffoldMessenger.maybeOf(context)
+            ?.showSnackBar(const SnackBar(content: Text('원문을 열 수 없습니다.')));
+      }
+    }
+
+    final button = showExternalIcon
+        ? TextButton.icon(
+            onPressed: open,
+            iconAlignment: IconAlignment.end,
+            icon: const Icon(Icons.north_east, size: 14),
+            label: Text(label),
+          )
+        : TextButton(onPressed: open, child: Text(label));
     return compact
         ? button
         : Align(alignment: Alignment.centerLeft, child: button);
@@ -121,7 +144,7 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _CompanyOverview(profile: profile),
+        _CompanyOverview(profile: profile, scope: _scope, periods: recent),
         const SizedBox(height: 20),
         Panel(
           card: true,
@@ -179,6 +202,8 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
                 const SizedBox(height: 8),
                 const Divider(color: _detailLine),
                 ExpansionTile(
+                  // Separate the disclosure state from PageSurface's scroll offset.
+                  key: PageStorageKey(('dart-financial-sources', profile.id)),
                   tilePadding: EdgeInsets.zero,
                   title: const Text('재무 출처 및 결산기간'),
                   children: [
@@ -282,8 +307,14 @@ class _DetailFact extends StatelessWidget {
 }
 
 class _CompanyOverview extends StatelessWidget {
-  const _CompanyOverview({required this.profile});
+  const _CompanyOverview({
+    required this.profile,
+    required this.scope,
+    required this.periods,
+  });
   final DartCompanyProfile profile;
+  final String scope;
+  final List<DartFinancialPeriod> periods;
 
   @override
   Widget build(BuildContext context) {
@@ -322,7 +353,23 @@ class _CompanyOverview extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _DetailTitle(profile.name, size: wide ? 34 : 27),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 14,
+                runSpacing: 8,
+                children: [
+                  _DetailTitle(profile.name, size: wide ? 34 : 27),
+                  PdfDownloadButton(
+                    key: ValueKey(('company-pdf', profile.id, scope)),
+                    report: () => _disclosureReport(
+                      source: source,
+                      checkedDate: koreanDate,
+                      facts: facts,
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 12,
@@ -380,7 +427,125 @@ class _CompanyOverview extends StatelessWidget {
       ),
     );
   }
+
+  PdfReport _disclosureReport({
+    required String source,
+    required String? checkedDate,
+    required List<(String, String)> facts,
+  }) => PdfReport(
+    title: '기업정보 대시보드',
+    subject: profile.name,
+    sections: [
+      PdfReportSection(
+        '기업 개요',
+        paragraphs: [
+          [
+            source,
+            if (checkedDate != null) '자료 기준일 $checkedDate (KST)',
+          ].join(' · '),
+          if (profile.data['lastCheckFailed'] == true)
+            '최근 DART 조회 실패 · 마지막 승인 자료',
+          for (final (label, value) in facts) '$label · $value',
+        ],
+      ),
+      PdfReportSection(
+        '최근 3개년 재무 · ${_scopeLabel(scope)} 기준',
+        paragraphs: [
+          if (periods.isEmpty) '선택한 회계 범위의 DART 자료 미확인',
+          '현금유동비율 · 정의와 산식 미확인',
+        ],
+        columns: periods.isEmpty ? [] : ['회계연도', '매출액', '영업이익', '공시 기준'],
+        rows: [
+          for (final row in periods)
+            [
+              '${row.year}년',
+              _dashboardAmount(row.sales, row.currency),
+              _dashboardAmount(row.profit, row.currency),
+              '${row.currency ?? '통화 미확인'} · ${row.accounting ?? '회계 기준 미확인'}\n'
+                  '${dartText(row.period['start'])} ~ ${dartText(row.period['end'])}'
+                  '${row.data['status'] == 'unverified' ? '\n결산기간 확인 필요' : ''}',
+            ],
+        ],
+        links: [
+          for (final row in periods)
+            dartPdfFiling(row.filing, '${row.year}년 재무'),
+        ],
+      ),
+      PdfReportSection(
+        '운영 분야 · 분야별 매출',
+        paragraphs: [
+          if (profile.segments.isEmpty)
+            profile.data['segmentStatus'] == 'unverified'
+                ? '분야별 매출 확인 필요'
+                : '분야별 매출 미공시',
+        ],
+        columns: profile.segments.isEmpty
+            ? []
+            : ['공시 항목', '사업연도 · 범위', '매출액', '비중'],
+        rows: [
+          for (final row in profile.segments)
+            [
+              dartText(row['label']),
+              '${row['year'] ?? '연도 미확인'} · ${_scopeLabel(row['scope'])}',
+              row['mixed'] == true
+                  ? '분야별 매출 미공시 · 공시 묶음 항목'
+                  : _dashboardAmount(row['amount'], row['currency']),
+              if (row['share'] case final num share
+                  when row['mixed'] != true && share >= 0 && share <= 100)
+                '${summaryWholeNumber(share)}%'
+              else
+                '미공시',
+            ],
+        ],
+        links: [
+          for (final row in profile.segments)
+            dartPdfFiling(dartMap(row['filing']), dartText(row['label'])),
+        ],
+      ),
+      PdfReportSection(
+        '운영 근거와 발주 전 확인',
+        paragraphs: [
+          if (profile.operations.isEmpty) '공시상 운영 근거 미확인',
+          for (final row in profile.operations)
+            '${row['sourceType'] == 'company-website' ? '공식 홈페이지 운영 안내' : '공시상 운영 확인'} · '
+                '${dartFieldLabel(row['field'])} · ${dartText(row['excerpt'])}',
+          for (final row in profile.purposes)
+            '정관 목적 기재 · ${dartFieldLabel(row['field'])} · ${dartText(row['excerpt'])}',
+          for (final row in profile.customers)
+            '공시에서 확인된 계약 · ${dartText(row['label'])} · ${dartText(row['excerpt'])} · '
+                '공시 계약기간 ${dartText(row['contractPeriod'])}',
+          if ([
+            ...profile.operations,
+            ...profile.purposes,
+          ].any((row) => row['field'] == 'staffing'))
+            '근로자파견 · 허가 여부 미확인',
+          '현장별 수행 범위, 계약의 현재 상태와 분야 매출의 집계 기준을 추가로 확인하세요.',
+        ],
+        links: [
+          for (final row in profile.operations)
+            if (row['sourceType'] == 'company-website')
+              (label: dartText(row['label'], '공식 홈페이지 확인'), url: row['url'])
+            else
+              dartPdfFiling(
+                dartMap(row['filing']),
+                dartFieldLabel(row['field']),
+              ),
+          for (final row in profile.customers)
+            dartPdfFiling(dartMap(row['filing']), dartText(row['label'])),
+        ],
+      ),
+    ],
+  );
 }
+
+ReportLink dartPdfFiling(Json filing, String label) => (
+  label: [
+    label,
+    if (filing['title'] case final String title) title,
+    if (filing['filedAt'] case final String date) '$date 접수',
+  ].join(' · '),
+  url: filing['url'],
+);
 
 class _FinanceHighlights extends StatelessWidget {
   const _FinanceHighlights({required this.period});
@@ -416,7 +581,7 @@ class _FinanceHighlights extends StatelessWidget {
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
-                              dartAmountLabel(entry.$2, period.currency),
+                              _dashboardAmount(entry.$2, period.currency),
                               maxLines: 1,
                               style: _detailValue.copyWith(
                                 fontSize: 24,
@@ -467,8 +632,11 @@ class _FinanceTable extends StatelessWidget {
             TableRow(
               children: [
                 _cell('${row.year}년'),
-                _cell(dartAmountLabel(row.sales, row.currency), numeric: true),
-                _cell(dartAmountLabel(row.profit, row.currency), numeric: true),
+                _cell(_dashboardAmount(row.sales, row.currency), numeric: true),
+                _cell(
+                  _dashboardAmount(row.profit, row.currency),
+                  numeric: true,
+                ),
               ],
             ),
         ],
@@ -551,7 +719,7 @@ class _TrendPlot extends StatelessWidget {
     final lower = observed.reduce(math.min);
     final upper = observed.reduce(math.max);
     final span = math.max(upper - lower, (upper.abs() + lower.abs()) * .01);
-    final step = span == 0
+    final step = span <= 1
         ? 1.0
         : math.pow(10, (math.log(span) / math.ln10).floor()).toDouble();
     final min = ((lower - span * .15) / step).floor() * step;
@@ -559,10 +727,6 @@ class _TrendPlot extends StatelessWidget {
       min + step,
       ((upper + span * .15) / step).ceil() * step,
     );
-    final decimals = step < 1
-        ? (-math.log(step) / math.ln10).round().clamp(0, 8)
-        : 0;
-    String tick(double value) => value.toStringAsFixed(decimals);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -573,8 +737,8 @@ class _TrendPlot extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(tick(max), style: _detailMeta),
-              Text(tick(min), style: _detailMeta),
+              Text(summaryWholeNumber(max), style: _detailMeta),
+              Text(summaryWholeNumber(min), style: _detailMeta),
             ],
           ),
         ),
@@ -761,7 +925,7 @@ class _RevenueSegment extends StatelessWidget {
         Text(
           mixed
               ? '분야별 매출 미공시 · 공시 묶음 항목'
-              : dartAmountLabel(row['amount'], row['currency']),
+              : _dashboardAmount(row['amount'], row['currency']),
           style: _detailValue.copyWith(fontSize: 19),
         ),
         Text(
@@ -781,7 +945,7 @@ class _RevenueSegment extends StatelessWidget {
               Expanded(child: details),
               const SizedBox(width: 10),
               Semantics(
-                label: '전체 매출 대비 ${share.toStringAsFixed(2)}%',
+                label: '전체 매출 대비 ${summaryWholeNumber(share)}%',
                 excludeSemantics: true,
                 child: SizedBox(
                   width: 92,
@@ -802,7 +966,7 @@ class _RevenueSegment extends StatelessWidget {
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text(
-                                  '${share.toStringAsFixed(2)}%',
+                                  '${summaryWholeNumber(share)}%',
                                   style: _detailValue.copyWith(fontSize: 15),
                                 ),
                               ),

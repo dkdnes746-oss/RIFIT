@@ -64,7 +64,7 @@ class BuyerCompanyRecord {
     final year = referenceYear;
     final revenue = year?.revenue;
     return '${year == null ? '' : '${year.year}년 '}전체 매출 '
-        '${revenue == null ? '미확인' : '${revenue.toStringAsFixed(revenue == revenue.roundToDouble() ? 0 : 2)}억 원'}';
+        '${revenue == null ? '미확인' : '${summaryWholeNumber(revenue)}억 원'}';
   }
 
   factory BuyerCompanyRecord.fromDart(DartCompanyProfile profile) {

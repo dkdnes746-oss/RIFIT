@@ -11,11 +11,8 @@ const _buyerMetrics = [
 
 double? _liquidity(CompanyFinancialYear year) => year.currentRatio;
 
-String _buyerNumber(double? value, String unit) => switch (value) {
-  null => '미확인',
-  _ when unit == '%' => value.toStringAsFixed(2),
-  _ => summaryNumber(value),
-};
+String _buyerNumber(double? value) =>
+    value == null ? '미확인' : summaryWholeNumber(value);
 
 class BuyerCompanySummary extends StatelessWidget {
   const BuyerCompanySummary({
@@ -25,12 +22,14 @@ class BuyerCompanySummary extends StatelessWidget {
     this.specialty,
     this.project,
     this.evidence,
+    this.reportAction,
   });
   final String companyName;
   final CompanySummaryData? data;
   final String? specialty;
   final String? project;
   final String? evidence;
+  final Widget? reportAction;
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +58,7 @@ class BuyerCompanySummary extends StatelessWidget {
           _CompanyTrendChart(
             title: '매출액 추이',
             immediate: true,
+            wholeNumbers: true,
             data: [
               for (final year in years) (year: year.year, value: year.revenue),
             ],
@@ -69,7 +69,7 @@ class BuyerCompanySummary extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _BuyerSummaryHeader(companyName),
+            _BuyerSummaryHeader(companyName, reportAction: reportAction),
             const SizedBox(height: 22),
             _buyerHeading('${latest.year}년 핵심 재무'),
             const Text(
@@ -120,15 +120,15 @@ class BuyerCompanySummary extends StatelessWidget {
             _buyerHeading('종합 의견'),
             const SizedBox(height: 6),
             Text(
-              '물류 운영 매출은 ${summaryNumber(buyerSampleLogisticsRevenue)}억 원으로 전사 매출의 $shareLabel를 차지합니다.',
+              '물류 운영 매출은 ${summaryWholeNumber(buyerSampleLogisticsRevenue)}억 원으로 전사 매출의 $shareLabel를 차지합니다.',
             ),
             const SizedBox(height: 4),
             const Text.rich(
               TextSpan(
                 children: [
-                  TextSpan(text: '전사 매출은 전년 대비 7.85% 늘었지만 '),
+                  TextSpan(text: '전사 매출은 전년 대비 8% 늘었지만 '),
                   TextSpan(
-                    text: '영업이익은 8.33% 감소',
+                    text: '영업이익은 8% 감소',
                     style: TextStyle(
                       color: _buyerAttention,
                       fontWeight: FontWeight.w800,
@@ -175,7 +175,11 @@ class BuyerCompanySummary extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _BuyerSummaryHeader(companyName, specialty: specialty),
+            _BuyerSummaryHeader(
+              companyName,
+              specialty: specialty,
+              reportAction: reportAction,
+            ),
             const SizedBox(height: 22),
             _buyerHeading(latest == null ? '핵심 재무' : '${latest.year}년 핵심 재무'),
             const SizedBox(height: 10),
@@ -195,6 +199,7 @@ class BuyerCompanySummary extends StatelessWidget {
               _CompanyTrendChart(
                 title: '매출액 추이',
                 immediate: true,
+                wholeNumbers: true,
                 data: [
                   for (final year in years)
                     (year: year.year, value: year.revenue),
@@ -243,9 +248,14 @@ Widget _buyerCard({
 }) => Container(decoration: summaryCard(), padding: padding, child: child);
 
 class _BuyerSummaryHeader extends StatelessWidget {
-  const _BuyerSummaryHeader(this.companyName, {this.specialty = '물류 운영 아웃소싱'});
+  const _BuyerSummaryHeader(
+    this.companyName, {
+    this.specialty = '물류 운영 아웃소싱',
+    this.reportAction,
+  });
   final String companyName;
   final String? specialty;
+  final Widget? reportAction;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -281,7 +291,19 @@ class _BuyerSummaryHeader extends StatelessWidget {
             ),
           ],
         ),
-        const _Badge('샘플 · 가상 데이터', foreground: navy, background: selectedFill),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const _Badge(
+              '샘플 · 가상 데이터',
+              foreground: navy,
+              background: selectedFill,
+            ),
+            ?reportAction,
+          ],
+        ),
       ],
     ),
   );
@@ -340,7 +362,7 @@ class _BuyerKpi extends StatelessWidget {
                 TextSpan(
                   children: [
                     TextSpan(
-                      text: _buyerNumber(value, unit),
+                      text: _buyerNumber(value),
                       style: const TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.w700,
@@ -359,7 +381,7 @@ class _BuyerKpi extends StatelessWidget {
               ),
               if (change != null)
                 Text(
-                  '$sign${change.abs().toStringAsFixed(2)}${unit == '%' ? '%p' : '%'} $direction',
+                  '$sign${summaryWholeNumber(change.abs())}${unit == '%' ? '%p' : '%'} $direction',
                   style: TextStyle(
                     color: decrease ? _buyerAttention : const Color(0xFF244E91),
                     fontSize: 13,
@@ -394,7 +416,7 @@ class _BuyerRevenueShare extends StatelessWidget {
         _buyerHeading('전체 매출 중 물류 운영 비중'),
         const SizedBox(height: 4),
         Text(
-          '$year년 전체 매출 ${summaryNumber(total)}억 원',
+          '$year년 전체 매출 ${summaryWholeNumber(total)}억 원',
           style: const TextStyle(color: summarySecondary),
         ),
         const SizedBox(height: 16),
@@ -506,7 +528,7 @@ class _BuyerShareItem extends StatelessWidget {
         ],
       ),
       Text(
-        '${summaryNumber(amount)}억 원 (${(share * 100).toStringAsFixed(0)}%)',
+        '${summaryWholeNumber(amount)}억 원 (${summaryWholeNumber(share * 100)}%)',
       ),
     ],
   );
@@ -594,7 +616,7 @@ class _BuyerFinancialDetails extends StatelessWidget {
             Text(switch (metric.select(year)) {
               null => '${metric.label} · 미확인',
               final value =>
-                '${metric.label} · ${_buyerNumber(value, metric.unit)} ${metric.unit}',
+                '${metric.label} · ${_buyerNumber(value)} ${metric.unit}',
             }),
           const SizedBox(height: 10),
         ]
@@ -616,7 +638,7 @@ class _BuyerFinancialDetails extends StatelessWidget {
                 children: [
                   _cell('${metric.label} (${metric.unit})'),
                   for (final year in years)
-                    _cell(_buyerNumber(metric.select(year), metric.unit)),
+                    _cell(_buyerNumber(metric.select(year))),
                 ],
               ),
           ],

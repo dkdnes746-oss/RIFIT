@@ -3,13 +3,17 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rifit/company_summary/buyer_comparison.dart';
+import 'package:rifit/company_summary/pdf_report.dart';
 import 'package:rifit/data/demo_repository.dart';
 import 'package:rifit/data/entry_config.dart';
 import 'package:rifit/data/models.dart';
+import 'package:rifit/data/public_workspace_repository.dart';
 import 'package:rifit/data/vendor_bids.dart';
 import 'package:rifit/data/vendor_workspace.dart';
 import 'package:rifit/data/workspace_preview_storage.dart';
 import 'package:rifit/role_workspace.dart';
+import 'package:rifit/ui/pdf_download_button.dart';
 import 'package:rifit/ui/workspace_preview_activity.dart';
 
 const _notice = VendorBidNotice(
@@ -34,6 +38,136 @@ class _Catalog extends DemoRepository {
 }
 
 void main() {
+  testWidgets(
+    'public workspace opens Hyosung and shows all three contact center opinions',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1440, 1000);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      const companies = ['효성ITX', 'KT is', 'KT CS'];
+      const annualFilings = [
+        ('20260318001001', 518102833803, 18957975438),
+        ('20260323001433', 588759964114, 24740241685),
+        ('20260323000707', 671592600322, 19070760793),
+      ];
+      await tester.pumpWidget(
+        RoleWorkspaceApp(
+          repository: () async => throw StateError('offline fixture'),
+          entryConfig: () async => const EntryConfig(
+            publicRolePreview: true,
+            publicSourceData: true,
+          ),
+          publishedRepository: ({required role}) => PublicWorkspaceRepository(
+            role: role,
+            load: () async => {
+              'schema': 1,
+              'profiles': [
+                for (final (index, name) in companies.indexed)
+                  {
+                    'companyId': contactCenterComparisonProfileIds[index],
+                    'name': name,
+                    'publicSource': true,
+                    'years': [
+                      {
+                        'year': 2025,
+                        'scope': 'OFS',
+                        'currency': 'KRW',
+                        'accounting': 'K-IFRS',
+                        'period': {'start': '2025-01-01', 'end': '2025-12-31'},
+                        'filing': {'receipt': annualFilings[index].$1},
+                        'sales': annualFilings[index].$2,
+                        'profit': annualFilings[index].$3,
+                      },
+                    ],
+                  },
+              ],
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('사용기업 로그인'));
+      await tester.pumpAndSettle();
+      expect(find.text('효성ITX'), findsOneWidget);
+      expect(find.text('기업 검색'), findsOneWidget);
+      expect(find.text('BPO 기업 샘플'), findsNothing);
+      PdfReport selectedReport() => tester
+          .widget<PdfDownloadButton>(find.byType(PdfDownloadButton))
+          .report();
+      final standalone = selectedReport();
+      expect(standalone.subject, '효성ITX');
+      expect(standalone.sections[1].title, contains('별도 기준'));
+      expect(standalone.sections[1].rows.single, contains('5,181억 원'));
+      final consolidatedTab = find.text('연결 기준');
+      await tester.ensureVisible(consolidatedTab);
+      await tester.tap(consolidatedTab);
+      await tester.pumpAndSettle();
+      final consolidated = selectedReport();
+      expect(consolidated.sections[1].title, contains('연결 기준'));
+      expect(consolidated.sections[1].rows, isEmpty);
+
+      await tester.tap(find.byKey(const ValueKey('role-menu-compare')));
+      await tester.pumpAndSettle();
+      expect(find.text('3/3곳 선택'), findsOneWidget);
+      expect(find.text('3개 업체 핵심 지표'), findsOneWidget);
+      for (final name in companies) {
+        expect(find.byTooltip('$name 제거'), findsOneWidget);
+      }
+      final comparison = selectedReport();
+      expect(comparison.sections.first.columns.skip(1), companies);
+      expect(comparison.sections.last.title, contains('KT CS 조건부 우선 검토'));
+      await tester.runAsync(() async {
+        for (final report in [standalone, comparison]) {
+          final bytes = await buildPdfReport(report);
+          expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+        }
+      });
+
+      final opinions = [
+        find.text('KT is 우선 검토'),
+        find.text('효성ITX 우선 검토'),
+        find.text('KT CS 조건부 우선 검토'),
+      ];
+      for (final opinion in opinions) {
+        await tester.ensureVisible(opinion);
+        expect(opinion, findsOneWidget);
+      }
+      expect(find.text('적자 전환 → 흑자 전환'), findsOneWidget);
+      expect(find.text('506 → 613 → 362'), findsOneWidget);
+      expect(find.text('651 → 889 → 777'), findsOneWidget);
+
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('성장률 2024 → 2025  ·  현금 2023 → 2024 → 2025'),
+        findsOneWidget,
+      );
+      for (final opinion in opinions) {
+        await tester.ensureVisible(opinion);
+        expect(opinion, findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+
+      final remove = find.byTooltip('KT CS 제거');
+      await tester.scrollUntilVisible(
+        remove,
+        -580,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(find.text('2/3곳 선택'), findsOneWidget);
+      expect(
+        selectedReport().sections.first.columns.skip(1),
+        companies.take(2),
+      );
+      for (final opinion in opinions) {
+        expect(opinion, findsNothing);
+      }
+    },
+  );
+
   test(
     'saved bid, imported requirements, attachment and review reopen together',
     () async {

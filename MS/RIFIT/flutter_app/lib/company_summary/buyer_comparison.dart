@@ -11,6 +11,12 @@ const comparisonDirectPath = '/work/buyer/compare';
 const comparisonRecommendationPath = '$comparisonDirectPath/recommend';
 const comparisonDirectLabel = '직접선택';
 const comparisonRecommendationLabel = '업체추천';
+const hyosungItxProfileId = 'dart-00414850';
+const contactCenterComparisonProfileIds = [
+  hyosungItxProfileId,
+  'dart-00372873', // KT is
+  'dart-00372882', // KT CS
+];
 
 String? comparisonReturnPath(Uri location) =>
     switch (location.queryParameters['fromComparison']) {
@@ -51,12 +57,18 @@ enum ComparisonMetric {
               (company.company.fieldRevenues[field]?.year ?? comparisonYear) !=
                   comparisonYear));
 
-  String display(ComparisonCell cell, {bool includeAmountUnit = false}) {
+  String display(
+    ComparisonCell cell, {
+    bool includeAmountUnit = false,
+    bool wholeNumbers = false,
+  }) {
     if (cell.differentScope) return '기준 다름';
     final amount = cell.amount;
     if (amount == null) return cell.text ?? '미확인';
     final decimals = digits;
-    final value = decimals == null
+    final value = wholeNumbers
+        ? summaryWholeNumber(amount)
+        : decimals == null
         ? summaryNumber(amount)
         : amount.toStringAsFixed(decimals);
     return switch (unit) {
@@ -98,11 +110,22 @@ enum ComparisonMetric {
     ComparisonCompany company,
     RevenueField field, {
     DartFinancialPeriod? comparisonPeriod,
+    bool wholeNumbers = false,
   }) {
     final profile = company.dartProfile;
-    if (profile == null) return display(read(company, field));
+    if (profile == null) {
+      return display(read(company, field), wholeNumbers: wholeNumbers);
+    }
     final period = comparisonPeriod ?? profile.reference;
     final segment = profile.reportedSegment(field.name);
+    if (isFieldFinancial &&
+        segment != null &&
+        period != null &&
+        (segment['scope'] != period.scope ||
+            segment['year'] != period.year ||
+            segment['currency'] != period.currency)) {
+      return '공시 기준 다름 · 별도 표시';
+    }
     final segmentCurrency = segment?['currency'];
     final currency = isFieldFinancial ? segmentCurrency : period?.currency;
     final amount = switch (this) {
@@ -119,19 +142,27 @@ enum ComparisonMetric {
     };
     if (amount != null) {
       if (this == margin || this == fieldShare) {
+        if (wholeNumbers) return '${summaryWholeNumber(amount)}%';
         return '${amount != 0 && amount.abs() < 0.1 ? amount.toStringAsPrecision(2) : amount.toStringAsFixed(2)}%';
       }
-      if (currency == 'KRW' && amount != 0 && amount.abs() < 1e7) {
-        return '${amount.toStringAsFixed(0)}원';
+      if (currency == 'KRW') {
+        if (amount != 0 && amount.abs() < (wholeNumbers ? 5e7 : 1e7)) {
+          return '${wholeNumbers ? summaryWholeNumber(amount) : amount.round()}원';
+        }
+        final inHundredMillionWon = amount / 1e8;
+        return wholeNumbers
+            ? summaryWholeNumber(inHundredMillionWon)
+            : inHundredMillionWon.toStringAsFixed(2);
       }
-      return currency == 'KRW'
-          ? (amount / 1e8).toStringAsFixed(2)
-          : '${summaryNumber(amount.toDouble())} ${currency ?? ''}'.trim();
+      return '${wholeNumbers ? summaryWholeNumber(amount) : summaryNumber(amount.toDouble())} ${currency ?? ''}'
+          .trim();
     }
     return switch (this) {
-      work when profile.operations.any((row) => row['field'] == field.name) =>
-        '공시상 운영 확인',
+      work => profile.operationEvidence(field.name) ?? '미확인',
       fieldShare when segment != null => '비중 기준 미확인',
+      fieldSales || fieldShare
+          when profile.data['segmentStatus'] == 'unverified' =>
+        '분야별 매출 확인 필요',
       fieldSales || fieldShare =>
         profile.disclosedSegments(field.name).isEmpty
             ? '분야별 매출 미공시'

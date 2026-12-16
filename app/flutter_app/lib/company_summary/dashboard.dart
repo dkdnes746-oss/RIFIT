@@ -26,10 +26,12 @@ double? _revenue(CompanyFinancialYear year) => year.revenue;
 double? _profit(CompanyFinancialYear year) => year.operatingProfit;
 double? _net(CompanyFinancialYear year) => year.netIncome;
 
-String _amount(double? value) =>
-    value == null ? '미확인' : '${summaryNumber(value)}억';
-String _percentage(double? value) =>
-    value == null ? '미확인' : '${value.toStringAsFixed(2)}%';
+String _amount(double? value, bool wholeNumbers) => value == null
+    ? '미확인'
+    : '${wholeNumbers ? summaryWholeNumber(value) : summaryNumber(value)}억';
+String _percentage(double? value, bool wholeNumbers) => value == null
+    ? '미확인'
+    : '${wholeNumbers ? summaryWholeNumber(value) : value.toStringAsFixed(2)}%';
 
 String summaryNumber(double value) =>
     value.toStringAsFixed(value == value.truncateToDouble() ? 0 : 1);
@@ -45,10 +47,12 @@ class CompanySummaryDashboard extends StatelessWidget {
     super.key,
     required this.data,
     this.compact = false,
+    this.wholeNumbers = false,
   });
 
   final CompanySummaryData data;
   final bool compact;
+  final bool wholeNumbers;
 
   @override
   Widget build(BuildContext context) {
@@ -79,12 +83,26 @@ class CompanySummaryDashboard extends StatelessWidget {
                 style: TextStyle(color: summarySecondary),
               )
             else ...[
-              _KpiCards(years: years, gap: gap, small: compact || narrow),
+              _KpiCards(
+                years: years,
+                gap: gap,
+                small: compact || narrow,
+                wholeNumbers: wholeNumbers,
+              ),
               SizedBox(height: gap),
-              _Trends(years: years, gap: gap, compact: compact),
+              _Trends(
+                years: years,
+                gap: gap,
+                compact: compact,
+                wholeNumbers: wholeNumbers,
+              ),
               if (!compact) ...[
                 SizedBox(height: gap),
-                _Metrics(years: years, ratings: data.ratings),
+                _Metrics(
+                  years: years,
+                  ratings: data.ratings,
+                  wholeNumbers: wholeNumbers,
+                ),
               ],
             ],
             if (!compact &&
@@ -234,11 +252,13 @@ class _KpiCards extends StatelessWidget {
     required this.years,
     required this.gap,
     required this.small,
+    required this.wholeNumbers,
   });
 
   final List<CompanyFinancialYear> years;
   final double gap;
   final bool small;
+  final bool wholeNumbers;
 
   @override
   Widget build(BuildContext context) {
@@ -254,6 +274,7 @@ class _KpiCards extends StatelessWidget {
           current: series.select(current),
           previous: previous == null ? null : series.select(previous),
           small: small,
+          wholeNumbers: wholeNumbers,
         ),
     ];
     return LayoutBuilder(
@@ -291,12 +312,14 @@ class _Kpi extends StatelessWidget {
     required this.current,
     required this.previous,
     required this.small,
+    required this.wholeNumbers,
   });
 
   final String label;
   final double? current;
   final double? previous;
   final bool small;
+  final bool wholeNumbers;
 
   @override
   Widget build(BuildContext context) {
@@ -320,7 +343,7 @@ class _Kpi extends StatelessWidget {
           Text(label, style: captionStyle),
           const SizedBox(height: 3),
           Text(
-            _amount(value),
+            _amount(value, wholeNumbers),
             style: TextStyle(
               color: navy,
               fontWeight: FontWeight.w800,
@@ -336,7 +359,7 @@ class _Kpi extends StatelessWidget {
                   ? '▲ '
                   : delta < 0
                   ? '▼ '
-                  : ''}${delta.abs().toStringAsFixed(2)}% · 전년 대비',
+                  : ''}${_percentage(delta.abs(), wholeNumbers)} · 전년 대비',
               style: captionStyle.copyWith(
                 color: delta > 0
                     ? summaryPositive
@@ -358,11 +381,13 @@ class _Trends extends StatelessWidget {
     required this.years,
     required this.gap,
     required this.compact,
+    required this.wholeNumbers,
   });
 
   final List<CompanyFinancialYear> years;
   final double gap;
   final bool compact;
+  final bool wholeNumbers;
 
   @override
   Widget build(BuildContext context) {
@@ -371,6 +396,7 @@ class _Trends extends StatelessWidget {
       data: [for (final year in years) (year: year.year, value: year.revenue)],
       compact: compact,
       kind: _TrendKind.revenue,
+      wholeNumbers: wholeNumbers,
     );
     if (compact) return revenue;
     final profit = _CompanyTrendChart(
@@ -380,6 +406,7 @@ class _Trends extends StatelessWidget {
           (year: year.year, value: year.operatingProfit),
       ],
       kind: _TrendKind.operatingProfit,
+      wholeNumbers: wholeNumbers,
     );
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -399,10 +426,15 @@ class _Trends extends StatelessWidget {
 }
 
 class _Metrics extends StatelessWidget {
-  const _Metrics({required this.years, required this.ratings});
+  const _Metrics({
+    required this.years,
+    required this.ratings,
+    required this.wholeNumbers,
+  });
 
   final List<CompanyFinancialYear> years;
   final List<CompanyRating> ratings;
+  final bool wholeNumbers;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -411,23 +443,37 @@ class _Metrics extends StatelessWidget {
       final rows = [
         (
           label: '영업이익률',
-          values: [for (final year in years) _percentage(year.operatingMargin)],
+          values: [
+            for (final year in years)
+              _percentage(year.operatingMargin, wholeNumbers),
+          ],
         ),
         (
           label: '부채비율',
-          values: [for (final year in years) _percentage(year.debtRatio)],
+          values: [
+            for (final year in years) _percentage(year.debtRatio, wholeNumbers),
+          ],
         ),
         (
           label: '유동비율',
-          values: [for (final year in years) _percentage(year.currentRatio)],
+          values: [
+            for (final year in years)
+              _percentage(year.currentRatio, wholeNumbers),
+          ],
         ),
         (
           label: '유보율',
-          values: [for (final year in years) _percentage(year.retainedRatio)],
+          values: [
+            for (final year in years)
+              _percentage(year.retainedRatio, wholeNumbers),
+          ],
         ),
         (
           label: '현금영업이익',
-          values: [for (final year in years) _amount(year.operatingCashProfit)],
+          values: [
+            for (final year in years)
+              _amount(year.operatingCashProfit, wholeNumbers),
+          ],
         ),
       ];
       return Container(

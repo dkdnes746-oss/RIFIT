@@ -6,10 +6,15 @@ import 'package:material_ui/material_ui.dart';
 import '../company_summary/buyer_company_catalog.dart';
 import '../company_summary/buyer_comparison.dart';
 import '../company_summary/dashboard.dart';
+import '../company_summary/data.dart' show summaryWholeNumber;
+import '../company_summary/pdf_report.dart';
 import '../data/dart_company_profile.dart';
+import '../data/models.dart' show Json;
 import '../onboarding/components.dart' show blue, navy, selectedFill;
 import 'app.dart' show Panel;
-import 'dart_company_summary.dart' show DartFilingLink, dartAmountLabel;
+import 'dart_company_summary.dart'
+    show DartExternalLink, dartAmountLabel, dartPdfFiling;
+import 'pdf_download_button.dart';
 
 Widget comparisonHeading(BuildContext context, String title) => Semantics(
   container: true,
@@ -21,17 +26,208 @@ Widget comparisonHeading(BuildContext context, String title) => Semantics(
   ),
 );
 
+class _ComparisonEvidenceRow extends StatelessWidget {
+  const _ComparisonEvidenceRow({
+    super.key,
+    required this.profile,
+    required this.field,
+    required this.period,
+    required this.hasCommonBasis,
+  });
+
+  final DartCompanyProfile profile;
+  final RevenueField field;
+  final DartFinancialPeriod? period;
+  final bool hasCommonBasis;
+
+  static String _scope(Object? value) => switch (value) {
+    'CFS' => '연결',
+    'OFS' => '별도',
+    _ => '범위 미확인',
+  };
+
+  static String _segmentLabel(Json segment, {required bool showShare}) {
+    final amount = dartAmountLabel(
+      segment['amount'],
+      segment['currency'],
+      wholeNumbers: true,
+    );
+    final share = segment['share'];
+    return '${dartText(segment['label'])} $amount'
+        '${showShare && share is num ? ' · 매출 비중 ${summaryWholeNumber(share)}%' : ''}';
+  }
+
+  List<Json> get _segments => profile
+      .disclosedSegments(field.name)
+      .where((row) => row['year'] == profile.reference?.year)
+      .toList();
+
+  Json get _source {
+    final filing = period?.filing ?? const {};
+    return filing.isNotEmpty
+        ? filing
+        : (profile.filings.firstOrNull ?? const {});
+  }
+
+  bool get _needsReview => profile.data['segmentStatus'] == 'unverified';
+
+  PdfReportSection get reportSection {
+    final segments = _segments;
+    return PdfReportSection(
+      profile.name,
+      paragraphs: [
+        period?.basis ?? 'DART 재무 미확인',
+        if (segments.isEmpty)
+          '${field.label} 매출 ${_needsReview ? '미확인' : '미공시'}',
+        for (final row in segments) ...[
+          '${row['year']}년 · ${_scope(row['scope'])} · ${_segmentLabel(row, showShare: true)}',
+          if (row['scopeDescription'] case final String description)
+            description,
+        ],
+      ],
+      links: [dartPdfFiling(_source, '${profile.name} 공시 원문')],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final segments = _segments;
+    final scopes = {for (final row in segments) _scope(row['scope'])};
+    final needsReview = _needsReview;
+    final badgeText = switch (scopes.length) {
+      0 => needsReview ? '확인 필요' : '미공시',
+      1 => scopes.single,
+      _ => '복수 기준',
+    };
+    final summaries = [
+      for (final segment in segments)
+        '${scopes.length > 1 ? '${_scope(segment['scope'])} ' : ''}'
+            '${_segmentLabel(segment, showShare: segments.length == 1)}',
+    ];
+    final details = [
+      for (final segment in segments) ...[
+        _segmentLabel(segment, showShare: true),
+        if (segment['scopeDescription'] case final String description)
+          description,
+      ],
+    ];
+    final source = _source;
+    final name = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          profile.name,
+          style: const TextStyle(color: navy, fontWeight: FontWeight.w700),
+        ),
+        if (!hasCommonBasis)
+          Text(
+            period?.basis ?? 'DART 재무 미확인',
+            style: const TextStyle(color: summarySecondary, fontSize: 12),
+          ),
+      ],
+    );
+    final badge = DecoratedBox(
+      decoration: BoxDecoration(
+        color: needsReview && segments.isEmpty
+            ? const Color(0xFFFAEEE0)
+            : selectedFill,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        child: Text(
+          badgeText,
+          style: TextStyle(
+            color: needsReview && segments.isEmpty
+                ? const Color(0xFF80511A)
+                : navy,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+    final summaryContent = Text(
+      summaries.isEmpty
+          ? '${field.label} 매출 ${needsReview ? '미확인' : '미공시'}'
+          : summaries.join(' · '),
+      style: const TextStyle(color: summaryText, height: 1.45),
+    );
+    final summary = details.isEmpty
+        ? summaryContent
+        : Tooltip(message: details.join('\n'), child: summaryContent);
+    final reportLink = DartExternalLink(
+      url: source['url'],
+      label: '원문 보기',
+      unavailableLabel: '원문 미확인',
+      compact: true,
+      showExternalIcon: true,
+    );
+    final report = source.isEmpty
+        ? reportLink
+        : Tooltip(
+            message: [
+              profile.name,
+              dartText(source['title'], '공시 원문'),
+              if (source['filedAt'] case final String date) '$date 접수',
+            ].join(' · '),
+            child: reportLink,
+          );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final scale = MediaQuery.textScalerOf(context).scale(1);
+          if (constraints.maxWidth >= 700 * scale) {
+            return Row(
+              children: [
+                SizedBox(width: 140 * scale, child: name),
+                SizedBox(
+                  width: 84 * scale,
+                  child: Align(alignment: Alignment.centerLeft, child: badge),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: summary),
+                const SizedBox(width: 12),
+                report,
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
+                children: [name, badge, report],
+              ),
+              summary,
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
 class BuyerComparisonTable extends StatefulWidget {
   const BuyerComparisonTable({
     super.key,
     required this.companies,
     required this.field,
     required this.onOpen,
+    this.reportTitle = '업체 비교',
+    this.reportSections,
   });
 
   final List<ComparisonCompany> companies;
   final RevenueField field;
   final ValueChanged<ComparisonCompany> onOpen;
+  final String reportTitle;
+  final List<PdfReportSection> Function()? reportSections;
 
   @override
   State<BuyerComparisonTable> createState() => _BuyerComparisonTableState();
@@ -69,6 +265,7 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
               company,
               widget.field,
               comparisonPeriod: periodFor(company.dartProfile),
+              wholeNumbers: true,
             ),
         ],
     ];
@@ -76,17 +273,35 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
       1.0,
       MediaQuery.textScalerOf(context).scale(14) / 14,
     );
-    final sameBasis = basisPeriod != null;
+    final basisLabel = switch (basisPeriod) {
+      final period? => '${period.year}년 ${period.scopeLabel} 재무',
+      _ when official => '공시 기준이 다르거나 미확인 · 개별 수치 표시',
+      _ => '별도 재무 기준',
+    };
     final basis = [
       for (final company in widget.companies)
-        if (company.dartProfile case final profile?)
-          '${company.name} · ${periodFor(profile)?.basis ?? 'DART 자료 미확인'}'
-        else if (company.scope == null)
-          '${company.name} · 회계 범위 미확인'
-        else if (company.scope != comparisonScope)
-          '${company.name} · 연결 재무'
-        else if (company.fieldScope != company.scope)
-          '${company.name} · 분야 매출 범위 ${company.fieldScope == null ? '미확인' : '다름'}',
+        if (company.dartProfile == null)
+          if (company.scope == null)
+            '${company.name} · 회계 범위 미확인'
+          else if (company.scope != comparisonScope)
+            '${company.name} · 연결 재무'
+          else if (company.fieldScope != company.scope)
+            '${company.name} · 분야 매출 범위 ${company.fieldScope == null ? '미확인' : '다름'}',
+    ];
+    final unitLabel = basisPeriod?.currency == 'KRW'
+        ? '금액 단위 · 억 원'
+        : official
+        ? '금액 · 원화는 억 원, 외화는 원문 통화'
+        : '$comparisonYear 회계연도 · 금액 단위: 억 원';
+    final evidence = [
+      for (final profile in profiles)
+        _ComparisonEvidenceRow(
+          key: ValueKey('comparison-evidence-${profile.id}'),
+          profile: profile,
+          field: widget.field,
+          period: periodFor(profile),
+          hasCommonBasis: basisPeriod != null,
+        ),
     ];
 
     return Panel(
@@ -104,17 +319,47 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                 context,
                 '${widget.companies.length}개 업체 핵심 지표',
               ),
-              Text(
-                official
-                    ? '금액 · 원화는 억 원, 외화는 원문 통화'
-                    : '$comparisonYear 회계연도 · 금액 단위: 억 원',
-                style: const TextStyle(color: summarySecondary, fontSize: 13),
+              PdfDownloadButton(
+                key: ValueKey((
+                  'comparison-pdf',
+                  widget.field,
+                  widget.companies.map((company) => company.id).join(','),
+                )),
+                report: () => PdfReport(
+                  title: widget.reportTitle,
+                  subject: widget.field.label,
+                  landscape: true,
+                  sections: [
+                    PdfReportSection(
+                      '${widget.companies.length}개 업체 핵심 지표',
+                      paragraphs: [
+                        '$basisLabel · $unitLabel',
+                        official ? 'OpenDART 공시 자료' : '샘플 · 가상 데이터',
+                        ...basis,
+                      ],
+                      columns: [
+                        '비교 항목',
+                        for (final company in widget.companies) company.name,
+                      ],
+                      rows: [
+                        for (final (index, label) in rows.indexed)
+                          [label, for (final column in values) column[index]],
+                      ],
+                    ),
+                    if (evidence.isNotEmpty) _reportEvidence(evidence),
+                    ...?widget.reportSections?.call(),
+                  ],
+                ),
               ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
-            '${official ? (sameBasis ? '동일 공시 재무 기준' : '공시 기준이 다르거나 미확인 · 개별 수치 표시') : '별도 재무 기준'} · ${widget.field.label}',
+            '$basisLabel · ${widget.field.label}',
+            style: const TextStyle(color: summarySecondary, fontSize: 13),
+          ),
+          Text(
+            unitLabel,
             style: const TextStyle(color: summarySecondary, fontSize: 13),
           ),
           if (basis.isNotEmpty) ...[
@@ -124,30 +369,13 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
               style: const TextStyle(color: summarySecondary),
             ),
           ],
-          if (official)
-            for (final company in widget.companies)
-              if (company.dartProfile case final profile?) ...[
-                if (periodFor(profile) case final DartFinancialPeriod reference)
-                  DartFilingLink(filing: reference.filing, lead: company.name),
-                for (final row
-                    in profile
-                        .disclosedSegments(widget.field.name)
-                        .where(
-                          (row) => row['year'] == profile.reference?.year,
-                        )) ...[
-                  Text(
-                    '${company.name} · ${dartText(row['label'])} · ${dartAmountLabel(row['amount'], row['currency'])} · '
-                    '${row['scope'] == 'CFS'
-                        ? '연결'
-                        : row['scope'] == 'OFS'
-                        ? '별도'
-                        : '범위 미확인'}'
-                    '${row['share'] is num ? ' · ${(row['share'] as num).toStringAsFixed(2)}%' : ''}',
-                  ),
-                  if (row['scopeDescription'] case final String description)
-                    Text(description),
-                ],
-              ],
+          if (official) ...[
+            const SizedBox(height: 10),
+            for (final item in evidence) ...[
+              const Divider(height: 1, color: summaryBorder),
+              item,
+            ],
+          ],
           const SizedBox(height: 8),
           LayoutBuilder(
             builder: (context, box) {
@@ -345,4 +573,21 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
       ),
     );
   }
+}
+
+PdfReportSection _reportEvidence(List<_ComparisonEvidenceRow> evidence) {
+  final sources = evidence.map((item) => item.reportSection).toList();
+  return PdfReportSection(
+    '업체별 공시 근거',
+    columns: ['업체', '공시 기준', '분야 매출과 범위'],
+    rows: [
+      for (final source in sources)
+        [
+          source.title,
+          source.paragraphs.first,
+          source.paragraphs.skip(1).join('\n'),
+        ],
+    ],
+    links: [for (final source in sources) ...source.links],
+  );
 }

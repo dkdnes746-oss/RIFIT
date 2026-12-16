@@ -60,6 +60,15 @@ class DartCompanyProfile {
   List<Json> get purposes => dartRows(data['purposes']);
   List<Json> get segments => dartRows(data['segments']);
   List<Json> get customers => dartRows(data['customers']);
+
+  String? operationEvidence(String field) {
+    final matches = operations.where((row) => row['field'] == field);
+    if (matches.any((row) => row['sourceType'] != 'company-website')) {
+      return '공시상 운영 확인';
+    }
+    return matches.isNotEmpty ? '공식 홈페이지에서 운영 확인' : null;
+  }
+
   List<DartFinancialPeriod> get years => [
     for (final row in dartRows(data['years']))
       if (row['year'] is num && ['CFS', 'OFS'].contains(row['scope']))

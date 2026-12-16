@@ -441,7 +441,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('샘플 물류 A (445.2억 원)', findRichText: true),
+        find.textContaining('샘플 물류 A (445억 원)', findRichText: true),
         findsOneWidget,
       );
       expect(
@@ -453,7 +453,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('샘플 물류 B (5.70%)', findRichText: true),
+        find.textContaining('샘플 물류 B (6%)', findRichText: true),
         findsOneWidget,
       );
       expect(find.text('유사 운영 업체 현황'), findsOneWidget);
@@ -667,7 +667,7 @@ void main() {
       expect(find.text('물류 운영 60%'), findsOneWidget);
       await tester.tap(find.byKey(ValueKey(buyerLogisticsCompany.id)));
       await tester.pumpAndSettle();
-      expect(find.text('445.2억 원 (60%)'), findsOneWidget);
+      expect(find.text('445억 원 (60%)'), findsOneWidget);
       await tester.tap(find.text('검색 결과로 돌아가기'));
       await tester.pumpAndSettle();
       expect(find.text('검색 결과 1건'), findsOneWidget);
@@ -740,7 +740,7 @@ void main() {
       _resize(tester, const Size(1280, 920));
       await _openSample(tester, '사용기업');
       expect(find.text('BPO 기업 샘플'), findsOneWidget);
-      expect(find.text('445.2억 원 (60%)'), findsOneWidget);
+      expect(find.text('445억 원 (60%)'), findsOneWidget);
       expect(find.textContaining('미확인'), findsWidgets);
       expect(find.byKey(const ValueKey('role-menu-inbox')), findsNothing);
 
@@ -936,11 +936,11 @@ void main() {
       WorkMenu.companies.path,
     );
     expect(find.text('BPO 기업 샘플'), findsOneWidget);
-    expect(find.text('296.8억 원 (40%)'), findsOneWidget);
+    expect(find.text('297억 원 (40%)'), findsOneWidget);
     expect(find.byKey(const ValueKey('role-menu-inbox')), findsNothing);
 
     final sampleCustomer = find.text('샘플리테일 · 매장 출고·반품 처리');
-    final liquidity = find.text('유동비율 · 159.40 %');
+    final liquidity = find.text('유동비율 · 159 %');
     expect(sampleCustomer, findsOneWidget);
     expect(liquidity, findsOneWidget);
 

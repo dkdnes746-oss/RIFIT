@@ -201,9 +201,7 @@ class WorkspaceController extends ChangeNotifier {
           workspace = data;
           if (isDemo && data.organization?.role == CompanyRole.buyer) {
             final storage = previewRepository?.previewStorage;
-            buyerComparison = BuyerComparisonSession(
-              sample: !isPublicPreview || storage != null,
-            );
+            buyerComparison = BuyerComparisonSession(sample: !isPublicPreview);
             buyerFavorites.useStore(
               storage == null
                   ? MemoryBuyerFavoriteStore()
@@ -218,8 +216,11 @@ class WorkspaceController extends ChangeNotifier {
                 final profiles =
                     await dartCompanies ?? const <DartCompanyProfile>[];
                 if (_session == generation) {
-                  if (storage == null) {
-                    for (final profile in profiles.take(2)) {
+                  final byId = {
+                    for (final profile in profiles) profile.id: profile,
+                  };
+                  for (final id in contactCenterComparisonProfileIds) {
+                    if (byId[id] case final profile?) {
                       session.add(ComparisonCompany.fromDart(profile));
                     }
                   }

@@ -21,6 +21,7 @@ class _CompanyTrendChart extends StatefulWidget {
     required this.kind,
     this.compact = false,
     this.immediate = false,
+    this.wholeNumbers = false,
   });
 
   final String title;
@@ -28,6 +29,7 @@ class _CompanyTrendChart extends StatefulWidget {
   final _TrendKind kind;
   final bool compact;
   final bool immediate;
+  final bool wholeNumbers;
 
   @override
   State<_CompanyTrendChart> createState() => _CompanyTrendChartState();
@@ -116,6 +118,11 @@ class _CompanyTrendChartState extends State<_CompanyTrendChart>
     final activePoint = data[active];
     final change = _yearOverYear(data, active);
     final accent = (change ?? 0) < 0 ? _declineAccent : _riseAccent;
+    final hasGroupedTicks =
+        widget.wholeNumbers &&
+        limits.ticks.any((tick) => tick.abs().round() >= 1000);
+    final tickWidth = hasGroupedTicks ? 56.0 : 30.0;
+    final chartInset = tickWidth + 6;
 
     return Container(
       decoration: widget.immediate ? null : summaryCard(),
@@ -163,7 +170,7 @@ class _CompanyTrendChartState extends State<_CompanyTrendChart>
                 for (final tick in limits.ticks) ...[
                   Positioned(
                     top: project(tick),
-                    left: 36,
+                    left: chartInset,
                     right: 0,
                     child: Divider(
                       height: 1,
@@ -176,9 +183,11 @@ class _CompanyTrendChartState extends State<_CompanyTrendChart>
                   Positioned(
                     top: project(tick) - 7,
                     left: 0,
-                    width: 30,
+                    width: tickWidth,
                     child: Text(
-                      summaryNumber(tick),
+                      widget.wholeNumbers
+                          ? summaryWholeNumber(tick)
+                          : summaryNumber(tick),
                       style: const TextStyle(
                         color: summarySecondary,
                         fontSize: 10,
@@ -189,7 +198,7 @@ class _CompanyTrendChartState extends State<_CompanyTrendChart>
                   ),
                 ],
                 Positioned.fill(
-                  left: 36,
+                  left: chartInset,
                   child: Row(
                     children: [
                       for (final (index, point) in data.indexed)
@@ -208,6 +217,7 @@ class _CompanyTrendChartState extends State<_CompanyTrendChart>
                             accent: accent,
                             selected: index == active,
                             compact: compact,
+                            wholeNumbers: widget.wholeNumbers,
                             duration: reduceMotion
                                 ? Duration.zero
                                 : const Duration(milliseconds: 175),
@@ -243,14 +253,15 @@ class _CompanyTrendChartState extends State<_CompanyTrendChart>
     return (value - baseline) / baseline.abs() * 100;
   }
 
-  static String _changeLabel(int year, double? change) {
+  String _changeLabel(int year, double? change) {
     if (change == null) return '$year년';
     final sign = change > 0
         ? '+'
         : change < 0
         ? '−'
         : '';
-    return '$year년 · $sign${change.abs().toStringAsFixed(2)}%';
+    final amount = change.abs();
+    return '$year년 · $sign${widget.wholeNumbers ? summaryWholeNumber(amount) : amount.toStringAsFixed(2)}%';
   }
 }
 
@@ -301,6 +312,7 @@ class _ChartColumn extends StatelessWidget {
     required this.accent,
     required this.selected,
     required this.compact,
+    required this.wholeNumbers,
     required this.duration,
     required this.progress,
     required this.delay,
@@ -315,6 +327,7 @@ class _ChartColumn extends StatelessWidget {
   final Color accent;
   final bool selected;
   final bool compact;
+  final bool wholeNumbers;
   final Duration duration;
   final Animation<double> progress;
   final double delay;
@@ -323,7 +336,11 @@ class _ChartColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final value = point.value;
-    final label = value == null ? '미확인' : summaryNumber(value);
+    final label = value == null
+        ? '미확인'
+        : wholeNumbers
+        ? summaryWholeNumber(value)
+        : summaryNumber(value);
     final radius = BorderRadius.circular(8);
 
     return Semantics(

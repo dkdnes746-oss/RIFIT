@@ -1,3 +1,8 @@
+final _thousandsSeparator = RegExp(r'\B(?=(?:\d{3})+(?!\d))');
+
+String summaryWholeNumber(num value) =>
+    value.round().toString().replaceAll(_thousandsSeparator, ',');
+
 class CompanyFinancialYear {
   const CompanyFinancialYear({
     required this.year,

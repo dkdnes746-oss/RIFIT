@@ -3,7 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../company_summary/buyer_company_catalog.dart';
 import '../company_summary/buyer_comparison.dart';
+import '../company_summary/contact_center_opinion.dart';
 import '../company_summary/dashboard.dart';
+import '../company_summary/data.dart' show summaryWholeNumber;
+import '../company_summary/pdf_report.dart';
 import '../data/buyer_favorites.dart';
 import '../data/dart_company_profile.dart';
 import '../data/models.dart' show WorkspaceException;
@@ -13,6 +16,7 @@ import 'buyer_companies_view.dart'
     show BuyerCompanySearchForm, buyerSearchTheme;
 import 'buyer_comparison_table.dart';
 import 'buyer_favorite_picker.dart';
+import 'contact_center_comparison_opinion.dart';
 
 const _controlColor = Color(0xFFEDF3FC);
 
@@ -234,11 +238,19 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
   List<Widget> _comparisonContent(
     List<ComparisonCompany> selection,
     RevenueField field,
-  ) => [
-    BuyerComparisonTable(companies: selection, field: field, onOpen: _open),
-    const SizedBox(height: 12),
-    _ComparisonOpinion(companies: selection, field: field),
-  ];
+  ) {
+    final opinion = _ComparisonOpinion(companies: selection, field: field);
+    return [
+      BuyerComparisonTable(
+        companies: selection,
+        field: field,
+        onOpen: _open,
+        reportSections: opinion.reportSections,
+      ),
+      const SizedBox(height: 12),
+      opinion,
+    ];
+  }
 
   Widget _selectionPanel(
     BuildContext context,
@@ -500,6 +512,11 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
     final request = session.recommendation;
     final candidates = request.candidates;
     final companies = candidates.map((match) => match.company).toList();
+    final opinion = _ComparisonOpinion(
+      companies: companies,
+      field: request.field,
+      recommendations: candidates,
+    );
     final note = switch (candidates.length) {
       2 => null,
       1 => '선택한 업무와 겹치는 수행 이력이 확인된 업체가 1곳입니다.',
@@ -550,13 +567,20 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
           companies: companies,
           field: request.field,
           onOpen: _open,
+          reportTitle: comparisonRecommendationLabel,
+          reportSections: () => [
+            PdfReportSection(
+              '추천 조건',
+              paragraphs: [
+                '업무 · ${request.tasks.isEmpty ? '미선택' : request.tasks.join(' · ')}',
+                ?note,
+              ],
+            ),
+            ...opinion.reportSections(),
+          ],
         ),
         const SizedBox(height: 12),
-        _ComparisonOpinion(
-          companies: companies,
-          field: request.field,
-          recommendations: candidates,
-        ),
+        opinion,
       ],
     ];
   }
@@ -765,17 +789,14 @@ class _ComparisonOpinion extends StatelessWidget {
   List<TextSpan> _leader(
     String label,
     List<_OpinionValue> values,
-    String unit, {
-    int? digits,
-  }) {
+    String unit,
+  ) {
     if (values.isEmpty) {
       return [TextSpan(text: '$label 비교에 필요한 동일 기준 자료가 미확인입니다. ')];
     }
     final maximum = values.first.value;
     final leading = values.takeWhile((row) => row.value == maximum).toList();
-    final number = digits == null
-        ? summaryNumber(maximum)
-        : maximum.toStringAsFixed(digits);
+    final number = summaryWholeNumber(maximum);
     return [
       TextSpan(
         text: values.length == 1
@@ -813,8 +834,66 @@ class _ComparisonOpinion extends StatelessWidget {
     return '$project · ${work.join('·')}';
   }
 
+  List<PdfReportSection> reportSections() {
+    if (hasContactCenterOpinion(companies, field)) {
+      return ContactCenterComparisonOpinion.reportSections;
+    }
+    if (companies.any((company) => company.dartProfile != null)) {
+      return [
+        PdfReportSection(
+          '종합 의견',
+          paragraphs: [
+            for (final company in companies)
+              if (company.dartProfile case final profile?)
+                '${company.name} · ${field.label} · ${profile.operationEvidence(field.name) ?? '운영 근거 미확인'}',
+            '발주 전 실제 수행 업무·운영 기간과 함께 재무의 결산기간·연결 범위·통화를 확인하세요.',
+          ],
+        ),
+      ];
+    }
+    final indicators = <TextSpan>[
+      ..._leader('전사 매출', _values((company) => company.sales), '억 원'),
+      ..._leader(
+        '${field.label} 매출액',
+        _values((company) => company.fieldSales(field)),
+        '억 원',
+      ),
+      ..._leader(
+        '전사 매출 중 ${field.label} 비중',
+        _values((company) => company.fieldShare(field)),
+        '%',
+      ),
+      ..._leader('전사 영업이익률', _values((company) => company.margin), '%'),
+    ];
+    return [
+      PdfReportSection(
+        '종합 의견',
+        paragraphs: [
+          TextSpan(children: indicators).toPlainText(),
+          for (final company in companies)
+            '${company.name} · ${_operatingStatus(company)}',
+        ],
+      ),
+      PdfReportSection(
+        recommendations.isEmpty ? '발주 전 확인' : '추천 근거와 추가 확인',
+        paragraphs: [
+          if (recommendations.isEmpty)
+            for (final company in companies)
+              '${company.name} · ${company.followUp}'
+          else
+            for (final match in recommendations)
+              '${match.company.name} · ${match.matching.join('·')} 수행 이력 · '
+                  '${match.missing.isEmpty ? match.company.followUp : '${match.missing.join('·')} 실적을 확인하세요.'}',
+        ],
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (hasContactCenterOpinion(companies, field)) {
+      return const ContactCenterComparisonOpinion();
+    }
     if (companies.any((company) => company.dartProfile != null)) {
       return Panel(
         child: Column(
@@ -825,7 +904,7 @@ class _ComparisonOpinion extends StatelessWidget {
             for (final company in companies)
               if (company.dartProfile case final profile?)
                 Text(
-                  '${company.name} · ${profile.operations.any((row) => row['field'] == field.name) ? '${field.label} 공시 운영 근거 확인' : '${field.label} 운영 근거 미확인'}',
+                  '${company.name} · ${field.label} · ${profile.operationEvidence(field.name) ?? '운영 근거 미확인'}',
                 ),
             const SizedBox(height: 6),
             if (field == RevenueField.contactCenter) ...[
@@ -877,8 +956,8 @@ class _ComparisonOpinion extends StatelessWidget {
               TextSpan(
                 text:
                     '자료가 확인된 ${sales.length}곳의 매출은 '
-                    '${summaryNumber(sales.last.value)}억 원에서 ${summaryNumber(sales.first.value)}억 원까지로, '
-                    '최고·최저 간 차이는 ${summaryNumber(_spread(sales))}억 원입니다. ',
+                    '${summaryWholeNumber(sales.last.value)}억 원에서 ${summaryWholeNumber(sales.first.value)}억 원까지로, '
+                    '최고·최저 간 차이는 ${summaryWholeNumber(_spread(sales))}억 원입니다. ',
               ),
             if (missing > 0)
               TextSpan(text: '선택한 업체 중 $missing곳은 동일 기준의 전사 매출이 미확인입니다.'),
@@ -894,18 +973,18 @@ class _ComparisonOpinion extends StatelessWidget {
                 TextSpan(
                   text:
                       '확인된 업체 간 해당 분야 매출액의 최고·최저 차이는 '
-                      '${summaryNumber(_spread(fieldSales))}억 원이고, 비중의 차이는 '
-                      '${summaryNumber(_spread(shares))}%입니다.',
+                      '${summaryWholeNumber(_spread(fieldSales))}억 원이고, 비중의 차이는 '
+                      '${summaryWholeNumber(_spread(shares))}%입니다.',
                 ),
             ],
           ]),
           const SizedBox(height: 8),
           _paragraph([
-            ..._leader('전사 영업이익률', margins, '%', digits: 2),
+            ..._leader('전사 영업이익률', margins, '%'),
             if (margins.length > 1)
               TextSpan(
                 text:
-                    '확인된 업체 간 영업이익률의 최고·최저 차이는 ${_spread(margins).toStringAsFixed(2)}%입니다. ',
+                    '확인된 업체 간 영업이익률의 최고·최저 차이는 ${summaryWholeNumber(_spread(margins))}%입니다. ',
               ),
             const TextSpan(
               text:
