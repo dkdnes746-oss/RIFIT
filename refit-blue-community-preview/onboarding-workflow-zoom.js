@@ -12,85 +12,109 @@ const demoAssets = './assets/onboarding-tour/chapters/';
 
 export function mountWorkflowZoom(hero, reducedMotion) {
   const template = document.querySelector('template[data-workflow-zoom]');
-  const dialog = template.content.firstElementChild.cloneNode(true);
-  const closeButton = dialog.querySelector('.workflow-zoom-close');
-  const title = dialog.querySelector('h2');
-  const task = dialog.querySelector('#workflow-zoom-task');
-  const roleLabel = dialog.querySelector('.workflow-zoom-role');
-  const note = dialog.querySelector('.workflow-zoom-note');
-  const link = dialog.querySelector('.workflow-zoom-link');
-  const screen = dialog.querySelector('.workflow-zoom-screen');
+  const world = hero.querySelector('.role-layout');
+  const focusView = template.content.firstElementChild.cloneNode(true);
+  const anchor = focusView.querySelector('.workflow-focus-anchor');
+  const closeButton = focusView.querySelector('.workflow-focus-back');
+  const title = focusView.querySelector('h2');
+  const task = focusView.querySelector('.workflow-focus-task');
+  const roleLabel = focusView.querySelector('.workflow-focus-role');
+  const note = focusView.querySelector('.workflow-focus-note');
+  const link = focusView.querySelector('.workflow-focus-link');
+  const screen = focusView.querySelector('.workflow-focus-screen');
   const mobileSource = screen.querySelector('source');
   const image = screen.querySelector('img');
-  document.body.append(dialog);
+  hero.append(focusView);
 
-  let origin;
-  let animation;
+  let activeMarker;
+  let returnButton;
+  let camera;
   let timer;
   let onReturn;
+  let paused = false;
   let closing = false;
 
-  function cardTransform() {
-    const card = origin.closest('li').getBoundingClientRect();
-    const frame = dialog.getBoundingClientRect();
-    const x = card.left + card.width / 2 - (frame.left + frame.width / 2);
-    const y = card.top + card.height / 2 - (frame.top + frame.height / 2);
-    const scale = Math.min(card.width / frame.width, card.height / frame.height);
+  function focusTransform() {
+    const offset = Math.min(Math.max(0, -hero.getBoundingClientRect().top),
+      Math.max(0, hero.clientHeight - focusView.offsetHeight));
+    focusView.style.setProperty('--focus-offset', `${offset}px`);
+    const previous = world.style.transform;
+    world.style.transform = 'none';
+    const { left, top } = world.getBoundingClientRect();
+    const point = activeMarker.getBoundingClientRect();
+    const target = anchor.getBoundingClientRect();
+    world.style.transform = previous;
+    const scale = innerWidth < 760 ? 2.2 : 2.65;
+    const x = target.left - left - (point.left + point.width / 2 - left) * scale;
+    const y = target.top - top - (point.top + point.height / 2 - top) * scale;
     return `translate(${x}px, ${y}px) scale(${scale})`;
   }
 
+  function moveCamera(transform, duration) {
+    const from = getComputedStyle(world).transform;
+    camera?.cancel();
+    world.style.transform = transform;
+    if (reducedMotion.matches) return Promise.resolve(true);
+    const motion = world.animate([{ transform: from }, { transform }], {
+      duration,
+      easing: 'cubic-bezier(.24, .70, .18, 1)',
+    });
+    camera = motion;
+    return motion.finished.then(() => {
+      if (camera === motion) camera = undefined;
+      return true;
+    }, () => false);
+  }
+
   function pause() {
+    paused = true;
     clearTimeout(timer);
   }
 
-  function close(continueTour) {
-    if (!dialog.open || closing) return;
+  async function close(continueTour) {
+    if (!activeMarker || closing) return;
     closing = true;
     pause();
-
-    function finish() {
-      dialog.close();
-      animation?.cancel();
-      animation = undefined;
-      dialog.removeAttribute('data-closing');
-      closing = false;
-      onReturn(continueTour);
-    }
-
-    if (reducedMotion.matches) {
-      finish();
-      return;
-    }
-    const computed = getComputedStyle(dialog);
-    const from = { transform: computed.transform, opacity: computed.opacity };
-    animation?.cancel();
-    dialog.setAttribute('data-closing', '');
-    animation = dialog.animate(
-      [from, { transform: cardTransform(), opacity: 0 }],
-      { duration: 510, easing: 'cubic-bezier(.3, .02, .35, 1)', fill: 'forwards' },
-    );
-    animation.finished.then(finish);
+    focusView.inert = true;
+    hero.dataset.mapFocus = 'leaving';
+    await moveCamera('none', 720);
+    world.style.removeProperty('transform');
+    delete hero.dataset.mapFocus;
+    focusView.hidden = true;
+    world.inert = false;
+    activeMarker = undefined;
+    closing = false;
+    if (!continueTour) returnButton?.focus({ preventScroll: true });
+    onReturn(continueTour);
   }
 
   closeButton.addEventListener('click', () => close(false));
-  dialog.addEventListener('cancel', event => {
+  focusView.addEventListener('pointerdown', pause);
+  focusView.addEventListener('focusin', pause);
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !activeMarker) return;
     event.preventDefault();
     close(false);
   });
+  window.addEventListener('resize', () => {
+    if (hero.dataset.mapFocus === 'reading') world.style.transform = focusTransform();
+  });
 
-  function open({ button, role, step, href, automatic }, done) {
-    if (dialog.open) return false;
+  function open({ button, marker, role, step, href, automatic }, done) {
+    if (activeMarker || !marker) return false;
     if (automatic) {
       const { top, bottom } = hero.getBoundingClientRect();
       if (document.hidden || top < -innerHeight / 3 || bottom < innerHeight / 2 ||
           (document.activeElement !== document.body && !hero.contains(document.activeElement))) return false;
     }
 
-    origin = button;
+    activeMarker = marker;
+    returnButton = button;
     onReturn = done;
+    paused = false;
     title.textContent = button.textContent;
     roleLabel.textContent = role === 'buyer' ? '사용기업' : '공급기업';
-    dialog.dataset.role = role;
+    focusView.dataset.role = role;
     task.textContent = step.task;
     link.hidden = !href;
     if (href) link.setAttribute('href', href);
@@ -98,7 +122,6 @@ export function mountWorkflowZoom(hero, reducedMotion) {
 
     const demo = demoScreens[step.page];
     screen.hidden = !demo;
-    dialog.toggleAttribute('data-screen', Boolean(demo));
     note.hidden = Boolean(demo) || !step.note;
     note.textContent = step.note ?? '';
     if (demo) {
@@ -107,15 +130,17 @@ export function mountWorkflowZoom(hero, reducedMotion) {
       image.alt = `${title.textContent} 리핏 체험판 화면`;
     }
 
-    dialog.showModal();
-    closeButton.focus({ preventScroll: true });
-    if (!reducedMotion.matches) {
-      animation = dialog.animate(
-        [{ transform: cardTransform(), opacity: 0.3 }, { transform: 'none', opacity: 1 }],
-        { duration: 740, easing: 'cubic-bezier(.24, .74, .19, 1)' },
-      );
-    }
-    if (automatic) timer = setTimeout(() => close(true), 5100);
+    focusView.hidden = false;
+    hero.dataset.mapFocus = 'entering';
+    world.inert = true;
+    moveCamera(focusTransform(), 900).then(arrived => {
+      if (!arrived || closing) return;
+      world.style.transform = focusTransform();
+      hero.dataset.mapFocus = 'reading';
+      focusView.inert = false;
+      if (!automatic) closeButton.focus({ preventScroll: true });
+      if (automatic && !paused) timer = setTimeout(() => close(true), 4700);
+    });
     return true;
   }
 

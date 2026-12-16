@@ -16,33 +16,34 @@
   <link rel="stylesheet" href="./style.css?v=9">
   <link rel="stylesheet" href="./role-preview.css?v=4">
   <link rel="stylesheet" href="./onboarding-company-intro-preview.css?v=close-aligned">
-  <link rel="stylesheet" href="./onboarding-workflow-preview.css?v=r-zoom">
-  <script type="module" src="./onboarding-workflow-preview.js?v=r-zoom"></script>
+  <link rel="stylesheet" href="./onboarding-workflow-preview.css?v=r-map-focus">
+  <script type="module" src="./onboarding-workflow-preview.js?v=r-map-focus"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
   <template data-workflow-zoom>
-    <dialog class="workflow-zoom" aria-labelledby="workflow-zoom-title" aria-describedby="workflow-zoom-task">
-      <div class="workflow-zoom-frame">
-        <div class="workflow-zoom-header">
-          <div>
-            <p class="workflow-zoom-role"></p>
-            <h2 id="workflow-zoom-title"></h2>
+    <section id="workflow-focus-view" class="workflow-focus" aria-labelledby="workflow-focus-title" hidden inert>
+      <div class="workflow-focus-layout">
+        <button type="button" class="workflow-focus-back"><span aria-hidden="true">↙</span> 경로 보기</button>
+        <div class="workflow-focus-copy">
+          <span class="workflow-focus-anchor" aria-hidden="true"></span>
+          <p class="workflow-focus-role"></p>
+          <h2 id="workflow-focus-title"></h2>
+          <div class="workflow-focus-description">
+            <p class="workflow-focus-task"></p>
+            <p class="workflow-focus-note" hidden></p>
+            <a class="workflow-focus-link" hidden>업무 화면 열기 <span class="arrow" aria-hidden="true"></span></a>
           </div>
-          <button type="button" class="workflow-zoom-close" autofocus><span aria-hidden="true">↙</span> 지도 보기</button>
-          <p id="workflow-zoom-task"></p>
-          <a class="workflow-zoom-link" hidden>업무 화면 열기 <span class="arrow" aria-hidden="true"></span></a>
         </div>
-        <figure class="workflow-zoom-screen" hidden>
+        <figure class="workflow-focus-screen" hidden>
+          <figcaption>리핏 체험판 요약 화면</figcaption>
           <picture>
             <source media="(max-width: 620px)">
             <img alt="">
           </picture>
-          <figcaption>리핏 체험판 · 샘플 화면</figcaption>
         </figure>
-        <p class="workflow-zoom-note" hidden></p>
       </div>
-    </dialog>
+    </section>
   </template>
   <header class="site-header">
     <div class="header-inner container">

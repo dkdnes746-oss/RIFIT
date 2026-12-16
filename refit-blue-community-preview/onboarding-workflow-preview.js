@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=1';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=2';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -514,6 +514,10 @@ function mountWorkflow() {
   function arrive(index, announce) {
     route.removeAttribute('data-moving');
     show(index, announce);
+    const marker = mapMarkers?.children[index];
+    if (zoom && marker) {
+      moveMarker({ x: marker.cx.baseVal.value, y: marker.cy.baseVal.value });
+    }
     if (compact && lightAtCard) drawCallout(index, true);
     if (legacyDetail) {
       legacyDetail.removeAttribute('data-arrival');
@@ -525,6 +529,7 @@ function mountWorkflow() {
       const destination = pages[step.page];
       const opened = zoomView.open({
         button: stageButtons[index],
+        marker,
         role,
         step,
         href: destination ? workspace(destination[1]) : undefined,
@@ -573,7 +578,7 @@ function mountWorkflow() {
   }
 
   function travel(index, announce = false) {
-    if (index === current && (!stopTemplate || lightAtCard)) {
+    if (index === current && (zoom || !stopTemplate || lightAtCard)) {
       arrive(index, announce);
       return;
     }
@@ -585,7 +590,7 @@ function mountWorkflow() {
         ? Math.min(1600, Math.max(450, Math.abs(end - start) * 3.2))
         : Math.min(960, Math.max(450, Math.abs(end - start) * 2));
       animateSegment(start, end, duration, moveLight, () => {
-        if (!stopTemplate) {
+        if (zoom || !stopTemplate) {
           arrive(index, announce);
           return;
         }
@@ -628,7 +633,7 @@ function mountWorkflow() {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = features ? featureCopy[role][index][0] : stage;
-      if (zoom) button.setAttribute('aria-haspopup', 'dialog');
+      if (zoom) button.setAttribute('aria-controls', 'workflow-focus-view');
       button.addEventListener('click', () => {
         stop();
         travel(index, true);
