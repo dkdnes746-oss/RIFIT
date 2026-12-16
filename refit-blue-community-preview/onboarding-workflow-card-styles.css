@@ -163,15 +163,15 @@
 
 :root[data-expanded-design="glass"] .workflow-hero [data-motion-view] {
   --focus-accent: #234c81;
-  --glass-surface: rgb(211 224 246 / 74%);
-  --glass-shaded: rgb(178 195 224 / 73%);
+  --glass-surface: rgb(211 225 237 / 74%);
+  --glass-shaded: rgb(177 197 215 / 73%);
   --glass-edge: rgb(243 250 255 / 64%);
   --glass-control: rgb(248 251 255 / 52%);
   --glass-paper: rgb(247 251 255 / 44%);
   --glass-halo: #dce8fb;
-  --glass-blue-light: #4162ff;
-  --glass-violet-light: #8673ff;
-  --glass-magenta-light: #e270be;
+  --glass-blue-light: #3266a5;
+  --glass-mid-light: #729dcb;
+  --glass-edge-light: #bfd3e2;
   color: #152c4b;
 }
 :root[data-expanded-design="glass"] .workflow-hero [data-motion-view][data-role="supplier"] {
@@ -179,11 +179,11 @@
 }
 :root[data-overview-background="white"][data-expanded-design="glass"] .workflow-hero [data-motion-view] {
   --glass-surface: rgb(251 253 255 / 76%);
-  --glass-shaded: rgb(232 240 255 / 65%);
+  --glass-shaded: rgb(232 241 248 / 65%);
   --glass-edge: #b7ccdf;
-  --glass-blue-light: #7da5ef;
-  --glass-violet-light: #a28ee7;
-  --glass-magenta-light: #eea4ce;
+  --glass-blue-light: #7da9d7;
+  --glass-mid-light: #a5c4e1;
+  --glass-edge-light: #dce7ee;
 }
 
 /* Colored reflections sit behind the card so the glass can soften their edges. */
@@ -195,8 +195,8 @@
   inset: 2px 0 0 auto;
   width: min(100%, 760px);
   background:
-    radial-gradient(ellipse 56% 88% at 28% 71%, transparent 38%, var(--glass-blue-light) 51%, var(--glass-violet-light) 59%, transparent 72%),
-    radial-gradient(ellipse 58% 88% at 91% 88%, transparent 37%, var(--glass-magenta-light) 51%, transparent 79%),
+    radial-gradient(ellipse 56% 88% at 28% 71%, transparent 38%, var(--glass-blue-light) 51%, var(--glass-mid-light) 59%, transparent 72%),
+    radial-gradient(ellipse 58% 88% at 91% 88%, transparent 37%, var(--glass-edge-light) 51%, transparent 79%),
     radial-gradient(ellipse 48% 32% at 65% 54%, var(--glass-blue-light), transparent 84%);
   filter: blur(15px);
   mask-image: radial-gradient(ellipse at 55% 50%, #000 38%, transparent 78%);

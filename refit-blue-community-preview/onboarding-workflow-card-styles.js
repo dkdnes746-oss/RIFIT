@@ -8,7 +8,7 @@ const replay = document.querySelector('#comparison-replay');
 const root = document.documentElement;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const previewPage = './onboarding-workflow-r-preview.html?layout=journey&visual=motion&view=recap&v=r-centered-panel';
-const stylesheet = './onboarding-workflow-card-styles.css?v=11';
+const stylesheet = './onboarding-workflow-card-styles.css?v=12';
 const glassPreview = new URLSearchParams(location.search).get('card') === 'glass'
   ? expandedButtons.find(button => button.dataset.expanded === 'glass') : null;
 let activeDesign = designButtons[0].dataset.design;
