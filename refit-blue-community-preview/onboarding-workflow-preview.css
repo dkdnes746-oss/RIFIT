@@ -492,3 +492,129 @@ body:has(.workflow-hero) .bids-layout {
   .workflow-map-return[data-visible] { transition: none; }
   .workflow-detail[data-arrival] { animation: none; }
 }
+
+.workflow-hero:has([data-layout]) .role-layout {
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: clamp(18px, 3.5svh, 32px);
+  min-height: auto;
+  padding-block: clamp(26px, 5svh, 48px) clamp(22px, 4svh, 35px);
+}
+.refit-flow[data-layout] {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
+}
+.refit-flow[data-layout] .workflow-intro { padding-top: 0; }
+.refit-flow[data-layout] .workflow-intro .company-circuit__summary {
+  max-width: none;
+  margin-block: 13px 19px;
+  font-size: clamp(13px, 1.15vw, 17px);
+}
+.refit-flow[data-layout] .workflow-support { margin-top: 6px; }
+.refit-flow[data-layout] .workflow-body { min-height: 0; gap: 8px 22px; }
+.refit-flow[data-layout] .workflow-controls { margin-top: 0; }
+.refit-flow[data-layout] .workflow-step-list > li > button {
+  font-size: 14px;
+  font-weight: 680;
+}
+.refit-flow[data-layout] .workflow-stop-detail {
+  gap: 1px;
+}
+.refit-flow[data-layout] .workflow-stop-detail .workflow-task {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.refit-flow[data-layout] .workflow-stop-detail .workflow-detail-label {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.refit-flow[data-layout] .workflow-stop-detail .workflow-note {
+  color: #a9b6d1;
+  line-height: 1.35;
+}
+.refit-flow[data-layout] .workflow-stop-detail .workflow-open {
+  min-height: 23px;
+  font-size: 11px;
+  gap: 5px;
+}
+.refit-flow[data-layout] .workflow-stop-detail .workflow-open .arrow { width: 11px; }
+
+.refit-flow[data-layout="accordion"] .workflow-step-list > li {
+  border: 1px solid var(--flow-border);
+  border-radius: 10px;
+  background: #121b2f;
+}
+.refit-flow[data-layout="accordion"] .workflow-step-list > li:has(> button[aria-current="step"]) {
+  border-color: var(--route-signal);
+  background: #1d2b43;
+}
+.refit-flow[data-layout="accordion"] .workflow-step-list > li > button {
+  width: 100%;
+  min-height: 38px;
+  padding-inline: 10px;
+  border: 0;
+  background: transparent;
+}
+.refit-flow[data-layout="accordion"] .workflow-stop-detail { padding: 0 10px 6px; }
+.refit-flow[data-layout="labels"] .workflow-stop-detail { padding-top: 4px; }
+
+@media (min-width: 960px) {
+  .refit-flow[data-layout] {
+    grid-template-columns: minmax(239px, 28.5%) minmax(0, 1fr);
+    column-gap: clamp(23px, 3.4vw, 52px);
+  }
+  .refit-flow[data-layout] .workflow-intro { container-type: inline-size; }
+  .refit-flow[data-layout] .workflow-intro h1 { font-size: clamp(34px, 12cqi, 54px); }
+
+  .refit-flow[data-layout] .workflow-body {
+    grid-template-columns: minmax(161px, 1fr) minmax(0, 2fr) minmax(161px, 1fr);
+    grid-template-rows: repeat(4, minmax(72px, auto)) auto;
+  }
+  .refit-flow[data-layout] .workflow-route {
+    align-self: center;
+    width: min(100%, 390px);
+    margin-block-start: 0;
+  }
+  .refit-flow[data-layout] .workflow-controls { grid-column: 2; }
+  .refit-flow[data-layout="labels"] .workflow-step-list > li > button { min-height: 30px; }
+
+  .refit-flow[data-layout="accordion"][data-active-role="buyer"] .workflow-step-list > :nth-child(1) { grid-area: 1 / 1; }
+  .refit-flow[data-layout="accordion"][data-active-role="buyer"] .workflow-step-list > :nth-child(2) { grid-area: 2 / 1; }
+  .refit-flow[data-layout="accordion"][data-active-role="buyer"] .workflow-step-list > :nth-child(3) { grid-area: 3 / 1; }
+  .refit-flow[data-layout="accordion"][data-active-role="buyer"] .workflow-step-list > :nth-child(4) { grid-area: 4 / 1; }
+  .refit-flow[data-layout="accordion"][data-active-role="buyer"] .workflow-step-list > :nth-child(5) { grid-area: 1 / 3; }
+  .refit-flow[data-layout="accordion"][data-active-role="buyer"] .workflow-step-list > :nth-child(6) { grid-area: 2 / 3; }
+  .refit-flow[data-layout="accordion"][data-active-role="buyer"] .workflow-step-list > :nth-child(7) { grid-area: 3 / 3; }
+}
+
+@media (max-width: 959px) {
+  .workflow-hero:has([data-layout]) .role-layout { gap: 19px; padding-block: 24px; }
+  .refit-flow[data-layout] { gap: 12px; }
+  .refit-flow[data-layout] .workflow-map-column { display: contents; }
+  .refit-flow[data-layout] .workflow-route { width: min(100%, 190px); }
+  .refit-flow[data-layout] .workflow-controls { grid-row: 3; }
+  .refit-flow[data-layout] .workflow-step-list {
+    grid-row: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 5px 8px;
+    margin-inline: 11px;
+  }
+  .refit-flow[data-layout] .workflow-step-list > li > button { min-height: 40px; padding-inline: 7px; }
+  .refit-flow[data-layout] .workflow-stop-detail { padding-inline: 7px; }
+  .refit-flow[data-layout] .workflow-stop-detail .workflow-task { font-size: 11px; }
+  .refit-flow[data-layout="labels"] .workflow-step-list > li {
+    border-color: transparent;
+    background: transparent;
+  }
+  .refit-flow[data-layout="labels"] .workflow-step-list > li > button[aria-current="step"] {
+    border-color: var(--route-signal);
+    background: #243650;
+  }
+  .refit-flow[data-layout="labels"] .workflow-step-list > li > button {
+    width: fit-content;
+    border: 1px solid transparent;
+  }
+}

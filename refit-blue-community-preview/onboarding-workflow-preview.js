@@ -187,13 +187,63 @@ const rMapStops = [
 const rStopIndices = { buyer: [0, 1, 2, 3, 4, 5, 6], supplier: [6, 7, 8, 9, 10] };
 const bentStopIndices = { buyer: [0, 1, 2, 3, 4, 5, 6], supplier: [0, 2, 3, 4, 6] };
 
+const compactCopy = {
+  buyer: [
+    ['입찰 조건을 등록해요.', '체험판 · 비공개 등록'],
+    ['운영사를 찾아 찜해요.'],
+    ['관심기업에 안내해요.', '메일 연동 확인 필요'],
+    ['제안서를 모아요.'],
+    ['실적·재무를 비교해요.', '지원업체 연동 확인 필요'],
+    ['제안을 검토해 선정해요.'],
+    ['별점과 후기를 남겨요.', '샘플 계약으로 체험'],
+  ],
+  supplier: [
+    ['마감일을 보고 찜해요.', '민간공고 · 구독 필요'],
+    ['찜한 공고로 준비해요.'],
+    ['서류를 확인·첨부해요.'],
+    ['제출본과 접수증 보관'],
+    ['지난 제출본을 열어요.'],
+  ],
+};
+
 function pressed(buttons, selected) {
   buttons.forEach(button => button.setAttribute('aria-pressed', String(button === selected)));
+}
+
+function roundedCornerPath(points, radius) {
+  const corners = points.filter((point, index) => {
+    const previous = points[index - 1];
+    return !previous || previous.x !== point.x || previous.y !== point.y;
+  });
+  const start = corners[0];
+  const end = corners.at(-1);
+  let path = `M ${start.x} ${start.y}`;
+  for (let index = 1; index < corners.length - 1; index++) {
+    const corner = corners[index];
+    const previous = corners[index - 1];
+    const next = corners[index + 1];
+    const incoming = Math.hypot(previous.x - corner.x, previous.y - corner.y);
+    const outgoing = Math.hypot(next.x - corner.x, next.y - corner.y);
+    const round = Math.min(radius, incoming / 2, outgoing / 2);
+    const approachX = corner.x + Math.sign(previous.x - corner.x) * round;
+    const approachY = corner.y + Math.sign(previous.y - corner.y) * round;
+    const departX = corner.x + Math.sign(next.x - corner.x) * round;
+    const departY = corner.y + Math.sign(next.y - corner.y) * round;
+    path += ` L ${approachX} ${approachY} Q ${corner.x} ${corner.y} ${departX} ${departY}`;
+  }
+  return `${path} L ${end.x} ${end.y}`;
 }
 
 function mountWorkflow() {
   const root = document.querySelector('[data-workflow]');
   const hasReturnPath = root.dataset.routeShape === 'r';
+  const layout = new URLSearchParams(location.search).get('layout');
+  const compact = hasReturnPath && (layout === 'accordion' || layout === 'labels');
+  const accordion = compact && layout === 'accordion';
+  if (compact) {
+    root.dataset.layout = layout;
+    root.querySelector('.company-circuit__summary').textContent = '기업 아웃소싱 입찰과 제안서를 한곳에서.';
+  }
   const mapStops = hasReturnPath ? rMapStops : bentMapStops;
   const stopIndices = hasReturnPath ? rStopIndices : bentStopIndices;
   const roleButtons = [...root.querySelectorAll('[data-side]')];
@@ -219,6 +269,7 @@ function mountWorkflow() {
   const community = root.querySelector('[data-community]');
   const consulting = root.querySelector('[data-consulting]');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const sideLayout = window.matchMedia('(min-width: 960px)');
   const readingTime = 2250;
   const openingDelay = 120;
   let role = 'buyer';
@@ -307,7 +358,7 @@ function mountWorkflow() {
     }
   }
 
-  function drawCallout(index) {
+  function drawCallout(index, parkLight = false) {
     const { left, top, width, height } = route.getBoundingClientRect();
     const button = stageButtons[index];
     const card = button.getBoundingClientRect();
@@ -318,7 +369,22 @@ function mountWorkflow() {
     const middleY = mapY(card.top + card.height / 2);
     const onSide = card.right <= left || card.left >= left + width;
     let path;
-    if (!onSide && card.top >= top + height) {
+    if (compact) {
+      const lane = button.parentElement.getBoundingClientRect();
+      const listBox = list.getBoundingClientRect();
+      const secondColumn = lane.left > (listBox.left + listBox.right) / 2;
+      const onLeft = sideLayout.matches ? card.right <= left : secondColumn;
+      const edge = mapX(onLeft ? card.right + 5 : card.left - 5);
+      const gutter = mapX(onLeft ? lane.right + 10 : lane.left - 10);
+      // Step off horizontal parts of the R before turning toward a card.
+      const placement = button.parentElement.dataset.label;
+      const exitY = placement === 'r-crown' ? y - 10 : placement === 'r-sole' ? y + 10 : y;
+      path = roundedCornerPath([
+        { x, y }, { x, y: exitY }, { x: gutter, y: exitY },
+        { x: gutter, y: middleY }, { x: edge, y: middleY },
+      ], 6 * mapSize / width);
+      if (parkLight) moveMarker({ x: edge, y: middleY });
+    } else if (!onSide && card.top >= top + height) {
       const edge = mapX(card.left - 6);
       const gutter = edge - 13;
       path = `${origin} C ${x} ${y + 26} ${gutter} 300 ${gutter} 320 V ${middleY - 10} Q ${gutter} ${middleY} ${edge} ${middleY}`;
@@ -332,7 +398,9 @@ function mountWorkflow() {
       path = `${origin} H ${gutter - side * turn} Q ${gutter} ${y} ${gutter} ${y + direction * turn} V ${middleY - direction * turn} Q ${gutter} ${middleY} ${edge} ${middleY}`;
     }
     callout.setAttribute('d', path);
-    return callout.getTotalLength();
+    const length = callout.getTotalLength();
+    if (parkLight && !compact) moveAlongCallout(length);
+    return length;
   }
 
   function moveAlongCallout(distance) {
@@ -345,22 +413,26 @@ function mountWorkflow() {
     const tabName = detail.querySelector('h3');
     const fullTitle = destination ? destination[0] : title;
     tabName.textContent = stopTemplate ? summaryTitle ?? fullTitle : fullTitle;
-    if (stopTemplate) tabName.hidden = stage.replace(/\s/g, '') === tabName.textContent.replace(/\s/g, '');
+    if (stopTemplate) tabName.hidden = compact || stage.replace(/\s/g, '') === tabName.textContent.replace(/\s/g, '');
     detail.querySelector('.workflow-detail-label').textContent = destination ? '리핏에서 여는 탭' : '기능 확인 필요';
-    detail.querySelector('.workflow-task').textContent = stopTemplate ? summary ?? task : task;
-    const activeTags = stopTemplate ? summaryTags ?? keywords.slice(0, 2) : keywords;
-    detail.querySelector('.workflow-keywords').replaceChildren(...activeTags.map(text => {
+    const [shortTask, shortNote] = compact ? compactCopy[role][index] : [];
+    detail.querySelector('.workflow-task').textContent = shortTask ?? (stopTemplate ? summary ?? task : task);
+    const activeTags = compact ? [] : stopTemplate ? summaryTags ?? keywords.slice(0, 2) : keywords;
+    const tagList = detail.querySelector('.workflow-keywords');
+    tagList.hidden = !activeTags.length;
+    tagList.replaceChildren(...activeTags.map(text => {
       const item = document.createElement('li');
       item.textContent = text;
       return item;
     }));
-    const noteText = (stopTemplate ? summaryNote ?? note : note) ?? '';
+    const noteText = (compact ? shortNote : stopTemplate ? summaryNote ?? note : note) ?? '';
     const noteElement = detail.querySelector('.workflow-note');
     noteElement.hidden = !noteText;
     noteElement.textContent = noteText;
     detail.toggleAttribute('data-pending', !destination);
     const link = detail.querySelector('.workflow-open');
     link.hidden = !destination;
+    if (compact && destination) link.firstChild.textContent = `${summaryTitle ?? fullTitle} 열기 `;
     if (destination) link.href = workspace(destination[1]);
     else link.removeAttribute('href');
   }
@@ -381,6 +453,10 @@ function mountWorkflow() {
     stageButtons.forEach((button, order) => {
       if (order === index) button.setAttribute('aria-current', 'step');
       else button.removeAttribute('aria-current');
+      if (accordion && order !== index) {
+        stageDetails[order].hidden = true;
+        button.setAttribute('aria-expanded', 'false');
+      }
       if (stopTemplate) button.toggleAttribute('data-visited', order <= lastVisited || revealed[role].has(order));
       mapMarkers?.children[order].toggleAttribute('data-current', order === index);
     });
@@ -395,7 +471,7 @@ function mountWorkflow() {
     cancelAnimationFrame(travelFrame);
     route.removeAttribute('data-moving');
     if (distances) moveLight(distances[current]);
-    if (lightAtCard) moveAlongCallout(drawCallout(current));
+    if (lightAtCard) drawCallout(current, true);
     else callout?.removeAttribute('d');
     playing = false;
     updateControl();
@@ -404,6 +480,7 @@ function mountWorkflow() {
   function arrive(index, announce) {
     route.removeAttribute('data-moving');
     show(index, announce);
+    if (compact && lightAtCard) drawCallout(index, true);
     if (legacyDetail) {
       legacyDetail.removeAttribute('data-arrival');
       requestAnimationFrame(() => legacyDetail.setAttribute('data-arrival', ''));
@@ -520,7 +597,9 @@ function mountWorkflow() {
     stageButtons = rows.map(row => row.querySelector('button'));
     if (stopTemplate) {
       stageDetails = rows.map(row => row.querySelector('.workflow-stop-detail'));
-      for (const index of revealed[role]) revealDetail(index, false);
+      if (!accordion) {
+        for (const index of revealed[role]) revealDetail(index, false);
+      }
     }
     moveLight(distances[0]);
     show(0, auto);
@@ -579,9 +658,11 @@ function mountWorkflow() {
     if (playing && event.target.closest('.workflow-detail')) stop();
   });
   if (stopTemplate) {
-    new ResizeObserver(() => {
-      if (lightAtCard && !route.hasAttribute('data-moving')) moveAlongCallout(drawCallout(current));
-    }).observe(route);
+    const routeResize = new ResizeObserver(() => {
+      if (lightAtCard && !route.hasAttribute('data-moving')) drawCallout(current, true);
+    });
+    routeResize.observe(route);
+    if (compact) routeResize.observe(panel);
   }
   reducedMotion.addEventListener('change', stop);
   document.addEventListener('visibilitychange', () => {
