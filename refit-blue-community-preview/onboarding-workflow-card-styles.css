@@ -323,11 +323,11 @@
 :root[data-overview-background="white"] .workflow-hero {
   --overview-blue: #3266a5;
   --overview-green: #21786b;
+  --hero-dots: #b9bbc0;
   color-scheme: light;
   background: #fff;
   border-color: #e3eaf2;
 }
-:root[data-overview-background="white"] .workflow-hero::before { content: none; }
 :root[data-overview-background="white"] .workflow-hero .refit-flow {
   --circuit-ink: #152b48;
   --circuit-muted: #425878;
