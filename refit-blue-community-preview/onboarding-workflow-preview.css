@@ -201,14 +201,16 @@
   min-height: 0;
   aspect-ratio: 1;
 }
-.refit-flow[data-route-shape="r"] .workflow-map :is(.workflow-map-outline, .workflow-map-line, .workflow-map-progress) {
+.refit-flow[data-route-shape="r"] .workflow-map :is(.workflow-map-outline, .workflow-map-return, .workflow-map-line, .workflow-map-progress) {
   fill: none;
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: none;
 }
-.workflow-map-outline { stroke: #627da8; }
+.workflow-map-outline,
+.workflow-map-return { stroke: #627da8; }
+.workflow-map-return:not([data-visible]) { visibility: hidden; }
 .refit-flow[data-route-shape="r"] .workflow-map-line { stroke: none; }
 .refit-flow[data-route-shape="r"] .workflow-map-progress { stroke: #b6d0ff; }
 .refit-flow[data-route-shape="r"] .workflow-light { width: 8px; height: 8px; }

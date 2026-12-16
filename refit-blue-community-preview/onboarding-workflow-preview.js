@@ -179,6 +179,7 @@ function mountWorkflow() {
   const route = root.querySelector('.workflow-route');
   const mapPath = route.querySelector('.workflow-map-line');
   const mapProgress = route.querySelector('.workflow-map-progress');
+  const mapReturn = route.querySelector('.workflow-map-return');
   const light = route.querySelector('.workflow-light');
   const list = root.querySelector('.workflow-steps');
   const detail = root.querySelector('.workflow-detail');
@@ -194,8 +195,8 @@ function mountWorkflow() {
   const community = root.querySelector('[data-community]');
   const consulting = root.querySelector('[data-consulting]');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const readingTime = hasReturnPath ? 1050 : 2250;
-  const handoffTime = 700;
+  const readingTime = 2250;
+  const openingDelay = 120;
   let role = 'buyer';
   let mode = 'open';
   let current = 0;
@@ -229,6 +230,13 @@ function mountWorkflow() {
     }
     mapPath.setAttribute('d', path);
     mapProgress.setAttribute('d', path);
+    if (mapReturn) {
+      const returnStart = rStopIndices.supplier[0];
+      const { x, y } = mapStops[returnStart];
+      const returnSegments = mapStops.slice(returnStart + 1).map(stop => stop.path);
+      mapReturn.setAttribute('d', [`M ${x} ${y}`, ...returnSegments].join(' '));
+      mapReturn.toggleAttribute('data-visible', role === 'supplier');
+    }
     routeLength = allDistances.at(-1);
     const indices = stopIndices[role];
     distances = indices.map(index => allDistances[index]);
@@ -296,7 +304,7 @@ function mountWorkflow() {
     }
     route.setAttribute('data-moving', '');
     const duration = hasReturnPath
-      ? Math.min(900, Math.max(250, Math.abs(end - start) * 1.9))
+      ? Math.min(1600, Math.max(450, Math.abs(end - start) * 3.2))
       : Math.min(960, Math.max(450, Math.abs(end - start) * 2));
     const started = performance.now();
     function frame(now) {
@@ -309,20 +317,20 @@ function mountWorkflow() {
     travelFrame = requestAnimationFrame(frame);
   }
 
-  function queueNext() {
+  function queueNext(delay = readingTime) {
     if (current >= steps.length - 1) {
       if (hasReturnPath && role === 'buyer') {
-        nextTimer = setTimeout(() => selectRole(roleButtons[1]), handoffTime);
+        nextTimer = setTimeout(() => selectRole(roleButtons[1]), readingTime);
         return;
       }
       playing = false;
       updateControl();
       return;
     }
-    nextTimer = setTimeout(() => travel(current + 1), readingTime);
+    nextTimer = setTimeout(() => travel(current + 1), delay);
   }
 
-  function render(auto = false) {
+  function render(auto = false, firstDelay = readingTime) {
     stop();
     steps = flows[role][mode];
     const stops = drawMap();
@@ -349,7 +357,7 @@ function mountWorkflow() {
     if (auto && !reducedMotion.matches) {
       playing = true;
       updateControl();
-      queueNext();
+      queueNext(firstDelay);
     }
   }
 
@@ -399,8 +407,12 @@ function mountWorkflow() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop();
   });
-  updateControl();
-  render();
+  if (hasReturnPath && document.hidden && !reducedMotion.matches) {
+    render();
+    document.addEventListener('visibilitychange', () => render(true, openingDelay), { once: true });
+  } else {
+    render(hasReturnPath, openingDelay);
+  }
 }
 
 mountWorkflow();
