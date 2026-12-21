@@ -19,7 +19,9 @@ extension BuyerCompanyLocation on Uri {
   Uri get removeCompanySelection => replace(
     queryParameters: {...queryParameters, 'search': '1'}
       ..remove('company')
-      ..remove('field'),
+      ..remove('field')
+      ..remove('operation')
+      ..remove('scale'),
   );
 }
 
@@ -56,7 +58,7 @@ class RoleCompanyDashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final query = location.queryParameters;
-    final filter = BuyerCompanyFilter.fromQuery({...query}..remove('field'));
+    final filter = BuyerCompanyFilter(name: query['name'] ?? '');
     final hasSearch = query['search'] == '1' || query.containsKey('company');
     final comparisonRoute = comparisonReturnPath(location);
     final defaultProfile = hasSearch
@@ -86,8 +88,6 @@ class RoleCompanyDashboard extends StatelessWidget {
     final searchTheme = buyerSearchTheme(context);
     RevenueField? reviewField(BuyerCompanyRecord company) =>
         RevenueField.values.asNameMap()[query['reviewField']] ??
-        filter.operation ??
-        filter.field ??
         (company.operationalFields.length == 1 ? company.operationalFields.single : null) ??
         (company.fieldRevenues.length == 1 ? company.fieldRevenues.keys.single : null);
 
@@ -159,8 +159,7 @@ class RoleCompanyDashboard extends StatelessWidget {
             appliedLocation: location,
             appliedFilter: filter,
             hasSearch: hasSearch,
-            showRevenuePosition: false,
-            showOperationFilter: true,
+            nameOnly: true,
             onSubmit: search,
           ),
         ),
@@ -236,7 +235,6 @@ class RoleCompanyDashboard extends StatelessWidget {
                         : records.values,
                   )
                   .toList(),
-              field: filter.operation,
               onSelect: select,
               onReset: () => search(const BuyerCompanyFilter()),
             ),
@@ -275,14 +273,14 @@ class BuyerCompanySearchForm extends StatefulWidget {
     required this.appliedFilter,
     required this.hasSearch,
     required this.onSubmit,
-    this.showRevenuePosition = true,
+    this.nameOnly = false,
     this.showOperationFilter = false,
   });
 
   final Uri appliedLocation;
   final BuyerCompanyFilter appliedFilter;
   final bool hasSearch;
-  final bool showRevenuePosition;
+  final bool nameOnly;
   final bool showOperationFilter;
   final ValueChanged<BuyerCompanyFilter> onSubmit;
 
@@ -323,12 +321,14 @@ class _CompanySearchFormState extends State<BuyerCompanySearchForm> {
       );
     }
     widget.onSubmit(
-      BuyerCompanyFilter(
-        name: name,
-        scale: _scale,
-        field: widget.showRevenuePosition ? _field : null,
-        operation: _operation,
-      ),
+      widget.nameOnly
+          ? BuyerCompanyFilter(name: name)
+          : BuyerCompanyFilter(
+              name: name,
+              scale: _scale,
+              field: _field,
+              operation: _operation,
+            ),
     );
   }
 
@@ -431,9 +431,11 @@ class _CompanySearchFormState extends State<BuyerCompanySearchForm> {
               const gap = 12.0;
               final filters = [
                 (nameInput, 11),
-                (scaleFilter, 12),
-                if (widget.showRevenuePosition) (fieldFilter, 9),
-                if (widget.showOperationFilter) (operationFilter, 9),
+                if (!widget.nameOnly) ...[
+                  (scaleFilter, 12),
+                  (fieldFilter, 9),
+                  if (widget.showOperationFilter) (operationFilter, 9),
+                ],
               ];
               if (constraints.maxWidth >= 640) {
                 return Row(
@@ -467,21 +469,17 @@ class _CompanySearchFormState extends State<BuyerCompanySearchForm> {
 class _CompanyResults extends StatelessWidget {
   const _CompanyResults({
     required this.companies,
-    required this.field,
     required this.onSelect,
     required this.onReset,
   });
 
   final List<BuyerCompanyRecord> companies;
-  final RevenueField? field;
   final ValueChanged<BuyerCompanyRecord> onSelect;
   final VoidCallback onReset;
 
   String _share(BuyerCompanyRecord company) {
-    final selected = field;
-    final fields = selected == null ? company.fieldRevenues.keys : [selected];
     final verified = [
-      for (final field in fields)
+      for (final field in company.fieldRevenues.keys)
         if (company.revenueShare(field) case final share?)
           '${field.label} ${summaryWholeNumber(share)}%',
     ];
