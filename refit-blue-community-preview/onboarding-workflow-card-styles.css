@@ -280,6 +280,31 @@
   stroke-width: clamp(2px, .24vw, 3.5px);
   vector-effect: non-scaling-stroke;
 }
+:root[data-onboarding-draft][data-overview-background="navy"] .workflow-journey-path > [data-role="buyer"] {
+  --overview-route-ink: #728ebd;
+  --overview-route-highlight: #adc6f2;
+}
+:root[data-onboarding-draft][data-overview-background="navy"] .workflow-journey-path > [data-role="supplier"] {
+  --overview-route-ink: #559e91;
+  --overview-route-highlight: #78cdbd;
+}
+:root[data-onboarding-draft][data-overview-background="navy"] .workflow-journey-path > path {
+  stroke: var(--overview-route-ink);
+}
+:root[data-onboarding-draft][data-overview-background="navy"] .workflow-journey-path > [data-progress] {
+  stroke: var(--overview-route-highlight);
+}
+:root[data-onboarding-draft] .workflow-hero[data-map-focus] :is(.workflow-map, .workflow-journey-background) {
+  mask-image: none;
+  transition: none;
+}
+:root[data-onboarding-draft] .workflow-hero[data-map-focus] .workflow-journey-background .workflow-journey-path > path { opacity: 1; }
+:root[data-onboarding-draft] .workflow-hero:is([data-map-focus="entering"], [data-map-focus="reading"]) .workflow-journey-background .workflow-journey-path { opacity: .42; }
+:root[data-onboarding-draft] .workflow-hero:not([data-map-focus], [data-map-tracking]) :is(.workflow-journey-backdrop, .workflow-journey-viewport .workflow-map) { transition: none; }
+:root[data-onboarding-draft] .workflow-hero[data-map-focus="leaving"] .workflow-journey-viewport [data-motion-view] .workflow-focus-layout {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 
 .workflow-motion-bookmark::after {
   inline-size: .8em;
@@ -390,16 +415,7 @@
   :root[data-onboarding-draft] .workflow-hero .workflow-light { transition: opacity 180ms ease; }
   :root[data-onboarding-draft] .workflow-hero[data-map-switching] .workflow-light { opacity: 0; }
   :root[data-onboarding-draft] .workflow-hero[data-map-returning] .workflow-journey-lens { mask-image: none; }
-  :root[data-onboarding-draft] .workflow-hero[data-map-returning] > .workflow-journey-backdrop {
-    opacity: 0;
-    transition: opacity 620ms ease 140ms;
-  }
-  :root[data-onboarding-draft] .workflow-hero[data-map-returning] .workflow-journey-viewport .workflow-map {
-    mask-image: none;
-    opacity: 1;
-    transition: opacity 620ms ease 140ms;
-  }
-  :root[data-onboarding-draft] .workflow-hero[data-map-returning] .workflow-map :is(path, .workflow-map-stops circle) { opacity: 1; }
+  :root[data-onboarding-draft] .workflow-hero .workflow-journey-background .workflow-journey-path { transition: opacity 360ms ease; }
   :root[data-onboarding-draft] .workflow-hero[data-map-returning] .workflow-step-list > li {
     opacity: 1;
     scale: 1;

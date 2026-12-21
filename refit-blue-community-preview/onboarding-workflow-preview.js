@@ -388,6 +388,7 @@ export function mountWorkflow() {
   const readingTime = zoom ? 1050 : 2250;
   const openingDelay = motion ? 780 : zoom ? 1050 : 120;
   const draftOverviewDuration = 5000;
+  const draftScrollOverviewDuration = 2500;
   const journeyVisibilityThreshold = .35;
   let role = 'buyer';
   let mode = 'open';
@@ -408,6 +409,7 @@ export function mountWorkflow() {
   let draftPlaybackPaused = false;
   let draftRestartPending = false;
   let draftHasArrived = false;
+  let draftScrollRestart = false;
   let draftRoleRequest = 0;
   let draftTourRole;
 
@@ -675,7 +677,10 @@ export function mountWorkflow() {
   }
 
   function arrive(index, announce, roleButton) {
-    if (onboardingDraft) draftHasArrived = true;
+    if (onboardingDraft) {
+      draftHasArrived = true;
+      draftScrollRestart = false;
+    }
     route.removeAttribute('data-moving');
     show(index, announce);
     const marker = mapMarkers?.children[index];
@@ -949,7 +954,8 @@ export function mountWorkflow() {
             return;
           }
         }
-        render(true, continueCurrent ? openingDelay : draftOverviewDuration);
+        const overviewDuration = draftScrollRestart ? draftScrollOverviewDuration : draftOverviewDuration;
+        render(true, continueCurrent ? openingDelay : overviewDuration);
       });
     }, delay);
   }
@@ -1005,6 +1011,7 @@ export function mountWorkflow() {
       ++draftRoleRequest;
       zoomView.resetOverview();
       render();
+      draftScrollRestart = true;
       resumeDraftTour();
     }, { threshold: journeyVisibilityThreshold });
     visibility.observe(cameraRegion);
