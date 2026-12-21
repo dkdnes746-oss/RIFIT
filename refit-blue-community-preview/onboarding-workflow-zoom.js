@@ -270,7 +270,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
 
   function open({ button, marker, role, step, href, automatic, keepFocus }, done) {
     if (activeMarker || !marker) return false;
-    if (automatic) {
+    if (automatic && !keepFocus) {
       const { top, bottom } = hero.getBoundingClientRect();
       if (document.hidden || (!cameraRegion && (top < -innerHeight / 3 || bottom < innerHeight / 2)) ||
           (document.activeElement !== document.body && !hero.contains(document.activeElement))) return false;

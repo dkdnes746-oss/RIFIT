@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-role-switch';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-role-tour';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -390,7 +390,13 @@ export function mountWorkflow() {
   let startObserver;
   let draftPlaybackPaused = false;
   let draftRestartPending = false;
+  let draftHasArrived = false;
   let draftRoleRequest = 0;
+  let draftTourRole;
+
+  function nextTourStep(after = -1) {
+    return steps.findIndex((step, index) => index > after && (!draftTourRole || step.role === draftTourRole));
+  }
 
   function workspace(path, stepRole = role) {
     const account = stepRole === 'supplier' ? 'vendor' : 'buyer';
@@ -650,6 +656,7 @@ export function mountWorkflow() {
   }
 
   function arrive(index, announce, roleButton) {
+    if (onboardingDraft) draftHasArrived = true;
     route.removeAttribute('data-moving');
     show(index, announce);
     const marker = mapMarkers?.children[index];
@@ -665,6 +672,7 @@ export function mountWorkflow() {
     if (zoomView && (announce || automaticZoom)) {
       const step = steps[index];
       const destination = pages[step.page];
+      const roleRequest = draftRoleRequest;
       const opened = zoomView.open({
         button: roleButton ?? stageButtons[index],
         marker,
@@ -674,6 +682,7 @@ export function mountWorkflow() {
         automatic: automaticZoom,
         keepFocus: Boolean(roleButton),
       }, continueTour => {
+        if (roleRequest !== draftRoleRequest) return;
         if (continueTour && playing) queueNext(motion ? 420 : 550);
         else {
           stop();
@@ -750,7 +759,8 @@ export function mountWorkflow() {
   }
 
   function queueNext(delay = readingTime) {
-    if (current >= steps.length - 1) {
+    const next = nextTourStep(current);
+    if (next === -1) {
       if (journey) {
         zoomView?.resetTracking(true);
         if (motion) root.setAttribute('data-journey-recap', '');
@@ -767,12 +777,13 @@ export function mountWorkflow() {
       updateControl();
       return;
     }
-    nextTimer = setTimeout(() => travel(current + 1), delay);
+    nextTimer = setTimeout(() => travel(next), delay);
   }
 
   function render(auto = false, firstDelay = readingTime) {
     stop();
     root.toggleAttribute('data-journey-recap', onboardingDraft);
+    draftHasArrived = false;
     lastVisited = 0;
     lightAtCard = false;
     callout?.removeAttribute('d');
@@ -835,12 +846,13 @@ export function mountWorkflow() {
         for (const index of revealed[role]) revealDetail(index, false);
       }
     }
-    moveLight(distances[0]);
-    show(0, auto);
+    const first = nextTourStep();
+    moveLight(distances[first]);
+    show(first, auto);
     if (auto && !reducedMotion.matches) {
       playing = true;
       updateControl();
-      if (stopTemplate) nextTimer = setTimeout(() => travel(0), firstDelay);
+      if (stopTemplate) nextTimer = setTimeout(() => travel(first), firstDelay);
       else queueNext(firstDelay);
     }
   }
@@ -855,15 +867,16 @@ export function mountWorkflow() {
 
   async function showDraftRole(button) {
     const request = ++draftRoleRequest;
-    const index = steps.findIndex(step => step.role === button.dataset.side);
-    draftPlaybackPaused = true;
+    draftTourRole = button.dataset.side;
+    const index = nextTourStep();
+    draftPlaybackPaused = false;
     stop();
     syncRoleTabs(button);
     await zoomView.dismiss();
     if (request !== draftRoleRequest) return;
+    playing = !draftPlaybackPaused && !reducedMotion.matches;
     moveLight(distances[index]);
     arrive(index, true, button);
-    if (!draftPlaybackPaused) resumeDraftTour(0, true);
   }
 
   function selectRole(button) {
@@ -911,7 +924,7 @@ export function mountWorkflow() {
         if (continueCurrent) {
           playing = true;
           if (zoomView.resume()) return;
-          if (current > 0) {
+          if (draftHasArrived) {
             queueNext(420);
             return;
           }
