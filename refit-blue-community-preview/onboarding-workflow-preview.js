@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=14';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-role-switch';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -294,6 +294,7 @@ export function mountWorkflow() {
   const journey = compact && layout === 'journey';
   const zoom = compact && (layout === 'zoom' || journey);
   const features = compact && (layout === 'features' || zoom);
+  const roleTabList = root.querySelector('[role="tablist"]');
   if (compact) {
     root.dataset.layout = layout;
     root.toggleAttribute('data-feature-cards', features);
@@ -302,7 +303,7 @@ export function mountWorkflow() {
       : '기업 아웃소싱 입찰과 제안서를 한곳에서.';
     if (journey) {
       root.querySelector('.workflow-case').hidden = false;
-      root.querySelector('[role="tablist"]').hidden = true;
+      roleTabList.hidden = !onboardingDraft;
       root.querySelector('.workflow-controls')?.remove();
       root.querySelector('.company-circuit__summary').textContent = '하나의 공고가 제안서 제출과 업체 선정까지 이어지는 과정을 살펴보세요.';
     }
@@ -348,9 +349,11 @@ export function mountWorkflow() {
     cameraRegion.append(lens);
     lens.append(world);
     world.append(body);
-    panel.removeAttribute('role');
-    panel.removeAttribute('aria-labelledby');
-    panel.setAttribute('aria-label', '물류센터 운영 아웃소싱 입찰 여정');
+    if (!onboardingDraft) {
+      panel.removeAttribute('role');
+      panel.removeAttribute('aria-labelledby');
+      panel.setAttribute('aria-label', '물류센터 운영 아웃소싱 입찰 여정');
+    }
     const backdrop = document.createElement('div');
     backdrop.className = 'workflow-journey-backdrop';
     backgroundMap = document.createElementNS(svgNamespace, 'svg');
@@ -387,6 +390,7 @@ export function mountWorkflow() {
   let startObserver;
   let draftPlaybackPaused = false;
   let draftRestartPending = false;
+  let draftRoleRequest = 0;
 
   function workspace(path, stepRole = role) {
     const account = stepRole === 'supplier' ? 'vendor' : 'buyer';
@@ -397,7 +401,10 @@ export function mountWorkflow() {
     if (!play) return;
     if (onboardingDraft) {
       play.hidden = reducedMotion.matches;
-      play.textContent = draftPlaybackPaused ? '자동 재생' : '일시정지';
+      const label = draftPlaybackPaused ? '자동 재생' : '일시정지';
+      play.toggleAttribute('data-paused', draftPlaybackPaused);
+      play.setAttribute('aria-label', label);
+      play.title = label;
       return;
     }
     play.textContent = reducedMotion.matches ? '다음 단계' : playing ? '흐름 멈추기' : '처음부터 보기';
@@ -604,6 +611,7 @@ export function mountWorkflow() {
     lastVisited = Math.max(lastVisited, index);
     const step = steps[index];
     if (journey) root.dataset.activeRole = step.role;
+    if (onboardingDraft) syncRoleTabs(roleButtons[step.role === 'buyer' ? 0 : 1]);
     stageButtons.forEach((button, order) => {
       if (order === index) button.setAttribute('aria-current', 'step');
       else button.removeAttribute('aria-current');
@@ -641,7 +649,7 @@ export function mountWorkflow() {
     updateControl();
   }
 
-  function arrive(index, announce) {
+  function arrive(index, announce, roleButton) {
     route.removeAttribute('data-moving');
     show(index, announce);
     const marker = mapMarkers?.children[index];
@@ -658,12 +666,13 @@ export function mountWorkflow() {
       const step = steps[index];
       const destination = pages[step.page];
       const opened = zoomView.open({
-        button: stageButtons[index],
+        button: roleButton ?? stageButtons[index],
         marker,
         role: step.role ?? role,
         step,
         href: destination ? workspace(destination[1], step.role) : undefined,
         automatic: automaticZoom,
+        keepFocus: Boolean(roleButton),
       }, continueTour => {
         if (continueTour && playing) queueNext(motion ? 420 : 550);
         else {
@@ -836,23 +845,41 @@ export function mountWorkflow() {
     }
   }
 
-  function selectRole(button) {
-    role = button.dataset.side;
+  function syncRoleTabs(button) {
     roleButtons.forEach(item => {
       item.tabIndex = item === button ? 0 : -1;
       item.setAttribute('aria-selected', String(item === button));
     });
     panel.setAttribute('aria-labelledby', button.id);
+  }
+
+  async function showDraftRole(button) {
+    const request = ++draftRoleRequest;
+    const index = steps.findIndex(step => step.role === button.dataset.side);
+    draftPlaybackPaused = true;
+    stop();
+    syncRoleTabs(button);
+    await zoomView.dismiss();
+    if (request !== draftRoleRequest) return;
+    moveLight(distances[index]);
+    arrive(index, true, button);
+    if (!draftPlaybackPaused) resumeDraftTour(0, true);
+  }
+
+  function selectRole(button) {
+    if (onboardingDraft) return showDraftRole(button);
+    role = button.dataset.side;
+    syncRoleTabs(button);
     community.href = workspace(role === 'buyer' ? '/work/buyer/buyerCommunity' : '/work/vendor/vendorCommunity');
     consulting.hidden = role === 'supplier';
     render(true);
   }
 
   roleButtons.forEach(button => button.addEventListener('click', () => selectRole(button)));
-  root.querySelector('[role="tablist"]').addEventListener('keydown', event => {
+  roleTabList.addEventListener('keydown', event => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
-    const index = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : role === 'buyer' ? 1 : 0;
+    const index = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : event.target === roleButtons[0] ? 1 : 0;
     roleButtons[index].focus();
     selectRole(roleButtons[index]);
   });

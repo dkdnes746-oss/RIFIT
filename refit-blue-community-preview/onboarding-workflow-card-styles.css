@@ -102,49 +102,65 @@
   }
 }
 
-.workflow-case-roles:has(> .workflow-role-link) {
+.workflow-draft-controls {
+  display: flex;
   align-items: center;
-  column-gap: 6px;
+  gap: 8px;
 }
-.workflow-case-roles :is(.workflow-role-link, .workflow-draft-playback) {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+.workflow-draft-controls .company-circuit__tabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-inline-size: 0;
+  inline-size: min(100%, 252px);
+}
+.workflow-draft-controls .company-circuit__tabs button {
   min-block-size: 44px;
-  padding-inline: 9px;
-  border: 1px solid var(--role-control-border, #506a90);
-  border-radius: 8px;
-  background: var(--role-control-surface, #18243a);
-  color: var(--role-control-text, #eaf2ff);
-  font-size: 12px;
-  font-weight: 700;
-  text-decoration: none;
+  padding-inline: 4px;
+  font-size: 13px;
   white-space: nowrap;
 }
-.workflow-case-roles :is(.workflow-role-link, .workflow-draft-playback):hover {
-  border-color: var(--role-control-hover, #9bb6df);
+.workflow-draft-playback {
+  display: grid;
+  flex: 0 0 44px;
+  place-items: center;
+  block-size: 44px;
+  padding: 0;
+  border: 1px solid var(--circuit-rule);
+  border-radius: 9px;
+  background: var(--playback-surface, #19243a);
+  color: var(--circuit-blue);
 }
-.workflow-case-roles :is(.workflow-role-link, .workflow-draft-playback):focus-visible {
-  outline: 2px solid var(--role-control-hover, #9bb6df);
-  outline-offset: 2px;
-}
-.workflow-role-link::before {
+.workflow-draft-playback:hover { border-color: currentColor; }
+.workflow-draft-playback::before {
   content: "";
-  inline-size: 7px;
-  block-size: 7px;
-  border-radius: 50%;
-  background: var(--role-buyer-dot, #b6d0ff);
+  inline-size: 10px;
+  block-size: 12px;
+  border-inline: 3px solid currentColor;
+  border-radius: 1px;
 }
-.workflow-role-link[data-role="supplier"]::before {
-  background: var(--role-supplier-dot, #81e8d1);
+.workflow-draft-playback[data-paused]::before {
+  inline-size: 0;
+  block-size: 0;
+  border: 6px solid transparent;
+  border-inline-width: 10px 0;
+  border-inline-start-color: currentColor;
+  border-radius: 0;
+  translate: 1px 0;
 }
-:root[data-overview-background="white"] .workflow-case-roles {
-  --role-control-surface: #f5f8fc;
-  --role-control-border: #9badc6;
-  --role-control-text: #193b66;
-  --role-control-hover: #3266a5;
-  --role-buyer-dot: var(--overview-blue);
-  --role-supplier-dot: var(--overview-green);
+:root[data-overview-background="white"] .workflow-draft-controls {
+  --circuit-rule: #aebdce;
+  --circuit-blue: #234f87;
+  --circuit-mint: #176451;
+  --playback-surface: rgb(255 255 255 / 74%);
+}
+:root[data-overview-background="white"] .workflow-draft-controls .company-circuit__tabs::before {
+  background: #e7eef8;
+}
+:root[data-overview-background="white"] .workflow-draft-controls .company-circuit__tabs:has(#circuit-supplier-tab[aria-selected="true"])::before {
+  background: #e1f2ee;
+}
+@media (prefers-reduced-motion: reduce) {
+  .workflow-draft-controls .company-circuit__tabs::before,
+  .workflow-draft-controls .company-circuit__tabs button { transition: none; }
 }
 
 :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > li {
@@ -198,10 +214,6 @@
   translate: clamp(-30px, -2.1vw, -8px) 0;
 }
 @media (min-width: 960px) {
-  .workflow-case-roles :is(.workflow-role-link, .workflow-draft-playback) {
-    min-block-size: 28px;
-    margin-block: -7px;
-  }
   :root[data-glass-gradient="center"] .workflow-hero .role-preview-actions .actions {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -270,6 +282,28 @@
 :root:is([data-frame-background], [data-onboarding-draft])[data-glass-gradient="center"] .workflow-hero [data-motion-view] :is(.workflow-focus-back, .workflow-focus-link):focus-visible {
   outline: none;
   text-decoration-thickness: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-onboarding-draft] .workflow-journey-viewport [data-motion-view] .workflow-focus-layout {
+    translate: 0 10px;
+    scale: .985;
+    transform-origin: 25% 55%;
+    transition: opacity 260ms ease, translate 320ms cubic-bezier(.22, .75, .25, 1), scale 320ms cubic-bezier(.22, .75, .25, 1);
+  }
+  :root[data-onboarding-draft] .workflow-hero:is([data-map-focus="entering"], [data-map-focus="reading"]) [data-motion-view] .workflow-focus-layout {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    transition-delay: 120ms;
+  }
+  @starting-style {
+    :root[data-onboarding-draft] .workflow-hero[data-map-focus="entering"] [data-motion-view] .workflow-focus-layout {
+      opacity: 0;
+      translate: 0 14px;
+      scale: .975;
+    }
+  }
 }
 
 @media (max-width: 959px) {
