@@ -81,7 +81,7 @@
 
 /* The working onboarding uses the selected route with more compact stage cards. */
 :root[data-onboarding-draft] {
-  --focus-card-fade: 280ms;
+  --focus-card-fold-duration: 320ms;
   --workflow-route-stroke: clamp(2.5px, .22vw, 3px);
   --overview-card-height: 68px;
   --overview-card-height-wide: 70px;
@@ -459,19 +459,16 @@
   :root[data-onboarding-draft] .workflow-hero[data-map-returning] .workflow-step-list > li {
     opacity: 1;
     scale: 1;
-    transition: opacity 250ms ease-out calc(790ms + var(--focus-card-fade));
+    transition: opacity 250ms ease-out calc(790ms + var(--focus-card-fold-duration));
   }
   :root[data-onboarding-draft] .workflow-journey-viewport [data-motion-view] .workflow-focus-layout {
-    transition: opacity var(--focus-card-fade) ease;
+    transition: none;
   }
   :root[data-onboarding-draft] .workflow-journey-viewport [data-motion-view] .workflow-motion-canvas {
     translate: 0 8px;
     transition: translate 320ms cubic-bezier(.22, .75, .25, 1);
   }
   :root[data-onboarding-draft] .workflow-hero[data-map-focus="reading"] [data-motion-view] .workflow-focus-layout {
-    opacity: 1;
-  }
-  :root[data-onboarding-draft] .workflow-hero[data-map-focus="entering"] [data-card-revealed] .workflow-focus-layout {
     opacity: 1;
   }
   :root[data-onboarding-draft] .workflow-hero[data-map-focus="reading"] .workflow-motion-canvas {

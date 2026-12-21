@@ -17,6 +17,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   const viewport = cameraRegion ?? hero;
   const world = cameraRegion?.querySelector('.workflow-journey-world') ?? hero.querySelector('.role-layout');
   const map = world.querySelector('.workflow-map');
+  const light = world.querySelector('.workflow-light');
   const backgroundMap = hero.querySelector('.workflow-journey-background');
   const sideBySide = matchMedia('(min-width: 760px)');
   const focusView = template.content.firstElementChild.cloneNode(true);
@@ -47,7 +48,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   let returnButton;
   let cameras = [];
   let timer;
-  let cardRevealTimer;
+  let cardMotion;
   let onReturn;
   let paused = false;
   let automaticCard = false;
@@ -217,6 +218,36 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     }, () => false);
   }
 
+  function stopCardMotion() {
+    cardMotion?.cancel();
+    cardMotion = undefined;
+  }
+
+  function animateCard(opening) {
+    if (!onboardingDraft || !useMotion || reducedMotion.matches) return;
+    const style = getComputedStyle(focusLayout);
+    const current = { transform: style.transform, opacity: style.opacity };
+    const duration = opening ? 370 : parseFloat(style.getPropertyValue('--focus-card-fold-duration'));
+    stopCardMotion();
+    if (!opening && Number(current.opacity) === 0) return;
+
+    const card = focusLayout.getBoundingClientRect();
+    const dot = light.getBoundingClientRect();
+    const transformOrigin = `${(dot.left + dot.right) / 2 - card.left}px ${(dot.top + dot.bottom) / 2 - card.top}px`;
+    const folded = { transform: 'scale(.025)', opacity: 0 };
+    const expanded = { transform: 'scale(1)', opacity: 1 };
+    const frames = opening ? [folded, expanded] : [current, folded];
+    const animation = focusLayout.animate(frames.map(frame => ({ ...frame, transformOrigin })), {
+      duration,
+      easing: opening ? 'cubic-bezier(.2, .65, .22, 1)' : 'cubic-bezier(.42, 0, .58, 1)',
+      fill: 'both',
+    });
+    cardMotion = animation;
+    return animation.finished.catch(() => undefined).then(() => {
+      if (cardMotion === animation) stopCardMotion();
+    });
+  }
+
   function pause() {
     paused = true;
     clearTimeout(timer);
@@ -264,8 +295,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   }
 
   function clearFocus() {
-    clearTimeout(cardRevealTimer);
-    focusView.removeAttribute('data-card-revealed');
+    stopCardMotion();
     hero.removeAttribute('data-map-focus');
     hero.removeAttribute('data-map-returning');
     hero.removeAttribute('data-map-switching');
@@ -286,28 +316,23 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
 
   async function finishClose(continueTour) {
     pause();
-    clearTimeout(cardRevealTimer);
     focusView.inert = true;
     const returning = lastCard && !hero.hasAttribute('data-map-switching') && !reducedMotion.matches;
-    const cardStyle = getComputedStyle(focusLayout);
-    const fadeDelay = onboardingDraft && (returning || Number(cardStyle.opacity) > 0)
-      ? parseFloat(cardStyle.getPropertyValue('--focus-card-fade'))
-      : 0;
+    const marker = activeMarker;
+    const fold = animateCard(false);
     hero.dataset.mapFocus = 'leaving';
     hero.toggleAttribute('data-map-returning', returning);
+    await fold;
+    if (activeMarker !== marker) return;
+
     const resumeTracking = continueTour && !returning && !reducedMotion.matches;
     const returnDuration = returning ? 1060 : useMotion ? 600 : 720;
     const easing = onboardingDraft ? 'cubic-bezier(.25, .26, .06, 1)' : undefined;
-    const marker = activeMarker;
     if (resumeTracking) {
-      if (onboardingDraft) {
-        // Fade the card while the route stays in place for the next stage.
-        const fade = focusLayout.getAnimations().find(animation => animation.transitionProperty === 'opacity');
-        await fade?.finished.catch(() => undefined);
-      } else {
+      if (!onboardingDraft) {
         const view = measure();
         const transform = transformAround(localPoint(marker, view), travelTarget(view), travelScale);
-        const finished = await moveCamera(transform, returnDuration, easing, fadeDelay);
+        const finished = await moveCamera(transform, returnDuration, easing);
         if (!finished) return;
       }
       if (activeMarker !== marker) return;
@@ -315,7 +340,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     }
     const switching = hero.hasAttribute('data-map-switching');
     if (!resumeTracking || switching) {
-      const finished = await moveCamera('none', switching && useMotion ? 440 : returnDuration, easing, resumeTracking ? 0 : fadeDelay);
+      const finished = await moveCamera('none', switching && useMotion ? 440 : returnDuration, easing);
       if (!finished || activeMarker !== marker) return;
       setCameraTransform('');
       hero.removeAttribute('data-map-tracking');
@@ -417,16 +442,12 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
       plane.style.setProperty('--map-spot-y', `${100 * marker.cy.baseVal.value / viewBox.baseVal.height}%`);
     }
     world.inert = true;
-    const focusDuration = useMotion ? 760 : 900;
-    const camera = moveCamera(focusTransform(), focusDuration);
-    if (onboardingDraft && !reducedMotion.matches) {
-      // Reveal the card near the end of the slide once the route has cleared its edge.
-      cardRevealTimer = setTimeout(() => focusView.setAttribute('data-card-revealed', ''), focusDuration - 170);
-    }
-    camera.then(arrived => {
+    moveCamera(focusTransform(), useMotion ? 760 : 900).then(async arrived => {
       if (!arrived || closing) return;
       setCameraTransform(focusTransform());
       hero.dataset.mapFocus = 'reading';
+      await animateCard(true);
+      if (closing || activeMarker !== marker) return;
       focusView.inert = false;
       if (!automatic && !keepFocus) closeButton.focus({ preventScroll: true });
       if (automaticCard && !paused) scheduleAutoClose();
