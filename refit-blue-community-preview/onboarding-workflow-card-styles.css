@@ -70,6 +70,7 @@
   position: relative;
   isolation: isolate;
   font-size: 13px;
+  transition: translate 160ms ease;
 }
 :root[data-onboarding-draft][data-overview-background="white"] .site-header nav {
   --menu-surface: rgb(255 255 255 / 86%);
@@ -88,7 +89,11 @@
   pointer-events: none;
   transition: opacity 160ms ease;
 }
+:root[data-onboarding-draft] .site-header[data-menu-scrolled] nav { translate: 0 8px; }
 :root[data-onboarding-draft] .site-header[data-menu-scrolled] nav::before { opacity: 1; }
+:root[data-onboarding-draft] .site-header[data-menu-scrolled] .header-inner > :is(.brand, .header-actions) {
+  visibility: hidden;
+}
 :root[data-onboarding-draft] .site-header nav a,
 :root[data-onboarding-draft] .site-header :is(.brand, .header-actions a) {
   min-block-size: 40px;
