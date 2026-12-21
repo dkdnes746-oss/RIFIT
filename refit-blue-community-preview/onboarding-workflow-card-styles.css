@@ -172,6 +172,11 @@
   :root[data-frame-background] .workflow-hero [data-motion-view] .workflow-focus-layout {
     inset-block-start: clamp(-28px, -3.5svh, -16px);
   }
+  :root[data-glass-gradient="center"] .workflow-hero :is(
+    .workflow-intro, [data-motion-view] .workflow-focus-layout
+  ) {
+    translate: 0 clamp(-24px, -2.8svh, -14px);
+  }
 }
 
 :root[data-glass-gradient="reverse"] { --glass-gradient-angle: 325deg; }
@@ -198,11 +203,11 @@
 }
 :root[data-glass-gradient="center"][data-expanded-design="glass"] .workflow-hero [data-motion-view] .workflow-focus-layout {
   background: radial-gradient(ellipse at center,
-    rgb(102 146 205 / 42%), rgb(41 73 124 / 34%) 49%, rgb(12 28 56 / 22%) 92%);
+    rgb(102 146 205 / 42%) 24%, rgb(41 73 124 / 34%) 49%, rgb(12 28 56 / 22%) 92%);
 }
 :root[data-glass-gradient="center"][data-overview-background="white"][data-expanded-design="glass"] .workflow-hero [data-motion-view] .workflow-focus-layout {
   background: radial-gradient(ellipse at center,
-    rgb(36 61 103 / 79%), rgb(8 24 49 / 69%) 92%);
+    rgb(36 61 103 / 79%) 16%, rgb(8 24 49 / 69%) 92%);
 }
 :root[data-expanded-design="glass"] .workflow-hero [data-motion-view] :is(
   .workflow-focus-role, .workflow-motion-status strong
