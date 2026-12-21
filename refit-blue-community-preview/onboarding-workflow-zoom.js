@@ -18,7 +18,6 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   const map = world.querySelector('.workflow-map');
   const backgroundMap = hero.querySelector('.workflow-journey-background');
   const focusView = template.content.firstElementChild.cloneNode(true);
-  const focusLayout = focusView.querySelector('.workflow-focus-layout');
   const anchor = focusView.querySelector('.workflow-focus-anchor');
   const closeButton = focusView.querySelector('.workflow-focus-back');
   const title = focusView.querySelector('h2');
@@ -205,25 +204,31 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     }
   }
 
-  function close(continueTour, switching = false) {
-    if (activeMarker) closing ??= finishClose(continueTour, switching);
+  function close(continueTour) {
+    if (activeMarker) closing ??= finishClose(continueTour);
     return closing;
   }
 
-  async function finishClose(continueTour, switching) {
+  function dismiss() {
+    if (!activeMarker) return;
+    hero.setAttribute('data-map-switching', '');
+    return close(false);
+  }
+
+  async function finishClose(continueTour) {
     pause();
     focusView.inert = true;
     hero.dataset.mapFocus = 'leaving';
     const resumeTracking = continueTour && !reducedMotion.matches;
     const returnDuration = useMotion ? 600 : 720;
-    if (switching) {
-      await Promise.allSettled(focusLayout.getAnimations().map(animation => animation.finished));
-    } else if (resumeTracking) {
+    if (resumeTracking) {
       const view = measure();
       await moveCamera(transformAround(localPoint(activeMarker, view), travelTarget(view), travelScale), returnDuration);
       hero.setAttribute('data-map-tracking', '');
-    } else {
-      await moveCamera('none', returnDuration);
+    }
+    const switching = hero.hasAttribute('data-map-switching');
+    if (!resumeTracking || switching) {
+      await moveCamera('none', switching && useMotion ? 440 : returnDuration);
       setCameraTransform('');
       hero.removeAttribute('data-map-tracking');
     }
@@ -232,7 +237,9 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     world.inert = false;
     activeMarker = undefined;
     closing = undefined;
-    if (!switching) {
+    const switchedRole = hero.hasAttribute('data-map-switching');
+    hero.removeAttribute('data-map-switching');
+    if (!switchedRole) {
       if (!continueTour) returnButton?.focus({ preventScroll: true });
       onReturn(continueTour);
     }
@@ -342,5 +349,5 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     }
   }
 
-  return { open, pause, resume, dismiss: () => close(false, true), trackingRoute, resetTracking, stageIcon };
+  return { open, pause, resume, dismiss, trackingRoute, resetTracking, stageIcon };
 }
