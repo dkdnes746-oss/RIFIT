@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-zoom-out';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-overview-baseline';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -309,6 +309,7 @@ export function mountWorkflow() {
   const journey = compact && layout === 'journey';
   const zoom = compact && (layout === 'zoom' || journey);
   const features = compact && (layout === 'features' || zoom);
+  const intro = root.querySelector('.workflow-intro');
   const roleTabList = root.querySelector('[role="tablist"]');
   if (compact) {
     root.dataset.layout = layout;
@@ -387,6 +388,7 @@ export function mountWorkflow() {
   const readingTime = zoom ? 1050 : 2250;
   const openingDelay = motion ? 780 : zoom ? 1050 : 120;
   const draftOverviewDuration = 5000;
+  const journeyVisibilityThreshold = .35;
   let role = 'buyer';
   let mode = 'open';
   let current = 0;
@@ -923,11 +925,11 @@ export function mountWorkflow() {
   function whenJourneyIsVisible(start) {
     startObserver?.disconnect();
     startObserver = new IntersectionObserver(([entry]) => {
-      if (document.hidden || entry.intersectionRatio < .35) return;
+      if (document.hidden || entry.intersectionRatio < journeyVisibilityThreshold) return;
       startObserver?.disconnect();
       startObserver = undefined;
       start();
-    }, { threshold: .35 });
+    }, { threshold: journeyVisibilityThreshold });
     startObserver.observe(cameraRegion);
   }
 
@@ -981,13 +983,29 @@ export function mountWorkflow() {
     const routeResize = new ResizeObserver(() => {
       if (lightAtCard && !route.hasAttribute('data-moving')) drawCallout(current, true);
       if (onboardingDraft && sideLayout.matches) {
-        // The desktop map shifts its upper corner to the top of the card grid.
+        // Measure the overview baseline without the camera's scale and translation.
         const start = (mapStops[0].y - mapStops[2].y) / mapSize;
-        routeBody.style.setProperty('--overview-r-start', `${route.offsetTop + route.offsetHeight * start}px`);
+        const routeStart = route.offsetTop + route.offsetHeight * start;
+        const world = routeBody.parentElement;
+        const camera = new DOMMatrixReadOnly(getComputedStyle(world).transform);
+        const baseline = world.getBoundingClientRect().top - camera.f + routeStart;
+        const currentInset = parseFloat(getComputedStyle(intro).insetBlockStart) || 0;
+        const lift = baseline - roleTabList.getBoundingClientRect().bottom + currentInset;
+        routeBody.style.setProperty('--overview-r-start', `${routeStart}px`);
+        intro.style.setProperty('--overview-intro-inset', `${Math.round(lift * 4) / 4}px`);
       }
     });
     routeResize.observe(route);
     if (compact) routeResize.observe(panel);
+    if (onboardingDraft) routeResize.observe(intro);
+  }
+  if (onboardingDraft) {
+    const visibility = new IntersectionObserver(([entry]) => {
+      if (!playing || entry.intersectionRatio >= journeyVisibilityThreshold) return;
+      stop();
+      resumeDraftTour(0, true);
+    }, { threshold: journeyVisibilityThreshold });
+    visibility.observe(cameraRegion);
   }
   reducedMotion.addEventListener('change', () => {
     stop();

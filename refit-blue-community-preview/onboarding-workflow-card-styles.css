@@ -131,12 +131,12 @@
   place-items: center;
   block-size: var(--journey-control-height);
   padding: 0;
-  border: 1px solid var(--circuit-rule);
+  border: 0;
   border-radius: 9px;
-  background: var(--playback-surface, #19243a);
+  background: transparent;
   color: var(--circuit-blue);
 }
-.workflow-draft-playback:hover { border-color: currentColor; }
+.workflow-draft-playback:hover { color: var(--circuit-ink); }
 .workflow-draft-playback::before {
   content: "";
   inline-size: 10px;
@@ -157,7 +157,6 @@
   --circuit-rule: #aebdce;
   --circuit-blue: #234f87;
   --circuit-mint: #176451;
-  --playback-surface: rgb(255 255 255 / 74%);
 }
 :root[data-overview-background="white"] .workflow-draft-controls .company-circuit__tabs::before {
   background: #e7eef8;
@@ -233,6 +232,13 @@
 }
 
 @media (min-width: 960px) {
+  :root[data-onboarding-draft] .workflow-intro {
+    position: relative;
+    inset-block-start: var(--overview-intro-inset, 0px);
+  }
+  :root[data-onboarding-draft] [data-journey-recap] .workflow-journey-lens {
+    padding-block-end: calc(var(--journey-visual-bottom) - clamp(10px, 1.5svh, 14px));
+  }
   :root[data-onboarding-draft] [data-layout="journey"] .workflow-body {
     position: relative;
     --overview-top-inset: min(var(--overview-card-top-offset, 0px), calc(var(--overview-r-start, 240px) - 3 * var(--overview-card-height) - 16px));
@@ -268,6 +274,11 @@
   :root[data-onboarding-draft] [data-journey-recap] .workflow-step-list {
     grid-template-rows: repeat(3, minmax(var(--overview-card-height), auto));
   }
+}
+
+:root[data-onboarding-draft] .workflow-hero .workflow-journey-path > path {
+  stroke-width: clamp(2px, .24vw, 3.5px);
+  vector-effect: non-scaling-stroke;
 }
 
 .workflow-motion-bookmark::after {

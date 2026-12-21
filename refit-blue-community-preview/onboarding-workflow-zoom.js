@@ -12,6 +12,7 @@ const demoAssets = './assets/onboarding-tour/chapters/';
 const travelScale = 1.32;
 
 export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) {
+  const onboardingDraft = document.documentElement.hasAttribute('data-onboarding-draft');
   const template = document.querySelector('template[data-workflow-zoom]');
   const viewport = cameraRegion ?? hero;
   const world = cameraRegion?.querySelector('.workflow-journey-world') ?? hero.querySelector('.role-layout');
@@ -138,9 +139,11 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
       const remainder = focusView.offsetHeight - picture.offsetHeight;
       focusView.style.setProperty('--journey-shot-height-cap', `${Math.max(60, viewport.clientHeight - remainder - 2)}px`);
     }
-    const offset = Math.min(Math.max(0, -viewport.getBoundingClientRect().top),
-      Math.max(0, viewport.clientHeight - focusView.offsetHeight));
-    focusView.style.setProperty('--focus-offset', `${offset}px`);
+    if (!onboardingDraft) {
+      const offset = Math.min(Math.max(0, -viewport.getBoundingClientRect().top),
+        Math.max(0, viewport.clientHeight - focusView.offsetHeight));
+      focusView.style.setProperty('--focus-offset', `${offset}px`);
+    }
     const view = measure();
     alignBackgroundMap(view);
     const target = anchor.getBoundingClientRect();
@@ -251,7 +254,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
 
   closeButton.addEventListener('click', () => close(false));
   focusView.addEventListener('pointerdown', event => {
-    if (!document.documentElement.hasAttribute('data-onboarding-draft') || event.target.closest('button, a')) pause();
+    if (!onboardingDraft || event.target.closest('button, a')) pause();
   });
   focusView.addEventListener('focusin', pause);
   document.addEventListener('keydown', event => {
