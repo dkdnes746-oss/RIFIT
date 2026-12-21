@@ -1,4 +1,4 @@
-import { mountWorkflow } from './onboarding-workflow-preview.js?v=journey-scroll-timing';
+import { mountWorkflow } from './onboarding-workflow-preview.js?v=journey-quick-start';
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
 
 function pressed(buttons, selected) {

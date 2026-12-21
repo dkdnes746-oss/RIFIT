@@ -280,20 +280,6 @@
   stroke-width: clamp(2px, .24vw, 3.5px);
   vector-effect: non-scaling-stroke;
 }
-:root[data-onboarding-draft][data-overview-background="navy"] .workflow-journey-path > [data-role="buyer"] {
-  --overview-route-ink: #728ebd;
-  --overview-route-highlight: #adc6f2;
-}
-:root[data-onboarding-draft][data-overview-background="navy"] .workflow-journey-path > [data-role="supplier"] {
-  --overview-route-ink: #559e91;
-  --overview-route-highlight: #78cdbd;
-}
-:root[data-onboarding-draft][data-overview-background="navy"] .workflow-journey-path > path {
-  stroke: var(--overview-route-ink);
-}
-:root[data-onboarding-draft][data-overview-background="navy"] .workflow-journey-path > [data-progress] {
-  stroke: var(--overview-route-highlight);
-}
 :root[data-onboarding-draft] .workflow-hero[data-map-focus] :is(.workflow-map, .workflow-journey-background) {
   mask-image: none;
   transition: none;

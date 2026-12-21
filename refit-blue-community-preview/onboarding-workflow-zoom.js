@@ -154,16 +154,13 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     );
   }
 
-  function moveCamera(transform, duration) {
+  function moveCamera(transform, duration, easing = 'cubic-bezier(.24, .70, .18, 1)') {
     const from = getComputedStyle(world).transform;
     stopCamera();
     setCameraTransform(transform);
     if (reducedMotion.matches) return Promise.resolve(true);
     const frames = [{ transform: from }, { transform }];
-    const timing = {
-      duration,
-      easing: 'cubic-bezier(.24, .70, .18, 1)',
-    };
+    const timing = { duration, easing };
     const motion = world.animate(frames, timing);
     cameras = [motion];
     if (backgroundMap) cameras.push(backgroundMap.animate(frames, timing));
@@ -246,16 +243,17 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     hero.toggleAttribute('data-map-returning', returning);
     const resumeTracking = continueTour && !returning && !reducedMotion.matches;
     const returnDuration = returning ? 1060 : useMotion ? 600 : 720;
+    const easing = onboardingDraft ? 'cubic-bezier(.25, .26, .06, 1)' : undefined;
     const marker = activeMarker;
     if (resumeTracking) {
       const view = measure();
-      const finished = await moveCamera(transformAround(localPoint(marker, view), travelTarget(view), travelScale), returnDuration);
+      const finished = await moveCamera(transformAround(localPoint(marker, view), travelTarget(view), travelScale), returnDuration, easing);
       if (!finished || activeMarker !== marker) return;
       hero.setAttribute('data-map-tracking', '');
     }
     const switching = hero.hasAttribute('data-map-switching');
     if (!resumeTracking || switching) {
-      const finished = await moveCamera('none', switching && useMotion ? 440 : returnDuration);
+      const finished = await moveCamera('none', switching && useMotion ? 440 : returnDuration, easing);
       if (!finished || activeMarker !== marker) return;
       setCameraTransform('');
       hero.removeAttribute('data-map-tracking');

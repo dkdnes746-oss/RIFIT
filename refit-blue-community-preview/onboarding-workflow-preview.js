@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-scroll-restart';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-quick-start';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -387,6 +387,7 @@ export function mountWorkflow() {
   const zoomStops = { buyer: [0, 4], supplier: [2] };
   const readingTime = zoom ? 1050 : 2250;
   const openingDelay = motion ? 780 : zoom ? 1050 : 120;
+  const draftInitialOverviewDuration = 2000;
   const draftOverviewDuration = 5000;
   const draftScrollOverviewDuration = 2500;
   const journeyVisibilityThreshold = .35;
@@ -409,7 +410,7 @@ export function mountWorkflow() {
   let draftPlaybackPaused = false;
   let draftRestartPending = false;
   let draftHasArrived = false;
-  let draftScrollRestart = false;
+  let draftOverviewDelay = draftInitialOverviewDuration;
   let draftRoleRequest = 0;
   let draftTourRole;
 
@@ -679,7 +680,7 @@ export function mountWorkflow() {
   function arrive(index, announce, roleButton) {
     if (onboardingDraft) {
       draftHasArrived = true;
-      draftScrollRestart = false;
+      draftOverviewDelay = draftOverviewDuration;
     }
     route.removeAttribute('data-moving');
     show(index, announce);
@@ -954,8 +955,7 @@ export function mountWorkflow() {
             return;
           }
         }
-        const overviewDuration = draftScrollRestart ? draftScrollOverviewDuration : draftOverviewDuration;
-        render(true, continueCurrent ? openingDelay : overviewDuration);
+        render(true, continueCurrent ? openingDelay : draftOverviewDelay);
       });
     }, delay);
   }
@@ -1011,7 +1011,7 @@ export function mountWorkflow() {
       ++draftRoleRequest;
       zoomView.resetOverview();
       render();
-      draftScrollRestart = true;
+      draftOverviewDelay = draftScrollOverviewDuration;
       resumeDraftTour();
     }, { threshold: journeyVisibilityThreshold });
     visibility.observe(cameraRegion);
