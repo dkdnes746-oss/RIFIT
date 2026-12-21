@@ -16,33 +16,56 @@ void main() {
   ) async {
     _resize(tester, const Size(1440, 900));
     await _openSample(tester, '사용기업');
-    final toggle = find.byKey(const ValueKey('buyer-navigation-toggle'));
+    final close = find.byKey(const ValueKey('buyer-navigation-close'));
+    final open = find.byKey(const ValueKey('buyer-navigation-open'));
     final panel = find.byKey(const ValueKey('buyer-navigation-panel'));
     final companyMenu = find.byKey(const ValueKey('role-menu-companies'));
 
     expect(tester.getSize(panel).width, 244);
     expect(companyMenu.hitTestable(), findsOneWidget);
     expect(find.byTooltip('업무 메뉴 숨기기'), findsOneWidget);
+    expect(tester.getRect(panel).contains(tester.getCenter(close)), isTrue);
+    expect(open, findsNothing);
 
-    await tester.tap(toggle);
+    await tester.tap(close);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 110));
     expect(tester.getSize(panel).width, inExclusiveRange(0, 244));
     await tester.pumpAndSettle();
     expect(tester.getSize(panel).width, 0);
     expect(companyMenu.hitTestable(), findsNothing);
+    expect(close.hitTestable(), findsNothing);
     expect(find.byTooltip('업무 메뉴 열기'), findsOneWidget);
+    expect(tester.widget<IconButton>(open).focusNode?.hasFocus, isTrue);
 
-    GoRouter.of(tester.element(toggle)).go(comparisonDirectPath);
+    GoRouter.of(tester.element(open)).go(comparisonDirectPath);
     await tester.pumpAndSettle();
     expect(tester.getSize(panel).width, 0);
 
-    await tester.tap(toggle);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(tester.getSize(panel).width, 244);
     expect(companyMenu.hitTestable(), findsOneWidget);
     expect(find.byTooltip('업무 메뉴 숨기기'), findsOneWidget);
+    expect(tester.widget<IconButton>(close).focusNode?.hasFocus, isTrue);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('buyer mobile navigation closes from inside the drawer', (
+    tester,
+  ) async {
+    _resize(tester, const Size(390, 844));
+    await _openSample(tester, '사용기업');
+    final open = find.byTooltip('업무 메뉴 열기');
+    final close = find.byKey(const ValueKey('buyer-navigation-close'));
+
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(find.ancestor(of: close, matching: find.byType(Drawer)), findsOneWidget);
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+    expect(close.hitTestable(), findsNothing);
+    expect(open.hitTestable(), findsOneWidget);
   });
 
   testWidgets(

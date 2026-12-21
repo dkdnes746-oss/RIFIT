@@ -729,12 +729,14 @@ class _WorkShellState extends State<_WorkShell> {
   );
   final _scaffold = GlobalKey<ScaffoldState>();
   final _launch = FocusNode();
-  final _navigationToggle = FocusNode();
+  final _navigationOpen = FocusNode();
+  final _navigationClose = FocusNode();
 
   @override
   void dispose() {
     _launch.dispose();
-    _navigationToggle.dispose();
+    _navigationOpen.dispose();
+    _navigationClose.dispose();
     super.dispose();
   }
 
@@ -796,13 +798,20 @@ class _WorkShellState extends State<_WorkShell> {
     final buyerNavigationExpanded = model.buyerNavigationExpanded;
     final chatOpen = buyer && model.buyerAssistantOpen;
     final fullChat = width < 1320;
+    void toggleNavigation(FocusNode nextFocus) {
+      model.toggleBuyerNavigation();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) nextFocus.requestFocus();
+      });
+    }
+
     void closeChat() {
       model.setBuyerAssistantOpen(false);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         if (narrow) _scaffold.currentState?.openDrawer();
         if (!narrow && !model.buyerNavigationExpanded) {
-          _navigationToggle.requestFocus();
+          _navigationOpen.requestFocus();
         } else {
           _launch.requestFocus();
         }
@@ -836,40 +845,41 @@ class _WorkShellState extends State<_WorkShell> {
         ? Duration.zero
         : const Duration(milliseconds: 220);
 
-    Widget navigationList(BuildContext navContext) => ListView(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 9),
+    final companyHeading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                organization.role.title,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              Text(
-                organization.name,
-                style: const TextStyle(color: Color(0xFFD6E3F4)),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                widget.inspection
-                    ? (organization.plan == 'paid'
-                          ? '관리자 점검 · 유료'
-                          : '관리자 점검 · 일반')
-                    : model.isDemo
-                    ? '샘플 체험 · 무료 플랜'
-                    : (organization.hasPremiumAlerts ? '유료 플랜' : '무료 플랜'),
-                style: const TextStyle(color: Color(0xFFD6E3F4), fontSize: 13),
-              ),
-            ],
+        Text(
+          organization.role.title,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
           ),
         ),
+        Text(
+          organization.name,
+          style: const TextStyle(color: Color(0xFFD6E3F4)),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          widget.inspection
+              ? (organization.plan == 'paid' ? '관리자 점검 · 유료' : '관리자 점검 · 일반')
+              : model.isDemo
+              ? '샘플 체험 · 무료 플랜'
+              : (organization.hasPremiumAlerts ? '유료 플랜' : '무료 플랜'),
+          style: const TextStyle(color: Color(0xFFD6E3F4), fontSize: 13),
+        ),
+      ],
+    );
+
+    Widget navigationList(BuildContext navContext) => ListView(
+      padding: EdgeInsets.fromLTRB(9, buyer ? 0 : 14, 9, 14),
+      children: [
+        if (!buyer)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 14),
+            child: companyHeading,
+          ),
         for (final menu in WorkMenu.values.where(
           (menu) =>
               menu.role == organization.role &&
@@ -993,6 +1003,25 @@ class _WorkShellState extends State<_WorkShell> {
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(21, 18, 12, 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: companyHeading),
+                    IconButton(
+                      key: const ValueKey('buyer-navigation-close'),
+                      focusNode: narrow ? null : _navigationClose,
+                      onPressed: narrow
+                          ? () => Scaffold.of(navContext).closeDrawer()
+                          : () => toggleNavigation(_navigationOpen),
+                      icon: const Icon(Icons.menu_open, size: 20),
+                      color: const Color(0xFFD1E1F7),
+                      tooltip: '업무 메뉴 숨기기',
+                    ),
+                  ],
+                ),
+              ),
               Expanded(child: navigationList(navContext)),
               const Divider(height: 1, color: Color(0xFF496682)),
               Padding(
@@ -1074,15 +1103,13 @@ class _WorkShellState extends State<_WorkShell> {
       key: _scaffold,
       appBar: _workspaceHeader(
         compact: narrow,
-        navigationToggle: buyer && !narrow
+        navigationToggle: buyer && !narrow && !buyerNavigationExpanded
             ? IconButton(
-                key: const ValueKey('buyer-navigation-toggle'),
-                focusNode: _navigationToggle,
-                onPressed: model.toggleBuyerNavigation,
-                icon: Icon(
-                  buyerNavigationExpanded ? Icons.menu_open : Icons.menu,
-                ),
-                tooltip: buyerNavigationExpanded ? '업무 메뉴 숨기기' : '업무 메뉴 열기',
+                key: const ValueKey('buyer-navigation-open'),
+                focusNode: _navigationOpen,
+                onPressed: () => toggleNavigation(_navigationClose),
+                icon: const Icon(Icons.menu),
+                tooltip: '업무 메뉴 열기',
               )
             : null,
         actions: [
