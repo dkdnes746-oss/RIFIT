@@ -7,9 +7,10 @@ const background = document.querySelector('#comparison-background');
 const replay = document.querySelector('#comparison-replay');
 const root = document.documentElement;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const previewPage = './onboarding-workflow-r-preview.html?layout=journey&visual=motion&view=recap&v=r-navy-gradient';
-const stylesheet = './onboarding-workflow-card-styles.css?v=17';
-const glassPreview = new URLSearchParams(location.search).get('card') === 'glass'
+const previewPage = './onboarding-workflow-r-preview.html?layout=journey&visual=motion&view=recap&v=r-navy-gradient-direction';
+const stylesheet = './onboarding-workflow-card-styles.css?v=18';
+const params = new URLSearchParams(location.search);
+const glassPreview = params.get('card') === 'glass'
   ? expandedButtons.find(button => button.dataset.expanded === 'glass') : null;
 let activeDesign = designButtons[0].dataset.design;
 let activeExpanded = expandedButtons.find(button => button.getAttribute('aria-pressed') === 'true').dataset.expanded;
@@ -33,7 +34,7 @@ function syncControls() {
       if (overview?.hero !== hero || hero.dataset.mapFocus !== 'reading') return;
       const card = hero.querySelector('.workflow-focus-layout');
       const viewport = frame.contentWindow;
-      viewport.scrollTo({ top: viewport.scrollY + card.getBoundingClientRect().top - 12, behavior: 'instant' });
+      viewport.scrollTo({ top: viewport.scrollY + card.getBoundingClientRect().top - 6, behavior: 'instant' });
     });
   }
 }
@@ -118,6 +119,7 @@ frame.addEventListener('load', () => {
   page.documentElement.dataset.overviewDesign = activeDesign;
   page.documentElement.dataset.expandedDesign = activeExpanded;
   page.documentElement.setAttribute('data-frame-background', '');
+  page.documentElement.toggleAttribute('data-reverse-glass-gradient', params.get('gradient') === 'reverse');
   page.documentElement.dataset.overviewBackground = root.dataset.overviewBackground;
   css.addEventListener('error', failLoading, { once: true });
   css.addEventListener('load', async () => {
