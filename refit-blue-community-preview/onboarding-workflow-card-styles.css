@@ -174,7 +174,7 @@
   }
 }
 
-:root[data-reverse-glass-gradient] { --glass-gradient-angle: 325deg; }
+:root[data-glass-gradient="reverse"] { --glass-gradient-angle: 325deg; }
 
 :root[data-expanded-design="glass"] .workflow-hero [data-motion-view] {
   --glass-highlight: #d8e8ff;
@@ -195,6 +195,14 @@
 :root[data-overview-background="white"][data-expanded-design="glass"] .workflow-hero [data-motion-view] .workflow-focus-layout {
   background: linear-gradient(var(--glass-gradient-angle, 145deg),
     rgb(23 48 82 / 74%), rgb(6 22 50 / 69%));
+}
+:root[data-glass-gradient="center"][data-expanded-design="glass"] .workflow-hero [data-motion-view] .workflow-focus-layout {
+  background: radial-gradient(ellipse at center,
+    rgb(102 146 205 / 42%), rgb(41 73 124 / 34%) 49%, rgb(12 28 56 / 22%) 92%);
+}
+:root[data-glass-gradient="center"][data-overview-background="white"][data-expanded-design="glass"] .workflow-hero [data-motion-view] .workflow-focus-layout {
+  background: radial-gradient(ellipse at center,
+    rgb(36 61 103 / 79%), rgb(8 24 49 / 69%) 92%);
 }
 :root[data-expanded-design="glass"] .workflow-hero [data-motion-view] :is(
   .workflow-focus-role, .workflow-motion-status strong

@@ -7,8 +7,8 @@ const background = document.querySelector('#comparison-background');
 const replay = document.querySelector('#comparison-replay');
 const root = document.documentElement;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const previewPage = './onboarding-workflow-r-preview.html?layout=journey&visual=motion&view=recap&v=r-navy-gradient-direction';
-const stylesheet = './onboarding-workflow-card-styles.css?v=18';
+const previewPage = './onboarding-workflow-r-preview.html?layout=journey&visual=motion&view=recap&v=r-navy-gradient-center';
+const stylesheet = './onboarding-workflow-card-styles.css?v=19';
 const params = new URLSearchParams(location.search);
 const glassPreview = params.get('card') === 'glass'
   ? expandedButtons.find(button => button.dataset.expanded === 'glass') : null;
@@ -119,7 +119,8 @@ frame.addEventListener('load', () => {
   page.documentElement.dataset.overviewDesign = activeDesign;
   page.documentElement.dataset.expandedDesign = activeExpanded;
   page.documentElement.setAttribute('data-frame-background', '');
-  page.documentElement.toggleAttribute('data-reverse-glass-gradient', params.get('gradient') === 'reverse');
+  const gradient = params.get('gradient');
+  if (gradient === 'reverse' || gradient === 'center') page.documentElement.dataset.glassGradient = gradient;
   page.documentElement.dataset.overviewBackground = root.dataset.overviewBackground;
   css.addEventListener('error', failLoading, { once: true });
   css.addEventListener('load', async () => {
