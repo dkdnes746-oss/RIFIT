@@ -10,7 +10,6 @@ const demoScreens = {
 };
 const demoAssets = './assets/onboarding-tour/chapters/';
 const travelScale = 1.32;
-const draftTravelScale = 1.025;
 
 export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) {
   const onboardingDraft = document.documentElement.hasAttribute('data-onboarding-draft');
@@ -122,20 +121,10 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
 
   function trackingRoute(route, start, units) {
     const area = viewport.getBoundingClientRect();
-    if (reducedMotion.matches || activeMarker ||
+    if (onboardingDraft || reducedMotion.matches || activeMarker ||
         Math.min(area.bottom, innerHeight) - Math.max(area.top, 0) < innerHeight * .25) return undefined;
 
     const view = measure();
-    if (onboardingDraft) {
-      const { center } = draftRouteGeometry(view);
-      alignBackgroundMap(view);
-      stopCamera();
-      hero.setAttribute('data-map-tracking', '');
-      return (_point, progress) => {
-        const scale = view.matrix.a + (draftTravelScale - view.matrix.a) * (1 - (1 - progress) ** 3);
-        setCameraTransform(transformAround(center, center, scale));
-      };
-    }
     const bounds = route.getBoundingClientRect();
     const originX = (bounds.left - view.left - view.matrix.e) / view.matrix.a;
     const originY = (bounds.top - view.top - view.matrix.f) / view.matrix.d;
@@ -176,7 +165,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
       const scale = Math.min(1.55, (bottom - top) / height, (area.width - 2 * gap) / width);
       const halfRoute = width * scale / 2;
       const targetX = Math.min(area.right - gap - halfRoute,
-        Math.max(area.left + gap + halfRoute, x + direction * Math.min(24, area.width * .075)));
+        Math.max(area.left + gap + halfRoute, x + direction * Math.min(34, area.width * .105)));
       return transformAround(center, { x: targetX - view.left, y: (top + bottom) / 2 - view.top }, scale);
     }
 
@@ -187,7 +176,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     const halfRoute = width * scale / 2;
     // Shift toward the open side and keep the entire route clear of the card.
     const targetX = Math.min(right - halfRoute,
-      Math.max(left + halfRoute, x + direction * area.width * .16));
+      Math.max(left + halfRoute, x + direction * area.width * .24));
     return transformAround(center, { x: targetX - view.left, y: center.y }, scale);
   }
 
@@ -311,16 +300,17 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     const easing = onboardingDraft ? 'cubic-bezier(.25, .26, .06, 1)' : undefined;
     const marker = activeMarker;
     if (resumeTracking) {
-      const view = measure();
-      let transform;
       if (onboardingDraft) {
-        const { center } = draftRouteGeometry(view);
-        transform = transformAround(center, center, draftTravelScale);
+        // Fade the card while the route stays in place for the next stage.
+        const fade = focusLayout.getAnimations().find(animation => animation.transitionProperty === 'opacity');
+        await fade?.finished.catch(() => undefined);
       } else {
-        transform = transformAround(localPoint(marker, view), travelTarget(view), travelScale);
+        const view = measure();
+        const transform = transformAround(localPoint(marker, view), travelTarget(view), travelScale);
+        const finished = await moveCamera(transform, returnDuration, easing, fadeDelay);
+        if (!finished) return;
       }
-      const finished = await moveCamera(transform, returnDuration, easing, fadeDelay);
-      if (!finished || activeMarker !== marker) return;
+      if (activeMarker !== marker) return;
       hero.setAttribute('data-map-tracking', '');
     }
     const switching = hero.hasAttribute('data-map-switching');

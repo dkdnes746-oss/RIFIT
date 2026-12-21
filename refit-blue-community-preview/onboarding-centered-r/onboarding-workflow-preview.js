@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from '../onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-side-cards';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-held-zoom';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -661,14 +661,14 @@ export function mountWorkflow() {
     }
   }
 
-  function stop() {
+  function stop({ keepCamera = false } = {}) {
     startObserver?.disconnect();
     startObserver = undefined;
     draftRestartPending = false;
     clearTimeout(nextTimer);
     cancelAnimationFrame(travelFrame);
     zoomView?.pause();
-    zoomView?.resetTracking();
+    if (!keepCamera) zoomView?.resetTracking();
     route.removeAttribute('data-moving');
     if (distances) moveLight(distances[current]);
     if (lightAtCard) drawCallout(current, true);
@@ -712,7 +712,7 @@ export function mountWorkflow() {
         if (roleRequest !== draftRoleRequest) return;
         if (continueTour && playing) queueNext(motion ? 420 : 550);
         else {
-          stop();
+          stop({ keepCamera: onboardingDraft && continueTour && draftPlaybackPaused });
           if (recapPreview) root.setAttribute('data-journey-recap', '');
           if (onboardingDraft) resumeDraftTour();
         }
@@ -970,7 +970,7 @@ export function mountWorkflow() {
       }
     } else if (onboardingDraft) {
       draftPlaybackPaused = !draftPlaybackPaused;
-      if (draftPlaybackPaused) stop();
+      if (draftPlaybackPaused) stop({ keepCamera: true });
       else resumeDraftTour(0, true);
       updateControl();
     } else if (playing) {
