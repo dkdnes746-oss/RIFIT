@@ -7,8 +7,8 @@ const background = document.querySelector('#comparison-background');
 const replay = document.querySelector('#comparison-replay');
 const root = document.documentElement;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const previewPage = './onboarding-workflow-r-preview.html?layout=journey&visual=motion&view=recap&v=r-final-glass-cards';
-const stylesheet = './onboarding-workflow-card-styles.css?v=27';
+const previewPage = './onboarding-workflow-r-preview.html?layout=journey&visual=motion&view=recap&v=r-solid-overview';
+const stylesheet = './onboarding-workflow-card-styles.css?v=28';
 const params = new URLSearchParams(location.search);
 const gradient = params.get('gradient');
 const glassButton = expandedButtons.find(button => button.dataset.expanded === 'glass');
@@ -108,6 +108,17 @@ frame.addEventListener('load', () => {
   if (!workflow?.hasAttribute('data-journey-recap')) {
     failLoading();
     return;
+  }
+
+  if (gradient === 'center') {
+    const reviewCard = workflow.querySelector('.workflow-step-list > [data-label="r-loop"]');
+    const reviewIcon = workflow.querySelector('[data-label="r-base"] > .workflow-recap-icon')?.cloneNode(true);
+    const iconLabel = reviewIcon?.querySelector('.workflow-motion-paper b');
+    if (reviewCard && iconLabel) {
+      iconLabel.textContent = '선정';
+      reviewIcon.querySelector('.workflow-motion-registration')?.classList.remove('workflow-motion-registration');
+      reviewCard.append(reviewIcon);
+    }
   }
 
   for (const link of page.querySelectorAll('a[href]:not([href^="#"]), .workflow-focus-link')) {

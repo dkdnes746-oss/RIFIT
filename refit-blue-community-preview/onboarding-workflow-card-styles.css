@@ -194,18 +194,12 @@
 :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list .workflow-recap-icon {
   font-size: clamp(3.75px, .52vw, 6.7px);
 }
-:root[data-glass-gradient="center"][data-overview-design="route"][data-expanded-design="glass"] [data-journey-recap] .workflow-step-list > li {
-  --card-surface: radial-gradient(ellipse at center, rgb(62 103 160 / 34%) 24%, rgb(10 25 49 / 39%) 92%);
-  -webkit-backdrop-filter: blur(.6px);
-  backdrop-filter: blur(.6px);
-}
-:root[data-glass-gradient="center"][data-overview-design="route"][data-expanded-design="glass"][data-overview-background="white"] [data-journey-recap] .workflow-step-list > li {
-  --card-surface: radial-gradient(ellipse at center, rgb(229 240 254 / 78%) 24%, rgb(251 253 255 / 62%) 92%);
-}
 
 @media (min-width: 1100px) and (min-height: 560px) {
   :root[data-glass-gradient="center"][data-overview-design="route"] .workflow-hero:not([data-map-focus], [data-map-tracking]) [data-journey-recap] .workflow-journey-lens {
     --lens-bleed: 30px;
+    margin-block-start: calc(-1 * var(--lens-bleed));
+    padding-block-start: var(--lens-bleed);
   }
   :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > li {
     --card-extension: clamp(32px, 8vw - 50px, 62px);
@@ -240,6 +234,9 @@
 
 :root[data-frame-background] .workflow-hero [data-motion-view] .workflow-focus-layout {
   inset-block-start: -8px;
+}
+:root[data-glass-gradient="center"] .workflow-hero [data-motion-view] .workflow-focus-anchor {
+  translate: clamp(-30px, -2.1vw, -8px) 0;
 }
 @media (min-width: 960px) {
   :root[data-glass-gradient="center"] .workflow-hero .role-preview-actions .actions {
