@@ -187,7 +187,7 @@ const rMapStops = [
 const draftRMapStops = [
   { ...rMapStops[0], y: rMapStops[6].y },
   ...rMapStops.slice(1, -1),
-  { x: 116, y: 90, label: 'r-loop', path: 'C 187 104 174 90 153 90 H 116' },
+  { x: 116, y: 96, label: 'r-loop', path: 'C 187 107 174 96 153 96 H 116' },
 ];
 
 const rStopIndices = { buyer: [0, 1, 2, 3, 4, 5, 6], supplier: [6, 7, 8, 9, 10] };
