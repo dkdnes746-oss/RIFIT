@@ -55,6 +55,47 @@
 /* The layout rules below are used by the onboarding page inside the frame. */
 :root[data-overview-design] { overflow-anchor: none; }
 
+:root[data-onboarding-draft] { --role-header-height: 56px; }
+:root[data-onboarding-draft] .site-header {
+  margin-block-end: calc(-1 * var(--role-header-height));
+  border: 0;
+  background: transparent;
+}
+:root[data-onboarding-draft] .site-header .header-inner {
+  min-block-size: var(--role-header-height);
+}
+:root[data-onboarding-draft] .site-header nav { font-size: 13px; }
+:root[data-onboarding-draft] .site-header nav a,
+:root[data-onboarding-draft] .site-header :is(.brand, .header-actions a) {
+  min-block-size: 40px;
+}
+:root[data-onboarding-draft] .site-header .header-actions a {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 6px;
+  color: var(--muted-strong);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+:root[data-onboarding-draft][data-overview-background="white"] .site-header .header-actions a {
+  color: #344b69;
+}
+:root[data-onboarding-draft] .site-header .header-actions a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+:root[data-onboarding-draft] .workflow-hero .role-layout {
+  min-block-size: 100svh;
+  padding-block-start: calc(var(--role-header-height) + clamp(14px, 3svh, 26px));
+}
+@media (max-width: 680px) {
+  :root[data-onboarding-draft] { --role-header-height: 80px; }
+  :root[data-onboarding-draft] .site-header .header-inner { padding-block-start: 4px; }
+  :root[data-onboarding-draft] .site-header nav { font-size: 12px; }
+  :root[data-onboarding-draft] .site-header nav a { min-block-size: 36px; }
+}
+
 @media (max-width: 959px) {
   :root[data-frame-background]:has(.workflow-hero[data-map-focus]) .site-header { position: relative; }
 }
