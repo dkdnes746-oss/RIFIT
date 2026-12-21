@@ -7,11 +7,12 @@ const background = document.querySelector('#comparison-background');
 const replay = document.querySelector('#comparison-replay');
 const root = document.documentElement;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const previewPage = './onboarding-workflow-r-preview.html?layout=journey&visual=motion&view=recap&v=r-overview-card-layout';
-const stylesheet = './onboarding-workflow-card-styles.css?v=26';
+const previewPage = './onboarding-workflow-r-preview.html?layout=journey&visual=motion&view=recap&v=r-final-glass-cards';
+const stylesheet = './onboarding-workflow-card-styles.css?v=27';
 const params = new URLSearchParams(location.search);
-const glassPreview = params.get('card') === 'glass'
-  ? expandedButtons.find(button => button.dataset.expanded === 'glass') : null;
+const gradient = params.get('gradient');
+const glassButton = expandedButtons.find(button => button.dataset.expanded === 'glass');
+const openGlassCard = params.get('card') === 'glass';
 let activeDesign = designButtons[0].dataset.design;
 let activeExpanded = expandedButtons.find(button => button.getAttribute('aria-pressed') === 'true').dataset.expanded;
 let overview;
@@ -119,7 +120,6 @@ frame.addEventListener('load', () => {
   page.documentElement.dataset.overviewDesign = activeDesign;
   page.documentElement.dataset.expandedDesign = activeExpanded;
   page.documentElement.setAttribute('data-frame-background', '');
-  const gradient = params.get('gradient');
   if (gradient === 'reverse' || gradient === 'center') page.documentElement.dataset.glassGradient = gradient;
   page.documentElement.dataset.overviewBackground = root.dataset.overviewBackground;
   css.addEventListener('error', failLoading, { once: true });
@@ -132,7 +132,7 @@ frame.addEventListener('load', () => {
     observer.observe(workflow, { attributeFilter: ['data-journey-recap'] });
     syncControls();
     preview.setAttribute('aria-busy', 'false');
-    if (glassPreview && activeExpanded === 'glass') selectExpanded(glassPreview);
+    if (openGlassCard && activeExpanded === 'glass') selectExpanded(glassButton);
     else if (frame.clientWidth < 960) alignRegion();
   }, { once: true });
   page.head.append(css);
@@ -157,5 +157,5 @@ document.querySelector('#comparison-retry').addEventListener('click', () => {
   frame.src = previewPage;
 });
 
-if (glassPreview) selectExpanded(glassPreview);
+if (openGlassCard || gradient === 'center') selectExpanded(glassButton);
 frame.src = previewPage;
