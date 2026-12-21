@@ -48,6 +48,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   let returnButton;
   let cameras = [];
   let timer;
+  let cardRevealTimer;
   let onReturn;
   let paused = false;
   let automaticCard = false;
@@ -161,28 +162,33 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
 
   function draftFocusTransform(view) {
     const area = viewport.getBoundingClientRect();
+    const card = focusLayout.getBoundingClientRect();
     const { center, width, height } = draftRouteGeometry(view);
     const gap = 22;
-    if (!sideBySide.matches) {
-      const top = area.top + 8;
-      const bottom = focusLayout.getBoundingClientRect().top - gap;
-      const scale = Math.min(1.55, (bottom - top) / height, (area.width - 2 * gap) / width);
-      return transformAround(center, { x: center.x, y: (top + bottom) / 2 - view.top }, scale);
-    }
-
+    const cardOnLeft = focusView.dataset.cardSide === 'left';
+    const direction = cardOnLeft ? 1 : -1;
     const x = view.left + center.x;
     const y = view.top + center.y;
-    const halfWidth = Math.min(x - area.left, area.right - x);
+
+    if (!sideBySide.matches) {
+      const top = area.top + 8;
+      const bottom = card.top - gap;
+      const scale = Math.min(1.55, (bottom - top) / height, (area.width - 2 * gap) / width);
+      const halfRoute = width * scale / 2;
+      const targetX = Math.min(area.right - gap - halfRoute,
+        Math.max(area.left + gap + halfRoute, x + direction * Math.min(24, area.width * .075)));
+      return transformAround(center, { x: targetX - view.left, y: (top + bottom) / 2 - view.top }, scale);
+    }
+
+    const left = cardOnLeft ? card.right + gap : area.left + gap;
+    const right = cardOnLeft ? area.right - gap : card.left - gap;
     const halfHeight = Math.min(y - area.top, area.bottom - y);
-    const minCardWidth = Math.min(180, area.width * .23);
-    const scale = Math.min(1.55, 2 * (halfWidth - gap - minCardWidth) / width, 2 * (halfHeight - gap) / height);
-    // Leave equal room on both sides while the route keeps its overview center.
-    const clearance = width * scale / 2 + gap;
-    const cardWidth = Math.min(275, halfWidth - clearance);
-    const sideWidth = focusView.dataset.cardSide === 'left' ? x - area.left : area.right - x;
-    focusView.style.setProperty('--focus-card-width', `${cardWidth}px`);
-    focusView.style.setProperty('--focus-card-inset', `${Math.max(0, sideWidth - clearance - cardWidth)}px`);
-    return transformAround(center, center, scale);
+    const scale = Math.min(1.36, (right - left) / width, 2 * (halfHeight - gap) / height);
+    const halfRoute = width * scale / 2;
+    // Shift toward the open side and keep the entire route clear of the card.
+    const targetX = Math.min(right - halfRoute,
+      Math.max(left + halfRoute, x + direction * area.width * .16));
+    return transformAround(center, { x: targetX - view.left, y: center.y }, scale);
   }
 
   function focusTransform() {
@@ -269,6 +275,8 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   }
 
   function clearFocus() {
+    clearTimeout(cardRevealTimer);
+    focusView.removeAttribute('data-card-revealed');
     hero.removeAttribute('data-map-focus');
     hero.removeAttribute('data-map-returning');
     hero.removeAttribute('data-map-switching');
@@ -289,6 +297,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
 
   async function finishClose(continueTour) {
     pause();
+    clearTimeout(cardRevealTimer);
     focusView.inert = true;
     const returning = lastCard && !hero.hasAttribute('data-map-switching') && !reducedMotion.matches;
     const cardStyle = getComputedStyle(focusLayout);
@@ -418,7 +427,13 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
       plane.style.setProperty('--map-spot-y', `${100 * marker.cy.baseVal.value / viewBox.baseVal.height}%`);
     }
     world.inert = true;
-    moveCamera(focusTransform(), useMotion ? 760 : 900).then(arrived => {
+    const focusDuration = useMotion ? 760 : 900;
+    const camera = moveCamera(focusTransform(), focusDuration);
+    if (onboardingDraft && !reducedMotion.matches) {
+      // Reveal the card near the end of the slide once the route has cleared its edge.
+      cardRevealTimer = setTimeout(() => focusView.setAttribute('data-card-revealed', ''), focusDuration - 170);
+    }
+    camera.then(arrived => {
       if (!arrived || closing) return;
       setCameraTransform(focusTransform());
       hero.dataset.mapFocus = 'reading';

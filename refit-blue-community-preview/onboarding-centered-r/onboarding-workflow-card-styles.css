@@ -399,7 +399,7 @@
 }
 
 :root[data-onboarding-draft] .workflow-journey-viewport [data-card-side] .workflow-focus-layout {
-  width: var(--focus-card-width, 180px);
+  width: min(43%, 350px);
 }
 :root[data-onboarding-draft] .workflow-journey-viewport [data-card-side="left"] .workflow-focus-layout {
   margin-inline: 0 auto;
@@ -407,29 +407,23 @@
 
 @media (min-width: 760px) {
   :root[data-onboarding-draft] .workflow-journey-viewport [data-card-side] .workflow-focus-layout {
-    --motion-padding: 12px;
-    --motion-icon-font: clamp(12px, calc((var(--focus-card-width, 180px) - 28px) / 8), 22px);
-    --motion-body-height: calc(7.1 * var(--motion-icon-font) + 51px);
-    --motion-footer-height: 26px;
+    --motion-padding: clamp(16px, 1.65vw, 24px);
+    --motion-icon-font: clamp(20px, 1.9vw, 27px);
+    --motion-body-height: calc(7.1 * var(--motion-icon-font) + 54px);
+    --motion-footer-height: 29px;
     grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-  :root[data-onboarding-draft] .workflow-journey-viewport [data-card-side="left"] .workflow-focus-layout {
-    margin-inline-start: var(--focus-card-inset, 0px);
-  }
-  :root[data-onboarding-draft] .workflow-journey-viewport [data-card-side="right"] .workflow-focus-layout {
-    margin-inline-end: var(--focus-card-inset, 0px);
+    gap: 9px;
   }
   :root[data-onboarding-draft] .workflow-journey-viewport [data-card-side] .workflow-focus-copy h2 {
     margin-block-start: 7px;
-    font-size: clamp(16px, 1.3vw, 20px);
+    font-size: clamp(18px, 1.65vw, 22px);
     overflow-wrap: anywhere;
   }
   :root[data-onboarding-draft] .workflow-journey-viewport [data-card-side] .workflow-focus-back {
     position: absolute;
     grid-area: auto;
-    inset-block-start: 4px;
-    inset-inline-end: 6px;
+    inset-block-start: 8px;
+    inset-inline-end: 10px;
     min-height: 30px;
     padding-inline: 4px;
     white-space: nowrap;
@@ -441,10 +435,10 @@
     padding-block-start: clamp(164px, 20svh, 180px);
   }
   :root[data-onboarding-draft] .workflow-journey-viewport [data-card-side] .workflow-focus-layout {
-    --motion-icon-font: clamp(12px, 1.9svh, 17px);
+    --motion-icon-font: clamp(13px, 2.05svh, 18px);
     --motion-body-height: calc(7.1 * var(--motion-icon-font) + 47px);
     --motion-footer-height: 26px;
-    width: min(calc(100% - 24px), 440px);
+    width: min(calc(100% - 10px), 480px);
     grid-template-rows: auto minmax(var(--motion-body-height), auto) auto;
     gap: 5px;
   }
@@ -475,6 +469,9 @@
     transition: translate 320ms cubic-bezier(.22, .75, .25, 1);
   }
   :root[data-onboarding-draft] .workflow-hero[data-map-focus="reading"] [data-motion-view] .workflow-focus-layout {
+    opacity: 1;
+  }
+  :root[data-onboarding-draft] .workflow-hero[data-map-focus="entering"] [data-card-revealed] .workflow-focus-layout {
     opacity: 1;
   }
   :root[data-onboarding-draft] .workflow-hero[data-map-focus="reading"] .workflow-motion-canvas {
