@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-replay';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-approved-side-cards';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -644,13 +644,13 @@ export function mountWorkflow() {
     }
   }
 
-  function stop() {
+  function stop({ keepCamera = false } = {}) {
     startObserver?.disconnect();
     startObserver = undefined;
     clearTimeout(nextTimer);
     cancelAnimationFrame(travelFrame);
     zoomView?.pause();
-    zoomView?.resetTracking();
+    if (!keepCamera) zoomView?.resetTracking();
     route.removeAttribute('data-moving');
     if (distances) moveLight(distances[current]);
     if (lightAtCard) drawCallout(current, true);
@@ -681,17 +681,19 @@ export function mountWorkflow() {
       const destination = pages[step.page];
       const opened = zoomView.open({
         button: control ?? stageButtons[index],
+        placement: stageButtons[index].parentElement.dataset.label,
         marker,
         role: step.role ?? role,
         step,
         href: destination ? workspace(destination[1], step.role) : undefined,
         automatic: automaticZoom,
         keepFocus: Boolean(control),
+        lastInTour: onboardingDraft && nextTourStep(index) === -1,
       }, continueTour => {
         if (continueTour && playing) queueNext(motion ? 420 : 550);
         else {
           if (onboardingDraft && !continueTour) draftPlaybackPaused = true;
-          stop();
+          stop({ keepCamera: onboardingDraft && continueTour && draftPlaybackPaused });
           if (recapPreview) root.setAttribute('data-journey-recap', '');
         }
       });
@@ -773,7 +775,8 @@ export function mountWorkflow() {
       if (journey) {
         zoomView?.resetTracking(true);
         if (motion) root.setAttribute('data-journey-recap', '');
-        nextTimer = setTimeout(() => render(true, openingDelay), motion ? 3600 : readingTime);
+        const recapDelay = onboardingDraft ? 5000 : motion ? 3600 : readingTime;
+        nextTimer = setTimeout(() => render(true, onboardingDraft ? 0 : openingDelay), recapDelay);
         return;
       }
       if (hasReturnPath && role === 'buyer') {
@@ -918,7 +921,7 @@ export function mountWorkflow() {
         return;
       }
       draftPlaybackPaused = !draftPlaybackPaused;
-      if (draftPlaybackPaused) stop();
+      if (draftPlaybackPaused) stop({ keepCamera: true });
       else if (draftInView) {
         playing = true;
         if (!zoomView.resume()) {

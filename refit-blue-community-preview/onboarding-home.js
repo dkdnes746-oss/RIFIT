@@ -1,4 +1,4 @@
-import { mountWorkflow } from './onboarding-workflow-preview.js?v=journey-replay';
+import { mountWorkflow } from './onboarding-workflow-preview.js?v=journey-approved-side-cards';
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
 
 const header = document.querySelector('.site-header');
