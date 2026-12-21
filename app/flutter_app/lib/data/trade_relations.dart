@@ -1,8 +1,11 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+
 import '../company_summary/buyer_company_catalog.dart';
 import 'dart_company_profile.dart';
-import 'models.dart' show Json;
+import 'models.dart' show Json, WorkspaceException;
 
 const _localPreviewData = String.fromEnvironment(
   'REFIT_TRADE_RELATIONS_PREVIEW',
@@ -12,6 +15,7 @@ enum TradeEvidence {
   identityUnconfirmed('법인 미확인'),
   searchCandidate('검색목록 후보'),
   postingDetail('채용공고 원문 확인'),
+  officialCase('기업 공개 사례'),
   contractConfirmed('계약 확인');
 
   const TradeEvidence(this.label);
@@ -102,6 +106,24 @@ class TradeRelation {
   };
 }
 
+Future<List<TradeRelation>> loadPublishedTradeReferences(
+  String companyId,
+) async {
+  if (!kIsWeb) return const [];
+  final response = await http
+      .get(Uri.base.resolve('/public-trade-references.json'))
+      .timeout(const Duration(seconds: 6));
+  if (response.statusCode == 404) return const [];
+  if (response.statusCode != 200) {
+    throw const WorkspaceException('거래업체 참고 자료를 불러오지 못했습니다.');
+  }
+  final data = dartMap(jsonDecode(utf8.decode(response.bodyBytes)));
+  if (data['schema'] != 1) {
+    throw const WorkspaceException('거래업체 참고 자료의 형식을 확인해 주세요.');
+  }
+  return parseTradeRelations(data, companyId: companyId);
+}
+
 List<TradeRelation> loadLocalTradeRelations(String companyId) {
   // The source excerpts are for review in a loopback preview only.
   if (_localPreviewData.isEmpty ||
@@ -123,14 +145,14 @@ List<TradeRelation> parseTradeRelations(
       ? dartMap(dartMap(raw['companies'])[companyId])
       : raw;
   if (document['companyId'] != companyId) return const [];
-  final grouped = <(String, String), TradeRelation>{};
+  final grouped = <(String, String), Map<Uri, TradeRelation>>{};
   for (final row in dartRows(document['postings'])) {
     final customerKey = dartText(row['customerKey'], '').trim();
     final workKey = dartText(row['workKey'], '').trim();
     final name = dartText(row['customerName'], '').trim();
     final work = dartText(row['work'], '').trim();
     final evidence = TradeEvidence.values.asNameMap()[row['evidence']];
-    final source = _postingUri(dartText(row['url'], ''));
+    final source = _reviewSourceUri(dartText(row['url'], ''), evidence);
     if (row['publisherCompanyId'] != companyId ||
         customerKey.isEmpty ||
         workKey.isEmpty ||
@@ -153,17 +175,44 @@ List<TradeRelation> parseTradeRelations(
       work: work,
       evidence: evidence,
       source: source,
-      postingId: source.pathSegments.last,
+      postingId: source.queryParameters['rec_idx'] ?? source.pathSegments.last,
       postedOn: _publishedDay(row['postedOn']),
     );
     final key = (customerKey, workKey);
-    final existing = grouped[key];
+    final sources = grouped.putIfAbsent(key, () => {});
+    final existing = sources[source];
     if (existing == null || _prefer(candidate, existing)) {
-      grouped[key] = candidate;
+      sources[source] = candidate;
     }
   }
 
-  return grouped.values.toList(growable: false)..sort((a, b) {
+  final relations = grouped.values
+      .map((group) {
+        final postings = group.values.toList()
+          ..sort((a, b) => _prefer(a, b) ? -1 : (_prefer(b, a) ? 1 : 0));
+        final first = postings.first;
+        return TradeRelation(
+          customerName: first.customerName,
+          customerLegalName: first.customerLegalName,
+          field: first.field,
+          work: first.work,
+          evidence: first.evidence,
+          source: first.source,
+          postingId: first.postingId,
+          postedOn: first.postedOn,
+          sources: [
+            for (final posting in postings)
+              {
+                'postingId': posting.postingId,
+                'url': posting.source.toString(),
+                'postedOn': posting.postedOn,
+                'evidence': posting.evidence.name,
+              },
+          ],
+        );
+      })
+      .toList(growable: false);
+  return relations..sort((a, b) {
     final byEvidence = b.evidence.index.compareTo(a.evidence.index);
     if (byEvidence != 0) return byEvidence;
     final byCustomer = a.customerName.compareTo(b.customerName);
@@ -171,7 +220,7 @@ List<TradeRelation> parseTradeRelations(
   });
 }
 
-Uri? _postingUri(String value) {
+Uri? _reviewSourceUri(String value, TradeEvidence? evidence) {
   final url = Uri.tryParse(value);
   if (url == null ||
       url.scheme != 'https' ||
@@ -186,15 +235,48 @@ Uri? _postingUri(String value) {
       )) {
     return null;
   }
+  if (evidence == TradeEvidence.officialCase) {
+    final allowed = switch (url.host) {
+      'www.s1.co.kr' => url.path == '/estate/manage/PM',
+      'webzine.samkoo.com' => RegExp(
+        r'^/page/vol\d+/\d+\.html$',
+      ).hasMatch(url.path),
+      'www.lguplus.com' => RegExp(
+        r'^/biz/insight/success-case/\d+$',
+      ).hasMatch(url.path),
+      _ => false,
+    };
+    return allowed ? Uri.https(url.host, url.path) : null;
+  }
+  if (const {
+    'saramin.co.kr',
+    'www.saramin.co.kr',
+    'm.saramin.co.kr',
+  }.contains(url.host)) {
+    final id = url.queryParameters['rec_idx'];
+    if (id == null ||
+        !RegExp(r'^\d+$').hasMatch(id) ||
+        !const {
+          '/job-search/view',
+          '/zf_user/jobs/relay/view',
+        }.contains(url.path)) {
+      return null;
+    }
+    return Uri.https(url.host, url.path, {'rec_idx': id});
+  }
   final issuer = switch (url.host) {
-    'albamon.com' || 'www.albamon.com' => RegExp(r'^/jobs/detail/[0-9]+$'),
-    'jobkorea.co.kr' || 'www.jobkorea.co.kr' => RegExp(
+    'albamon.com' ||
+    'www.albamon.com' ||
+    'm.albamon.com' => RegExp(r'^/jobs/detail/[0-9]+$'),
+    'jobkorea.co.kr' || 'www.jobkorea.co.kr' || 'm.jobkorea.co.kr' => RegExp(
       r'^/Recruit/GI_Read/[0-9]+$',
       caseSensitive: false,
     ),
     _ => null,
   };
-  return issuer?.hasMatch(url.path) == true ? url : null;
+  return issuer?.hasMatch(url.path) == true
+      ? Uri.https(url.host, url.path)
+      : null;
 }
 
 String? _publishedDay(Object? value) {
@@ -206,11 +288,11 @@ String? _publishedDay(Object? value) {
 }
 
 bool _prefer(TradeRelation candidate, TradeRelation existing) {
-  final byDate = (candidate.postedOn ?? '').compareTo(existing.postedOn ?? '');
-  if (byDate != 0) return byDate > 0;
   final byEvidence = candidate.evidence.index.compareTo(
     existing.evidence.index,
   );
   if (byEvidence != 0) return byEvidence > 0;
+  final byDate = (candidate.postedOn ?? '').compareTo(existing.postedOn ?? '');
+  if (byDate != 0) return byDate > 0;
   return candidate.postingId.compareTo(existing.postingId) < 0;
 }

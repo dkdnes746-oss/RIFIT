@@ -1,0 +1,384 @@
+{
+  "schema": 1,
+  "companies": {
+    "dart-00414850": {
+      "companyId": "dart-00414850",
+      "postings": [
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "aia-life",
+          "customerName": "AIA생명",
+          "customerLegalName": "에이아이에이생명보험 주식회사",
+          "workKey": "claim-support",
+          "field": null,
+          "work": "보험청구서 입력 및 접수 판단",
+          "evidence": "searchCandidate",
+          "url": "https://www.albamon.com/jobs/detail/120849868"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "hyundai-department",
+          "customerName": "현대백화점",
+          "customerLegalName": "주식회사 현대백화점",
+          "workKey": "hpoint-support",
+          "field": "contactCenter",
+          "work": "H.Point 조회, 쿠폰 문의 및 채팅 상담",
+          "evidence": "postingDetail",
+          "postedOn": "2026-12-21",
+          "url": "https://www.albamon.com/jobs/detail/120843886"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "hyundai-department",
+          "customerName": "현대백화점",
+          "customerLegalName": "주식회사 현대백화점",
+          "workKey": "hpoint-support",
+          "field": "contactCenter",
+          "work": "H.Point 멤버십 문의 및 채팅 상담",
+          "evidence": "searchCandidate",
+          "url": "https://www.albamon.com/jobs/detail/120843835"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "bc-card",
+          "customerName": "BC카드",
+          "customerLegalName": "비씨카드 주식회사",
+          "workKey": "consumer-investigation",
+          "field": null,
+          "work": "소비자보호 관련 조사",
+          "evidence": "searchCandidate",
+          "url": "https://www.albamon.com/jobs/detail/120844235"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "ipark-label",
+          "customerName": "아이파크",
+          "workKey": "as-support",
+          "field": "contactCenter",
+          "work": "A/S 상담과 일정 안내",
+          "evidence": "identityUnconfirmed",
+          "url": "https://www.albamon.com/jobs/detail/120844557"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "coway-label",
+          "customerName": "코웨이·코웨이라이프솔루션",
+          "workKey": "rental-outbound",
+          "field": "contactCenter",
+          "work": "렌탈 할인 안내 전화 상담",
+          "evidence": "identityUnconfirmed",
+          "url": "https://www.albamon.com/jobs/detail/120844057"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "edu-administration-label",
+          "customerName": "교육행재정",
+          "workKey": "education-system-support",
+          "field": "contactCenter",
+          "work": "나이스·에듀파인 사용자 상담",
+          "evidence": "identityUnconfirmed",
+          "url": "https://www.albamon.com/jobs/detail/120844341"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "edu-administration-label",
+          "customerName": "교육행재정",
+          "workKey": "education-system-support",
+          "field": "contactCenter",
+          "work": "교직원 대상 에듀파인 시스템 상담",
+          "evidence": "identityUnconfirmed",
+          "url": "https://www.albamon.com/jobs/detail/120844322"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "nh-bank",
+          "customerName": "NH농협은행",
+          "customerLegalName": "농협은행 주식회사",
+          "workKey": "loan-support",
+          "field": "contactCenter",
+          "work": "영업점 집중화 여신 업무 상담",
+          "evidence": "searchCandidate",
+          "url": "https://www.albamon.com/jobs/detail/120854666"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "hyundai-df",
+          "customerName": "현대디에프",
+          "customerLegalName": "주식회사 현대디에프",
+          "workKey": "online-duty-free-support",
+          "field": "contactCenter",
+          "work": "온라인몰·인도장 문의를 게시판과 전화로 응대",
+          "evidence": "searchCandidate",
+          "url": "https://www.albamon.com/jobs/detail/120848315"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "kakao-bank",
+          "customerName": "카카오뱅크",
+          "customerLegalName": "주식회사 카카오뱅크",
+          "workKey": "inbound-documents",
+          "field": "contactCenter",
+          "work": "고객센터 인바운드 상담, 증명서 발급 및 앱 이용 문의 응대",
+          "evidence": "postingDetail",
+          "postedOn": "2026-12-21",
+          "url": "https://www.albamon.com/jobs/detail/120847017"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "hyundai-card",
+          "customerName": "현대카드",
+          "customerLegalName": "현대카드 주식회사",
+          "workKey": "multi-support",
+          "field": "contactCenter",
+          "work": "멀티상담센터 고객 문의 응대",
+          "evidence": "searchCandidate",
+          "url": "https://www.albamon.com/jobs/detail/120845824"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "hyundai-card",
+          "customerName": "현대카드",
+          "customerLegalName": "현대카드 주식회사",
+          "workKey": "card-issue",
+          "field": "contactCenter",
+          "work": "카드 발급 미완료 건 안내 및 처리",
+          "evidence": "searchCandidate",
+          "url": "https://www.albamon.com/jobs/detail/120844729"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "hyundai-ezwel",
+          "customerName": "현대이지웰",
+          "customerLegalName": "주식회사 현대이지웰",
+          "workKey": "welfare-store-support",
+          "field": "contactCenter",
+          "work": "복지몰 상품·주문·반품 문의 응대",
+          "evidence": "searchCandidate",
+          "url": "https://www.albamon.com/jobs/detail/120844118"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "hyundai-card",
+          "customerName": "현대카드",
+          "customerLegalName": "현대카드 주식회사",
+          "workKey": "multi-support",
+          "field": "contactCenter",
+          "work": "멀티상담센터 고객 문의 응대",
+          "evidence": "searchCandidate",
+          "url": "https://www.albamon.com/jobs/detail/120844068"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "samsung-card",
+          "customerName": "삼성카드",
+          "customerLegalName": "삼성카드주식회사",
+          "workKey": "autocare-outbound",
+          "field": "contactCenter",
+          "work": "오토케어 상품 전화 상담",
+          "evidence": "searchCandidate",
+          "url": "https://www.albamon.com/jobs/detail/120844042"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "samsung-card",
+          "customerName": "삼성카드",
+          "customerLegalName": "삼성카드주식회사",
+          "workKey": "lifecare-support",
+          "field": "contactCenter",
+          "work": "라이프케어 부가상품 상담",
+          "evidence": "searchCandidate",
+          "url": "https://www.albamon.com/jobs/detail/120844004"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "starfield-goyang-label",
+          "customerName": "스타필드 고양",
+          "workKey": "information-desk",
+          "field": null,
+          "work": "안내데스크 응대",
+          "evidence": "identityUnconfirmed",
+          "url": "https://www.albamon.com/jobs/detail/120843948"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "hyundai-card",
+          "customerName": "현대카드",
+          "customerLegalName": "현대카드 주식회사",
+          "workKey": "auto-purchase-support",
+          "field": "contactCenter",
+          "work": "현대·기아차 구매 지원 상담",
+          "evidence": "searchCandidate",
+          "url": "https://www.albamon.com/jobs/detail/120843849"
+        },
+        {
+          "publisherCompanyId": "dart-00414850",
+          "customerKey": "hyundai-card",
+          "customerName": "현대카드",
+          "customerLegalName": "현대카드 주식회사",
+          "workKey": "loan-centre",
+          "field": "contactCenter",
+          "work": "기회원 대상 단기·장기 카드대출 신청 안내",
+          "evidence": "searchCandidate",
+          "url": "https://www.albamon.com/jobs/detail/120843697"
+        }
+      ]
+    },
+    "dart-00158501": {
+      "companyId": "dart-00158501",
+      "postings": [
+        {
+          "publisherCompanyId": "dart-00158501",
+          "customerKey": "knoc",
+          "customerName": "한국석유공사",
+          "workKey": "hq-property",
+          "field": "facilities",
+          "work": "울산 본사 건물 자산관리",
+          "evidence": "officialCase",
+          "url": "https://www.s1.co.kr/estate/manage/PM"
+        }
+      ]
+    },
+    "dart-00259156": {
+      "companyId": "dart-00259156",
+      "postings": [
+        {
+          "publisherCompanyId": "dart-00259156",
+          "customerKey": "ssg-brand",
+          "customerName": "SSG",
+          "workKey": "shopping-support",
+          "field": "contactCenter",
+          "work": "온라인 쇼핑 문의 인바운드 상담",
+          "evidence": "identityUnconfirmed",
+          "url": "https://m.albamon.com/jobs/detail/120397500"
+        },
+        {
+          "publisherCompanyId": "dart-00259156",
+          "customerKey": "gsshop-brand",
+          "customerName": "GS샵",
+          "workKey": "order-support",
+          "field": "contactCenter",
+          "work": "쇼핑 주문·취소 문의 전화 상담",
+          "evidence": "identityUnconfirmed",
+          "url": "https://m.albamon.com/jobs/detail/120658288"
+        }
+      ]
+    },
+    "dart-00300520": {
+      "companyId": "dart-00300520",
+      "postings": [
+        {
+          "publisherCompanyId": "dart-00300520",
+          "customerKey": "sonobelle-jeju",
+          "customerName": "소노벨 제주",
+          "workKey": "resort-site-supervision",
+          "field": "facilities",
+          "work": "리조트 현장 관리·감독 인력 모집",
+          "evidence": "searchCandidate",
+          "url": "https://m.saramin.co.kr/job-search/view?rec_idx=55379442"
+        }
+      ]
+    },
+    "dart-00332431": {
+      "companyId": "dart-00332431",
+      "postings": [
+        {
+          "publisherCompanyId": "dart-00332431",
+          "customerKey": "nhis-ansan",
+          "customerName": "국민건강보험공단 안산지사",
+          "workKey": "insurance-support",
+          "field": "contactCenter",
+          "work": "안산지사 고객센터 전화 상담 인력 모집",
+          "evidence": "searchCandidate",
+          "url": "https://m.albamon.com/jobs/detail/120712855"
+        }
+      ]
+    },
+    "dart-00372873": {
+      "companyId": "dart-00372873",
+      "postings": [
+        {
+          "publisherCompanyId": "dart-00372873",
+          "customerKey": "bc-card",
+          "customerName": "비씨카드",
+          "customerLegalName": "비씨카드 주식회사",
+          "workKey": "card-authorization-loss",
+          "field": "contactCenter",
+          "work": "카드 승인·분실 문의 인바운드 상담",
+          "evidence": "searchCandidate",
+          "url": "https://m.albamon.com/jobs/detail/120037788"
+        }
+      ]
+    },
+    "dart-00372882": {
+      "companyId": "dart-00372882",
+      "postings": [
+        {
+          "publisherCompanyId": "dart-00372882",
+          "customerKey": "lina-life",
+          "customerName": "라이나생명",
+          "workKey": "life-insurance-support",
+          "field": "contactCenter",
+          "work": "보험 고객 문의와 해지 관련 인바운드 상담",
+          "evidence": "searchCandidate",
+          "url": "https://m.albamon.com/jobs/detail/120800062"
+        }
+      ]
+    },
+    "dart-00408141": {
+      "companyId": "dart-00408141",
+      "postings": [
+        {
+          "publisherCompanyId": "dart-00408141",
+          "customerKey": "amorepacific",
+          "customerName": "아모레퍼시픽",
+          "workKey": "ecommerce-support",
+          "field": "contactCenter",
+          "work": "온라인몰 고객 전화·게시판 문의 응대",
+          "evidence": "searchCandidate",
+          "url": "https://m.albamon.com/jobs/detail/120009410"
+        }
+      ]
+    },
+    "dart-00667656": {
+      "companyId": "dart-00667656",
+      "postings": [
+        {
+          "publisherCompanyId": "dart-00667656",
+          "customerKey": "youlchon",
+          "customerName": "율촌화학",
+          "workKey": "warehouse-fulfillment",
+          "field": "logistics",
+          "work": "포승공장 제품의 포장·창고 적재·출고",
+          "evidence": "officialCase",
+          "url": "https://webzine.samkoo.com/page/vol04/04.html"
+        },
+        {
+          "publisherCompanyId": "dart-00667656",
+          "customerKey": "mychef",
+          "customerName": "마이셰프",
+          "workKey": "meal-kit-warehouse",
+          "field": "logistics",
+          "work": "밀키트 물류 현장의 입고·피킹 인력 모집",
+          "evidence": "searchCandidate",
+          "url": "https://m.jobkorea.co.kr/Recruit/GI_Read/48765630"
+        }
+      ]
+    },
+    "dart-01597840": {
+      "companyId": "dart-01597840",
+      "postings": [
+        {
+          "publisherCompanyId": "dart-01597840",
+          "customerKey": "lg-energy-solution",
+          "customerName": "LG에너지솔루션",
+          "workKey": "ochang-facility-management",
+          "field": "facilities",
+          "work": "오창 공장 시설 운영 관리",
+          "evidence": "officialCase",
+          "postedOn": "2026-04-24",
+          "url": "https://www.lguplus.com/biz/insight/success-case/902"
+        }
+      ]
+    }
+  }
+}

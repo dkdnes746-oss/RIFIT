@@ -237,7 +237,23 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
     final id = widget.profile.id;
     final preview = loadLocalTradeRelations(id);
     if (preview.isNotEmpty) return preview;
-    return await widget.loadTradeRelations?.call(id) ?? const [];
+    final approved =
+        await widget.loadTradeRelations?.call(id) ?? const <TradeRelation>[];
+    List<TradeRelation> references;
+    try {
+      references = await loadPublishedTradeReferences(id);
+    } on Exception {
+      if (approved.isEmpty) rethrow;
+      return approved;
+    }
+    final keys = {
+      for (final row in approved) (row.displayName, row.field, row.work),
+    };
+    return [
+      ...approved,
+      for (final row in references)
+        if (keys.add((row.displayName, row.field, row.work))) row,
+    ];
   }
 
   @override
@@ -431,6 +447,11 @@ class TradeRelationsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final references = rows.where((row) => row.source != null);
+    final sourceLabel =
+        rows.any((row) => row.evidence == TradeEvidence.officialCase)
+        ? '근거 자료'
+        : '채용공고';
     return Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -454,12 +475,8 @@ class TradeRelationsSection extends StatelessWidget {
           else ...[
             const SizedBox(height: 8),
             Text(
-              rows.any(
-                    (row) =>
-                        row.evidence == TradeEvidence.searchCandidate ||
-                        row.evidence == TradeEvidence.identityUnconfirmed,
-                  )
-                  ? '채용공고 원문과 검색목록 후보를 포함합니다. 현재 계약 여부는 미확인입니다.'
+              references.isNotEmpty
+                  ? '출처 참고 자료 · $sourceLabel ${references.fold(0, (count, row) => count + row.sources.length)}건을 ${references.length}개 항목으로 묶었습니다. 현재 계약 여부는 미확인입니다.'
                   : '확인된 출처에 기재된 고객사와 업무입니다. 현재 계약 여부는 별도로 확인하세요.',
               style: _detailMeta,
             ),
@@ -474,16 +491,6 @@ class TradeRelationsSection extends StatelessWidget {
   Widget _relations(BuildContext context) {
     final nameStyle = Theme.of(context).textTheme.titleSmall;
     Widget item(TradeRelation row) {
-      final source = row.sources.firstOrNull;
-      final url = row.source?.toString() ?? source?['url'];
-      final posted = row.postedOn ?? source?['postedOn'];
-      final platform =
-          tradePlatforms[source?['platform']] ??
-          switch (row.source?.host.replaceFirst('www.', '')) {
-            'jobkorea.co.kr' => '잡코리아',
-            'albamon.com' => '알바몬',
-            _ => '출처',
-          };
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 11),
         child: Column(
@@ -496,18 +503,19 @@ class TradeRelationsSection extends StatelessWidget {
             ],
             const SizedBox(height: 8),
             Text(row.work),
-            if (posted is String || url is String)
-              Wrap(
-                spacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
+            if (row.source != null) ...[
+              const SizedBox(height: 4),
+              Text(row.evidence.label, style: _detailMeta),
+            ],
+            if (row.sources.length == 1) _tradeSource(row.sources.single),
+            if (row.sources.length > 1)
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                title: Text('출처 ${row.sources.length}건', style: _detailMeta),
                 children: [
-                  if (posted is String) Text('공고일 $posted', style: _detailMeta),
-                  if (url is String)
-                    DartExternalLink(
-                      url: url,
-                      label: '$platform 원문',
-                      compact: true,
-                    ),
+                  for (final source in row.sources)
+                    _tradeSource(source, showEvidence: row.source != null),
                 ],
               ),
           ],
@@ -542,6 +550,44 @@ class TradeRelationsSection extends StatelessWidget {
       },
     );
   }
+}
+
+Widget _tradeSource(Map<String, Object?> source, {bool showEvidence = false}) {
+  final url = source['url'];
+  final posted = source['postedOn'];
+  final evidence = TradeEvidence.values.asNameMap()[source['evidence']];
+  final official = evidence == TradeEvidence.officialCase;
+  final platform =
+      tradePlatforms[source['platform']] ??
+      switch (url is String ? Uri.tryParse(url)?.host : null) {
+        'jobkorea.co.kr' ||
+        'www.jobkorea.co.kr' ||
+        'm.jobkorea.co.kr' => '잡코리아',
+        'albamon.com' || 'www.albamon.com' || 'm.albamon.com' => '알바몬',
+        'saramin.co.kr' || 'www.saramin.co.kr' || 'm.saramin.co.kr' => '사람인',
+        'www.s1.co.kr' => '에스원',
+        'webzine.samkoo.com' => '삼구 웹진',
+        'www.lguplus.com' => 'LG유플러스',
+        _ => '출처',
+      };
+  return Wrap(
+    spacing: 6,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      if (showEvidence && evidence != null)
+        Text(evidence.label, style: _detailMeta),
+      if (posted is String)
+        Text('${official ? '게시일' : '공고일'} $posted', style: _detailMeta),
+      if (posted == null && evidence != null)
+        const Text('게시일 미확인', style: _detailMeta),
+      if (url is String)
+        DartExternalLink(
+          url: url,
+          label: official ? '$platform 운영 사례' : '$platform 원문',
+          compact: true,
+        ),
+    ],
+  );
 }
 
 const _detailLine = Color(0xffdce5ef);
