@@ -10,8 +10,6 @@ const demoScreens = {
 };
 const demoAssets = './assets/onboarding-tour/chapters/';
 const travelScale = 1.32;
-const cardFoldDuration = 320;
-const cardFoldLead = 150;
 
 export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) {
   const onboardingDraft = document.documentElement.hasAttribute('data-onboarding-draft');
@@ -20,7 +18,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   const world = cameraRegion?.querySelector('.workflow-journey-world') ?? hero.querySelector('.role-layout');
   const map = world.querySelector('.workflow-map');
   const backgroundMap = hero.querySelector('.workflow-journey-background');
-  const routeBackdrop = onboardingDraft ? backgroundMap?.parentElement : null;
+  const sideBySide = matchMedia('(min-width: 760px)');
   const focusView = template.content.firstElementChild.cloneNode(true);
   const focusLayout = focusView.querySelector('.workflow-focus-layout');
   const anchor = focusView.querySelector('.workflow-focus-anchor');
@@ -48,97 +46,12 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   let activeMarker;
   let returnButton;
   let cameras = [];
-  let cardAnimations = [];
   let timer;
   let onReturn;
   let paused = false;
   let automaticCard = false;
   let lastCard = false;
   let closing;
-
-  function cardClips() {
-    const bounds = routeBackdrop.getBoundingClientRect();
-    const card = focusLayout.getBoundingClientRect();
-    const origin = anchor.getBoundingClientRect();
-    const style = getComputedStyle(focusLayout);
-    const clearance = parseFloat(style.getPropertyValue('--focus-route-clearance')) || 0;
-    const cardRadius = parseFloat(style.borderTopLeftRadius);
-
-    function roundedOutline(frame, padding, scale) {
-      const x = value => origin.left - frame.left + (value - origin.left) * scale;
-      const y = value => origin.top - frame.top + (value - origin.top) * scale;
-      const radius = (cardRadius + padding) * scale;
-      const left = x(card.left - padding);
-      const right = x(card.right + padding);
-      const top = y(card.top - padding);
-      const bottom = y(card.bottom + padding);
-      return [
-        `M ${left + radius} ${top} H ${right - radius} Q ${right} ${top} ${right} ${top + radius}`,
-        `V ${bottom - radius} Q ${right} ${bottom} ${right - radius} ${bottom}`,
-        `H ${left + radius} Q ${left} ${bottom} ${left} ${bottom - radius}`,
-        `V ${top + radius} Q ${left} ${top} ${left + radius} ${top} Z`,
-      ].join(' ');
-    }
-
-    // Match the rounded card and the opening in the route to the same light point.
-    const outline = `M 0 0 H ${bounds.width} V ${bounds.height} H 0 Z`;
-    const cutout = scale => `path(evenodd, "${outline} ${roundedOutline(bounds, clearance, scale)}")`;
-    const panel = scale => `path("${roundedOutline(card, clearance, scale)}")`;
-    return { panel, cutout };
-  }
-
-  function alignCardCutout() {
-    if (!routeBackdrop || focusView.hidden || closing || cardAnimations.length) return;
-    routeBackdrop.style.clipPath = cardClips().cutout(1);
-  }
-
-  function stopCardMotion() {
-    for (const animation of cardAnimations) animation.cancel();
-    cardAnimations = [];
-  }
-
-  function animateCard(opening, delay = 0) {
-    if (!routeBackdrop || reducedMotion.matches) return 0;
-    const { panel, cutout } = cardClips();
-    const startPanel = getComputedStyle(focusLayout).clipPath;
-    const startCutout = getComputedStyle(routeBackdrop).clipPath;
-    const stillHidden = !opening && cardAnimations[0]?.effect.getComputedTiming().progress === 0;
-    stopCardMotion();
-
-    focusLayout.style.clipPath = opening ? '' : panel(0);
-    routeBackdrop.style.clipPath = opening ? cutout(1) : '';
-    if (stillHidden) return 0;
-
-    const timing = {
-      duration: opening ? 360 : cardFoldDuration,
-      delay,
-      easing: opening ? 'cubic-bezier(.22, .73, .23, 1)' : 'cubic-bezier(.17, .70, .24, 1)',
-      fill: 'both',
-    };
-    const animations = [
-      focusLayout.animate([
-        { clipPath: opening ? panel(0) : startPanel === 'none' ? panel(1) : startPanel },
-        { clipPath: panel(opening ? 1 : 0) },
-      ], timing),
-      routeBackdrop.animate([
-        { clipPath: opening ? cutout(0) : startCutout === 'none' ? cutout(0) : startCutout },
-        { clipPath: cutout(opening ? 1 : 0) },
-      ], timing),
-    ];
-    cardAnimations = animations;
-    Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
-      if (cardAnimations !== animations) return;
-      stopCardMotion();
-      if (opening) alignCardCutout();
-    });
-    return opening ? 0 : cardFoldLead;
-  }
-
-  if (routeBackdrop) {
-    const cardResize = new ResizeObserver(alignCardCutout);
-    cardResize.observe(focusLayout);
-    cardResize.observe(routeBackdrop);
-  }
 
   function measure() {
     const { left, top } = world.getBoundingClientRect();
@@ -235,6 +148,33 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     }
     const view = measure();
     alignBackgroundMap(view);
+    if (onboardingDraft) {
+      const area = viewport.getBoundingClientRect();
+      const card = focusLayout.getBoundingClientRect();
+      const route = map.querySelector('.workflow-journey-path').getBoundingClientRect();
+      const gap = 22;
+      const cardOnLeft = focusView.dataset.cardSide === 'left';
+      const lane = sideBySide.matches
+        ? {
+            left: cardOnLeft ? card.right + gap : area.left + gap,
+            right: cardOnLeft ? area.right - gap : card.left - gap,
+            top: area.top + gap,
+            bottom: area.bottom - gap,
+          }
+        : { left: area.left + gap, right: area.right - gap, top: area.top + 10, bottom: card.top - gap };
+      // Fit the whole R in the open space so neither the route nor its light crosses the card.
+      const routeWidth = route.width / view.matrix.a;
+      const routeHeight = route.height / view.matrix.d;
+      const scale = Math.min(2.05, (lane.right - lane.left) / routeWidth, (lane.bottom - lane.top) / routeHeight);
+      const center = {
+        x: (route.left + route.width / 2 - view.left - view.matrix.e) / view.matrix.a,
+        y: (route.top + route.height / 2 - view.top - view.matrix.f) / view.matrix.d,
+      };
+      return transformAround(center, {
+        x: (lane.left + lane.right) / 2 - view.left,
+        y: (lane.top + lane.bottom) / 2 - view.top,
+      }, scale);
+    }
     const target = anchor.getBoundingClientRect();
     return transformAround(
       localPoint(activeMarker, view),
@@ -309,9 +249,6 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     hero.removeAttribute('data-map-focus');
     hero.removeAttribute('data-map-returning');
     hero.removeAttribute('data-map-switching');
-    stopCardMotion();
-    focusLayout.style.removeProperty('clip-path');
-    routeBackdrop?.style.removeProperty('clip-path');
     focusView.hidden = true;
     focusView.inert = true;
     world.inert = false;
@@ -330,23 +267,26 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   async function finishClose(continueTour) {
     pause();
     focusView.inert = true;
-    hero.dataset.mapFocus = 'leaving';
     const returning = lastCard && !hero.hasAttribute('data-map-switching') && !reducedMotion.matches;
+    const cardStyle = getComputedStyle(focusLayout);
+    const fadeDelay = onboardingDraft && (returning || Number(cardStyle.opacity) > 0)
+      ? parseFloat(cardStyle.getPropertyValue('--focus-card-fade'))
+      : 0;
+    hero.dataset.mapFocus = 'leaving';
     hero.toggleAttribute('data-map-returning', returning);
     const resumeTracking = continueTour && !returning && !reducedMotion.matches;
     const returnDuration = returning ? 1060 : useMotion ? 600 : 720;
     const easing = onboardingDraft ? 'cubic-bezier(.25, .26, .06, 1)' : undefined;
     const marker = activeMarker;
-    const cameraDelay = animateCard(false);
     if (resumeTracking) {
       const view = measure();
-      const finished = await moveCamera(transformAround(localPoint(marker, view), travelTarget(view), travelScale), returnDuration, easing, cameraDelay);
+      const finished = await moveCamera(transformAround(localPoint(marker, view), travelTarget(view), travelScale), returnDuration, easing, fadeDelay);
       if (!finished || activeMarker !== marker) return;
       hero.setAttribute('data-map-tracking', '');
     }
     const switching = hero.hasAttribute('data-map-switching');
     if (!resumeTracking || switching) {
-      const finished = await moveCamera('none', switching && useMotion ? 440 : returnDuration, easing, resumeTracking ? 0 : cameraDelay);
+      const finished = await moveCamera('none', switching && useMotion ? 440 : returnDuration, easing, resumeTracking ? 0 : fadeDelay);
       if (!finished || activeMarker !== marker) return;
       setCameraTransform('');
       hero.removeAttribute('data-map-tracking');
@@ -372,7 +312,6 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   window.addEventListener('resize', () => {
     if (hero.dataset.mapFocus === 'reading') setCameraTransform(focusTransform());
     else alignBackgroundMap();
-    alignCardCutout();
   });
 
   function sceneFor(step) {
@@ -390,7 +329,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     return recap;
   }
 
-  function open({ button, marker, role, step, href, automatic, keepFocus, lastInTour = false }, done) {
+  function open({ button, placement, marker, role, step, href, automatic, keepFocus, lastInTour = false }, done) {
     if (activeMarker || !marker) return false;
     if (automatic && !keepFocus) {
       const { top, bottom } = hero.getBoundingClientRect();
@@ -412,6 +351,9 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     title.textContent = useMotion ? step.stage : step.feature ?? button.textContent;
     roleLabel.textContent = step.feature && !useMotion ? `${company} · ${step.stage}` : company;
     focusView.dataset.role = role;
+    if (onboardingDraft) {
+      focusView.dataset.cardSide = ['r-base', 'r-shoulder'].includes(placement) ? 'left' : 'right';
+    }
     task.textContent = useMotion ? step.caption ?? step.task : step.task;
     link.hidden = !href;
     if (href) link.setAttribute('href', href);
@@ -440,17 +382,13 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     focusView.hidden = false;
     hero.dataset.mapFocus = 'entering';
     hero.removeAttribute('data-map-tracking');
-    alignCardCutout();
     const { viewBox } = map;
     for (const plane of backgroundMap ? [map, backgroundMap] : [map]) {
       plane.style.setProperty('--map-spot-x', `${100 * marker.cx.baseVal.value / viewBox.baseVal.width}%`);
       plane.style.setProperty('--map-spot-y', `${100 * marker.cy.baseVal.value / viewBox.baseVal.height}%`);
     }
     world.inert = true;
-    const focusDuration = useMotion ? 760 : 900;
-    const camera = moveCamera(focusTransform(), focusDuration);
-    animateCard(true, focusDuration - 170);
-    camera.then(arrived => {
+    moveCamera(focusTransform(), useMotion ? 760 : 900).then(arrived => {
       if (!arrived || closing) return;
       setCameraTransform(focusTransform());
       hero.dataset.mapFocus = 'reading';
