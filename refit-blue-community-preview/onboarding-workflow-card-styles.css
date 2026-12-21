@@ -185,6 +185,41 @@
   white-space: nowrap;
 }
 
+@media (min-width: 1100px) and (min-height: 560px) {
+  :root[data-glass-gradient="center"][data-overview-design="route"] .workflow-hero:not([data-map-focus], [data-map-tracking]) [data-journey-recap] .workflow-journey-lens {
+    --lens-bleed: 30px;
+  }
+  :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > li {
+    --card-extension: clamp(14px, 3vw - 16px, 24px);
+    inline-size: calc(100% + var(--card-extension));
+    min-block-size: 94px;
+    translate: var(--card-horizontal-shift, 0px) var(--card-vertical-shift, 0px);
+  }
+  :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > :is([data-label="r-shoulder"], [data-label="r-base"]) {
+    --card-extension: clamp(32px, 8vw - 50px, 62px);
+    --card-horizontal-shift: calc(-.58 * var(--card-extension));
+  }
+  :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > [data-label="r-shoulder"] {
+    --card-vertical-shift: -16px;
+  }
+  :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > :is([data-label="r-bowl"], [data-label="r-tip"]) {
+    --card-vertical-shift: clamp(-34px, 44px - 11svh, -16px);
+  }
+  :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > :is([data-label="r-base"], [data-label="r-loop"]) {
+    --card-vertical-shift: clamp(-66px, 278px - 54svh, -24px);
+  }
+  :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list .workflow-stop-detail {
+    grid-column: 1;
+  }
+  :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list .workflow-recap-icon {
+    grid-row: 1 / span 3;
+    align-self: stretch;
+    align-content: center;
+    margin-block: 2px;
+    padding-inline-end: 4px;
+  }
+}
+
 :root[data-frame-background] .workflow-hero [data-motion-view] .workflow-focus-layout {
   inset-block-start: -8px;
 }
