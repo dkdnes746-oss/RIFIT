@@ -25,7 +25,9 @@ void main() {
     expect(companyMenu.hitTestable(), findsOneWidget);
     expect(find.byTooltip('업무 메뉴 숨기기'), findsOneWidget);
     expect(tester.getRect(panel).contains(tester.getCenter(close)), isTrue);
+    expect(find.descendant(of: close, matching: find.byIcon(Icons.chevron_left)), findsOneWidget);
     expect(open, findsNothing);
+    final toggleY = tester.getCenter(close).dy;
 
     await tester.tap(close);
     await tester.pump();
@@ -37,6 +39,7 @@ void main() {
     expect(close.hitTestable(), findsNothing);
     expect(find.byTooltip('업무 메뉴 열기'), findsOneWidget);
     expect(tester.getTopLeft(open).dx, 0);
+    expect(tester.getCenter(open).dy, closeTo(toggleY, .5));
     expect(tester.getSize(open).width, lessThanOrEqualTo(52));
     expect(find.ancestor(of: open, matching: find.byType(AppBar)), findsNothing);
     expect(tester.widget<IconButton>(open).focusNode?.hasFocus, isTrue);
@@ -64,9 +67,12 @@ void main() {
 
     expect(tester.getTopLeft(open).dx, 0);
     expect(find.ancestor(of: open, matching: find.byType(AppBar)), findsNothing);
+    final toggleY = tester.getCenter(open).dy;
     await tester.tap(open);
     await tester.pumpAndSettle();
     expect(find.ancestor(of: close, matching: find.byType(Drawer)), findsOneWidget);
+    expect(tester.getCenter(close).dy, closeTo(toggleY, .5));
+    expect(open, findsNothing);
     await tester.tap(close);
     await tester.pumpAndSettle();
     expect(close.hitTestable(), findsNothing);

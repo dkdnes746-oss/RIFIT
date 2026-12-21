@@ -669,6 +669,7 @@ Future<void> _openHome() async {
 
 AppBar _workspaceHeader({
   bool compact = false,
+  double logoInset = 0,
   List<Widget>? actions,
 }) {
   final logo = TextButton(
@@ -686,7 +687,7 @@ AppBar _workspaceHeader({
   return AppBar(
     automaticallyImplyLeading: false,
     centerTitle: false,
-    title: logo,
+    title: Padding(padding: EdgeInsets.only(left: logoInset), child: logo),
     actions: actions,
   );
 }
@@ -718,6 +719,8 @@ class _WorkShell extends StatefulWidget {
 }
 
 class _WorkShellState extends State<_WorkShell> {
+  static const _navigationTopInset = 18.0;
+  static const _navigationButtonSize = Size(44, 44);
   static const _buyerSidebarCorners = BorderRadius.horizontal(
     right: Radius.circular(14),
   );
@@ -725,6 +728,7 @@ class _WorkShellState extends State<_WorkShell> {
   final _launch = FocusNode();
   final _navigationOpen = FocusNode();
   final _navigationClose = FocusNode();
+  bool _mobileNavigationOpen = false;
 
   @override
   void dispose() {
@@ -785,6 +789,7 @@ class _WorkShellState extends State<_WorkShell> {
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final narrow = width < 820;
+    if (!narrow) _mobileNavigationOpen = false;
     final model = widget.model;
     final organization = widget.organization;
     final selected = widget.selected;
@@ -838,6 +843,13 @@ class _WorkShellState extends State<_WorkShell> {
     final menuDuration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 220);
+    final navigationButtonStyle = IconButton.styleFrom(
+      fixedSize: _navigationButtonSize,
+      minimumSize: _navigationButtonSize,
+      padding: EdgeInsets.zero,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.standard,
+    );
 
     final companyHeading = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -998,7 +1010,7 @@ class _WorkShellState extends State<_WorkShell> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(21, 18, 12, 14),
+                padding: const EdgeInsets.fromLTRB(21, _navigationTopInset, 12, 14),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1009,7 +1021,8 @@ class _WorkShellState extends State<_WorkShell> {
                       onPressed: narrow
                           ? () => Scaffold.of(navContext).closeDrawer()
                           : () => toggleNavigation(_navigationOpen),
-                      icon: const Icon(Icons.menu_open, size: 20),
+                      style: navigationButtonStyle,
+                      icon: const Icon(Icons.chevron_left, size: 19),
                       color: const Color(0xFFD1E1F7),
                       tooltip: '업무 메뉴 숨기기',
                     ),
@@ -1163,6 +1176,7 @@ class _WorkShellState extends State<_WorkShell> {
       key: _scaffold,
       appBar: _workspaceHeader(
         compact: narrow,
+        logoInset: narrow && buyer ? 28 : 0,
         actions: [
           if (widget.inspection)
             TextButton(onPressed: widget.onAdmin, child: const Text('관리자 콘솔로')),
@@ -1193,14 +1207,25 @@ class _WorkShellState extends State<_WorkShell> {
               child: SafeArea(child: sidebar()),
             )
           : null,
-      body: SafeArea(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            workspaceContent,
-            if (buyer && (narrow || !buyerNavigationExpanded))
-              Align(
-                alignment: Alignment.centerLeft,
+      onDrawerChanged: narrow && buyer
+          ? (open) => setState(() => _mobileNavigationOpen = open)
+          : null,
+      body: SafeArea(child: workspaceContent),
+    );
+    final showNavigationButton = buyer &&
+        (narrow ? !_mobileNavigationOpen : !buyerNavigationExpanded);
+    final shell = Stack(
+      fit: StackFit.expand,
+      children: [
+        workspace,
+        if (showNavigationButton)
+          SafeArea(
+            child: Padding(
+              padding: EdgeInsets.only(
+                top: _navigationTopInset + (narrow ? 0 : kToolbarHeight),
+              ),
+              child: Align(
+                alignment: Alignment.topLeft,
                 child: Material(
                   type: MaterialType.transparency,
                   child: IconButton(
@@ -1210,11 +1235,8 @@ class _WorkShellState extends State<_WorkShell> {
                         ? () => _scaffold.currentState?.openDrawer()
                         : () => toggleNavigation(_navigationClose),
                     tooltip: '업무 메뉴 열기',
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size(44, 48),
-                      padding: EdgeInsets.zero,
+                    style: navigationButtonStyle.copyWith(
                       alignment: Alignment.centerLeft,
-                      visualDensity: VisualDensity.standard,
                     ),
                     icon: Ink(
                       width: 28,
@@ -1234,14 +1256,14 @@ class _WorkShellState extends State<_WorkShell> {
                   ),
                 ),
               ),
-          ],
-        ),
-      ),
+            ),
+          ),
+      ],
     );
-    if (!fullChat || chat == null) return workspace;
+    if (!fullChat || chat == null) return shell;
     return Stack(
       children: [
-        ExcludeSemantics(child: ExcludeFocus(child: workspace)),
+        ExcludeSemantics(child: ExcludeFocus(child: shell)),
         Positioned.fill(
           child: ColoredBox(
             color: Colors.white,
