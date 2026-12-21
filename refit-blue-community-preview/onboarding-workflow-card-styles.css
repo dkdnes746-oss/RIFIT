@@ -169,13 +169,19 @@
   inset-block-start: -8px;
 }
 @media (min-width: 960px) {
+  :root[data-frame-background] .workflow-hero {
+    --comparison-card-lift: clamp(16px, 3.5svh, 28px);
+  }
   :root[data-frame-background] .workflow-hero [data-motion-view] .workflow-focus-layout {
-    inset-block-start: clamp(-28px, -3.5svh, -16px);
+    inset-block-start: calc(-1 * var(--comparison-card-lift));
   }
   :root[data-glass-gradient="center"] .workflow-hero :is(
     .workflow-intro, [data-motion-view] .workflow-focus-layout
   ) {
     translate: 0 clamp(-24px, -2.8svh, -14px);
+  }
+  :root[data-glass-gradient="center"] .workflow-hero .workflow-intro {
+    padding-block-end: calc(var(--journey-visual-bottom) + var(--comparison-card-lift));
   }
 }
 
