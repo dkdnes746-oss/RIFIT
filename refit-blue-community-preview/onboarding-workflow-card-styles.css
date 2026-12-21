@@ -173,6 +173,18 @@
   translate: calc((100vw - 100cqi) / 2) 0;
 }
 
+:root[data-frame-background] [data-journey-recap] .workflow-step-list > li > .workflow-stop-detail {
+  grid-area: 3 / 1 / 4 / -1;
+  container-type: inline-size;
+}
+:root[data-frame-background] [data-journey-recap] .workflow-step-list > li > .workflow-recap-icon {
+  grid-row: 1 / span 2;
+}
+:root[data-frame-background] .workflow-hero [data-layout="journey"][data-journey-recap] .workflow-step-list .workflow-task {
+  font-size: min(clamp(11px, .92vw, 13px), 10.2cqi);
+  white-space: nowrap;
+}
+
 :root[data-frame-background] .workflow-hero [data-motion-view] .workflow-focus-layout {
   inset-block-start: -8px;
 }
@@ -251,4 +263,17 @@
 }
 :root[data-expanded-design="glass"] .workflow-hero [data-motion-view] :is(.workflow-focus-back, .workflow-focus-link):hover {
   border-color: var(--glass-highlight);
+}
+:root[data-frame-background][data-glass-gradient="center"] .workflow-hero [data-motion-view] :is(.workflow-focus-back, .workflow-focus-link) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+:root[data-frame-background][data-glass-gradient="center"] .workflow-hero [data-motion-view] :is(.workflow-focus-back, .workflow-focus-link):is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+:root[data-frame-background][data-glass-gradient="center"] .workflow-hero [data-motion-view] :is(.workflow-focus-back, .workflow-focus-link):focus-visible {
+  outline: none;
+  text-decoration-thickness: 2px;
 }
