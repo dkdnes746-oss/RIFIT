@@ -114,13 +114,13 @@
   --switch-inset: 3px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   min-inline-size: 0;
-  inline-size: min(100%, 252px);
+  inline-size: min(100%, 216px);
 }
 .workflow-draft-controls .company-circuit__tabs button {
-  min-block-size: 36px;
+  min-block-size: 32px;
   padding-block: 4px;
   padding-inline: 4px;
-  font-size: 12px;
+  font-size: 11.5px;
   white-space: nowrap;
 }
 .workflow-draft-playback {
@@ -386,7 +386,7 @@
   :root[data-onboarding-draft] .workflow-hero[data-map-returning] .workflow-step-list > li {
     opacity: 1;
     scale: 1;
-    transition: opacity 430ms ease 530ms, scale 470ms cubic-bezier(.22, .75, .25, 1) 470ms;
+    transition: opacity 250ms ease-out 790ms;
   }
   :root[data-onboarding-draft] .workflow-journey-viewport [data-motion-view] .workflow-focus-layout {
     transition: opacity 280ms ease;
