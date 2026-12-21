@@ -20,8 +20,8 @@
   <link rel="stylesheet" href="./onboarding-workflow-preview.css?v=journey-approved">
   <link rel="stylesheet" href="./onboarding-workflow-theme.css?v=4">
   <link rel="stylesheet" href="./onboarding-workflow-card-designs.css?v=7">
-  <link rel="stylesheet" href="./onboarding-workflow-card-styles.css?v=journey-approved-compact">
-  <script type="module" src="./onboarding-home.js?v=journey-inner-curve"></script>
+  <link rel="stylesheet" href="./onboarding-workflow-card-styles.css?v=journey-refine">
+  <script type="module" src="./onboarding-home.js?v=journey-replay"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -97,7 +97,7 @@
   </template>
   <header class="site-header">
     <div class="header-inner container">
-      <a class="brand" href="#" aria-label="리핏 홈">
+      <a class="brand" href="#" aria-label="리핏 홈" data-onboarding-replay>
         <img src="./assets/refit-lockup.png" width="110" height="31" alt="REFIT HR BPO PLATFORM">
       </a>
       <nav aria-label="주 메뉴">
@@ -118,7 +118,7 @@
       <div class="container role-layout">
         <div class="company-circuit refit-flow" data-workflow data-route-shape="r">
           <div class="company-circuit__intro workflow-intro">
-            <h1 id="company-intro-title"><span>요청부터 공급까지,</span> <span>한곳에서</span></h1>
+            <h1 id="company-intro-title" tabindex="-1"><span>요청부터 공급까지,</span> <span>한곳에서</span></h1>
             <p class="company-circuit__summary">리핏은 사용기업과 공급기업이 민간 입찰공고, 제안서와 입찰 기록을 한곳에서 관리하는 아웃소싱 플랫폼입니다.</p>
             <div class="workflow-case" hidden>
               <p class="workflow-case-roles"><span>사용기업</span><span>공급기업</span></p>
@@ -403,7 +403,7 @@
   <footer class="site-footer" id="site-footer">
     <div class="container footer-inner">
       <a class="footer-top" href="#main">맨 위로 <span class="arrow up" aria-hidden="true"></span></a>
-      <a class="brand" href="#" aria-label="리핏 홈"><img src="./assets/refit-lockup.png" width="110" height="31" alt="REFIT HR BPO PLATFORM"></a>
+      <a class="brand" href="#" aria-label="리핏 홈" data-onboarding-replay><img src="./assets/refit-lockup.png" width="110" height="31" alt="REFIT HR BPO PLATFORM"></a>
     </div>
   </footer>
 </body>

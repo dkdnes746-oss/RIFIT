@@ -66,6 +66,18 @@
   /* Center the buttons across the viewport, including its reserved scrollbar gutter. */
   translate: calc((100vw - 100cqi) / 2) 0;
 }
+:root[data-onboarding-draft] .workflow-hero .role-preview-actions .button {
+  min-block-size: 40px;
+  gap: 8px;
+  padding: 7px 12px;
+  font-size: clamp(11px, 3vw, 12px);
+}
+@media (max-width: 959px) {
+  :root[data-onboarding-draft] .workflow-hero .role-preview-actions .actions {
+    inline-size: fit-content;
+    max-inline-size: 100%;
+  }
+}
 
 :root:is([data-frame-background], [data-onboarding-draft]) [data-journey-recap] .workflow-step-list > li > .workflow-stop-detail {
   grid-area: 3 / 1 / 4 / -1;
@@ -264,6 +276,10 @@
   }
   :root[data-glass-gradient="center"] .workflow-hero .workflow-intro {
     padding-block-end: calc(var(--journey-visual-bottom) + var(--comparison-card-lift) + 20px);
+  }
+  :root[data-onboarding-draft] .workflow-hero .workflow-intro > :is(h1, .company-circuit__summary) {
+    position: relative;
+    inset-block-start: -14px;
   }
 }
 

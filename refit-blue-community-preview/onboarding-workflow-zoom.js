@@ -12,6 +12,7 @@ const demoAssets = './assets/onboarding-tour/chapters/';
 const travelScale = 1.32;
 
 export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) {
+  const onboardingDraft = document.documentElement.hasAttribute('data-onboarding-draft');
   const template = document.querySelector('template[data-workflow-zoom]');
   const viewport = cameraRegion ?? hero;
   const world = cameraRegion?.querySelector('.workflow-journey-world') ?? hero.querySelector('.role-layout');
@@ -94,8 +95,8 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
 
   function travelTarget(view) {
     const area = viewport.getBoundingClientRect();
-    const top = Math.max(area.top, 0);
-    const bottom = Math.min(area.bottom, innerHeight);
+    const top = onboardingDraft ? area.top : Math.max(area.top, 0);
+    const bottom = onboardingDraft ? area.bottom : Math.min(area.bottom, innerHeight);
     return {
       x: area.left + area.width * (cameraRegion || innerWidth < 760 ? .5 : .59) - view.left,
       y: (top + bottom) / 2 - view.top,
@@ -137,9 +138,11 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
       const remainder = focusView.offsetHeight - picture.offsetHeight;
       focusView.style.setProperty('--journey-shot-height-cap', `${Math.max(60, viewport.clientHeight - remainder - 2)}px`);
     }
-    const offset = Math.min(Math.max(0, -viewport.getBoundingClientRect().top),
-      Math.max(0, viewport.clientHeight - focusView.offsetHeight));
-    focusView.style.setProperty('--focus-offset', `${offset}px`);
+    if (!onboardingDraft) {
+      const offset = Math.min(Math.max(0, -viewport.getBoundingClientRect().top),
+        Math.max(0, viewport.clientHeight - focusView.offsetHeight));
+      focusView.style.setProperty('--focus-offset', `${offset}px`);
+    }
     const view = measure();
     alignBackgroundMap(view);
     const target = anchor.getBoundingClientRect();

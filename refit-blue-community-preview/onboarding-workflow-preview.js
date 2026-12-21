@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-approved-controls';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-replay';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -961,6 +961,24 @@ export function mountWorkflow() {
     render();
   }
 
+  function syncDraftViewport() {
+    const bounds = cameraRegion.getBoundingClientRect();
+    const visible = Math.min(bounds.bottom, innerHeight) - Math.max(bounds.top, 0);
+    // Let short screens scroll enough to show the board before treating the tour as left.
+    const scrollLimit = Math.max(96, bounds.bottom + scrollY - innerHeight + 40);
+    const inView = visible >= bounds.height * .35 && scrollY <= scrollLimit;
+    if (inView === draftInView) return;
+    draftInView = inView;
+    if (!inView) {
+      resetDraftOverview();
+      return;
+    }
+    if (!draftPlaybackPaused && !reducedMotion.matches && !document.hidden) {
+      render(true, draftWasVisible ? 2500 : openingDelay);
+    }
+    draftWasVisible = true;
+  }
+
   reducedMotion.addEventListener('change', () => {
     if (!onboardingDraft) {
       stop();
@@ -980,20 +998,20 @@ export function mountWorkflow() {
   if (journey) {
     render();
     if (onboardingDraft) {
-      const visibility = new IntersectionObserver(([entry]) => {
-        const inView = entry.intersectionRatio >= .35;
-        if (inView === draftInView) return;
-        draftInView = inView;
-        if (!inView) {
+      window.addEventListener('scroll', syncDraftViewport, { passive: true });
+      window.addEventListener('resize', syncDraftViewport);
+      syncDraftViewport();
+      for (const logo of document.querySelectorAll('[data-onboarding-replay]')) {
+        logo.addEventListener('click', event => {
+          if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          draftTourRole = undefined;
+          draftPlaybackPaused = false;
           resetDraftOverview();
-          return;
-        }
-        if (!draftPlaybackPaused && !reducedMotion.matches && !document.hidden) {
-          render(true, draftWasVisible ? 2500 : openingDelay);
-        }
-        draftWasVisible = true;
-      }, { threshold: .35 });
-      visibility.observe(cameraRegion);
+          hero.querySelector('h1').focus({ preventScroll: true });
+          if (draftInView && !reducedMotion.matches) render(true, openingDelay);
+          else draftWasVisible = false;
+        });
+      }
     } else if (recapPreview) {
       const finalStage = steps.length - 1;
       show(finalStage);
