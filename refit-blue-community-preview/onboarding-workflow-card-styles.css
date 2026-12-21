@@ -64,7 +64,31 @@
 :root[data-onboarding-draft] .site-header .header-inner {
   min-block-size: var(--role-header-height);
 }
-:root[data-onboarding-draft] .site-header nav { font-size: 13px; }
+:root[data-onboarding-draft] .site-header nav {
+  --menu-surface: rgb(13 25 44 / 78%);
+  --menu-border: rgb(171 195 231 / 24%);
+  position: relative;
+  isolation: isolate;
+  font-size: 13px;
+}
+:root[data-onboarding-draft][data-overview-background="white"] .site-header nav {
+  --menu-surface: rgb(255 255 255 / 86%);
+  --menu-border: rgb(52 75 105 / 21%);
+}
+:root[data-onboarding-draft] .site-header nav::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -16px;
+  border: 1px solid var(--menu-border);
+  border-radius: 999px;
+  background: var(--menu-surface);
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+:root[data-onboarding-draft] .site-header[data-menu-scrolled] nav::before { opacity: 1; }
 :root[data-onboarding-draft] .site-header nav a,
 :root[data-onboarding-draft] .site-header :is(.brand, .header-actions a) {
   min-block-size: 40px;
@@ -92,7 +116,11 @@
 @media (max-width: 680px) {
   :root[data-onboarding-draft] { --role-header-height: 80px; }
   :root[data-onboarding-draft] .site-header .header-inner { padding-block-start: 4px; }
-  :root[data-onboarding-draft] .site-header nav { font-size: 12px; }
+  :root[data-onboarding-draft] .site-header nav {
+    justify-self: center;
+    column-gap: clamp(14px, 5vw, 26px);
+    font-size: 12px;
+  }
   :root[data-onboarding-draft] .site-header nav a { min-block-size: 36px; }
 }
 

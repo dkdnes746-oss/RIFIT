@@ -1,6 +1,16 @@
 import { mountWorkflow } from './onboarding-workflow-preview.js?v=journey-replay';
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
 
+const header = document.querySelector('.site-header');
+
+function updateMenuBackdrop() {
+  header.toggleAttribute('data-menu-scrolled', window.scrollY > 8);
+}
+
+window.addEventListener('scroll', updateMenuBackdrop, { passive: true });
+window.addEventListener('pageshow', updateMenuBackdrop);
+updateMenuBackdrop();
+
 function pressed(buttons, selected) {
   buttons.forEach(button => button.setAttribute('aria-pressed', String(button === selected)));
 }
