@@ -283,11 +283,12 @@ function roundedCornerPath(points, radius) {
   return `${path} L ${end.x} ${end.y}`;
 }
 
-function mountWorkflow() {
+export function mountWorkflow() {
+  const onboardingDraft = document.documentElement.hasAttribute('data-onboarding-draft');
   const root = document.querySelector('[data-workflow]');
   const hasReturnPath = root.dataset.routeShape === 'r';
   const preview = new URLSearchParams(location.search);
-  const layout = preview.get('layout');
+  const layout = onboardingDraft ? 'journey' : preview.get('layout');
   const compact = hasReturnPath && ['accordion', 'labels', 'features', 'zoom', 'journey'].includes(layout);
   const accordion = compact && layout === 'accordion';
   const journey = compact && layout === 'journey';
@@ -360,8 +361,9 @@ function mountWorkflow() {
     backdrop.append(backgroundMap);
     hero.prepend(backdrop);
   }
-  const motion = journey && preview.get('visual') === 'motion';
-  const recapPreview = motion && preview.get('view') === 'recap';
+  const motion = journey && (onboardingDraft || preview.get('visual') === 'motion');
+  const recapPreview = motion && !onboardingDraft && preview.get('view') === 'recap';
+  const reviewRecap = onboardingDraft ? document.querySelector('template[data-review-recap]') : null;
   const zoomView = zoom ? mountWorkflowZoom(hero, reducedMotion, cameraRegion, motion) : null;
   const zoomStops = { buyer: [0, 4], supplier: [2] };
   const readingTime = zoom ? 1050 : 2250;
@@ -700,7 +702,7 @@ function mountWorkflow() {
   }
 
   function travel(index, announce = false) {
-    root.removeAttribute('data-journey-recap');
+    if (!onboardingDraft) root.removeAttribute('data-journey-recap');
     if (index === current && (zoom || !stopTemplate || lightAtCard)) {
       arrive(index, announce);
       return;
@@ -750,7 +752,7 @@ function mountWorkflow() {
 
   function render(auto = false, firstDelay = readingTime) {
     stop();
-    root.removeAttribute('data-journey-recap');
+    root.toggleAttribute('data-journey-recap', onboardingDraft);
     lastVisited = 0;
     lightAtCard = false;
     callout?.removeAttribute('d');
@@ -801,6 +803,7 @@ function mountWorkflow() {
       if (motion) {
         const icon = zoomView.stageIcon(step);
         if (icon) row.append(icon);
+        else if (reviewRecap && step === tenderJourney.at(-1)) row.append(reviewRecap.content.cloneNode(true));
       }
       return row;
     });
@@ -900,47 +903,49 @@ function mountWorkflow() {
   }
 }
 
-mountWorkflow();
-mountOnboardingSamples(pressed);
+if (!document.documentElement.hasAttribute('data-onboarding-draft')) {
+  mountWorkflow();
+  mountOnboardingSamples(pressed);
 
-const summaryCharts = document.querySelector('.summary-trends');
-const summaryTrends = [...summaryCharts.querySelectorAll('[data-summary-trend]')];
-const summaryChoices = [...document.querySelectorAll('[data-summary-choice]')];
-const signedPercent = new Intl.NumberFormat('ko-KR', {
-  style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero',
-});
-
-summaryChoices.forEach(button => {
-  button.addEventListener('click', () => {
-    pressed(summaryChoices, button);
-    summaryCharts.dataset.activeTrend = button.dataset.summaryChoice;
+  const summaryCharts = document.querySelector('.summary-trends');
+  const summaryTrends = [...summaryCharts.querySelectorAll('[data-summary-trend]')];
+  const summaryChoices = [...document.querySelectorAll('[data-summary-choice]')];
+  const signedPercent = new Intl.NumberFormat('ko-KR', {
+    style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero',
   });
-});
 
-summaryTrends.forEach(trend => {
-  const buttons = [...trend.querySelectorAll('[data-year]')];
-  const amounts = buttons.map(button => Number(button.querySelector('.summary-value').textContent));
-  const caption = trend.querySelector('[data-summary-delta]');
-  buttons.forEach((button, index) => {
+  summaryChoices.forEach(button => {
     button.addEventListener('click', () => {
-      pressed(buttons, button);
-      const previous = amounts[index - 1];
-      const rate = previous ? (amounts[index] - previous) / Math.abs(previous) : null;
-      const year = `${button.dataset.year}년`;
-      caption.textContent = rate == null ? year : `${year} · ${signedPercent.format(rate).replace('-', '−')}`;
-      caption.setAttribute('aria-label', rate == null ? '선택한 연도' : '전년 대비 변화');
-      trend.toggleAttribute('data-decline', rate < 0);
+      pressed(summaryChoices, button);
+      summaryCharts.dataset.activeTrend = button.dataset.summaryChoice;
     });
   });
-});
 
-if ('IntersectionObserver' in window) {
-  const entrance = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      entry.target.setAttribute('data-entering', '');
-      entrance.unobserve(entry.target);
-    }
-  }, { threshold: .4 });
-  summaryTrends.forEach(trend => entrance.observe(trend));
+  summaryTrends.forEach(trend => {
+    const buttons = [...trend.querySelectorAll('[data-year]')];
+    const amounts = buttons.map(button => Number(button.querySelector('.summary-value').textContent));
+    const caption = trend.querySelector('[data-summary-delta]');
+    buttons.forEach((button, index) => {
+      button.addEventListener('click', () => {
+        pressed(buttons, button);
+        const previous = amounts[index - 1];
+        const rate = previous ? (amounts[index] - previous) / Math.abs(previous) : null;
+        const year = `${button.dataset.year}년`;
+        caption.textContent = rate == null ? year : `${year} · ${signedPercent.format(rate).replace('-', '−')}`;
+        caption.setAttribute('aria-label', rate == null ? '선택한 연도' : '전년 대비 변화');
+        trend.toggleAttribute('data-decline', rate < 0);
+      });
+    });
+  });
+
+  if ('IntersectionObserver' in window) {
+    const entrance = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.setAttribute('data-entering', '');
+        entrance.unobserve(entry.target);
+      }
+    }, { threshold: .4 });
+    summaryTrends.forEach(trend => entrance.observe(trend));
+  }
 }

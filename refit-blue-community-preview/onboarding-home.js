@@ -1,4 +1,4 @@
-import { mountRolePreview } from './role-preview.js?v=6';
+import { mountWorkflow } from './onboarding-workflow-preview.js?v=onboarding-draft';
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
 
 function pressed(buttons, selected) {
@@ -64,4 +64,4 @@ if (bidVideo && 'IntersectionObserver' in window && !reducedMotion.matches) {
 }
 
 mountOnboardingSamples(pressed);
-mountRolePreview();
+mountWorkflow();

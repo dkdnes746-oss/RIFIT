@@ -448,7 +448,7 @@
 .workflow-hero .role-preview-actions .button.primary { color: #fff; background: #274775; border-color: #648ac1; }
 .workflow-hero .role-preview-actions .button.secondary { color: #edf3ff; background: #18243a; border-color: #526789; }
 .workflow-hero .role-preview-actions .button:hover { filter: brightness(1.19); }
-body:has(.workflow-hero) .bids-layout {
+body:has(.workflow-hero) .bids-layout:not(:has(.bids-video)) {
   grid-template-areas: "intro intro" "samples samples";
 }
 

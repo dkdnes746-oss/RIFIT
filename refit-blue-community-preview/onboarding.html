@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-onboarding-draft data-overview-design="route" data-expanded-design="glass" data-glass-gradient="center">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="리핏은 HR BPO 운영사 비교, 공공·민간 입찰 탐색, RFP 준비와 이력 관리를 연결합니다.">
   <meta name="theme-color" content="#071322">
+  <script src="./onboarding-workflow-theme.js?v=1"></script>
   <title>REFIT | 아웃소싱 비교부터 입찰까지</title>
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ko_KR">
@@ -15,10 +16,85 @@
   <link rel="stylesheet" href="./assets/pretendard/pretendard.css?v=20261209-18">
   <link rel="stylesheet" href="./style.css?v=9">
   <link rel="stylesheet" href="./role-preview.css?v=4">
-  <script type="module" src="./onboarding-home.js?v=6"></script>
+  <link rel="stylesheet" href="./onboarding-company-intro-preview.css?v=close-aligned">
+  <link rel="stylesheet" href="./onboarding-workflow-preview.css?v=onboarding-draft">
+  <link rel="stylesheet" href="./onboarding-workflow-theme.css?v=4">
+  <link rel="stylesheet" href="./onboarding-workflow-card-designs.css?v=7">
+  <link rel="stylesheet" href="./onboarding-workflow-card-styles.css?v=onboarding-draft">
+  <script type="module" src="./onboarding-home.js?v=onboarding-draft"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
+  <template data-workflow-zoom>
+    <section id="workflow-focus-view" class="workflow-focus" aria-labelledby="workflow-focus-title" hidden inert>
+      <div class="workflow-focus-layout">
+        <button type="button" class="workflow-focus-back"><span aria-hidden="true">↙</span> 경로 보기</button>
+        <div class="workflow-focus-copy">
+          <span class="workflow-focus-anchor" aria-hidden="true"></span>
+          <p class="workflow-focus-role"></p>
+          <h2 id="workflow-focus-title"></h2>
+          <div class="workflow-focus-description">
+            <p class="workflow-focus-task"></p>
+            <p class="workflow-focus-note" hidden></p>
+            <a class="workflow-focus-link" hidden>업무 화면 열기 <span class="arrow" aria-hidden="true"></span></a>
+          </div>
+        </div>
+        <figure class="workflow-focus-screen" hidden>
+          <figcaption>리핏 체험판 요약 화면</figcaption>
+          <picture>
+            <source media="(max-width: 620px)">
+            <img alt="">
+          </picture>
+        </figure>
+        <figure class="workflow-focus-screen workflow-motion" hidden>
+          <figcaption class="sr-only" data-motion-label></figcaption>
+          <div class="workflow-motion-canvas" aria-hidden="true">
+            <div class="workflow-motion-scene" data-motion="rfp" hidden>
+              <div class="workflow-motion-icon">
+                <div class="workflow-motion-paper"><b>RFP</b><i></i><i></i></div>
+                <span class="workflow-motion-check workflow-motion-registration"></span>
+              </div>
+              <p class="workflow-motion-feature"></p>
+              <p class="workflow-motion-status"><span>등록 중</span><strong>등록 완료</strong></p>
+            </div>
+            <div class="workflow-motion-scene" data-motion="workspace" hidden>
+              <div class="workflow-motion-icon">
+                <div class="workflow-motion-paper workflow-motion-checklist"><i></i><i></i><i></i></div>
+                <span class="workflow-motion-check"></span>
+              </div>
+              <p class="workflow-motion-feature"></p>
+              <p class="workflow-motion-status"><span>구비서류 확인 중</span><strong>첨부 완료</strong></p>
+            </div>
+            <div class="workflow-motion-scene" data-motion="history" hidden>
+              <div class="workflow-motion-icon">
+                <div class="workflow-motion-paper workflow-motion-receipt"><b>접수증</b><i></i><i></i></div>
+                <span class="workflow-motion-tray"></span>
+                <span class="workflow-motion-check"></span>
+              </div>
+              <p class="workflow-motion-feature"></p>
+              <p class="workflow-motion-status"><span>기록 저장 중</span><strong>보관 완료</strong></p>
+            </div>
+            <div class="workflow-motion-scene" data-motion="compare" hidden>
+              <div class="workflow-motion-icon workflow-motion-compare">
+                <div class="workflow-motion-paper"><b>업체 A</b><i></i><i></i></div>
+                <div class="workflow-motion-paper"><b>업체 B</b><i></i><i></i></div>
+              </div>
+              <p class="workflow-motion-feature"></p>
+              <p class="workflow-motion-status"><span>비교 항목 정리 중</span><strong>업체별 지표 나란히 보기</strong></p>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+  </template>
+  <template data-review-recap>
+    <span class="workflow-recap-icon" aria-hidden="true">
+      <span class="workflow-motion-icon">
+        <span class="workflow-motion-paper"><b>선정</b><i></i><i></i></span>
+        <span class="workflow-motion-check"></span>
+      </span>
+    </span>
+  </template>
   <header class="site-header">
     <div class="header-inner container">
       <a class="brand" href="#" aria-label="리핏 홈">
@@ -38,69 +114,63 @@
   </header>
 
   <main id="main">
-    <section class="role-hero" aria-labelledby="role-hero-title">
-      <div class="container role-layout" data-role-preview>
-        <div class="role-opening">
-          <div class="role-opening-content">
-            <div class="role-intro">
-              <div class="role-headline-light" aria-hidden="true"></div>
-              <h1 id="role-hero-title"><span>기업을 잇고,</span> <span>입찰 기록을 남깁니다.</span></h1>
-              <p>민간 입찰공고와 제안서를 관리하고, 지난 서류도 다시 확인하는 곳. 리핏.</p>
+    <section class="role-hero role-hero--company-intro workflow-hero" aria-labelledby="company-intro-title">
+      <div class="container role-layout">
+        <div class="company-circuit refit-flow" data-workflow data-route-shape="r">
+          <div class="company-circuit__intro workflow-intro">
+            <h1 id="company-intro-title"><span>요청부터 공급까지,</span> <span>한곳에서</span></h1>
+            <p class="company-circuit__summary">리핏은 사용기업과 공급기업이 민간 입찰공고, 제안서와 입찰 기록을 한곳에서 관리하는 아웃소싱 플랫폼입니다.</p>
+            <div class="workflow-case" hidden>
+              <p class="workflow-case-roles"><span>사용기업</span><span>공급기업</span></p>
             </div>
+            <div class="company-circuit__tabs" role="tablist" aria-label="기업 유형">
+              <button id="circuit-buyer-tab" type="button" role="tab" aria-selected="true" aria-controls="workflow-panel" data-side="buyer">사용기업</button>
+              <button id="circuit-supplier-tab" type="button" role="tab" aria-selected="false" aria-controls="workflow-panel" tabindex="-1" data-side="supplier">공급기업</button>
+            </div>
+            <div class="workflow-support" aria-label="입찰 외 업무">
+              <a data-community href="./blue-workspace/?role=buyer&amp;v=buyer-drawer#/work/buyer/buyerCommunity">커뮤니티</a>
+              <a data-consulting href="./blue-workspace/?role=buyer&amp;v=buyer-drawer#/work/buyer/consulting">BPO Consulting</a>
+            </div>
+          </div>
 
-            <div class="role-switchboard">
-              <div class="role-columns" role="group" aria-label="역할별 체험 선택">
-                <button class="role-choice" type="button" data-demo-choice="buyer" aria-pressed="true" aria-controls="role-demo-window">
-                  <strong>사용기업</strong>
-                  <span>운영 파트너 찾기</span>
-                </button>
-                <div class="role-rail" aria-hidden="true" data-demo-rail>
-                  <svg preserveAspectRatio="none" focusable="false">
-                    <defs>
-                      <radialGradient id="role-point-glow">
-                        <stop offset="0%" stop-color="#d0e7ff" stop-opacity=".94"/>
-                        <stop offset="42%" stop-color="#7abaff" stop-opacity=".56"/>
-                        <stop offset="100%" stop-color="#66adff" stop-opacity="0"/>
-                      </radialGradient>
-                    </defs>
-                    <path class="role-rail-track"/>
-                    <path class="role-rail-trail" pathLength="1"/>
-                    <g class="role-rail-point">
-                      <circle r="21" fill="url(#role-point-glow)"/>
-                      <circle r="7.5" fill="#8dc5ff"/>
-                      <circle r="5.4" fill="#f5faff"/>
-                    </g>
+          <section class="workflow-board" id="workflow-panel" role="tabpanel" aria-labelledby="circuit-buyer-tab" tabindex="0">
+            <div class="workflow-body">
+              <div class="workflow-map-column">
+                <div class="workflow-route">
+                  <svg class="workflow-map" viewBox="0 0 320 320" preserveAspectRatio="none" aria-hidden="true">
+                    <path class="workflow-map-callout"></path>
+                    <path class="workflow-map-outline"></path>
+                    <path class="workflow-map-return" pathLength="1"></path>
+                    <path class="workflow-map-line"></path>
+                    <path class="workflow-map-progress" pathLength="1"></path>
+                    <path class="workflow-map-return-progress" pathLength="1"></path>
+                    <g class="workflow-map-stops"></g>
                   </svg>
+                  <span class="workflow-light" aria-hidden="true"></span>
                 </div>
-                <button class="role-choice" type="button" data-demo-choice="supplier" aria-pressed="false" aria-controls="role-demo-window">
-                  <strong>공급기업</strong>
-                  <span>입찰공고 찾기</span>
-                </button>
+                <div class="workflow-controls">
+                  <output class="workflow-progress" aria-label="현재 단계"></output>
+                  <button type="button" data-flow-play>처음부터 보기</button>
+                </div>
               </div>
+              <ol class="workflow-steps workflow-step-list" role="list" aria-label="입찰 단계"></ol>
             </div>
-          </div>
-          <button class="role-scroll-link" type="button" data-demo-open aria-expanded="false" aria-controls="role-demo-window">시연 보기 <span aria-hidden="true"></span></button>
-        </div>
-
-        <div class="role-demo-stage" id="role-demo-window">
-          <div class="role-demo is-waiting" role="region" aria-labelledby="role-demo-label" inert>
-            <div class="role-demo-bar">
-              <p class="role-demo-label" id="role-demo-label" aria-live="polite">사용기업 시연</p>
-              <div class="role-demo-controls" role="group" aria-label="시연 재생 제어">
-                <button type="button" data-demo-toggle>일시정지</button>
-                <button type="button" data-demo-replay>다시 보기</button>
-                <button type="button" class="role-demo-close" data-demo-close aria-label="시연 닫기"><span aria-hidden="true">×</span></button>
+            <p class="sr-only" data-flow-announcement role="status"></p>
+            <template data-stop-detail>
+              <div class="workflow-detail workflow-stop-detail" hidden>
+                <div>
+                  <p class="workflow-detail-label">리핏에서 여는 탭</p>
+                  <h3></h3>
+                  <p class="workflow-task"></p>
+                  <ul class="workflow-keywords" aria-label="실무 활용 키워드"></ul>
+                </div>
+                <div class="workflow-detail-footer">
+                  <p class="workflow-note"></p>
+                  <a class="workflow-open" hidden>업무 화면 열기 <span class="arrow" aria-hidden="true"></span></a>
+                </div>
               </div>
-            </div>
-            <div class="role-screen">
-              <video class="role-video is-visible" data-demo-video="buyer" aria-label="사용기업 업무 탭을 처음부터 순서대로 보여주는 체험판 녹화"
-                data-desktop="buyer-desktop" data-mobile="buyer-mobile"
-                poster="./assets/onboarding-tour/buyer-desktop.webp?v=centered-table" muted playsinline loop preload="auto"></video>
-              <video class="role-video" data-demo-video="supplier" aria-hidden="true" aria-label="공급기업 업무 탭을 처음부터 순서대로 보여주는 체험판 녹화"
-                data-desktop="supplier-desktop" data-mobile="supplier-mobile"
-                muted playsinline loop preload="metadata"></video>
-            </div>
-          </div>
+            </template>
+          </section>
         </div>
         <div class="role-preview-actions">
           <div class="actions">
