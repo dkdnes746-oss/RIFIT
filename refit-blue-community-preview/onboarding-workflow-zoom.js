@@ -46,6 +46,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   let timer;
   let onReturn;
   let paused = false;
+  let automaticCard = false;
   let closing = false;
 
   function measure() {
@@ -173,6 +174,21 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     clearTimeout(timer);
   }
 
+  function scheduleAutoClose() {
+    clearTimeout(timer);
+    timer = setTimeout(() => close(true), useMotion ? 3000 : cameraRegion ? 3600 : 4700);
+  }
+
+  function resume() {
+    if (!activeMarker) return false;
+    if (!closing) {
+      automaticCard = true;
+      paused = false;
+      if (hero.dataset.mapFocus === 'reading') scheduleAutoClose();
+    }
+    return true;
+  }
+
   function resetTracking(smooth = false) {
     if (activeMarker || !hero.hasAttribute('data-map-tracking')) return;
     if (smooth) {
@@ -215,7 +231,9 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   }
 
   closeButton.addEventListener('click', () => close(false));
-  focusView.addEventListener('pointerdown', pause);
+  focusView.addEventListener('pointerdown', event => {
+    if (!document.documentElement.hasAttribute('data-onboarding-draft') || event.target.closest('button, a')) pause();
+  });
   focusView.addEventListener('focusin', pause);
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !activeMarker) return;
@@ -258,6 +276,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     returnButton = button;
     onReturn = done;
     paused = false;
+    automaticCard = automatic;
     const company = role === 'buyer' ? '사용기업' : '공급기업';
     title.textContent = useMotion ? step.stage : step.feature ?? button.textContent;
     roleLabel.textContent = step.feature && !useMotion ? `${company} · ${step.stage}` : company;
@@ -302,7 +321,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
       hero.dataset.mapFocus = 'reading';
       focusView.inert = false;
       if (!automatic) closeButton.focus({ preventScroll: true });
-      if (automatic && !paused) timer = setTimeout(() => close(true), useMotion ? 3000 : cameraRegion ? 3600 : 4700);
+      if (automaticCard && !paused) scheduleAutoClose();
     });
     return true;
   }
@@ -315,5 +334,5 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     }
   }
 
-  return { open, pause, trackingRoute, resetTracking, stageIcon };
+  return { open, pause, resume, trackingRoute, resetTracking, stageIcon };
 }

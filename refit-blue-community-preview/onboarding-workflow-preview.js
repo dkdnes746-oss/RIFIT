@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=13';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=14';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -326,7 +326,7 @@ export function mountWorkflow() {
   const legacyDetail = root.querySelector('.workflow-detail');
   const revealed = { buyer: new Set(), supplier: new Set() };
   const svgNamespace = 'http://www.w3.org/2000/svg';
-  const play = root.querySelector('[data-flow-play]');
+  const play = onboardingDraft ? document.querySelector('[data-draft-playback]') : root.querySelector('[data-flow-play]');
   const progress = root.querySelector('.workflow-progress');
   const announcement = root.querySelector('[data-flow-announcement]');
   const community = root.querySelector('[data-community]');
@@ -384,6 +384,8 @@ export function mountWorkflow() {
   let routeLength;
   let journeyProgress = [];
   let startObserver;
+  let draftPlaybackPaused = false;
+  let draftRestartPending = false;
 
   function workspace(path, stepRole = role) {
     const account = stepRole === 'supplier' ? 'vendor' : 'buyer';
@@ -392,6 +394,11 @@ export function mountWorkflow() {
 
   function updateControl() {
     if (!play) return;
+    if (onboardingDraft) {
+      play.hidden = reducedMotion.matches;
+      play.textContent = draftPlaybackPaused ? '자동 재생' : '일시정지';
+      return;
+    }
     play.textContent = reducedMotion.matches ? '다음 단계' : playing ? '흐름 멈추기' : '처음부터 보기';
   }
 
@@ -620,6 +627,7 @@ export function mountWorkflow() {
   function stop() {
     startObserver?.disconnect();
     startObserver = undefined;
+    draftRestartPending = false;
     clearTimeout(nextTimer);
     cancelAnimationFrame(travelFrame);
     zoomView?.pause();
@@ -660,6 +668,7 @@ export function mountWorkflow() {
         else {
           stop();
           if (recapPreview) root.setAttribute('data-journey-recap', '');
+          if (onboardingDraft) resumeDraftTour(1400);
         }
       });
       if (opened) return;
@@ -735,7 +744,8 @@ export function mountWorkflow() {
       if (journey) {
         zoomView?.resetTracking(true);
         if (motion) root.setAttribute('data-journey-recap', '');
-        nextTimer = setTimeout(() => render(true, openingDelay), motion ? 3600 : readingTime);
+        const recapDelay = onboardingDraft ? 1650 : motion ? 3600 : readingTime;
+        nextTimer = setTimeout(() => render(true, openingDelay), recapDelay);
         return;
       }
       if (hasReturnPath && role === 'buyer') {
@@ -851,6 +861,38 @@ export function mountWorkflow() {
     render(true);
   }));
 
+  function whenJourneyIsVisible(start) {
+    startObserver?.disconnect();
+    startObserver = new IntersectionObserver(([entry]) => {
+      if (document.hidden || entry.intersectionRatio < .35) return;
+      startObserver?.disconnect();
+      startObserver = undefined;
+      start();
+    }, { threshold: .35 });
+    startObserver.observe(cameraRegion);
+  }
+
+  function resumeDraftTour(delay = 0, continueCurrent = false) {
+    if (draftPlaybackPaused || reducedMotion.matches) return;
+    clearTimeout(nextTimer);
+    draftRestartPending = true;
+    if (document.hidden) return;
+    nextTimer = setTimeout(() => {
+      whenJourneyIsVisible(() => {
+        draftRestartPending = false;
+        if (continueCurrent) {
+          playing = true;
+          if (zoomView.resume()) return;
+          if (current > 0) {
+            queueNext(420);
+            return;
+          }
+        }
+        render(true, openingDelay);
+      });
+    }, delay);
+  }
+
   play?.addEventListener('click', () => {
     if (reducedMotion.matches) {
       if (hasReturnPath && role === 'buyer' && current === steps.length - 1) {
@@ -858,6 +900,11 @@ export function mountWorkflow() {
       } else {
         travel((current + 1) % steps.length, true);
       }
+    } else if (onboardingDraft) {
+      draftPlaybackPaused = !draftPlaybackPaused;
+      if (draftPlaybackPaused) stop();
+      else resumeDraftTour(0, true);
+      updateControl();
     } else if (playing) {
       stop();
     } else {
@@ -878,9 +925,18 @@ export function mountWorkflow() {
     routeResize.observe(route);
     if (compact) routeResize.observe(panel);
   }
-  reducedMotion.addEventListener('change', stop);
+  reducedMotion.addEventListener('change', () => {
+    stop();
+    if (onboardingDraft && !reducedMotion.matches) resumeDraftTour(0, true);
+  });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stop();
+    if (document.hidden) {
+      const resumeOnReturn = onboardingDraft && (playing || draftRestartPending || Boolean(startObserver));
+      stop();
+      if (resumeOnReturn) resumeDraftTour();
+    } else if (onboardingDraft && draftRestartPending) {
+      resumeDraftTour(0, true);
+    }
   });
   if (journey) {
     render();
@@ -890,10 +946,8 @@ export function mountWorkflow() {
       moveLight(distances[finalStage]);
       root.setAttribute('data-journey-recap', '');
     } else if (!reducedMotion.matches) {
-      startObserver = new IntersectionObserver(([entry]) => {
-        if (entry.intersectionRatio >= .35) render(true, openingDelay);
-      }, { threshold: .35 });
-      startObserver.observe(cameraRegion);
+      if (onboardingDraft) resumeDraftTour();
+      else whenJourneyIsVisible(() => render(true, openingDelay));
     }
   } else if (hasReturnPath && document.hidden && !reducedMotion.matches) {
     render();
