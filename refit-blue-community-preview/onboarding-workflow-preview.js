@@ -35,6 +35,14 @@ const review = {
   note: '샘플 계약으로 후기 작성을 체험할 수 있어요.',
   summaryNote: '샘플 계약으로 체험할 수 있어요.',
 };
+const vendorBids = {
+  stage: '입찰공고 찾기·찜', page: 'bids',
+  task: '우리 업무 분야에 맞는 공고에서 조건과 마감일을 확인하고 찜해요.',
+  summary: '맞는 공고의 마감일을 확인하고 찜해요.',
+  keywords: ['공고 검색', '마감일', '공고 찜'],
+  note: '민간기업 공고 열람은 구독 대상이에요.',
+  summaryNote: '민간기업 공고 열람에는 구독이 필요해요.',
+};
 const vendorPreparation = {
   stage: '입찰 준비 만들기', page: 'prepare',
   task: '찜한 공고를 불러오거나 공고 정보를 직접 입력해 준비 업무함을 만들어요.',
@@ -133,15 +141,7 @@ const flows = {
   },
   supplier: {
     open: [
-      {
-        stage: '입찰공고 찾기·찜', page: 'bids',
-        task: '우리 업무 분야에 맞는 공고에서 조건과 마감일을 확인하고 찜해요.',
-        summary: '맞는 공고의 마감일을 확인하고 찜해요.',
-        keywords: ['공고 검색', '마감일', '공고 찜'],
-        note: '민간기업 공고 열람은 구독 대상이에요.',
-        summaryNote: '민간기업 공고 열람에는 구독이 필요해요.',
-      },
-      vendorPreparation, vendorFiles, vendorRecord, vendorHistory,
+      vendorBids, vendorPreparation, vendorFiles, vendorRecord, vendorHistory,
     ],
     invite: [
       {
@@ -184,6 +184,11 @@ const rMapStops = [
   { x: 187, y: 125, label: 'r-loop', path: 'L 124 203 Q 117 195 117 183 V 162 Q 117 153 126 153 H 153 C 174 153 187 143 187 125' },
   { x: 41, y: 254, label: 'r-base', path: 'C 187 108 174 97 153 97 H 126 Q 117 97 117 106 V 255 Q 117 264 108 264 H 51 Q 41 264 41 254' },
 ];
+const draftRMapStops = [
+  ...rMapStops.slice(0, -1),
+  { x: 116, y: 90, label: 'r-loop', path: 'C 187 104 174 90 153 90 H 116' },
+];
+const draftRouteEnd = draftRMapStops.length - 1;
 
 const rStopIndices = { buyer: [0, 1, 2, 3, 4, 5, 6], supplier: [6, 7, 8, 9, 10] };
 const bentStopIndices = { buyer: [0, 1, 2, 3, 4, 5, 6], supplier: [0, 2, 3, 4, 6] };
@@ -215,6 +220,16 @@ const tenderJourney = [
   {
     ...flows.buyer.open[5], role: 'buyer', stop: 9, caption: '제안 검토 후 운영사 결정',
   },
+];
+const draftTenderJourney = [
+  ...tenderJourney.slice(0, -1),
+  { ...tenderJourney.at(-1), stop: draftRouteEnd },
+];
+const supplierJourney = [
+  { ...vendorBids, role: 'supplier', stop: 0, feature: '입찰공고 검색·찜', caption: '분야별 공고 검색·찜' },
+  { ...tenderJourney[1], handoff: false },
+  tenderJourney[2],
+  { ...vendorHistory, role: 'supplier', stop: draftRouteEnd, feature: '제출 기록·파일 조회', caption: '지난 제출 기록·파일 확인', previewPage: 'history-lookup' },
 ];
 
 const compactCopy = {
@@ -308,12 +323,13 @@ export function mountWorkflow() {
       root.querySelector('.company-circuit__summary').textContent = '하나의 공고가 제안서 제출과 업체 선정까지 이어지는 과정을 살펴보세요.';
     }
   }
-  const mapStops = hasReturnPath ? rMapStops : bentMapStops;
+  const mapStops = onboardingDraft ? draftRMapStops : hasReturnPath ? rMapStops : bentMapStops;
   const stopIndices = hasReturnPath ? rStopIndices : bentStopIndices;
   const roleButtons = [...root.querySelectorAll('[data-side]')];
   const modeButtons = [...root.querySelectorAll('[data-mode]')];
   const panel = root.querySelector('#workflow-panel');
   const route = root.querySelector('.workflow-route');
+  const routeBody = route.closest('.workflow-body');
   const mapPath = route.querySelector('.workflow-map-line');
   const mapProgress = route.querySelector('.workflow-map-progress');
   const mapOutline = route.querySelector('.workflow-map-outline');
@@ -344,11 +360,10 @@ export function mountWorkflow() {
     lens.className = 'workflow-journey-lens';
     const world = document.createElement('div');
     world.className = 'workflow-journey-world';
-    const body = route.closest('.workflow-body');
-    body.before(cameraRegion);
+    routeBody.before(cameraRegion);
     cameraRegion.append(lens);
     lens.append(world);
-    world.append(body);
+    world.append(routeBody);
     if (!onboardingDraft) {
       panel.removeAttribute('role');
       panel.removeAttribute('aria-labelledby');
@@ -431,7 +446,9 @@ export function mountWorkflow() {
     mapProgress.setAttribute('d', path);
     if (journey) {
       mapProgress.removeAttribute('d');
-      const parts = steps.filter((step, i) => i === 0 || step.handoff);
+      const parts = steps === supplierJourney
+        ? [{ stop: 0, role: 'supplier' }]
+        : steps.filter((step, i) => i === 0 || step.handoff);
       const group = document.createElementNS(svgNamespace, 'g');
       group.classList.add('workflow-journey-path');
       route.querySelector('.workflow-journey-path')?.remove();
@@ -788,7 +805,8 @@ export function mountWorkflow() {
     lightAtCard = false;
     callout?.removeAttribute('d');
     root.dataset.activeRole = role;
-    steps = journey ? tenderJourney : flows[role][mode];
+    const journeySteps = draftTourRole === 'supplier' ? supplierJourney : draftTenderJourney;
+    steps = onboardingDraft ? journeySteps : journey ? tenderJourney : flows[role][mode];
     const stops = drawMap();
     const rows = steps.map((step, index) => {
       const { stage } = step;
@@ -834,7 +852,7 @@ export function mountWorkflow() {
       if (motion) {
         const icon = zoomView.stageIcon(step);
         if (icon) row.append(icon);
-        else if (reviewRecap && step === tenderJourney.at(-1)) row.append(reviewRecap.content.cloneNode(true));
+        else if (reviewRecap && step === draftTenderJourney.at(-1)) row.append(reviewRecap.content.cloneNode(true));
       }
       return row;
     });
@@ -868,15 +886,14 @@ export function mountWorkflow() {
   async function showDraftRole(button) {
     const request = ++draftRoleRequest;
     draftTourRole = button.dataset.side;
-    const index = nextTourStep();
     draftPlaybackPaused = false;
     stop();
     syncRoleTabs(button);
     await zoomView.dismiss();
     if (request !== draftRoleRequest) return;
+    render();
     playing = !draftPlaybackPaused && !reducedMotion.matches;
-    moveLight(distances[index]);
-    arrive(index, true, button);
+    arrive(current, true, button);
   }
 
   function selectRole(button) {
@@ -962,6 +979,11 @@ export function mountWorkflow() {
   if (stopTemplate) {
     const routeResize = new ResizeObserver(() => {
       if (lightAtCard && !route.hasAttribute('data-moving')) drawCallout(current, true);
+      if (onboardingDraft && sideLayout.matches) {
+        // The desktop map shifts its upper corner to the top of the card grid.
+        const start = (mapStops[0].y - mapStops[2].y) / mapSize;
+        routeBody.style.setProperty('--overview-r-start', `${route.offsetTop + route.offsetHeight * start}px`);
+      }
     });
     routeResize.observe(route);
     if (compact) routeResize.observe(panel);
