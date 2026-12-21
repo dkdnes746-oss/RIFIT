@@ -93,6 +93,74 @@
   --card-edge: #b6c8de;
 }
 
+.workflow-draft-controls {
+  --journey-control-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.workflow-draft-controls .company-circuit__tabs {
+  --switch-inset: 3px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-inline-size: 0;
+  min-block-size: var(--journey-control-height);
+  inline-size: min(100%, 216px);
+}
+.workflow-draft-controls .company-circuit__tabs button {
+  min-block-size: 32px;
+  padding: 4px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.workflow-draft-playback {
+  display: grid;
+  flex: 0 0 var(--journey-control-height);
+  place-items: center;
+  block-size: var(--journey-control-height);
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--circuit-blue);
+}
+.workflow-draft-playback:hover { color: var(--circuit-ink); }
+.workflow-draft-playback::before {
+  content: "";
+  inline-size: 10px;
+  block-size: 12px;
+  border-inline: 3px solid currentColor;
+  border-radius: 1px;
+}
+.workflow-draft-playback[data-paused]::before {
+  inline-size: 0;
+  block-size: 0;
+  border: 6px solid transparent;
+  border-inline-width: 10px 0;
+  border-inline-start-color: currentColor;
+  border-radius: 0;
+  translate: 1px 0;
+}
+:root[data-overview-background="white"] .workflow-draft-controls {
+  --circuit-rule: #aebdce;
+  --circuit-blue: #234f87;
+  --circuit-muted: #435875;
+  --circuit-ink: #162438;
+  --circuit-mint: #176451;
+}
+:root[data-overview-background="white"] .workflow-draft-controls .company-circuit__tabs::before {
+  background: #e7eef8;
+}
+:root[data-overview-background="white"] .workflow-draft-controls .company-circuit__tabs:has(#circuit-supplier-tab[aria-selected="true"])::before {
+  background: #e1f2ee;
+}
+:root[data-overview-background="white"] .workflow-draft-controls .company-circuit__tabs button:not([aria-selected="true"]):hover {
+  background: #edf2f8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .workflow-draft-controls .company-circuit__tabs::before,
+  .workflow-draft-controls .company-circuit__tabs button { transition: none; }
+}
+
 :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > li {
   min-block-size: var(--overview-card-height, 86px);
 }
@@ -212,4 +280,21 @@
 :root:is([data-frame-background], [data-onboarding-draft])[data-glass-gradient="center"] .workflow-hero [data-motion-view] :is(.workflow-focus-back, .workflow-focus-link):focus-visible {
   outline: none;
   text-decoration-thickness: 2px;
+}
+
+:root[data-onboarding-draft][data-overview-background="white"][data-expanded-design="glass"] .workflow-hero [data-motion-view] {
+  --glass-highlight: var(--focus-accent);
+  color: #162438;
+}
+:root[data-onboarding-draft][data-overview-background="white"][data-expanded-design="glass"] .workflow-hero [data-motion-view] .workflow-focus-layout {
+  background: rgb(255 255 255 / 66%);
+  border-color: rgb(103 119 137 / 32%);
+  box-shadow: 0 12px 32px rgb(20 36 54 / 10%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+:root[data-onboarding-draft][data-overview-background="white"][data-expanded-design="glass"] .workflow-hero [data-motion-view] :is(
+  .workflow-focus-task, .workflow-focus-note, .workflow-motion-status
+) {
+  color: #425268;
 }

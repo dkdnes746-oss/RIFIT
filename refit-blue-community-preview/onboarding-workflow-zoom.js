@@ -46,7 +46,8 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   let timer;
   let onReturn;
   let paused = false;
-  let closing = false;
+  let automaticCard = false;
+  let closing;
 
   function measure() {
     const { left, top } = world.getBoundingClientRect();
@@ -173,6 +174,21 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     clearTimeout(timer);
   }
 
+  function scheduleAutoClose() {
+    clearTimeout(timer);
+    timer = setTimeout(() => close(true), useMotion ? 3000 : cameraRegion ? 3600 : 4700);
+  }
+
+  function resume() {
+    if (!activeMarker) return false;
+    if (!closing) {
+      automaticCard = true;
+      paused = false;
+      if (hero.dataset.mapFocus === 'reading') scheduleAutoClose();
+    }
+    return true;
+  }
+
   function resetTracking(smooth = false) {
     if (activeMarker || !hero.hasAttribute('data-map-tracking')) return;
     if (smooth) {
@@ -188,30 +204,51 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     }
   }
 
-  async function close(continueTour) {
-    if (!activeMarker || closing) return;
-    closing = true;
+  function clearFocus() {
+    delete hero.dataset.mapFocus;
+    focusView.hidden = true;
+    focusView.inert = true;
+    world.inert = false;
+    activeMarker = undefined;
+    closing = undefined;
+  }
+
+  function resetOverview() {
+    pause();
+    stopCamera();
+    setCameraTransform('');
+    hero.removeAttribute('data-map-tracking');
+    clearFocus();
+  }
+
+  function close(continueTour, notify = true) {
+    if (activeMarker) closing ??= finishClose(continueTour, notify);
+    return closing;
+  }
+
+  async function finishClose(continueTour, notify) {
     pause();
     focusView.inert = true;
     hero.dataset.mapFocus = 'leaving';
     const resumeTracking = continueTour && !reducedMotion.matches;
     const returnDuration = useMotion ? 600 : 720;
+    const marker = activeMarker;
     if (resumeTracking) {
       const view = measure();
-      await moveCamera(transformAround(localPoint(activeMarker, view), travelTarget(view), travelScale), returnDuration);
+      const finished = await moveCamera(transformAround(localPoint(marker, view), travelTarget(view), travelScale), returnDuration);
+      if (!finished || activeMarker !== marker) return;
       hero.setAttribute('data-map-tracking', '');
     } else {
-      await moveCamera('none', returnDuration);
+      const finished = await moveCamera('none', returnDuration);
+      if (!finished || activeMarker !== marker) return;
       setCameraTransform('');
       hero.removeAttribute('data-map-tracking');
     }
-    delete hero.dataset.mapFocus;
-    focusView.hidden = true;
-    world.inert = false;
-    activeMarker = undefined;
-    closing = false;
-    if (!continueTour) returnButton?.focus({ preventScroll: true });
-    onReturn(continueTour);
+    clearFocus();
+    if (notify) {
+      if (!continueTour) returnButton?.focus({ preventScroll: true });
+      onReturn(continueTour);
+    }
   }
 
   closeButton.addEventListener('click', () => close(false));
@@ -242,7 +279,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     return recap;
   }
 
-  function open({ button, marker, role, step, href, automatic }, done) {
+  function open({ button, marker, role, step, href, automatic, keepFocus }, done) {
     if (activeMarker || !marker) return false;
     if (automatic) {
       const { top, bottom } = hero.getBoundingClientRect();
@@ -258,6 +295,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     returnButton = button;
     onReturn = done;
     paused = false;
+    automaticCard = automatic;
     const company = role === 'buyer' ? '사용기업' : '공급기업';
     title.textContent = useMotion ? step.stage : step.feature ?? button.textContent;
     roleLabel.textContent = step.feature && !useMotion ? `${company} · ${step.stage}` : company;
@@ -301,8 +339,8 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
       setCameraTransform(focusTransform());
       hero.dataset.mapFocus = 'reading';
       focusView.inert = false;
-      if (!automatic) closeButton.focus({ preventScroll: true });
-      if (automatic && !paused) timer = setTimeout(() => close(true), useMotion ? 3000 : cameraRegion ? 3600 : 4700);
+      if (!automatic && !keepFocus) closeButton.focus({ preventScroll: true });
+      if (automaticCard && !paused) scheduleAutoClose();
     });
     return true;
   }
@@ -315,5 +353,5 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     }
   }
 
-  return { open, pause, trackingRoute, resetTracking, stageIcon };
+  return { open, pause, resume, dismiss: () => close(false, false), trackingRoute, resetTracking, resetOverview, stageIcon };
 }

@@ -20,8 +20,8 @@
   <link rel="stylesheet" href="./onboarding-workflow-preview.css?v=journey-approved">
   <link rel="stylesheet" href="./onboarding-workflow-theme.css?v=4">
   <link rel="stylesheet" href="./onboarding-workflow-card-designs.css?v=7">
-  <link rel="stylesheet" href="./onboarding-workflow-card-styles.css?v=journey-approved">
-  <script type="module" src="./onboarding-home.js?v=journey-approved"></script>
+  <link rel="stylesheet" href="./onboarding-workflow-card-styles.css?v=journey-approved-controls">
+  <script type="module" src="./onboarding-home.js?v=journey-approved-controls"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -123,9 +123,12 @@
             <div class="workflow-case" hidden>
               <p class="workflow-case-roles"><span>사용기업</span><span>공급기업</span></p>
             </div>
-            <div class="company-circuit__tabs" role="tablist" aria-label="기업 유형">
-              <button id="circuit-buyer-tab" type="button" role="tab" aria-selected="true" aria-controls="workflow-panel" data-side="buyer">사용기업</button>
-              <button id="circuit-supplier-tab" type="button" role="tab" aria-selected="false" aria-controls="workflow-panel" tabindex="-1" data-side="supplier">공급기업</button>
+            <div class="workflow-draft-controls">
+              <div class="company-circuit__tabs" role="tablist" aria-label="기업별 기능 설명">
+                <button id="circuit-buyer-tab" type="button" role="tab" aria-selected="true" aria-controls="workflow-panel" data-side="buyer">사용기업</button>
+                <button id="circuit-supplier-tab" type="button" role="tab" aria-selected="false" aria-controls="workflow-panel" tabindex="-1" data-side="supplier">공급기업</button>
+              </div>
+              <button type="button" class="workflow-draft-playback" data-draft-playback aria-label="일시정지" title="일시정지"></button>
             </div>
             <div class="workflow-support" aria-label="입찰 외 업무">
               <a data-community href="./blue-workspace/?role=buyer&amp;v=buyer-drawer#/work/buyer/buyerCommunity">커뮤니티</a>

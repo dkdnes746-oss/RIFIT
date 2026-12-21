@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-approved';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-approved-controls';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -184,6 +184,11 @@ const rMapStops = [
   { x: 187, y: 125, label: 'r-loop', path: 'L 124 203 Q 117 195 117 183 V 162 Q 117 153 126 153 H 153 C 174 153 187 143 187 125' },
   { x: 41, y: 254, label: 'r-base', path: 'C 187 108 174 97 153 97 H 126 Q 117 97 117 106 V 255 Q 117 264 108 264 H 51 Q 41 264 41 254' },
 ];
+const draftRMapStops = [
+  { ...rMapStops[0], y: rMapStops[6].y },
+  ...rMapStops.slice(1, -1),
+  { x: 116, y: 90, label: 'r-loop', path: 'C 187 104 174 90 153 90 H 116' },
+];
 
 const rStopIndices = { buyer: [0, 1, 2, 3, 4, 5, 6], supplier: [6, 7, 8, 9, 10] };
 const bentStopIndices = { buyer: [0, 1, 2, 3, 4, 5, 6], supplier: [0, 2, 3, 4, 6] };
@@ -215,6 +220,10 @@ const tenderJourney = [
   {
     ...flows.buyer.open[5], role: 'buyer', stop: 9, caption: '제안 검토 후 운영사 결정',
   },
+];
+const draftTenderJourney = [
+  ...tenderJourney.slice(0, -1),
+  { ...tenderJourney.at(-1), stop: draftRMapStops.length - 1 },
 ];
 
 const compactCopy = {
@@ -294,6 +303,7 @@ export function mountWorkflow() {
   const journey = compact && layout === 'journey';
   const zoom = compact && (layout === 'zoom' || journey);
   const features = compact && (layout === 'features' || zoom);
+  const roleTabList = root.querySelector('[role="tablist"]');
   if (compact) {
     root.dataset.layout = layout;
     root.toggleAttribute('data-feature-cards', features);
@@ -301,13 +311,13 @@ export function mountWorkflow() {
       ? '업체 비교부터 입찰 서류 관리까지.'
       : '기업 아웃소싱 입찰과 제안서를 한곳에서.';
     if (journey) {
-      root.querySelector('.workflow-case').hidden = false;
-      root.querySelector('[role="tablist"]').hidden = true;
+      root.querySelector('.workflow-case').hidden = onboardingDraft;
+      roleTabList.hidden = !onboardingDraft;
       root.querySelector('.workflow-controls')?.remove();
       root.querySelector('.company-circuit__summary').textContent = '하나의 공고가 제안서 제출과 업체 선정까지 이어지는 과정을 살펴보세요.';
     }
   }
-  const mapStops = hasReturnPath ? rMapStops : bentMapStops;
+  const mapStops = onboardingDraft ? draftRMapStops : hasReturnPath ? rMapStops : bentMapStops;
   const stopIndices = hasReturnPath ? rStopIndices : bentStopIndices;
   const roleButtons = [...root.querySelectorAll('[data-side]')];
   const modeButtons = [...root.querySelectorAll('[data-mode]')];
@@ -326,7 +336,7 @@ export function mountWorkflow() {
   const legacyDetail = root.querySelector('.workflow-detail');
   const revealed = { buyer: new Set(), supplier: new Set() };
   const svgNamespace = 'http://www.w3.org/2000/svg';
-  const play = root.querySelector('[data-flow-play]');
+  const play = root.querySelector(onboardingDraft ? '[data-draft-playback]' : '[data-flow-play]');
   const progress = root.querySelector('.workflow-progress');
   const announcement = root.querySelector('[data-flow-announcement]');
   const community = root.querySelector('[data-community]');
@@ -348,9 +358,11 @@ export function mountWorkflow() {
     cameraRegion.append(lens);
     lens.append(world);
     world.append(body);
-    panel.removeAttribute('role');
-    panel.removeAttribute('aria-labelledby');
-    panel.setAttribute('aria-label', '물류센터 운영 아웃소싱 입찰 여정');
+    if (!onboardingDraft) {
+      panel.removeAttribute('role');
+      panel.removeAttribute('aria-labelledby');
+      panel.setAttribute('aria-label', '물류센터 운영 아웃소싱 입찰 여정');
+    }
     const backdrop = document.createElement('div');
     backdrop.className = 'workflow-journey-backdrop';
     backgroundMap = document.createElementNS(svgNamespace, 'svg');
@@ -384,6 +396,12 @@ export function mountWorkflow() {
   let routeLength;
   let journeyProgress = [];
   let startObserver;
+  let draftInView = false;
+  let draftWasVisible = false;
+  let draftPlaybackPaused = false;
+  let draftHasArrived = false;
+  let draftTourRole;
+  let draftRoleRequest = 0;
 
   function workspace(path, stepRole = role) {
     const account = stepRole === 'supplier' ? 'vendor' : 'buyer';
@@ -392,6 +410,14 @@ export function mountWorkflow() {
 
   function updateControl() {
     if (!play) return;
+    if (onboardingDraft) {
+      const manual = reducedMotion.matches;
+      const label = manual ? '다음 단계' : draftPlaybackPaused ? '자동 재생' : '일시정지';
+      play.toggleAttribute('data-paused', manual || draftPlaybackPaused);
+      play.setAttribute('aria-label', label);
+      play.title = label;
+      return;
+    }
     play.textContent = reducedMotion.matches ? '다음 단계' : playing ? '흐름 멈추기' : '처음부터 보기';
   }
 
@@ -596,6 +622,7 @@ export function mountWorkflow() {
     lastVisited = Math.max(lastVisited, index);
     const step = steps[index];
     if (journey) root.dataset.activeRole = step.role;
+    if (onboardingDraft) syncRoleTabs(roleButtons[step.role === 'buyer' ? 0 : 1]);
     stageButtons.forEach((button, order) => {
       if (order === index) button.setAttribute('aria-current', 'step');
       else button.removeAttribute('aria-current');
@@ -632,9 +659,13 @@ export function mountWorkflow() {
     updateControl();
   }
 
-  function arrive(index, announce) {
+  function arrive(index, announce, control) {
     route.removeAttribute('data-moving');
     show(index, announce);
+    if (onboardingDraft) {
+      draftHasArrived = true;
+      moveLight(distances[index]);
+    }
     const marker = mapMarkers?.children[index];
     if (zoom && marker) {
       moveMarker({ x: marker.cx.baseVal.value, y: marker.cy.baseVal.value });
@@ -649,15 +680,17 @@ export function mountWorkflow() {
       const step = steps[index];
       const destination = pages[step.page];
       const opened = zoomView.open({
-        button: stageButtons[index],
+        button: control ?? stageButtons[index],
         marker,
         role: step.role ?? role,
         step,
         href: destination ? workspace(destination[1], step.role) : undefined,
         automatic: automaticZoom,
+        keepFocus: Boolean(control),
       }, continueTour => {
         if (continueTour && playing) queueNext(motion ? 420 : 550);
         else {
+          if (onboardingDraft && !continueTour) draftPlaybackPaused = true;
           stop();
           if (recapPreview) root.setAttribute('data-journey-recap', '');
         }
@@ -730,8 +763,13 @@ export function mountWorkflow() {
     });
   }
 
+  function nextTourStep(after = -1) {
+    return steps.findIndex((step, index) => index > after && (!draftTourRole || step.role === draftTourRole));
+  }
+
   function queueNext(delay = readingTime) {
-    if (current >= steps.length - 1) {
+    const next = nextTourStep(current);
+    if (next === -1) {
       if (journey) {
         zoomView?.resetTracking(true);
         if (motion) root.setAttribute('data-journey-recap', '');
@@ -747,17 +785,18 @@ export function mountWorkflow() {
       updateControl();
       return;
     }
-    nextTimer = setTimeout(() => travel(current + 1), delay);
+    nextTimer = setTimeout(() => travel(next), delay);
   }
 
   function render(auto = false, firstDelay = readingTime) {
     stop();
     root.toggleAttribute('data-journey-recap', onboardingDraft);
+    draftHasArrived = false;
     lastVisited = 0;
     lightAtCard = false;
     callout?.removeAttribute('d');
     root.dataset.activeRole = role;
-    steps = journey ? tenderJourney : flows[role][mode];
+    steps = onboardingDraft ? draftTenderJourney : journey ? tenderJourney : flows[role][mode];
     const stops = drawMap();
     const rows = steps.map((step, index) => {
       const { stage } = step;
@@ -780,6 +819,7 @@ export function mountWorkflow() {
       }
       if (zoom) button.setAttribute('aria-controls', 'workflow-focus-view');
       button.addEventListener('click', () => {
+        if (onboardingDraft) draftPlaybackPaused = true;
         stop();
         travel(index, true);
       });
@@ -816,32 +856,50 @@ export function mountWorkflow() {
       }
     }
     moveLight(distances[0]);
-    show(0, auto);
+    const first = nextTourStep();
+    show(first, auto);
     if (auto && !reducedMotion.matches) {
       playing = true;
       updateControl();
-      if (stopTemplate) nextTimer = setTimeout(() => travel(0), firstDelay);
+      if (stopTemplate) nextTimer = setTimeout(() => travel(first), firstDelay);
       else queueNext(firstDelay);
     }
   }
 
-  function selectRole(button) {
-    role = button.dataset.side;
+  function syncRoleTabs(button) {
     roleButtons.forEach(item => {
       item.tabIndex = item === button ? 0 : -1;
       item.setAttribute('aria-selected', String(item === button));
     });
     panel.setAttribute('aria-labelledby', button.id);
+  }
+
+  async function showDraftRole(button) {
+    const request = ++draftRoleRequest;
+    draftTourRole = button.dataset.side;
+    draftPlaybackPaused = false;
+    stop();
+    syncRoleTabs(button);
+    await zoomView.dismiss();
+    if (request !== draftRoleRequest) return;
+    playing = !draftPlaybackPaused && !reducedMotion.matches;
+    arrive(nextTourStep(), true, button);
+  }
+
+  function selectRole(button) {
+    if (onboardingDraft) return showDraftRole(button);
+    role = button.dataset.side;
+    syncRoleTabs(button);
     community.href = workspace(role === 'buyer' ? '/work/buyer/buyerCommunity' : '/work/vendor/vendorCommunity');
     consulting.hidden = role === 'supplier';
     render(true);
   }
 
   roleButtons.forEach(button => button.addEventListener('click', () => selectRole(button)));
-  root.querySelector('[role="tablist"]').addEventListener('keydown', event => {
+  roleTabList.addEventListener('keydown', event => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
-    const index = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : role === 'buyer' ? 1 : 0;
+    const index = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : event.target === roleButtons[0] ? 1 : 0;
     roleButtons[index].focus();
     selectRole(roleButtons[index]);
   });
@@ -852,6 +910,25 @@ export function mountWorkflow() {
   }));
 
   play?.addEventListener('click', () => {
+    if (onboardingDraft) {
+      if (reducedMotion.matches) {
+        const next = nextTourStep(current);
+        zoomView.resetOverview();
+        arrive(next === -1 ? nextTourStep() : next, true, play);
+        return;
+      }
+      draftPlaybackPaused = !draftPlaybackPaused;
+      if (draftPlaybackPaused) stop();
+      else if (draftInView) {
+        playing = true;
+        if (!zoomView.resume()) {
+          if (draftHasArrived) queueNext(420);
+          else render(true, openingDelay);
+        }
+      }
+      updateControl();
+      return;
+    }
     if (reducedMotion.matches) {
       if (hasReturnPath && role === 'buyer' && current === steps.length - 1) {
         selectRole(roleButtons[1]);
@@ -878,13 +955,46 @@ export function mountWorkflow() {
     routeResize.observe(route);
     if (compact) routeResize.observe(panel);
   }
-  reducedMotion.addEventListener('change', stop);
+  function resetDraftOverview() {
+    ++draftRoleRequest;
+    zoomView.resetOverview();
+    render();
+  }
+
+  reducedMotion.addEventListener('change', () => {
+    if (!onboardingDraft) {
+      stop();
+      return;
+    }
+    resetDraftOverview();
+    if (draftInView && !draftPlaybackPaused && !reducedMotion.matches && !document.hidden) render(true, openingDelay);
+  });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stop();
+    if (document.hidden) {
+      if (onboardingDraft) resetDraftOverview();
+      else stop();
+    } else if (onboardingDraft && draftInView && !draftPlaybackPaused && !reducedMotion.matches) {
+      render(true, 2500);
+    }
   });
   if (journey) {
     render();
-    if (recapPreview) {
+    if (onboardingDraft) {
+      const visibility = new IntersectionObserver(([entry]) => {
+        const inView = entry.intersectionRatio >= .35;
+        if (inView === draftInView) return;
+        draftInView = inView;
+        if (!inView) {
+          resetDraftOverview();
+          return;
+        }
+        if (!draftPlaybackPaused && !reducedMotion.matches && !document.hidden) {
+          render(true, draftWasVisible ? 2500 : openingDelay);
+        }
+        draftWasVisible = true;
+      }, { threshold: .35 });
+      visibility.observe(cameraRegion);
+    } else if (recapPreview) {
       const finalStage = steps.length - 1;
       show(finalStage);
       moveLight(distances[finalStage]);
