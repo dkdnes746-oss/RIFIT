@@ -106,6 +106,7 @@
 }
 
 .workflow-draft-controls {
+  --journey-control-height: 40px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -114,6 +115,7 @@
   --switch-inset: 3px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   min-inline-size: 0;
+  min-block-size: var(--journey-control-height);
   inline-size: min(100%, 216px);
 }
 .workflow-draft-controls .company-circuit__tabs button {
@@ -125,9 +127,9 @@
 }
 .workflow-draft-playback {
   display: grid;
-  flex: 0 0 44px;
+  flex: 0 0 var(--journey-control-height);
   place-items: center;
-  block-size: 44px;
+  block-size: var(--journey-control-height);
   padding: 0;
   border: 1px solid var(--circuit-rule);
   border-radius: 9px;
@@ -200,6 +202,7 @@
   }
   :root[data-onboarding-draft] [data-journey-recap] {
     --overview-card-top-offset: clamp(-34px, 44px - 11svh, -16px);
+    --overview-aligned-height: var(--overview-card-height-wide);
   }
   :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > li {
     --card-extension: clamp(32px, 8vw - 50px, 62px);
@@ -235,15 +238,18 @@
     --overview-top-inset: min(var(--overview-card-top-offset, 0px), calc(var(--overview-r-start, 240px) - 3 * var(--overview-card-height) - 16px));
   }
   :root[data-onboarding-draft][data-overview-design="route"] [data-journey-recap] .workflow-step-list > li {
-    --overview-card-inset: clamp(8px, 1vw, 14px);
+    --overview-card-inset: clamp(3px, .42vw, 6px);
     --overview-card-nudge: calc(-1 * var(--overview-card-inset));
+    block-size: var(--overview-aligned-height, var(--overview-card-height));
     translate: calc(var(--card-horizontal-shift, 0px) + var(--overview-card-nudge)) var(--card-vertical-shift, 0px);
   }
   :root[data-onboarding-draft][data-overview-design="route"] [data-journey-recap] .workflow-step-list > :is([data-label="r-base"], [data-label="r-shoulder"]) {
     --overview-card-nudge: var(--overview-card-inset);
   }
   :root[data-onboarding-draft][data-overview-design="route"] [data-journey-recap] .workflow-step-list > :is([data-label="r-shoulder"], [data-label="r-bowl"]) {
-    --card-vertical-shift: var(--overview-top-inset);
+    --card-vertical-shift: 0px;
+    grid-row: 1 / -1;
+    inset-block-start: var(--overview-top-inset);
   }
   :root[data-onboarding-draft][data-overview-design="route"] [data-journey-recap] .workflow-step-list > [data-label="r-tip"] {
     --card-vertical-shift: -50%;
