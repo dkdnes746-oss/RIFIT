@@ -20,6 +20,7 @@ import { buyerRfpHandlers, decodeBuyerRfpFile } from './buyer_rfp.mjs';
 import { revisionPatch, vendorWorkflowPatch } from './vendor_workspace.mjs';
 import { companyDeckHandlers } from './company_deck.mjs';
 import { companyShowroomHandlers } from './company_showroom.mjs';
+import { buyerContractReviewHandler } from './buyer_contract_reviews.mjs';
 import { inspectionCollections, platformAdminHandlers } from './platform_admin.mjs';
 import { dartCollections, dartProfileHandlers } from './dart_profiles.mjs';
 import { openDartClient } from './opendart_api.mjs';
@@ -172,6 +173,9 @@ const companyShowroom = companyShowroomHandlers({
 });
 export const supplierShowroomProfile = callable(companyShowroom.supplier, { memory: '512MiB' });
 export const buyerShowroomPromotions = callable(companyShowroom.buyer, { memory: '512MiB' });
+export const buyerContractReviews = callable(buyerContractReviewHandler({
+  db, company, verifiedAccount, need, id, documentId: FieldPath.documentId(),
+}));
 
 const openDartSecret = defineSecret('RIFIT_OPENDART_API_KEY');
 let dartConnection;

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'company_summary/buyer_comparison.dart';
 import 'company_summary/buyer_assistant.dart';
 import 'company_summary/buyer_company_catalog.dart' show RevenueField;
+import 'data/buyer_contract_reviews.dart';
 import 'data/buyer_rfp_record.dart';
 import 'data/buyer_showroom.dart';
 import 'data/demo_repository.dart';
@@ -20,6 +21,7 @@ import 'main.dart' show initializeRepository;
 import 'ui/buyer_assistant_chat.dart';
 import 'ui/buyer_compare_view.dart';
 import 'ui/buyer_companies_view.dart';
+import 'ui/buyer_contract_reviews_view.dart';
 import 'ui/buyer_rfp_browser.dart';
 import 'ui/buyer_rfp_view.dart';
 import 'ui/buyer_showroom_view.dart';
@@ -61,10 +63,10 @@ const _privateRfpLive = bool.fromEnvironment('REFIT_BUYER_RFP_LIVE');
 enum WorkMenu {
   companies(CompanyRole.buyer, '기업정보 대시보드', Icons.business_outlined),
   compare(CompanyRole.buyer, '업체 비교', Icons.view_column_outlined),
+  contracts(CompanyRole.buyer, '사용기업 계약후기', Icons.rate_review_outlined),
   rfp(CompanyRole.buyer, 'RFP등록', Icons.assignment_outlined),
   showroom(CompanyRole.buyer, buyerShowroomLabel, Icons.storefront_outlined),
   consulting(CompanyRole.buyer, 'BPO Consulting', Icons.forum_outlined),
-  contracts(CompanyRole.buyer, '계약·후기', Icons.rate_review_outlined),
   buyerCommunity(CompanyRole.buyer, '커뮤니티', Icons.forum_outlined),
   bids(CompanyRole.vendor, '입찰 공고', Icons.list_alt_outlined),
   inbox(CompanyRole.vendor, 'Workspace', Icons.inventory_2_outlined),
@@ -759,12 +761,21 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
                   highlightedRecordId: state.uri.queryParameters['registered'],
                 ),
         WorkMenu.consulting => RoleConsulting(model: model),
-        WorkMenu.contracts => switch (model.previewRepository?.previewStorage) {
-          final WorkspacePreviewStorage storage => WorkspaceContractReviews(
-            storage: storage,
-          ),
-          null => const Center(child: Text('계약·후기는 체험용 미리보기에서 제공됩니다.')),
-        },
+        WorkMenu.contracts => BuyerContractReviewsView(
+          key: ValueKey((model, model.organization?.id)),
+          location: state.uri,
+          buyerName: model.organization?.name ?? '사용기업',
+          industry: model.organization?.industry,
+          sample: model.previewRepository != null,
+          store: switch ((model.previewRepository?.previewStorage, model.repository)) {
+            (final WorkspacePreviewStorage storage, _) => PreviewContractReviewStore(
+              storage,
+              model.organization?.name ?? '사용기업',
+            ),
+            (_, final FirebaseRepository repository) => repository.contractReviews,
+            _ => null,
+          },
+        ),
         WorkMenu.buyerCommunity || WorkMenu.vendorCommunity =>
           switch (model.previewRepository?.previewStorage) {
             final WorkspacePreviewStorage storage => WorkspaceCommunity(
@@ -1130,7 +1141,6 @@ class _WorkShellState extends State<_WorkShell> {
               menu != WorkMenu.alerts &&
               (model.previewRepository != null ||
                   !const {
-                    WorkMenu.contracts,
                     WorkMenu.buyerCommunity,
                     WorkMenu.vendorCommunity,
                   }.contains(menu)),

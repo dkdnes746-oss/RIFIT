@@ -84,6 +84,7 @@ class Organization {
     required this.access,
     required this.plan,
     required this.hasPublishedRfp,
+    this.industry,
   });
 
   factory Organization.fromJson(String id, Json data, String access) =>
@@ -94,6 +95,7 @@ class Organization {
         access: access,
         plan: data['plan'] as String? ?? 'free',
         hasPublishedRfp: data['hasPublishedRfp'] == true,
+        industry: data['industry'] is String ? data['industry'] as String : null,
       );
 
   final String id;
@@ -102,6 +104,7 @@ class Organization {
   final String access;
   final String plan;
   final bool hasPublishedRfp;
+  final String? industry;
 
   bool get isAdmin => access == 'admin';
   bool get hasPremiumAlerts => plan == 'paid';

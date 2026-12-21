@@ -9,6 +9,7 @@ import '../company_summary/data.dart'
 import '../company_summary/pdf_report.dart';
 import '../data/dart_company_profile.dart';
 import 'app.dart' show PageHeading, PageSurface, Panel, StatusLabel;
+import 'buyer_contract_reviews_view.dart';
 import 'dart_company_summary.dart';
 import 'pdf_download_button.dart';
 import 'browser_back_stub.dart'
@@ -83,6 +84,12 @@ class RoleCompanyDashboard extends StatelessWidget {
     }
     final selection = records[query['company']] ?? comparison?.company;
     final searchTheme = buyerSearchTheme(context);
+    RevenueField? reviewField(BuyerCompanyRecord company) =>
+        RevenueField.values.asNameMap()[query['reviewField']] ??
+        filter.operation ??
+        filter.field ??
+        (company.operationalFields.length == 1 ? company.operationalFields.single : null) ??
+        (company.fieldRevenues.length == 1 ? company.fieldRevenues.keys.single : null);
 
     void search(BuyerCompanyFilter next) =>
         context.go(location.replace(queryParameters: next.query).toString());
@@ -119,6 +126,11 @@ class RoleCompanyDashboard extends StatelessWidget {
           DartCompanySummary(
             key: ValueKey(dartProfile.id),
             profile: dartProfile,
+          ),
+          BuyerContractReviewLink(
+            supplierId: dartProfile.id,
+            supplierName: dartProfile.name,
+            field: reviewField(records[dartProfile.id]!),
           ),
           if (comparisonRoute == null) ...[
             const SizedBox(height: 22),
@@ -167,12 +179,17 @@ class RoleCompanyDashboard extends StatelessWidget {
               ),
             ),
           ),
-        if (defaultProfile != null)
+        if (defaultProfile != null) ...[
           DartCompanySummary(
             key: ValueKey(defaultProfile.id),
             profile: defaultProfile,
-          )
-        else if (!hasSearch && publicSourceData) ...[
+          ),
+          BuyerContractReviewLink(
+            supplierId: defaultProfile.id,
+            supplierName: defaultProfile.name,
+            field: reviewField(records[defaultProfile.id]!),
+          ),
+        ] else if (!hasSearch && publicSourceData) ...[
           if (dartLoading)
             const LinearProgressIndicator()
           else if (!dartError)
@@ -226,6 +243,12 @@ class RoleCompanyDashboard extends StatelessWidget {
           ),
         if (selection != null) ...[
           const SizedBox(height: 20),
+          BuyerContractReviewLink(
+            supplierId: selection.id,
+            supplierName: selection.name,
+            field: reviewField(selection) ??
+                (comparison?.work.length == 1 ? comparison!.work.keys.single : null),
+          ),
           Align(
             alignment: Alignment.centerLeft,
             child: FilledButton(
@@ -234,6 +257,12 @@ class RoleCompanyDashboard extends StatelessWidget {
             ),
           ),
         ],
+        if (!hasSearch && defaultProfile == null && includePreviewSamples && !publicSourceData)
+          BuyerContractReviewLink(
+            supplierId: buyerLogisticsCompany.id,
+            supplierName: buyerLogisticsCompany.name,
+            field: RevenueField.logistics,
+          ),
       ],
     );
   }

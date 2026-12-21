@@ -15,6 +15,7 @@ import 'app.dart' show PageSurface, Panel, StatusLabel;
 import 'buyer_companies_view.dart'
     show BuyerCompanySearchForm, buyerSearchTheme;
 import 'buyer_comparison_table.dart';
+import 'buyer_contract_reviews_view.dart';
 import 'buyer_favorite_picker.dart';
 import 'contact_center_comparison_opinion.dart';
 
@@ -131,12 +132,16 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
   late final _tasks = {...session.recommendation.tasks};
 
   void _open(ComparisonCompany company) {
+    final field = widget.recommendation
+        ? session.recommendation.field
+        : session.filter.operation ?? session.filter.field ?? RevenueField.logistics;
     context.go(
       Uri(
         path: '/work/buyer/companies',
         queryParameters: {
           'company': company.id,
           'fromComparison': widget.recommendation ? 'recommend' : 'direct',
+          'reviewField': field.name,
         },
       ).toString(),
     );
@@ -247,10 +252,24 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
         onOpen: _open,
         reportSections: opinion.reportSections,
       ),
+      _reviewLinks(selection, field),
       const SizedBox(height: 12),
       opinion,
     ];
   }
+
+  Widget _reviewLinks(List<ComparisonCompany> companies, RevenueField field) => Wrap(
+    spacing: 12,
+    children: [
+      for (final company in companies)
+        BuyerContractReviewLink(
+          supplierId: company.id,
+          supplierName: company.name,
+          showSupplierName: true,
+          field: field,
+        ),
+    ],
+  );
 
   Widget _selectionPanel(
     BuildContext context,
@@ -579,6 +598,7 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
             ...opinion.reportSections(),
           ],
         ),
+        _reviewLinks(companies, request.field),
         const SizedBox(height: 12),
         opinion,
       ],
