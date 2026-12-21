@@ -173,10 +173,13 @@
   --glass-highlight: #b0f4e5;
 }
 :root[data-expanded-design="glass"] .workflow-hero [data-motion-view] .workflow-focus-layout {
-  background: linear-gradient(150deg, rgb(38 66 107 / 82%), rgb(18 38 70 / 75%));
+  background: linear-gradient(150deg, rgb(43 75 120 / 54%), rgb(24 48 83 / 45%));
   border-color: rgb(170 198 237 / 55%);
-  -webkit-backdrop-filter: blur(26px);
-  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(.6px);
+  backdrop-filter: blur(.6px);
+}
+:root[data-overview-background="white"][data-expanded-design="glass"] .workflow-hero [data-motion-view] .workflow-focus-layout {
+  background: linear-gradient(150deg, rgb(20 43 77 / 75%), rgb(17 36 68 / 72%));
 }
 :root[data-expanded-design="glass"] .workflow-hero [data-motion-view] :is(
   .workflow-focus-role, .workflow-motion-status strong

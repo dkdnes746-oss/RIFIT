@@ -7,8 +7,8 @@ const background = document.querySelector('#comparison-background');
 const replay = document.querySelector('#comparison-replay');
 const root = document.documentElement;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const previewPage = './onboarding-workflow-r-preview.html?layout=journey&visual=motion&view=recap&v=r-navy-glass';
-const stylesheet = './onboarding-workflow-card-styles.css?v=15';
+const previewPage = './onboarding-workflow-r-preview.html?layout=journey&visual=motion&view=recap&v=r-clear-navy-glass';
+const stylesheet = './onboarding-workflow-card-styles.css?v=16';
 const glassPreview = new URLSearchParams(location.search).get('card') === 'glass'
   ? expandedButtons.find(button => button.dataset.expanded === 'glass') : null;
 let activeDesign = designButtons[0].dataset.design;
