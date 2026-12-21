@@ -1,4 +1,4 @@
-import { mountWorkflow } from './onboarding-workflow-preview.js?v=journey-card-cutout';
+import { mountWorkflow } from './onboarding-workflow-preview.js?v=journey-card-fold';
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
 
 function pressed(buttons, selected) {

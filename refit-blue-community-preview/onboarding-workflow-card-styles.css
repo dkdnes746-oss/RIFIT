@@ -407,7 +407,7 @@
   :root[data-onboarding-draft] .workflow-hero[data-map-returning] .workflow-step-list > li {
     opacity: 1;
     scale: 1;
-    transition: opacity 250ms ease-out 790ms;
+    transition: opacity 250ms ease-out 940ms;
   }
   :root[data-onboarding-draft] .workflow-journey-viewport [data-motion-view] .workflow-focus-layout {
     transition: opacity 280ms ease;
