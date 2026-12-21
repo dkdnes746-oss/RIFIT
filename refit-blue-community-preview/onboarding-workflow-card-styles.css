@@ -55,7 +55,10 @@
 /* The layout rules below are used by the onboarding page inside the frame. */
 :root[data-overview-design] { overflow-anchor: none; }
 
-:root[data-onboarding-draft] { --role-header-height: 56px; }
+:root[data-onboarding-draft] {
+  --role-header-height: 56px;
+  --onboarding-header-drop: 24px;
+}
 :root[data-onboarding-draft] .site-header {
   margin-block-end: calc(-1 * var(--role-header-height));
   border: 0;
@@ -63,7 +66,7 @@
 }
 :root[data-onboarding-draft] .site-header .header-inner {
   min-block-size: var(--role-header-height);
-  translate: 0 16px;
+  translate: 0 var(--onboarding-header-drop);
 }
 :root[data-onboarding-draft] .site-header nav {
   --menu-surface: rgb(13 25 44 / 78%);
@@ -120,6 +123,9 @@
 @media (max-width: 680px) {
   :root[data-onboarding-draft] { --role-header-height: 80px; }
   :root[data-onboarding-draft] .site-header .header-inner { padding-block-start: 4px; }
+  :root[data-onboarding-draft] .workflow-hero .role-layout {
+    padding-block-start: calc(var(--role-header-height) + var(--onboarding-header-drop) + 8px);
+  }
   :root[data-onboarding-draft] .site-header nav {
     justify-self: center;
     column-gap: clamp(14px, 5vw, 26px);
