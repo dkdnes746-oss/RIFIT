@@ -219,6 +219,25 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     return close(false);
   }
 
+  function clearFocus() {
+    hero.removeAttribute('data-map-focus');
+    hero.removeAttribute('data-map-returning');
+    hero.removeAttribute('data-map-switching');
+    focusView.hidden = true;
+    focusView.inert = true;
+    world.inert = false;
+    activeMarker = undefined;
+    closing = undefined;
+  }
+
+  function resetOverview() {
+    pause();
+    stopCamera();
+    setCameraTransform('');
+    hero.removeAttribute('data-map-tracking');
+    clearFocus();
+  }
+
   async function finishClose(continueTour) {
     pause();
     focusView.inert = true;
@@ -227,25 +246,22 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     hero.toggleAttribute('data-map-returning', returning);
     const resumeTracking = continueTour && !returning && !reducedMotion.matches;
     const returnDuration = returning ? 1060 : useMotion ? 600 : 720;
+    const marker = activeMarker;
     if (resumeTracking) {
       const view = measure();
-      await moveCamera(transformAround(localPoint(activeMarker, view), travelTarget(view), travelScale), returnDuration);
+      const finished = await moveCamera(transformAround(localPoint(marker, view), travelTarget(view), travelScale), returnDuration);
+      if (!finished || activeMarker !== marker) return;
       hero.setAttribute('data-map-tracking', '');
     }
     const switching = hero.hasAttribute('data-map-switching');
     if (!resumeTracking || switching) {
-      await moveCamera('none', switching && useMotion ? 440 : returnDuration);
+      const finished = await moveCamera('none', switching && useMotion ? 440 : returnDuration);
+      if (!finished || activeMarker !== marker) return;
       setCameraTransform('');
       hero.removeAttribute('data-map-tracking');
     }
-    delete hero.dataset.mapFocus;
-    hero.removeAttribute('data-map-returning');
-    focusView.hidden = true;
-    world.inert = false;
-    activeMarker = undefined;
-    closing = undefined;
     const switchedRole = hero.hasAttribute('data-map-switching');
-    hero.removeAttribute('data-map-switching');
+    clearFocus();
     if (!switchedRole) {
       if (!continueTour) returnButton?.focus({ preventScroll: true });
       onReturn(continueTour);
@@ -357,5 +373,5 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     }
   }
 
-  return { open, pause, resume, dismiss, trackingRoute, resetTracking, stageIcon };
+  return { open, pause, resume, dismiss, trackingRoute, resetTracking, resetOverview, stageIcon };
 }

@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-overview-baseline';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-scroll-restart';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -1001,9 +1001,11 @@ export function mountWorkflow() {
   }
   if (onboardingDraft) {
     const visibility = new IntersectionObserver(([entry]) => {
-      if (!playing || entry.intersectionRatio >= journeyVisibilityThreshold) return;
-      stop();
-      resumeDraftTour(0, true);
+      if ((!playing && !draftHasArrived) || entry.intersectionRatio >= journeyVisibilityThreshold) return;
+      ++draftRoleRequest;
+      zoomView.resetOverview();
+      render();
+      resumeDraftTour();
     }, { threshold: journeyVisibilityThreshold });
     visibility.observe(cameraRegion);
   }
@@ -1017,7 +1019,7 @@ export function mountWorkflow() {
       stop();
       if (resumeOnReturn) resumeDraftTour();
     } else if (onboardingDraft && draftRestartPending) {
-      resumeDraftTour(0, true);
+      resumeDraftTour(0, draftHasArrived);
     }
   });
   if (journey) {
