@@ -1,90 +1,14 @@
 .card-comparison {
   color-scheme: dark;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
   height: 100svh;
   margin: 0;
   background: #0a1524;
   color: #eaf2ff;
   font: 15px/1.45 Pretendard, sans-serif;
 }
-.comparison-bar {
-  display: grid;
-  grid-template-columns: 1fr auto auto 1fr;
-  align-items: center;
-  gap: 14px;
-  padding: 12px clamp(14px, 3vw, 46px);
-  border-bottom: 1px solid #33455e;
-}
-.comparison-bar h1 {
-  margin: 0;
-  font-size: clamp(16px, 1.6vw, 21px);
-  font-weight: 740;
-  letter-spacing: -.025em;
-}
-.comparison-styles,
-.comparison-actions {
-  display: flex;
-  gap: 5px;
-}
-.comparison-styles {
-  padding: 3px;
-  border: 1px solid #394d6a;
-  border-radius: 10px;
-}
-.comparison-expanded {
-  align-items: center;
-}
-.comparison-expanded-label {
-  padding-inline: 7px 3px;
-  font-size: 12px;
-  font-weight: 670;
-  white-space: nowrap;
-}
-.comparison-actions {
-  justify-self: end;
-  gap: 8px;
-}
-.comparison-bar button,
-.comparison-error button {
-  min-height: 38px;
-  padding: 0 10px;
-  border: 1px solid #3b4f6a;
-  border-radius: 7px;
-  background: #121f33;
-  color: #dbe8fb;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 670;
-  white-space: nowrap;
-}
-.comparison-bar button,
-.comparison-error button { cursor: pointer; }
-.comparison-styles button {
-  border-color: transparent;
-  background: transparent;
-}
-.comparison-styles button span {
-  margin-inline-end: 2px;
-  color: #9db8dc;
-  font-size: .9em;
-}
-.comparison-styles button[aria-pressed="true"] {
-  border-color: #7299ca;
-  background: #203955;
-  color: #fff;
-}
-.comparison-bar button:hover:not(:disabled) { background-color: #253950; }
-.comparison-bar button:focus-visible,
-.comparison-error button:focus-visible {
-  outline: 2px solid #bfd8ff;
-  outline-offset: 3px;
-}
-.comparison-bar :disabled { opacity: .55; cursor: default; }
 .comparison-preview {
   position: relative;
-  min-width: 0;
-  min-height: 0;
+  height: 100%;
 }
 .comparison-preview iframe {
   display: block;
@@ -100,66 +24,36 @@
   padding: 28px;
   text-align: center;
 }
-@media (max-width: 940px) {
-  .comparison-bar {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 8px;
-  }
-  .comparison-bar h1 { grid-column: 1; }
-  .comparison-actions { grid-column: 2; grid-row: 1; }
-  .comparison-styles { grid-column: 1; justify-self: start; }
-  .comparison-expanded { grid-column: 2; justify-self: end; }
+.comparison-error button {
+  min-height: 38px;
+  padding-inline: 10px;
+  border: 1px solid #3b4f6a;
+  border-radius: 7px;
+  background: #121f33;
+  color: #dbe8fb;
+  font: 670 13px Pretendard, sans-serif;
+  cursor: pointer;
 }
-@media (max-width: 570px) {
-  .comparison-styles { grid-column: 1 / -1; }
-  .comparison-expanded { justify-self: start; }
+.comparison-error button:focus-visible {
+  outline: 2px solid #bfd8ff;
+  outline-offset: 3px;
 }
-@media (max-width: 520px) {
-  .comparison-bar { padding: 8px 12px; }
-  .comparison-styles { justify-self: stretch; }
-  .comparison-styles button { flex: 1; min-width: 0; padding-inline: 3px; }
-  .comparison-bar button { min-height: 34px; }
-}
-
-/* The styles below are loaded only into the comparison iframe. */
-:root[data-overview-design] { overflow-anchor: none; }
 :root[data-overview-background="white"] .card-comparison {
   color-scheme: light;
   background: #fff;
   color: #142741;
 }
-:root[data-overview-background="white"] :is(.comparison-bar, .comparison-styles) {
-  border-color: #d7e1ec;
-}
-:root[data-overview-background="white"] :is(.comparison-bar, .comparison-error) button {
+:root[data-overview-background="white"] .comparison-error button {
   border-color: #c8d7e7;
   background: #fff;
   color: #243e60;
 }
-:root[data-overview-background="white"] .comparison-styles button:not([aria-pressed="true"]) {
-  border-color: transparent;
-}
-:root[data-overview-background="white"] .comparison-bar button[aria-pressed="true"] {
-  border-color: #9eb8db;
-  background: #edf4fd;
-  color: #153f77;
-}
-:root[data-overview-background="white"] .comparison-bar button:hover:not(:disabled) {
-  background: #e7effb;
-}
-:root[data-overview-background="white"] :is(.comparison-bar, .comparison-error) button:focus-visible {
+:root[data-overview-background="white"] .comparison-error button:focus-visible {
   outline-color: #245891;
 }
-:root[data-overview-background="white"] .comparison-styles button span {
-  color: #395f90;
-}
 
-@media (max-width: 520px) {
-  .comparison-bar { column-gap: 7px; }
-  .comparison-bar h1 { font-size: 15px; }
-  .comparison-actions { gap: 4px; }
-  .comparison-actions button { padding-inline: 6px; font-size: 12px; }
-}
+/* The layout rules below are used by the onboarding page inside the frame. */
+:root[data-overview-design] { overflow-anchor: none; }
 
 @media (max-width: 959px) {
   :root[data-frame-background]:has(.workflow-hero[data-map-focus]) .site-header { position: relative; }
@@ -189,7 +83,7 @@
   min-block-size: 86px;
 }
 :root[data-glass-gradient="center"][data-overview-design="route"] .workflow-hero [data-journey-recap] .workflow-step-list > li > button {
-  font-size: clamp(14px, 1.22vw, 19px);
+  font-size: clamp(13px, 1.12vw, 18px);
 }
 :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list .workflow-recap-icon {
   font-size: clamp(3.75px, .52vw, 6.7px);
@@ -211,10 +105,7 @@
   :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > :is([data-label="r-shoulder"], [data-label="r-base"]) {
     --card-horizontal-shift: calc(-.58 * var(--card-extension));
   }
-  :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > [data-label="r-shoulder"] {
-    --card-vertical-shift: -16px;
-  }
-  :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > :is([data-label="r-bowl"], [data-label="r-tip"]) {
+  :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > :is([data-label="r-shoulder"], [data-label="r-bowl"], [data-label="r-tip"]) {
     --card-vertical-shift: clamp(-34px, 44px - 11svh, -16px);
   }
   :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > :is([data-label="r-base"], [data-label="r-loop"]) {
@@ -261,8 +152,6 @@
   }
 }
 
-:root[data-glass-gradient="reverse"] { --glass-gradient-angle: 325deg; }
-
 :root[data-expanded-design="glass"] .workflow-hero [data-motion-view] {
   --glass-highlight: #d8e8ff;
   color: #f5f8ff;
@@ -271,23 +160,13 @@
   --glass-highlight: #b0f4e5;
 }
 :root[data-expanded-design="glass"] .workflow-hero [data-motion-view] .workflow-focus-layout {
-  background: linear-gradient(var(--glass-gradient-angle, 145deg),
-    rgb(102 146 205 / 42%),
-    rgb(41 73 124 / 34%) 54%,
-    rgb(12 28 56 / 22%));
+  background: radial-gradient(ellipse at center,
+    rgb(102 146 205 / 42%) 24%, rgb(41 73 124 / 34%) 49%, rgb(12 28 56 / 22%) 92%);
   border-color: rgb(170 198 237 / 55%);
   -webkit-backdrop-filter: blur(.6px);
   backdrop-filter: blur(.6px);
 }
 :root[data-overview-background="white"][data-expanded-design="glass"] .workflow-hero [data-motion-view] .workflow-focus-layout {
-  background: linear-gradient(var(--glass-gradient-angle, 145deg),
-    rgb(23 48 82 / 74%), rgb(6 22 50 / 69%));
-}
-:root[data-glass-gradient="center"][data-expanded-design="glass"] .workflow-hero [data-motion-view] .workflow-focus-layout {
-  background: radial-gradient(ellipse at center,
-    rgb(102 146 205 / 42%) 24%, rgb(41 73 124 / 34%) 49%, rgb(12 28 56 / 22%) 92%);
-}
-:root[data-glass-gradient="center"][data-overview-background="white"][data-expanded-design="glass"] .workflow-hero [data-motion-view] .workflow-focus-layout {
   background: radial-gradient(ellipse at center,
     rgb(36 61 103 / 79%) 16%, rgb(8 24 49 / 69%) 92%);
 }
@@ -306,18 +185,11 @@
 ) {
   color: inherit;
 }
-:root[data-expanded-design="glass"] .workflow-hero [data-motion-view] :is(.workflow-focus-back, .workflow-focus-link) {
-  background: rgb(12 27 49 / 58%);
-  border-color: #8ba5c9;
-  color: inherit;
-}
-:root[data-expanded-design="glass"] .workflow-hero [data-motion-view] :is(.workflow-focus-back, .workflow-focus-link):hover {
-  border-color: var(--glass-highlight);
-}
 :root[data-frame-background][data-glass-gradient="center"] .workflow-hero [data-motion-view] :is(.workflow-focus-back, .workflow-focus-link) {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
+  color: inherit;
 }
 :root[data-frame-background][data-glass-gradient="center"] .workflow-hero [data-motion-view] :is(.workflow-focus-back, .workflow-focus-link):is(:hover, :focus-visible) {
   text-decoration: underline;
