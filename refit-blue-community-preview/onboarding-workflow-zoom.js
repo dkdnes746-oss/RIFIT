@@ -10,6 +10,7 @@ const demoScreens = {
 };
 const demoAssets = './assets/onboarding-tour/chapters/';
 const travelScale = 1.32;
+const draftTravelScale = 1.025;
 
 export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) {
   const onboardingDraft = document.documentElement.hasAttribute('data-onboarding-draft');
@@ -96,6 +97,18 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     };
   }
 
+  function draftRouteGeometry(view) {
+    const route = map.querySelector('.workflow-journey-path').getBoundingClientRect();
+    return {
+      center: {
+        x: (route.left + route.width / 2 - view.left - view.matrix.e) / view.matrix.a,
+        y: (route.top + route.height / 2 - view.top - view.matrix.f) / view.matrix.d,
+      },
+      width: route.width / view.matrix.a,
+      height: route.height / view.matrix.d,
+    };
+  }
+
   function travelTarget(view) {
     const area = viewport.getBoundingClientRect();
     const top = Math.max(area.top, 0);
@@ -112,6 +125,16 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
         Math.min(area.bottom, innerHeight) - Math.max(area.top, 0) < innerHeight * .25) return undefined;
 
     const view = measure();
+    if (onboardingDraft) {
+      const { center } = draftRouteGeometry(view);
+      alignBackgroundMap(view);
+      stopCamera();
+      hero.setAttribute('data-map-tracking', '');
+      return (_point, progress) => {
+        const scale = view.matrix.a + (draftTravelScale - view.matrix.a) * (1 - (1 - progress) ** 3);
+        setCameraTransform(transformAround(center, center, scale));
+      };
+    }
     const bounds = route.getBoundingClientRect();
     const originX = (bounds.left - view.left - view.matrix.e) / view.matrix.a;
     const originY = (bounds.top - view.top - view.matrix.f) / view.matrix.d;
@@ -136,6 +159,32 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     };
   }
 
+  function draftFocusTransform(view) {
+    const area = viewport.getBoundingClientRect();
+    const { center, width, height } = draftRouteGeometry(view);
+    const gap = 22;
+    if (!sideBySide.matches) {
+      const top = area.top + 8;
+      const bottom = focusLayout.getBoundingClientRect().top - gap;
+      const scale = Math.min(1.55, (bottom - top) / height, (area.width - 2 * gap) / width);
+      return transformAround(center, { x: center.x, y: (top + bottom) / 2 - view.top }, scale);
+    }
+
+    const x = view.left + center.x;
+    const y = view.top + center.y;
+    const halfWidth = Math.min(x - area.left, area.right - x);
+    const halfHeight = Math.min(y - area.top, area.bottom - y);
+    const minCardWidth = Math.min(180, area.width * .23);
+    const scale = Math.min(1.55, 2 * (halfWidth - gap - minCardWidth) / width, 2 * (halfHeight - gap) / height);
+    // Leave equal room on both sides while the route keeps its overview center.
+    const clearance = width * scale / 2 + gap;
+    const cardWidth = Math.min(275, halfWidth - clearance);
+    const sideWidth = focusView.dataset.cardSide === 'left' ? x - area.left : area.right - x;
+    focusView.style.setProperty('--focus-card-width', `${cardWidth}px`);
+    focusView.style.setProperty('--focus-card-inset', `${Math.max(0, sideWidth - clearance - cardWidth)}px`);
+    return transformAround(center, center, scale);
+  }
+
   function focusTransform() {
     if (cameraRegion && !screen.hidden) {
       const remainder = focusView.offsetHeight - picture.offsetHeight;
@@ -148,33 +197,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     }
     const view = measure();
     alignBackgroundMap(view);
-    if (onboardingDraft) {
-      const area = viewport.getBoundingClientRect();
-      const card = focusLayout.getBoundingClientRect();
-      const route = map.querySelector('.workflow-journey-path').getBoundingClientRect();
-      const gap = 22;
-      const cardOnLeft = focusView.dataset.cardSide === 'left';
-      const lane = sideBySide.matches
-        ? {
-            left: cardOnLeft ? card.right + gap : area.left + gap,
-            right: cardOnLeft ? area.right - gap : card.left - gap,
-            top: area.top + gap,
-            bottom: area.bottom - gap,
-          }
-        : { left: area.left + gap, right: area.right - gap, top: area.top + 10, bottom: card.top - gap };
-      // Fit the whole R in the open space so neither the route nor its light crosses the card.
-      const routeWidth = route.width / view.matrix.a;
-      const routeHeight = route.height / view.matrix.d;
-      const scale = Math.min(2.05, (lane.right - lane.left) / routeWidth, (lane.bottom - lane.top) / routeHeight);
-      const center = {
-        x: (route.left + route.width / 2 - view.left - view.matrix.e) / view.matrix.a,
-        y: (route.top + route.height / 2 - view.top - view.matrix.f) / view.matrix.d,
-      };
-      return transformAround(center, {
-        x: (lane.left + lane.right) / 2 - view.left,
-        y: (lane.top + lane.bottom) / 2 - view.top,
-      }, scale);
-    }
+    if (onboardingDraft) return draftFocusTransform(view);
     const target = anchor.getBoundingClientRect();
     return transformAround(
       localPoint(activeMarker, view),
@@ -280,7 +303,14 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     const marker = activeMarker;
     if (resumeTracking) {
       const view = measure();
-      const finished = await moveCamera(transformAround(localPoint(marker, view), travelTarget(view), travelScale), returnDuration, easing, fadeDelay);
+      let transform;
+      if (onboardingDraft) {
+        const { center } = draftRouteGeometry(view);
+        transform = transformAround(center, center, draftTravelScale);
+      } else {
+        transform = transformAround(localPoint(marker, view), travelTarget(view), travelScale);
+      }
+      const finished = await moveCamera(transform, returnDuration, easing, fadeDelay);
       if (!finished || activeMarker !== marker) return;
       hero.setAttribute('data-map-tracking', '');
     }

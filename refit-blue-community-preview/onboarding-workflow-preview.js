@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-card-lanes';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-centered-r';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -185,10 +185,8 @@ const rMapStops = [
   { x: 41, y: 254, label: 'r-base', path: 'C 187 108 174 97 153 97 H 126 Q 117 97 117 106 V 255 Q 117 264 108 264 H 51 Q 41 264 41 254' },
 ];
 const draftRMapStops = [
-  ...rMapStops.slice(0, 8),
-  { x: 156, y: 242, label: 'r-inner-leg', path: 'H 184 Q 179 264 174 260 L 156 242' },
-  { x: 197, y: 125, label: 'r-loop', path: 'C 147 233 139 231 108 214 Q 97 206 97 192 V 164 Q 97 154 108 154 H 153 C 176 154 197 144 197 125' },
-  { x: 116, y: 97, label: 'r-loop', path: 'C 197 108 180 97 153 97 H 116' },
+  ...rMapStops.slice(0, -1),
+  { x: 116, y: 90, label: 'r-loop', path: 'C 187 104 174 90 153 90 H 116' },
 ];
 const draftRouteEnd = draftRMapStops.length - 1;
 

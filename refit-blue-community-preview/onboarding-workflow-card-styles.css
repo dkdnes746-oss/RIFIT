@@ -82,6 +82,7 @@
 /* The working onboarding uses the selected route with more compact stage cards. */
 :root[data-onboarding-draft] {
   --focus-card-fade: 280ms;
+  --workflow-route-stroke: clamp(2.5px, .22vw, 3px);
   --overview-card-height: 68px;
   --overview-card-height-wide: 70px;
   --overview-card-title: clamp(12px, 1vw, 15px);
@@ -278,8 +279,11 @@
 }
 
 :root[data-onboarding-draft] .workflow-hero .workflow-journey-path > path {
-  stroke-width: clamp(2px, .24vw, 3.5px);
+  stroke-width: var(--workflow-route-stroke);
   vector-effect: non-scaling-stroke;
+}
+:root[data-onboarding-draft] .workflow-hero .workflow-journey-path > [data-progress] {
+  stroke-width: calc(var(--workflow-route-stroke) - .55px);
 }
 :root[data-onboarding-draft] .workflow-hero[data-map-focus] :is(.workflow-map, .workflow-journey-background) {
   mask-image: none;
@@ -395,15 +399,46 @@
 }
 
 :root[data-onboarding-draft] .workflow-journey-viewport [data-card-side] .workflow-focus-layout {
-  width: min(51%, 440px);
+  width: var(--focus-card-width, 180px);
 }
 :root[data-onboarding-draft] .workflow-journey-viewport [data-card-side="left"] .workflow-focus-layout {
   margin-inline: 0 auto;
 }
 
+@media (min-width: 760px) {
+  :root[data-onboarding-draft] .workflow-journey-viewport [data-card-side] .workflow-focus-layout {
+    --motion-padding: 12px;
+    --motion-icon-font: clamp(12px, calc((var(--focus-card-width, 180px) - 28px) / 8), 22px);
+    --motion-body-height: calc(7.1 * var(--motion-icon-font) + 51px);
+    --motion-footer-height: 26px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  :root[data-onboarding-draft] .workflow-journey-viewport [data-card-side="left"] .workflow-focus-layout {
+    margin-inline-start: var(--focus-card-inset, 0px);
+  }
+  :root[data-onboarding-draft] .workflow-journey-viewport [data-card-side="right"] .workflow-focus-layout {
+    margin-inline-end: var(--focus-card-inset, 0px);
+  }
+  :root[data-onboarding-draft] .workflow-journey-viewport [data-card-side] .workflow-focus-copy h2 {
+    margin-block-start: 7px;
+    font-size: clamp(16px, 1.3vw, 20px);
+    overflow-wrap: anywhere;
+  }
+  :root[data-onboarding-draft] .workflow-journey-viewport [data-card-side] .workflow-focus-back {
+    position: absolute;
+    grid-area: auto;
+    inset-block-start: 4px;
+    inset-inline-end: 6px;
+    min-height: 30px;
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 759px) {
   :root[data-onboarding-draft] .workflow-journey-viewport [data-card-side] {
-    padding-block-start: clamp(116px, 20svh, 176px);
+    padding-block-start: clamp(164px, 20svh, 180px);
   }
   :root[data-onboarding-draft] .workflow-journey-viewport [data-card-side] .workflow-focus-layout {
     --motion-icon-font: clamp(12px, 1.9svh, 17px);
