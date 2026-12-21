@@ -75,14 +75,17 @@
   grid-row: 1 / span 2;
 }
 :root:is([data-frame-background], [data-onboarding-draft]) .workflow-hero [data-layout="journey"][data-journey-recap] .workflow-step-list .workflow-task {
-  font-size: min(clamp(11px, .92vw, 13px), 10.2cqi);
+  font-size: min(var(--overview-card-task, clamp(11px, .92vw, 13px)), 10.2cqi);
   white-space: nowrap;
 }
 
 /* The working onboarding uses the selected route with more compact stage cards. */
 :root[data-onboarding-draft] {
-  --overview-card-height: 82px;
-  --overview-card-height-wide: 84px;
+  --overview-card-height: 68px;
+  --overview-card-height-wide: 70px;
+  --overview-card-title: clamp(12px, 1vw, 15px);
+  --overview-card-task: clamp(10.5px, .83vw, 11.5px);
+  --overview-card-icon: clamp(3.5px, .44vw, 5.6px);
 }
 :root[data-onboarding-draft][data-overview-design="route"] .workflow-hero [data-layout="journey"] .workflow-step-list > li {
   --card-edge: #445b7a;
@@ -165,10 +168,37 @@
   min-block-size: var(--overview-card-height, 86px);
 }
 :root[data-glass-gradient="center"][data-overview-design="route"] .workflow-hero [data-journey-recap] .workflow-step-list > li > button {
-  font-size: clamp(13px, 1.12vw, 18px);
+  font-size: var(--overview-card-title, clamp(13px, 1.12vw, 18px));
 }
 :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list .workflow-recap-icon {
-  font-size: clamp(3.75px, .52vw, 6.7px);
+  font-size: var(--overview-card-icon, clamp(3.75px, .52vw, 6.7px));
+}
+:root[data-onboarding-draft] .workflow-hero [data-journey-recap] .workflow-step-list > li:not(:is([data-label="r-base"], [data-label="r-loop"])) {
+  align-self: start;
+}
+:root[data-onboarding-draft] .workflow-hero [data-journey-recap] .workflow-step-list > li > button {
+  min-block-size: 27px;
+  padding-block: 2px 1px;
+}
+:root[data-onboarding-draft] .workflow-hero [data-journey-recap] .workflow-step-role {
+  padding-block-start: 3px;
+}
+:root[data-onboarding-draft] .workflow-hero [data-journey-recap] .workflow-stop-detail {
+  padding-block-end: 4px;
+}
+@media (max-width: 959px) {
+  :root[data-onboarding-draft][data-overview-design="route"] [data-journey-recap] .workflow-step-list > li {
+    inline-size: min(calc(100% - 8px), 224px);
+  }
+  :root[data-onboarding-draft][data-overview-design="route"] [data-journey-recap] .workflow-step-list > li:nth-child(odd) {
+    justify-self: end;
+  }
+}
+@media (min-width: 960px) and (max-width: 1099px) {
+  :root[data-onboarding-draft] { --overview-card-height: 70px; }
+  :root[data-onboarding-draft][data-overview-design="route"] [data-journey-recap] .workflow-step-list > li {
+    inline-size: calc(100% - 8px);
+  }
 }
 
 @media (min-width: 1100px) and (min-height: 560px) {
@@ -183,6 +213,9 @@
     inline-size: calc(100% + var(--card-extension));
     min-block-size: var(--overview-card-height-wide, 94px);
     translate: var(--card-horizontal-shift) var(--card-vertical-shift, 0px);
+  }
+  :root[data-onboarding-draft][data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > li {
+    --card-extension: clamp(18px, 4vw - 35px, 30px);
   }
   :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > :is([data-label="r-shoulder"], [data-label="r-base"]) {
     --card-horizontal-shift: calc(-.58 * var(--card-extension));
