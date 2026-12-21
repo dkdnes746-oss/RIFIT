@@ -63,6 +63,7 @@
 }
 :root[data-onboarding-draft] .site-header .header-inner {
   min-block-size: var(--role-header-height);
+  translate: 0 16px;
 }
 :root[data-onboarding-draft] .site-header nav {
   --menu-surface: rgb(13 25 44 / 78%);
@@ -70,7 +71,6 @@
   position: relative;
   isolation: isolate;
   font-size: 13px;
-  transition: translate 160ms ease;
 }
 :root[data-onboarding-draft][data-overview-background="white"] .site-header nav {
   --menu-surface: rgb(255 255 255 / 86%);
@@ -89,7 +89,6 @@
   pointer-events: none;
   transition: opacity 160ms ease;
 }
-:root[data-onboarding-draft] .site-header[data-menu-scrolled] nav { translate: 0 8px; }
 :root[data-onboarding-draft] .site-header[data-menu-scrolled] nav::before { opacity: 1; }
 :root[data-onboarding-draft] .site-header[data-menu-scrolled] .header-inner > :is(.brand, .header-actions) {
   visibility: hidden;
