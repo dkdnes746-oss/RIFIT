@@ -47,6 +47,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   let onReturn;
   let paused = false;
   let automaticCard = false;
+  let lastCard = false;
   let closing;
 
   function measure() {
@@ -219,8 +220,10 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     pause();
     focusView.inert = true;
     hero.dataset.mapFocus = 'leaving';
-    const resumeTracking = continueTour && !reducedMotion.matches;
-    const returnDuration = useMotion ? 600 : 720;
+    const returning = lastCard && !hero.hasAttribute('data-map-switching') && !reducedMotion.matches;
+    hero.toggleAttribute('data-map-returning', returning);
+    const resumeTracking = continueTour && !returning && !reducedMotion.matches;
+    const returnDuration = returning ? 1060 : useMotion ? 600 : 720;
     if (resumeTracking) {
       const view = measure();
       await moveCamera(transformAround(localPoint(activeMarker, view), travelTarget(view), travelScale), returnDuration);
@@ -233,6 +236,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
       hero.removeAttribute('data-map-tracking');
     }
     delete hero.dataset.mapFocus;
+    hero.removeAttribute('data-map-returning');
     focusView.hidden = true;
     world.inert = false;
     activeMarker = undefined;
@@ -275,7 +279,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     return recap;
   }
 
-  function open({ button, marker, role, step, href, automatic, keepFocus }, done) {
+  function open({ button, marker, role, step, href, automatic, keepFocus, lastInTour = false }, done) {
     if (activeMarker || !marker) return false;
     if (automatic && !keepFocus) {
       const { top, bottom } = hero.getBoundingClientRect();
@@ -292,6 +296,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     onReturn = done;
     paused = false;
     automaticCard = automatic;
+    lastCard = lastInTour;
     const company = role === 'buyer' ? '사용기업' : '공급기업';
     title.textContent = useMotion ? step.stage : step.feature ?? button.textContent;
     roleLabel.textContent = step.feature && !useMotion ? `${company} · ${step.stage}` : company;

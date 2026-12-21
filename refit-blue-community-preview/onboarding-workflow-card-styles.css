@@ -111,14 +111,16 @@
   gap: 8px;
 }
 .workflow-draft-controls .company-circuit__tabs {
+  --switch-inset: 3px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   min-inline-size: 0;
   inline-size: min(100%, 252px);
 }
 .workflow-draft-controls .company-circuit__tabs button {
-  min-block-size: 44px;
+  min-block-size: 36px;
+  padding-block: 4px;
   padding-inline: 4px;
-  font-size: 13px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .workflow-draft-playback {
@@ -190,10 +192,14 @@
   padding-block-end: 4px;
 }
 @media (min-width: 1100px) and (min-height: 560px) {
+  :root[data-onboarding-draft][data-overview-design="route"] [data-journey-recap] .workflow-journey-lens,
   :root[data-glass-gradient="center"][data-overview-design="route"] .workflow-hero:not([data-map-focus], [data-map-tracking]) [data-journey-recap] .workflow-journey-lens {
     --lens-bleed: 30px;
     margin-block-start: calc(-1 * var(--lens-bleed));
     padding-block-start: var(--lens-bleed);
+  }
+  :root[data-onboarding-draft] [data-journey-recap] {
+    --overview-card-top-offset: clamp(-34px, 44px - 11svh, -16px);
   }
   :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > li {
     --card-extension: clamp(32px, 8vw - 50px, 62px);
@@ -206,7 +212,7 @@
     --card-horizontal-shift: calc(-.58 * var(--card-extension));
   }
   :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > :is([data-label="r-shoulder"], [data-label="r-bowl"], [data-label="r-tip"]) {
-    --card-vertical-shift: clamp(-34px, 44px - 11svh, -16px);
+    --card-vertical-shift: var(--overview-card-top-offset, clamp(-34px, 44px - 11svh, -16px));
   }
   :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > :is([data-label="r-base"], [data-label="r-loop"]) {
     --card-vertical-shift: clamp(-66px, 278px - 54svh, -24px);
@@ -224,7 +230,10 @@
 }
 
 @media (min-width: 960px) {
-  :root[data-onboarding-draft] [data-layout="journey"] .workflow-body { position: relative; }
+  :root[data-onboarding-draft] [data-layout="journey"] .workflow-body {
+    position: relative;
+    --overview-top-inset: min(var(--overview-card-top-offset, 0px), calc(var(--overview-r-start, 240px) - 3 * var(--overview-card-height) - 16px));
+  }
   :root[data-onboarding-draft][data-overview-design="route"] [data-journey-recap] .workflow-step-list > li {
     --overview-card-inset: clamp(8px, 1vw, 14px);
     --overview-card-nudge: calc(-1 * var(--overview-card-inset));
@@ -233,11 +242,14 @@
   :root[data-onboarding-draft][data-overview-design="route"] [data-journey-recap] .workflow-step-list > :is([data-label="r-base"], [data-label="r-shoulder"]) {
     --overview-card-nudge: var(--overview-card-inset);
   }
+  :root[data-onboarding-draft][data-overview-design="route"] [data-journey-recap] .workflow-step-list > :is([data-label="r-shoulder"], [data-label="r-bowl"]) {
+    --card-vertical-shift: var(--overview-top-inset);
+  }
   :root[data-onboarding-draft][data-overview-design="route"] [data-journey-recap] .workflow-step-list > [data-label="r-tip"] {
     --card-vertical-shift: -50%;
     grid-row: 1 / -1;
     align-self: start;
-    inset-block-start: calc(var(--overview-r-start) / 2);
+    inset-block-start: calc((var(--overview-r-start) + var(--overview-top-inset)) / 2);
   }
   :root[data-onboarding-draft][data-overview-design="route"] [data-journey-recap] .workflow-step-list > :is([data-label="r-base"], [data-label="r-loop"]) {
     --card-vertical-shift: -100%;
@@ -360,6 +372,22 @@
 @media (prefers-reduced-motion: no-preference) {
   :root[data-onboarding-draft] .workflow-hero .workflow-light { transition: opacity 180ms ease; }
   :root[data-onboarding-draft] .workflow-hero[data-map-switching] .workflow-light { opacity: 0; }
+  :root[data-onboarding-draft] .workflow-hero[data-map-returning] .workflow-journey-lens { mask-image: none; }
+  :root[data-onboarding-draft] .workflow-hero[data-map-returning] > .workflow-journey-backdrop {
+    opacity: 0;
+    transition: opacity 620ms ease 140ms;
+  }
+  :root[data-onboarding-draft] .workflow-hero[data-map-returning] .workflow-journey-viewport .workflow-map {
+    mask-image: none;
+    opacity: 1;
+    transition: opacity 620ms ease 140ms;
+  }
+  :root[data-onboarding-draft] .workflow-hero[data-map-returning] .workflow-map :is(path, .workflow-map-stops circle) { opacity: 1; }
+  :root[data-onboarding-draft] .workflow-hero[data-map-returning] .workflow-step-list > li {
+    opacity: 1;
+    scale: 1;
+    transition: opacity 430ms ease 530ms, scale 470ms cubic-bezier(.22, .75, .25, 1) 470ms;
+  }
   :root[data-onboarding-draft] .workflow-journey-viewport [data-motion-view] .workflow-focus-layout {
     transition: opacity 280ms ease;
   }

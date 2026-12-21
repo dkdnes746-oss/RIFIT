@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-card-spacing';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-zoom-out';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
@@ -698,6 +698,7 @@ export function mountWorkflow() {
         href: destination ? workspace(destination[1], step.role) : undefined,
         automatic: automaticZoom,
         keepFocus: Boolean(roleButton),
+        lastInTour: onboardingDraft && nextTourStep(index) === -1,
       }, continueTour => {
         if (roleRequest !== draftRoleRequest) return;
         if (continueTour && playing) queueNext(motion ? 420 : 550);
