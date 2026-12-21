@@ -669,7 +669,6 @@ Future<void> _openHome() async {
 
 AppBar _workspaceHeader({
   bool compact = false,
-  Widget? navigationToggle,
   List<Widget>? actions,
 }) {
   final logo = TextButton(
@@ -687,12 +686,7 @@ AppBar _workspaceHeader({
   return AppBar(
     automaticallyImplyLeading: false,
     centerTitle: false,
-    title: navigationToggle == null
-        ? logo
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [logo, const SizedBox(width: 8), navigationToggle],
-          ),
+    title: logo,
     actions: actions,
   );
 }
@@ -1099,23 +1093,80 @@ class _WorkShellState extends State<_WorkShell> {
               },
             ),
           );
+    final workspaceContent = Row(
+      children: [
+        if (!narrow)
+          if (buyer)
+            ClipRect(
+              child: AnimatedAlign(
+                key: const ValueKey('buyer-navigation-panel'),
+                widthFactor: buyerNavigationExpanded ? 1 : 0,
+                alignment: Alignment.centerRight,
+                duration: menuDuration,
+                curve: Curves.easeInOutCubic,
+                child: SizedBox(
+                  width: 244,
+                  child: ClipRRect(
+                    borderRadius: _buyerSidebarCorners,
+                    child: ExcludeSemantics(
+                      excluding: !buyerNavigationExpanded,
+                      child: ExcludeFocus(
+                        excluding: !buyerNavigationExpanded,
+                        child: IgnorePointer(
+                          ignoring: !buyerNavigationExpanded,
+                          child: sidebar(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
+            SizedBox(width: 244, child: sidebar()),
+        Expanded(
+          child: WorkspaceDesign(
+            tone: tone,
+            child: Theme(
+              data: contentTheme,
+              child: Material(
+                color: tone.background,
+                child: Column(
+                  children: [
+                    for (final message in messages)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(9),
+                        color: const Color(0xFFEAF1FF),
+                        child: Text(message, textAlign: TextAlign.center),
+                      ),
+                    Expanded(child: widget.child),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (!fullChat && chat != null)
+          SizedBox(
+            width: 380,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                border: Border(left: BorderSide(color: workspaceLine)),
+              ),
+              child: chat,
+            ),
+          ),
+      ],
+    );
     final workspace = Scaffold(
       key: _scaffold,
       appBar: _workspaceHeader(
         compact: narrow,
-        navigationToggle: buyer && !narrow && !buyerNavigationExpanded
-            ? IconButton(
-                key: const ValueKey('buyer-navigation-open'),
-                focusNode: _navigationOpen,
-                onPressed: () => toggleNavigation(_navigationClose),
-                icon: const Icon(Icons.menu),
-                tooltip: '업무 메뉴 열기',
-              )
-            : null,
         actions: [
           if (widget.inspection)
             TextButton(onPressed: widget.onAdmin, child: const Text('관리자 콘솔로')),
-          if (narrow)
+          if (narrow && !buyer)
             Builder(
               builder: (context) => IconButton(
                 onPressed: Scaffold.of(context).openDrawer,
@@ -1143,68 +1194,44 @@ class _WorkShellState extends State<_WorkShell> {
             )
           : null,
       body: SafeArea(
-        child: Row(
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            if (!narrow)
-              if (buyer)
-                ClipRect(
-                  child: AnimatedAlign(
-                    key: const ValueKey('buyer-navigation-panel'),
-                    widthFactor: buyerNavigationExpanded ? 1 : 0,
-                    alignment: Alignment.centerRight,
-                    duration: menuDuration,
-                    curve: Curves.easeInOutCubic,
-                    child: SizedBox(
-                      width: 244,
-                      child: ClipRRect(
-                        borderRadius: _buyerSidebarCorners,
-                        child: ExcludeSemantics(
-                          excluding: !buyerNavigationExpanded,
-                          child: ExcludeFocus(
-                            excluding: !buyerNavigationExpanded,
-                            child: IgnorePointer(
-                              ignoring: !buyerNavigationExpanded,
-                              child: sidebar(),
-                            ),
-                          ),
+            workspaceContent,
+            if (buyer && (narrow || !buyerNavigationExpanded))
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: IconButton(
+                    key: const ValueKey('buyer-navigation-open'),
+                    focusNode: _navigationOpen,
+                    onPressed: narrow
+                        ? () => _scaffold.currentState?.openDrawer()
+                        : () => toggleNavigation(_navigationClose),
+                    tooltip: '업무 메뉴 열기',
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size(44, 48),
+                      padding: EdgeInsets.zero,
+                      alignment: Alignment.centerLeft,
+                      visualDensity: VisualDensity.standard,
+                    ),
+                    icon: Ink(
+                      width: 28,
+                      height: 42,
+                      decoration: const BoxDecoration(
+                        color: workspaceNavy,
+                        borderRadius: BorderRadius.horizontal(
+                          right: Radius.circular(9),
                         ),
+                      ),
+                      child: const Icon(
+                        Icons.chevron_right,
+                        size: 19,
+                        color: Colors.white,
                       ),
                     ),
                   ),
-                )
-              else
-                SizedBox(width: 244, child: sidebar()),
-            Expanded(
-              child: WorkspaceDesign(
-                tone: tone,
-                child: Theme(
-                  data: contentTheme,
-                  child: Material(
-                    color: tone.background,
-                    child: Column(
-                      children: [
-                        for (final message in messages)
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(9),
-                            color: const Color(0xFFEAF1FF),
-                            child: Text(message, textAlign: TextAlign.center),
-                          ),
-                        Expanded(child: widget.child),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            if (!fullChat && chat != null)
-              SizedBox(
-                width: 380,
-                child: DecoratedBox(
-                  decoration: const BoxDecoration(
-                    border: Border(left: BorderSide(color: workspaceLine)),
-                  ),
-                  child: chat,
                 ),
               ),
           ],

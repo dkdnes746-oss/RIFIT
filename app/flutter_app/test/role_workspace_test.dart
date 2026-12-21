@@ -36,6 +36,9 @@ void main() {
     expect(companyMenu.hitTestable(), findsNothing);
     expect(close.hitTestable(), findsNothing);
     expect(find.byTooltip('업무 메뉴 열기'), findsOneWidget);
+    expect(tester.getTopLeft(open).dx, 0);
+    expect(tester.getSize(open).width, lessThanOrEqualTo(52));
+    expect(find.ancestor(of: open, matching: find.byType(AppBar)), findsNothing);
     expect(tester.widget<IconButton>(open).focusNode?.hasFocus, isTrue);
 
     GoRouter.of(tester.element(open)).go(comparisonDirectPath);
@@ -56,9 +59,11 @@ void main() {
   ) async {
     _resize(tester, const Size(390, 844));
     await _openSample(tester, '사용기업');
-    final open = find.byTooltip('업무 메뉴 열기');
+    final open = find.byKey(const ValueKey('buyer-navigation-open'));
     final close = find.byKey(const ValueKey('buyer-navigation-close'));
 
+    expect(tester.getTopLeft(open).dx, 0);
+    expect(find.ancestor(of: open, matching: find.byType(AppBar)), findsNothing);
     await tester.tap(open);
     await tester.pumpAndSettle();
     expect(find.ancestor(of: close, matching: find.byType(Drawer)), findsOneWidget);
