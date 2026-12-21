@@ -9,6 +9,18 @@ List<Json> dartRows(Object? data) =>
 String dartText(Object? value, [String missing = '미확인']) =>
     value is String && value.trim().isNotEmpty ? value : missing;
 
+String companyDisplayName(String name) {
+  const stockCompany = '주식회사';
+  final text = name.trim().replaceAll('㈜', '(주)');
+  if (text != stockCompany && text.startsWith(stockCompany)) {
+    return '(주)${text.substring(stockCompany.length).trimLeft()}';
+  }
+  if (text != stockCompany && text.endsWith(stockCompany)) {
+    return '${text.substring(0, text.length - stockCompany.length).trimRight()}(주)';
+  }
+  return text;
+}
+
 abstract interface class DartCompanyRepository {
   Future<List<DartCompanyProfile>> approvedDartCompanies();
   Future<int?> authorizeDartComparison(String field, List<String> companyIds);
@@ -47,7 +59,8 @@ class DartCompanyProfile {
   const DartCompanyProfile(this.data);
   final Json data;
   String get id => dartText(data['companyId'], '');
-  String get name => dartText(data['name'], '등록 공급기업');
+  String get listedName => dartText(data['name'], '등록 공급기업');
+  String get name => companyDisplayName(dartText(overview['name'], listedName));
   bool get isPublicSource => data['publicSource'] == true;
   bool get isCatalog => data['catalogProfile'] == true;
   String? get sourceCheckedAt => data['sourceCheckedAt'] as String?;

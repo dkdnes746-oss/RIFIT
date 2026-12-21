@@ -6,6 +6,7 @@ import '../data/models.dart';
 import '../data/platform_admin.dart';
 import 'app.dart' show StatusLabel;
 import 'dart_company_summary.dart';
+import 'trade_review_panel.dart';
 
 class DartReviewPanel extends StatefulWidget {
   const DartReviewPanel({
@@ -406,6 +407,14 @@ class _DartReviewPanelState extends State<DartReviewPanel> {
                     }),
               child: const Text('검토한 DART 자료 공개'),
             ),
+          ),
+        ],
+        if (status?['published'] == true) ...[
+          const SizedBox(height: 18),
+          TradeReviewPanel(
+            key: ValueKey(('trade', widget.companyId)),
+            companyId: widget.companyId,
+            store: widget.store,
           ),
         ],
       ],

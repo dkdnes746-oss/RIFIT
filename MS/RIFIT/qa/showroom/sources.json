@@ -2,6 +2,7 @@
   {
     "id": "dart-00414850",
     "name": "효성ITX",
+    "legalName": "효성아이티엑스(주)",
     "color": "A8C1F5",
     "background": "182C46",
     "panel": "3D577A",
@@ -19,6 +20,7 @@
   {
     "id": "dart-00372873",
     "name": "KT is",
+    "legalName": "(주)케이티아이에스",
     "color": "9DDAC7",
     "background": "153630",
     "panel": "365E53",
@@ -37,6 +39,7 @@
   {
     "id": "dart-00372882",
     "name": "KT CS",
+    "legalName": "(주)케이티씨에스",
     "color": "F1BD99",
     "background": "301A2A",
     "panel": "60364E",

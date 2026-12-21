@@ -73,7 +73,11 @@ class BuyerCompanyRecord {
       id: profile.id,
       name: profile.name,
       isCatalog: profile.isCatalog,
-      names: [dartText(profile.overview['name'], ''), ...profile.aliases],
+      names: [
+        profile.listedName,
+        dartText(profile.overview['name'], ''),
+        ...profile.aliases,
+      ],
       operationalFields: {
         for (final row in profile.operations)
           if (RevenueField.values.byNameOrNull(row['field'] as String?)

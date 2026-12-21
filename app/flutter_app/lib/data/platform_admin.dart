@@ -34,6 +34,13 @@ class PlatformAdminStore {
         'action': action,
       });
 
+  Future<Json> trade(String id, String action, [Json options = const {}]) =>
+      _call('adminTradeRelations', {
+        ...options,
+        'companyId': id,
+        'action': action,
+      });
+
   Future<Json> hrNews(String action, [Json options = const {}]) =>
       _call('adminHrNews', {...options, 'action': action});
 

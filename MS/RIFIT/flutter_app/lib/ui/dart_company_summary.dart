@@ -10,6 +10,7 @@ import '../company_summary/data.dart' show summaryWholeNumber;
 import '../company_summary/pdf_report.dart';
 import '../data/dart_company_profile.dart';
 import '../data/models.dart';
+import '../data/trade_relations.dart';
 import '../onboarding/components.dart' show blue, navy;
 import 'app.dart' show Panel, StatusLabel;
 import 'pdf_download_button.dart';
@@ -95,7 +96,7 @@ _DashboardOpinion? _hyosungDashboardOpinion(DartCompanyProfile profile) {
     paragraphs: [
       TextSpan(
         children: [
-          const TextSpan(text: '효성ITX는 '),
+          TextSpan(text: '${profile.name}는 '),
           const TextSpan(
             text: '컨택센터 시스템 구축과 상담 운영을 함께 맡기는 사업',
             style: _opinionEmphasis,
@@ -214,8 +215,14 @@ class DartExternalLink extends StatelessWidget {
 }
 
 class DartCompanySummary extends StatefulWidget {
-  const DartCompanySummary({super.key, required this.profile});
+  const DartCompanySummary({
+    super.key,
+    required this.profile,
+    this.loadTradeRelations,
+  });
   final DartCompanyProfile profile;
+  final Future<List<TradeRelation>> Function(String companyId)?
+  loadTradeRelations;
 
   @override
   State<DartCompanySummary> createState() => _DartCompanySummaryState();
@@ -223,6 +230,25 @@ class DartCompanySummary extends StatefulWidget {
 
 class _DartCompanySummaryState extends State<DartCompanySummary> {
   late String _scope = widget.profile.reference?.scope ?? 'CFS';
+  late var _tradeRelations = _loadTradeRelations();
+
+  Future<List<TradeRelation>> _loadTradeRelations() async {
+    final id = widget.profile.id;
+    final preview = loadLocalTradeRelations(id);
+    if (preview.isNotEmpty) return preview;
+    return await widget.loadTradeRelations?.call(id) ?? const [];
+  }
+
+  @override
+  void didUpdateWidget(covariant DartCompanySummary oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.profile.id != oldWidget.profile.id) {
+      _scope = widget.profile.reference?.scope ?? 'CFS';
+      _tradeRelations = _loadTradeRelations();
+    } else if (widget.loadTradeRelations != oldWidget.loadTradeRelations) {
+      _tradeRelations = _loadTradeRelations();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -344,6 +370,20 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
         const SizedBox(height: 20),
         _OperatingDetails(profile: profile),
         const SizedBox(height: 20),
+        FutureBuilder<List<TradeRelation>>(
+          key: ValueKey(('trade-relations', profile.id)),
+          future: _tradeRelations,
+          builder: (context, snapshot) => TradeRelationsSection(
+            rows: snapshot.data ?? const [],
+            loading: snapshot.connectionState == ConnectionState.waiting,
+            onRetry:
+                snapshot.hasError &&
+                    snapshot.connectionState == ConnectionState.done
+                ? () => setState(() => _tradeRelations = _loadTradeRelations())
+                : null,
+          ),
+        ),
+        const SizedBox(height: 20),
         Panel(
           card: true,
           child: Column(
@@ -376,6 +416,110 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+class TradeRelationsSection extends StatelessWidget {
+  const TradeRelationsSection({
+    super.key,
+    required this.rows,
+    this.loading = false,
+    this.onRetry,
+  });
+  final List<TradeRelation> rows;
+  final bool loading;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Panel(
+      card: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _DetailTitle('거래업체 현황'),
+          if (loading) ...[
+            const SizedBox(height: 16),
+            const LinearProgressIndicator(semanticsLabel: '거래업체 자료 불러오는 중'),
+          ] else if (onRetry case final retry?) ...[
+            const SizedBox(height: 16),
+            const Text('거래업체 자료를 불러오지 못했습니다.'),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(onPressed: retry, child: const Text('다시 불러오기')),
+            ),
+          ] else if (rows.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 16),
+              child: Text('채용공고에서 확인된 고객사 정보가 없습니다'),
+            )
+          else ...[
+            const SizedBox(height: 8),
+            Text(
+              rows.any(
+                    (row) =>
+                        row.evidence == TradeEvidence.searchCandidate ||
+                        row.evidence == TradeEvidence.identityUnconfirmed,
+                  )
+                  ? '채용공고 원문과 검색목록 후보를 포함합니다. 현재 계약 여부는 미확인입니다.'
+                  : '확인된 출처에 기재된 고객사와 업무입니다. 현재 계약 여부는 별도로 확인하세요.',
+              style: _detailMeta,
+            ),
+            const SizedBox(height: 16),
+            _cards(context),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _cards(BuildContext context) {
+    const spacing = 12.0;
+    final nameStyle = Theme.of(context).textTheme.titleSmall;
+    Widget card(TradeRelation row, int index) => Padding(
+      padding: EdgeInsets.only(top: index < 2 ? 0 : spacing),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: _detailTint,
+          border: Border.all(color: _detailLine),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(row.displayName, style: nameStyle),
+            if (row.field != null) ...[
+              const SizedBox(height: 6),
+              StatusLabel(row.fieldLabel),
+            ],
+            const SizedBox(height: 8),
+            Text(row.work),
+          ],
+        ),
+      ),
+    );
+    return Table(
+      defaultVerticalAlignment: TableCellVerticalAlignment.intrinsicHeight,
+      columnWidths: const {
+        0: FlexColumnWidth(),
+        1: FixedColumnWidth(spacing),
+        2: FlexColumnWidth(),
+      },
+      children: [
+        for (var index = 0; index < rows.length; index += 2)
+          TableRow(
+            children: [
+              card(rows[index], index),
+              const SizedBox.shrink(),
+              if (index + 1 < rows.length)
+                card(rows[index + 1], index + 1)
+              else
+                const SizedBox.shrink(),
+            ],
+          ),
       ],
     );
   }
@@ -465,8 +609,7 @@ class _CompanyOverview extends StatelessWidget {
         builder: (context, size) {
           final wide = size.maxWidth >= 650;
           final facts = [
-            if (overview['name'] != profile.name)
-              ('공시 법인명', dartText(overview['name'])),
+            if (dartText(overview['name'], '').isEmpty) ('공시 법인명', '미확인'),
             ('대표자', dartText(overview['representative'])),
             ('설립일', dartText(overview['established'])),
             ('DART 업종 코드', dartText(overview['industry'])),

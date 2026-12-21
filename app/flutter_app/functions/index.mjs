@@ -23,6 +23,7 @@ import { companyShowroomHandlers } from './company_showroom.mjs';
 import { buyerContractReviewHandler } from './buyer_contract_reviews.mjs';
 import { inspectionCollections, platformAdminHandlers } from './platform_admin.mjs';
 import { dartCollections, dartProfileHandlers } from './dart_profiles.mjs';
+import { tradeRelationHandlers } from './trade_relations.mjs';
 import { openDartClient } from './opendart_api.mjs';
 import { hrNewsHandlers } from './hr_news.mjs';
 import { hrNewsCollectors } from './hr_news_sources.mjs';
@@ -189,6 +190,9 @@ export const adminDartProfile = callable(dart.administer, {
   secrets: [openDartSecret], memory: '512MiB', timeoutSeconds: 180,
 });
 export const listBuyerDartProfiles = checkable(dart.approved);
+const tradeRelations = tradeRelationHandlers({ db, platform, company, need });
+export const adminTradeRelations = callable(tradeRelations.administer);
+export const listBuyerTradeRelations = checkable(tradeRelations.approved);
 const dartComparisonFields = {
   logistics: '물류 인력 운영', contactCenter: '고객 상담',
   manufacturing: 'dart:manufacturing', retail: 'dart:retail', facilities: 'dart:facilities',

@@ -13,7 +13,7 @@ const _line = Color(0xFFDDE6F1);
 const _text = TextStyle(color: summaryText, fontSize: 15, height: 1.55);
 const _meta = TextStyle(color: summaryText, fontSize: 13, height: 1.5);
 const _financialNote =
-    '현금 단위는 억 원입니다. 성장률은 전년 대비이며, KT is의 매출과 영업이익은 계속영업 기준, 현금은 별도 재무제표 전사 기준입니다.';
+    '현금 단위는 억 원입니다. 성장률은 전년 대비이며, $ktIsLegalName의 매출과 영업이익은 계속영업 기준, 현금은 별도 재무제표 전사 기준입니다.';
 
 class ContactCenterComparisonOpinion extends StatelessWidget {
   const ContactCenterComparisonOpinion({super.key});
@@ -44,19 +44,19 @@ class ContactCenterComparisonOpinion extends StatelessWidget {
   static const _conditions = [
     _ConditionOpinion(
       condition: '상담센터 운영 위탁',
-      company: 'KT is 우선 검토',
+      company: '$ktIsLegalName 우선 검토',
       rationale: '일반 컨택센터 위탁운영을 공시했고, 2025년 매출은 8%, 영업이익은 5% 늘었습니다. 매출에는 합병 효과가 반영됐고 영업활동 현금흐름은 613억 원에서 362억 원으로 줄었습니다.',
       followUp: '유사한 상담 채널과 규모의 운영 이력, 초기 인력 배치와 인건비 조달 계획을 확인하세요.',
     ),
     _ConditionOpinion(
       condition: '시스템 구축과 운영을 함께 위탁',
-      company: '효성ITX 우선 검토',
+      company: '$hyosungItxLegalName 우선 검토',
       rationale: '컨택센터 구축·운영과 AICC 인프라 사업을 공시했습니다. 2023년부터 매출이 해마다 늘고 2025년 영업활동 현금흐름은 전년과 비슷했지만, 기말 현금및현금성자산은 62억 원에서 28억 원으로 줄었습니다.',
       followUp: '기존 시스템 연동 범위와 검수 기준을 정하고, 구축비와 운영비를 구분해 지급 일정을 확인하세요.',
     ),
     _ConditionOpinion(
       condition: '인건비 선지급과 긴 정산 주기',
-      company: 'KT CS 조건부 우선 검토',
+      company: '$ktCsLegalName 조건부 우선 검토',
       rationale: '2025년 기말 현금및현금성자산은 777억 원으로 비교 업체 중 가장 많고, 영업이익은 22억 원 적자에서 191억 원 흑자로 돌아섰습니다. 다만 매출은 1% 감소했고 영업활동 현금흐름은 2023년부터 해마다 줄었습니다.',
       followUp: '실제로 사용할 수 있는 현금, 단기 지급 의무, 유사 현장의 운영 이력을 확인한 뒤 정산 조건을 협의하세요.',
     ),
@@ -145,7 +145,7 @@ class _FinancialHistory extends StatelessWidget {
   );
 
   Widget _historyTable() => Table(
-    columnWidths: const {0: FlexColumnWidth(.65), 4: FlexColumnWidth(1.25)},
+    columnWidths: const {0: FlexColumnWidth(.95), 4: FlexColumnWidth(1.25)},
     border: const TableBorder(horizontalInside: BorderSide(color: _line)),
     defaultVerticalAlignment: TableCellVerticalAlignment.middle,
     children: [

@@ -347,8 +347,9 @@ void main() {
         final nameSearch = find.byKey(const ValueKey('buyer-company-name'));
         await tester.enterText(nameSearch, '효성');
         await _press(tester, find.text('검색'));
-        await _press(tester, find.text('효성ITX 검수 기업'));
+        await _press(tester, find.text('효성아이티엑스(주)'));
         expect(nameSearch, findsNothing);
+        expect(find.text('효성아이티엑스(주)'), findsOneWidget);
         expect(find.text('OpenDART · 관리자 검토 완료'), findsOneWidget);
         await _press(tester, find.text('별도 기준'));
         expect(find.text('4,750억 원'), findsNWidgets(2));
@@ -378,7 +379,7 @@ void main() {
         );
         await _press(tester, find.text('검색 결과로 돌아가기'));
         expect(tester.widget<TextField>(nameSearch).controller!.text, '효성');
-        expect(find.text('효성ITX 검수 기업'), findsOneWidget);
+        expect(find.text('효성아이티엑스(주)'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );

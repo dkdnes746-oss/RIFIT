@@ -8,6 +8,7 @@ import '../company_summary/data.dart'
     show companySummarySample, summaryWholeNumber;
 import '../company_summary/pdf_report.dart';
 import '../data/dart_company_profile.dart';
+import '../data/trade_relations.dart';
 import 'app.dart' show PageHeading, PageSurface, Panel, StatusLabel;
 import 'buyer_contract_reviews_view.dart';
 import 'dart_company_summary.dart';
@@ -41,6 +42,7 @@ class RoleCompanyDashboard extends StatelessWidget {
     required this.comparePath,
     required this.location,
     this.profiles = const [],
+    this.loadTradeRelations,
     this.dartLoading = false,
     this.dartError = false,
     this.publicSourceData = false,
@@ -50,6 +52,7 @@ class RoleCompanyDashboard extends StatelessWidget {
   final String comparePath;
   final Uri location;
   final List<DartCompanyProfile> profiles;
+  final Future<List<TradeRelation>> Function(String companyId)? loadTradeRelations;
   final bool dartLoading;
   final bool dartError;
   final bool publicSourceData;
@@ -126,6 +129,7 @@ class RoleCompanyDashboard extends StatelessWidget {
           DartCompanySummary(
             key: ValueKey(dartProfile.id),
             profile: dartProfile,
+            loadTradeRelations: loadTradeRelations,
           ),
           BuyerContractReviewLink(
             supplierId: dartProfile.id,
@@ -182,6 +186,7 @@ class RoleCompanyDashboard extends StatelessWidget {
           DartCompanySummary(
             key: ValueKey(defaultProfile.id),
             profile: defaultProfile,
+            loadTradeRelations: loadTradeRelations,
           ),
           BuyerContractReviewLink(
             supplierId: defaultProfile.id,
@@ -192,7 +197,7 @@ class RoleCompanyDashboard extends StatelessWidget {
           if (dartLoading)
             const LinearProgressIndicator()
           else if (!dartError)
-            const Text('효성ITX 승인 공시를 불러올 수 없습니다. 기업 검색을 이용하세요.'),
+            const Text('효성아이티엑스(주) 승인 공시를 불러올 수 없습니다. 기업 검색을 이용하세요.'),
         ] else if ((!hasSearch &&
                 (includePreviewSamples || profiles.isEmpty)) ||
             selection?.id == buyerLogisticsCompany.id)

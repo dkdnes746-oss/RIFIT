@@ -51,6 +51,7 @@ class ShowroomFilter {
       }
       final searchable = [
         entry.company,
+        ...entry.companyAliases,
         entry.serviceSummary,
         ...entry.tasks,
         ...entry.services,
@@ -91,6 +92,7 @@ class BuyerPromotion {
     this.publishedRevision,
     this.companyVideo = false,
     this.slides = const [],
+    this.companyAliases = const [],
   });
 
   factory BuyerPromotion.fromPublished(Map row) {
@@ -120,6 +122,7 @@ class BuyerPromotion {
   final String id;
   final String companyId;
   final String company;
+  final List<String> companyAliases;
   final RevenueField field;
   final String serviceSummary;
   final String caseTitle;

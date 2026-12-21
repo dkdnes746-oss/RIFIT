@@ -7,6 +7,7 @@ import '../company_summary/buyer_comparison.dart'
     show contactCenterComparisonProfileIds;
 import '../company_summary/buyer_company_catalog.dart' show RevenueField;
 import 'buyer_showroom.dart';
+import 'dart_company_profile.dart' show companyDisplayName;
 import 'entry_config.dart';
 import 'models.dart';
 
@@ -65,7 +66,8 @@ class ShowroomProfileStore {
 bool get showroomQaEnabled =>
     const bool.fromEnvironment('REFIT_SHOWROOM_QA') &&
     (isLocalWebPreview ||
-        (Uri.base.scheme == 'https' && Uri.base.host == 'rifit-fb9a1-ms.web.app'));
+        (Uri.base.scheme == 'https' &&
+            Uri.base.host == 'rifit-fb9a1-ms.web.app'));
 
 Future<List<BuyerPromotion>> loadShowroomQaVideos() async {
   if (!showroomQaEnabled) return const [];
@@ -80,13 +82,15 @@ Future<List<BuyerPromotion>> loadShowroomQaVideos() async {
   for (final row in rows) {
     final id = row['id'] as String;
     if (!contactCenterComparisonProfileIds.contains(id)) continue;
-    final company = row['name'] as String;
+    final alias = row['name'] as String;
+    final company = companyDisplayName(row['legalName'] as String? ?? alias);
     final service = row['work'] as List;
     clips.add(
       BuyerPromotion(
         id: 'qa-$id',
         companyId: id,
         company: company,
+        companyAliases: [if (company != alias) alias],
         field: RevenueField.contactCenter,
         serviceSummary: service.last as String,
         caseTitle: '',

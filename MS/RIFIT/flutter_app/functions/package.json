@@ -8,7 +8,7 @@
   },
   "scripts": {
     "test": "node --test contract.test.mjs company_deck.test.mjs dart_disclosures.test.mjs hr_news_sources.test.mjs",
-    "test:rules": "node --test --test-concurrency=1 rules.test.mjs company_deck_rules.test.mjs platform_admin_rules.test.mjs dart_profiles.test.mjs hr_news_rules.test.mjs"
+    "test:rules": "node --test --test-concurrency=1 rules.test.mjs company_deck_rules.test.mjs platform_admin_rules.test.mjs dart_profiles.test.mjs hr_news_rules.test.mjs trade_relations.test.mjs"
   },
   "dependencies": {
     "@google/genai": "3.8.0",

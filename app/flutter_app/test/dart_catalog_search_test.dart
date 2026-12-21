@@ -18,7 +18,8 @@ void main() {
       : [
           const DartCompanyProfile({
             'companyId': 'qa-example',
-            'name': '(주)가상서비스',
+            'name': '가상서비스 브랜드',
+            'overview': {'name': '주식회사 가상서비스'},
             'aliases': ['가상BPO'],
             'catalogProfile': true,
             'sourceCheckedAt': '2026-12-15T00:00:00Z',
@@ -38,7 +39,13 @@ void main() {
             ? [
                 {
                   'companyId': 'qa-example',
-                  'aliases': ['가상BPO', '가상 BPO', '가상서비스'],
+                  'aliases': [
+                    '가상BPO',
+                    '가상 BPO',
+                    '가상서비스 브랜드',
+                    '주식회사 가상서비스',
+                    '(주)가상서비스',
+                  ],
                   'operation': 'logistics',
                 },
               ]

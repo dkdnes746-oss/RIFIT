@@ -15,6 +15,7 @@ import 'platform_admin.dart';
 import 'vendor_bids.dart';
 import 'repository.dart';
 import 'showroom_profile.dart';
+import 'trade_relations.dart';
 import 'buyer_contract_reviews.dart';
 import 'workspace_account.dart';
 
@@ -24,6 +25,7 @@ class FirebaseRepository
         WorkspaceAccountRepository,
         LocalRoleLoginRepository,
         DartCompanyRepository,
+        TradeRelationsRepository,
         PlatformAdminRepository {
   FirebaseRepository({
     required this.auth,
@@ -54,6 +56,21 @@ class FirebaseRepository
       cursor = page['next'] as String?;
     } while (cursor != null);
     return result;
+  }
+
+  @override
+  Future<List<TradeRelation>> approvedTradeRelations(String companyId) async {
+    final rows = <TradeRelation>[];
+    String? cursor;
+    do {
+      final page = await _call('listBuyerTradeRelations', {
+        'companyId': companyId,
+        'cursor': ?cursor,
+      });
+      rows.addAll(dartRows(page['rows']).map(TradeRelation.fromReview));
+      cursor = page['next'] as String?;
+    } while (cursor != null);
+    return rows;
   }
 
   @override

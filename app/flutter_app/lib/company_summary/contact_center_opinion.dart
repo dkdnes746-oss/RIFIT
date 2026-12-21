@@ -66,10 +66,14 @@ class ContactCenterOpinionSource {
 
 // Public, separately verified 2025 annual reports. Each list is ordered 2023–2025.
 // KT is sales and operating profit are restated for continuing operations.
+const hyosungItxLegalName = '효성아이티엑스(주)';
+const ktIsLegalName = '(주)케이티아이에스';
+const ktCsLegalName = '(주)케이티씨에스';
+
 const contactCenterOpinionSources = [
   ContactCenterOpinionSource._(
     id: hyosungItxProfileId,
-    name: '효성ITX',
+    name: hyosungItxLegalName,
     receipt: '20260318001001',
     years: [
       (
@@ -94,7 +98,7 @@ const contactCenterOpinionSources = [
   ),
   ContactCenterOpinionSource._(
     id: 'dart-00372873',
-    name: 'KT is',
+    name: ktIsLegalName,
     receipt: '20260323001433',
     years: [
       (
@@ -119,7 +123,7 @@ const contactCenterOpinionSources = [
   ),
   ContactCenterOpinionSource._(
     id: 'dart-00372882',
-    name: 'KT CS',
+    name: ktCsLegalName,
     receipt: '20260323000707',
     years: [
       (

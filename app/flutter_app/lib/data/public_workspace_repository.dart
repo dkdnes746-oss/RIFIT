@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'dart_company_profile.dart';
 import 'demo_repository.dart';
 import 'models.dart';
+import 'trade_relations.dart';
 import 'vendor_bids.dart';
 
 Future<Json> _readPublishedSources() async {
@@ -18,7 +19,7 @@ Future<Json> _readPublishedSources() async {
 }
 
 class PublicWorkspaceRepository extends DemoRepository
-    implements DartCompanyRepository {
+    implements DartCompanyRepository, TradeRelationsRepository {
   PublicWorkspaceRepository({
     required super.role,
     super.previewStorage,
@@ -50,6 +51,19 @@ class PublicWorkspaceRepository extends DemoRepository
     return [
       for (final row in dartRows(data['profiles']))
         if (row['publicSource'] == true) DartCompanyProfile(row),
+    ];
+  }
+
+  @override
+  Future<List<TradeRelation>> approvedTradeRelations(String companyId) async {
+    if (_role != CompanyRole.buyer) return const [];
+    final profile = (await approvedDartCompanies())
+        .where((company) => company.id == companyId)
+        .firstOrNull;
+    return [
+      for (final row in dartRows(profile?.data['approvedTradeRelations']))
+        if (row['evidence'] == 'hiring' || row['evidence'] == 'contract')
+          TradeRelation.fromReview(row),
     ];
   }
 

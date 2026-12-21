@@ -14,6 +14,7 @@ import 'data/entry_config.dart';
 import 'data/firebase_repository.dart';
 import 'data/models.dart';
 import 'data/platform_admin.dart';
+import 'data/trade_relations.dart';
 import 'data/public_workspace_repository.dart';
 import 'data/repository.dart';
 import 'data/workspace_preview_storage.dart';
@@ -721,6 +722,11 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
             dartLoading: snapshot.connectionState == ConnectionState.waiting,
             publicSourceData: model.isPublicPreview,
             includePreviewSamples: model.previewRepository != null,
+            loadTradeRelations: switch (model.repository) {
+              final TradeRelationsRepository repository =>
+                repository.approvedTradeRelations,
+              _ => null,
+            },
           ),
         ),
         WorkMenu.compare => FutureBuilder<List<DartCompanyProfile>>(
