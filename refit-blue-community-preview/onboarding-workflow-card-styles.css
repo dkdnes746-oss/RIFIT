@@ -195,7 +195,7 @@
     translate: 0 clamp(-24px, -2.8svh, -14px);
   }
   :root[data-glass-gradient="center"] .workflow-hero .workflow-intro {
-    padding-block-end: calc(var(--journey-visual-bottom) + var(--comparison-card-lift) + 8px);
+    padding-block-end: calc(var(--journey-visual-bottom) + var(--comparison-card-lift) + 20px);
   }
 }
 
