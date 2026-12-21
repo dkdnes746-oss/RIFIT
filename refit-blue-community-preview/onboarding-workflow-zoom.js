@@ -18,7 +18,9 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   const world = cameraRegion?.querySelector('.workflow-journey-world') ?? hero.querySelector('.role-layout');
   const map = world.querySelector('.workflow-map');
   const backgroundMap = hero.querySelector('.workflow-journey-background');
+  const routeBackdrop = onboardingDraft ? backgroundMap?.parentElement : null;
   const focusView = template.content.firstElementChild.cloneNode(true);
+  const focusLayout = focusView.querySelector('.workflow-focus-layout');
   const anchor = focusView.querySelector('.workflow-focus-anchor');
   const closeButton = focusView.querySelector('.workflow-focus-back');
   const title = focusView.querySelector('h2');
@@ -50,6 +52,34 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   let automaticCard = false;
   let lastCard = false;
   let closing;
+
+  function alignCardCutout() {
+    if (!routeBackdrop || focusView.hidden || hero.dataset.mapFocus === 'leaving') return;
+    const bounds = routeBackdrop.getBoundingClientRect();
+    const card = focusLayout.getBoundingClientRect();
+    const style = getComputedStyle(focusLayout);
+    const clearance = parseFloat(style.getPropertyValue('--focus-route-clearance')) || 0;
+    const radius = parseFloat(style.borderTopLeftRadius) + clearance;
+    const left = card.left - bounds.left - clearance;
+    const right = card.right - bounds.left + clearance;
+    const top = card.top - bounds.top - clearance;
+    const bottom = card.bottom - bounds.top + clearance;
+    // Cut out only the glass panel, leaving the rest of the backdrop visible.
+    const outline = `M 0 0 H ${bounds.width} V ${bounds.height} H 0 Z`;
+    const cutout = [
+      `M ${left + radius} ${top} H ${right - radius} Q ${right} ${top} ${right} ${top + radius}`,
+      `V ${bottom - radius} Q ${right} ${bottom} ${right - radius} ${bottom}`,
+      `H ${left + radius} Q ${left} ${bottom} ${left} ${bottom - radius}`,
+      `V ${top + radius} Q ${left} ${top} ${left + radius} ${top} Z`,
+    ];
+    routeBackdrop.style.clipPath = `path(evenodd, "${outline} ${cutout.join(' ')}")`;
+  }
+
+  if (routeBackdrop) {
+    const cardResize = new ResizeObserver(alignCardCutout);
+    cardResize.observe(focusLayout);
+    cardResize.observe(routeBackdrop);
+  }
 
   function measure() {
     const { left, top } = world.getBoundingClientRect();
@@ -220,6 +250,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     hero.removeAttribute('data-map-focus');
     hero.removeAttribute('data-map-returning');
     hero.removeAttribute('data-map-switching');
+    routeBackdrop?.style.removeProperty('clip-path');
     focusView.hidden = true;
     focusView.inert = true;
     world.inert = false;
@@ -245,6 +276,14 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     const returnDuration = returning ? 1060 : useMotion ? 600 : 720;
     const easing = onboardingDraft ? 'cubic-bezier(.25, .26, .06, 1)' : undefined;
     const marker = activeMarker;
+    if (routeBackdrop) {
+      const revealRoute = () => {
+        if (activeMarker === marker && hero.dataset.mapFocus === 'leaving') routeBackdrop.style.removeProperty('clip-path');
+      };
+      const fade = focusLayout.getAnimations().find(animation => animation.transitionProperty === 'opacity');
+      if (fade) fade.finished.then(revealRoute, revealRoute);
+      else revealRoute();
+    }
     if (resumeTracking) {
       const view = measure();
       const finished = await moveCamera(transformAround(localPoint(marker, view), travelTarget(view), travelScale), returnDuration, easing);
@@ -279,6 +318,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
   window.addEventListener('resize', () => {
     if (hero.dataset.mapFocus === 'reading') setCameraTransform(focusTransform());
     else alignBackgroundMap();
+    alignCardCutout();
   });
 
   function sceneFor(step) {
@@ -346,6 +386,7 @@ export function mountWorkflowZoom(hero, reducedMotion, cameraRegion, useMotion) 
     focusView.hidden = false;
     hero.dataset.mapFocus = 'entering';
     hero.removeAttribute('data-map-tracking');
+    alignCardCutout();
     const { viewBox } = map;
     for (const plane of backgroundMap ? [map, backgroundMap] : [map]) {
       plane.style.setProperty('--map-spot-x', `${100 * marker.cx.baseVal.value / viewBox.baseVal.width}%`);

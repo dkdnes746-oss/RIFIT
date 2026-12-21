@@ -1,5 +1,5 @@
 import { mountOnboardingSamples } from './onboarding-samples.js?v=9';
-import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-quick-start';
+import { mountWorkflowZoom } from './onboarding-workflow-zoom.js?v=journey-card-cutout';
 
 const pages = {
   rfp: ['RFP등록', '/rfp/register'],
