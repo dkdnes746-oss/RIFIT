@@ -165,10 +165,24 @@
   :root[data-frame-background]:has(.workflow-hero[data-map-focus]) .site-header { position: relative; }
 }
 
+:root[data-glass-gradient="center"] {
+  container-type: inline-size;
+}
+:root[data-glass-gradient="center"] .workflow-hero .role-preview-actions .actions {
+  /* Center the buttons across the viewport, including its reserved scrollbar gutter. */
+  translate: calc((100vw - 100cqi) / 2) 0;
+}
+
 :root[data-frame-background] .workflow-hero [data-motion-view] .workflow-focus-layout {
   inset-block-start: -8px;
 }
 @media (min-width: 960px) {
+  :root[data-glass-gradient="center"] .workflow-hero .role-preview-actions .actions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: max-content;
+    max-width: 100%;
+  }
   :root[data-frame-background] .workflow-hero {
     --comparison-card-lift: clamp(16px, 3.5svh, 28px);
   }
