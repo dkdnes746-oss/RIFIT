@@ -10,6 +10,7 @@ const workspaceSlate = Color(0xFFE9EDF2);
 const workspaceWarm = Color(0xFFF9F6EF);
 
 enum WorkspaceTone {
+  buyer(Colors.white),
   bids(Color(0xFFF0F5FC)),
   progress(Color(0xFFEDF6F2)),
   history(Color(0xFFF1F3F6)),

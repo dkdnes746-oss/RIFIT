@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../onboarding/components.dart'
     show blue, mist, navy, paper, selectedFill;
+import '../ui/buyer_workspace_style.dart' show BuyerFocusSurface;
 import 'data.dart';
 
 part 'trend_chart.dart';
@@ -48,11 +49,13 @@ class CompanySummaryDashboard extends StatelessWidget {
     required this.data,
     this.compact = false,
     this.wholeNumbers = false,
+    this.workspaceOverview,
   });
 
   final CompanySummaryData data;
   final bool compact;
   final bool wholeNumbers;
+  final Widget? workspaceOverview;
 
   @override
   Widget build(BuildContext context) {
@@ -60,41 +63,64 @@ class CompanySummaryDashboard extends StatelessWidget {
     final years = ordered.skip(math.max(0, ordered.length - 3)).toList();
     return LayoutBuilder(
       builder: (context, constraints) {
+        final overview = workspaceOverview;
         final narrow = constraints.maxWidth < 620;
         final gap = compact || narrow ? 8.0 : 16.0;
-        final layout = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _SummaryHeading(
-              years: years,
-              sample: data.isSample,
-              compact: compact,
-            ),
-            SizedBox(
-              height: compact
-                  ? 10
-                  : narrow
-                  ? 15
-                  : 22,
-            ),
-            if (years.isEmpty)
-              const Text(
+        final kpis = years.isEmpty
+            ? const Text(
                 '표시할 재무 자료가 없습니다.',
                 style: TextStyle(color: summarySecondary),
               )
-            else ...[
-              _KpiCards(
+            : _KpiCards(
                 years: years,
                 gap: gap,
                 small: compact || narrow,
                 wholeNumbers: wholeNumbers,
+                flat: overview != null,
+              );
+        final layout = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (overview != null)
+              BuyerFocusSurface(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    overview,
+                    const Divider(height: 26, color: summaryBorder),
+                    _SummaryHeading(
+                      years: years,
+                      sample: data.isSample,
+                      compact: true,
+                    ),
+                    const SizedBox(height: 8),
+                    kpis,
+                  ],
+                ),
+              )
+            else ...[
+              _SummaryHeading(
+                years: years,
+                sample: data.isSample,
+                compact: compact,
               ),
-              SizedBox(height: gap),
+              SizedBox(
+                height: compact
+                    ? 10
+                    : narrow
+                    ? 15
+                    : 22,
+              ),
+              kpis,
+            ],
+            if (years.isNotEmpty) ...[
+              SizedBox(height: overview == null ? gap : 22),
               _Trends(
                 years: years,
                 gap: gap,
                 compact: compact,
                 wholeNumbers: wholeNumbers,
+                flat: overview != null,
               ),
               if (!compact) ...[
                 SizedBox(height: gap),
@@ -102,6 +128,7 @@ class CompanySummaryDashboard extends StatelessWidget {
                   years: years,
                   ratings: data.ratings,
                   wholeNumbers: wholeNumbers,
+                  flat: overview != null,
                 ),
               ],
             ],
@@ -109,7 +136,7 @@ class CompanySummaryDashboard extends StatelessWidget {
                 (data.assessmentHeadline != null ||
                     data.assessmentDetail != null)) ...[
               SizedBox(height: gap),
-              _Assessment(data: data),
+              _Assessment(data: data, flat: overview != null),
             ],
             if (!compact && data.isSample) ...[
               const SizedBox(height: 12),
@@ -124,7 +151,7 @@ class CompanySummaryDashboard extends StatelessWidget {
             ],
           ],
         );
-        if (compact) return layout;
+        if (compact || overview != null) return layout;
         return Container(
           padding: EdgeInsets.all(narrow ? 13 : 26),
           decoration: BoxDecoration(
@@ -253,12 +280,14 @@ class _KpiCards extends StatelessWidget {
     required this.gap,
     required this.small,
     required this.wholeNumbers,
+    required this.flat,
   });
 
   final List<CompanyFinancialYear> years;
   final double gap;
   final bool small;
   final bool wholeNumbers;
+  final bool flat;
 
   @override
   Widget build(BuildContext context) {
@@ -275,6 +304,7 @@ class _KpiCards extends StatelessWidget {
           previous: previous == null ? null : series.select(previous),
           small: small,
           wholeNumbers: wholeNumbers,
+          flat: flat,
         ),
     ];
     return LayoutBuilder(
@@ -313,6 +343,7 @@ class _Kpi extends StatelessWidget {
     required this.previous,
     required this.small,
     required this.wholeNumbers,
+    required this.flat,
   });
 
   final String label;
@@ -320,6 +351,7 @@ class _Kpi extends StatelessWidget {
   final double? previous;
   final bool small;
   final bool wholeNumbers;
+  final bool flat;
 
   @override
   Widget build(BuildContext context) {
@@ -335,7 +367,7 @@ class _Kpi extends StatelessWidget {
       height: 1.35,
     );
     return Container(
-      decoration: summaryCard(color: _kpiBackground),
+      decoration: flat ? null : summaryCard(color: _kpiBackground),
       padding: EdgeInsets.all(small ? 8 : 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -382,12 +414,14 @@ class _Trends extends StatelessWidget {
     required this.gap,
     required this.compact,
     required this.wholeNumbers,
+    required this.flat,
   });
 
   final List<CompanyFinancialYear> years;
   final double gap;
   final bool compact;
   final bool wholeNumbers;
+  final bool flat;
 
   @override
   Widget build(BuildContext context) {
@@ -396,6 +430,7 @@ class _Trends extends StatelessWidget {
       data: [for (final year in years) (year: year.year, value: year.revenue)],
       compact: compact,
       kind: _TrendKind.revenue,
+      immediate: flat,
       wholeNumbers: wholeNumbers,
     );
     if (compact) return revenue;
@@ -406,6 +441,7 @@ class _Trends extends StatelessWidget {
           (year: year.year, value: year.operatingProfit),
       ],
       kind: _TrendKind.operatingProfit,
+      immediate: flat,
       wholeNumbers: wholeNumbers,
     );
     return LayoutBuilder(
@@ -430,11 +466,13 @@ class _Metrics extends StatelessWidget {
     required this.years,
     required this.ratings,
     required this.wholeNumbers,
+    required this.flat,
   });
 
   final List<CompanyFinancialYear> years;
   final List<CompanyRating> ratings;
   final bool wholeNumbers;
+  final bool flat;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -478,7 +516,7 @@ class _Metrics extends StatelessWidget {
       ];
       return Container(
         padding: EdgeInsets.all(narrow ? 11 : 18),
-        decoration: summaryCard(),
+        decoration: flat ? null : summaryCard(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -602,17 +640,20 @@ class _Rating extends StatelessWidget {
 }
 
 class _Assessment extends StatelessWidget {
-  const _Assessment({required this.data});
+  const _Assessment({required this.data, required this.flat});
 
   final CompanySummaryData data;
+  final bool flat;
 
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
-    decoration: BoxDecoration(
-      color: selectedFill,
-      borderRadius: BorderRadius.circular(15),
-    ),
+    decoration: flat
+        ? null
+        : BoxDecoration(
+            color: selectedFill,
+            borderRadius: BorderRadius.circular(15),
+          ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

@@ -21,6 +21,7 @@ import { revisionPatch, vendorWorkflowPatch } from './vendor_workspace.mjs';
 import { companyDeckHandlers } from './company_deck.mjs';
 import { companyShowroomHandlers } from './company_showroom.mjs';
 import { buyerContractReviewHandler } from './buyer_contract_reviews.mjs';
+import { buyerQaHandler } from './buyer_qa.mjs';
 import { inspectionCollections, platformAdminHandlers } from './platform_admin.mjs';
 import { dartCollections, dartProfileHandlers } from './dart_profiles.mjs';
 import { tradeRelationHandlers } from './trade_relations.mjs';
@@ -175,6 +176,9 @@ const companyShowroom = companyShowroomHandlers({
 export const supplierShowroomProfile = callable(companyShowroom.supplier, { memory: '512MiB' });
 export const buyerShowroomPromotions = callable(companyShowroom.buyer, { memory: '512MiB' });
 export const buyerContractReviews = callable(buyerContractReviewHandler({
+  db, company, verifiedAccount, need, id, documentId: FieldPath.documentId(),
+}));
+export const buyerQa = callable(buyerQaHandler({
   db, company, verifiedAccount, need, id, documentId: FieldPath.documentId(),
 }));
 

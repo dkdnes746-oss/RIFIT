@@ -335,7 +335,7 @@ void main() {
       final consultingMenu = find.byKey(const ValueKey('role-menu-consulting'));
       expect(
         tester.getTopLeft(showroomMenu).dy,
-        greaterThan(tester.getTopLeft(rfpMenu).dy),
+        lessThan(tester.getTopLeft(rfpMenu).dy),
       );
       expect(
         tester.getTopLeft(showroomMenu).dy,

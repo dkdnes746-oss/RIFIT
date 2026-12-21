@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -10,6 +11,7 @@ import '../data/models.dart' show WorkspaceException;
 import 'app.dart' show PageHeading, PageSurface, Panel, StatusLabel;
 import 'buyer_rfp_browser.dart';
 import 'buyer_rfp_document.dart';
+import 'buyer_workspace_style.dart';
 
 const buyerRfpListPath = '/work/buyer/rfp';
 const buyerRfpRegisterPath = '/rfp/register';
@@ -59,6 +61,7 @@ class _Attachment {
 
 class _BuyerRfpViewState extends State<BuyerRfpView> {
   final _title = TextEditingController();
+  final _registerFocus = FocusNode(debugLabel: 'RFP 등록 확인');
   final _attachments = <_Attachment>[];
   late final String _id = widget.recordId ?? newRfpId();
   List<BuyerRfpRecord> _records = [];
@@ -127,6 +130,7 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
 
   @override
   void dispose() {
+    _registerFocus.dispose();
     _title.dispose();
     super.dispose();
   }
@@ -308,11 +312,13 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
       _status = null;
     });
     String? reading;
+    var cancelled = false;
     try {
       if (register && !_editingRegistered) {
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
+            scrollable: true,
             title: Text(
               widget.demo ? '체험용 RFP를 비공개로 등록할까요?' : 'RFP를 비공개로 등록할까요?',
             ),
@@ -333,7 +339,11 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
             ],
           ),
         );
-        if (confirmed != true || !mounted) return;
+        if (!mounted) return;
+        if (confirmed != true) {
+          cancelled = true;
+          return;
+        }
         _registrationAttempt ??= DateTime.now();
       }
       final bytes = <Uint8List?>[];
@@ -402,7 +412,16 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
         );
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+        if (cancelled) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+              _registerFocus.requestFocus();
+            }
+          });
+        }
+      }
     }
   }
 
@@ -431,6 +450,7 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
         ? (_editingRegistered ? 'RFP 수정' : 'RFP 등록')
         : '등록본 다시 열기';
     return PageSurface(
+      scrollId: isList && _loading ? 'buyer-rfp-list-loading' : null,
       children: [
         if (!isList)
           Align(
@@ -585,6 +605,7 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
                     child: const Text('임시저장'),
                   ),
                 FilledButton.icon(
+                  focusNode: _registerFocus,
                   onPressed: _busy ? null : () => _save(register: true),
                   icon: const Icon(Icons.lock_outline, size: 18),
                   label: Text(
@@ -612,12 +633,8 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
         if (editing) ...[
           const Text('PDF, .docx, .xlsx · 파일당 최대 8MB'),
           const SizedBox(height: 10),
-          Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFFF5F8FE),
-              border: Border.all(color: const Color(0xFFC5D6F1)),
-              borderRadius: BorderRadius.circular(8),
-            ),
+          CustomPaint(
+            foregroundPainter: const _UploadOutline(),
             child: Stack(
               children: [
                 const SizedBox(
@@ -735,9 +752,11 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
         key: ValueKey(file.id),
         file: file,
         read: attachment!.read!,
+        embedded: true,
       );
     }
-    return Panel(
+    return Padding(
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -795,17 +814,42 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
 
   Widget _columns(Widget left, Widget right) => LayoutBuilder(
     builder: (context, size) => size.maxWidth >= 720
-        ? Table(
-            defaultVerticalAlignment:
-                TableCellVerticalAlignment.intrinsicHeight,
-            columnWidths: const {1: FixedColumnWidth(16)},
+        ? Stack(
             children: [
-              TableRow(children: [left, const SizedBox.shrink(), right]),
+              // The document surface matches the split row without constraining
+              // the preview's asynchronously loaded height.
+              Positioned.fill(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Expanded(child: SizedBox.shrink()),
+                    const SizedBox(width: 16),
+                    const Expanded(
+                      child: BuyerFocusSurface(
+                        padding: EdgeInsets.zero,
+                        child: SizedBox.expand(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: left),
+                  const SizedBox(width: 16),
+                  Expanded(child: right),
+                ],
+              ),
             ],
           )
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [left, const SizedBox(height: 16), right],
+            children: [
+              left,
+              const SizedBox(height: 16),
+              BuyerFocusSurface(padding: EdgeInsets.zero, child: right),
+            ],
           ),
   );
 
@@ -817,6 +861,38 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
           ?.copyWith(color: _navy, fontWeight: FontWeight.w700),
     ),
   );
+}
+
+class _UploadOutline extends CustomPainter {
+  const _UploadOutline();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const dash = 5.0;
+    const gap = 4.0;
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(.5),
+          const Radius.circular(8),
+        ),
+      );
+    final paint = Paint()
+      ..color = const Color(0xFF8F96A7)
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    for (final edge in path.computeMetrics()) {
+      for (var start = 0.0; start < edge.length; start += dash + gap) {
+        canvas.drawPath(
+          edge.extractPath(start, math.min(start + dash, edge.length)),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_UploadOutline oldDelegate) => false;
 }
 
 String _rfpDate(DateTime time) {

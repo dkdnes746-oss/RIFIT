@@ -3,7 +3,7 @@ import '../company_summary/buyer_comparison.dart';
 
 const buyerShowroomPath = '/work/buyer/showroom';
 const buyerShowroomDetailPath = '$buyerShowroomPath/:promotionId';
-const buyerShowroomLabel = 'BPO 기업 홍보관';
+const buyerShowroomLabel = 'Showcase';
 const _featuredShowroomOrder = {'dart-00414850': 0, 'dart-00372873': 1};
 
 const showroomFields = {

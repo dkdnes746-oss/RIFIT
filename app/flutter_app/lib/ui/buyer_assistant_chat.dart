@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../company_summary/buyer_assistant.dart';
 import '../company_summary/dashboard.dart';
 import '../onboarding/components.dart' show blue, navy;
+import 'workspace_scroll_region.dart';
 
 const _questionHint = '리핏 이용 방법이나 업체에 대해 물어보세요';
 
@@ -15,6 +16,7 @@ class BuyerAssistantChat extends StatefulWidget {
     required this.menus,
     required this.onClose,
     required this.onNavigate,
+    this.modal = false,
   });
 
   final BuyerAssistantSession session;
@@ -22,6 +24,7 @@ class BuyerAssistantChat extends StatefulWidget {
   final AssistantMenus menus;
   final VoidCallback onClose;
   final ValueChanged<String> onNavigate;
+  final bool modal;
 
   @override
   State<BuyerAssistantChat> createState() => _BuyerAssistantChatState();
@@ -105,7 +108,10 @@ class _BuyerAssistantChatState extends State<BuyerAssistantChat> {
         child: Material(
           key: const ValueKey('buyer-assistant-chat'),
           color: Colors.white,
-          child: FocusTraversalGroup(
+          child: WorkspaceScrollRegion(
+            controller: _history,
+            focusOnPointer: false,
+            trapFocus: widget.modal,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -175,6 +181,7 @@ class _BuyerAssistantChatState extends State<BuyerAssistantChat> {
                 Expanded(
                   child: ListView(
                     controller: _history,
+                    primary: false,
                     padding: const EdgeInsets.all(16),
                     children: [
                       if (messages.isEmpty) ...[

@@ -52,7 +52,8 @@ class RoleCompanyDashboard extends StatelessWidget {
   final String comparePath;
   final Uri location;
   final List<DartCompanyProfile> profiles;
-  final Future<List<TradeRelation>> Function(String companyId)? loadTradeRelations;
+  final Future<List<TradeRelation>> Function(String companyId)?
+  loadTradeRelations;
   final bool dartLoading;
   final bool dartError;
   final bool publicSourceData;
@@ -91,8 +92,12 @@ class RoleCompanyDashboard extends StatelessWidget {
     final searchTheme = buyerSearchTheme(context);
     RevenueField? reviewField(BuyerCompanyRecord company) =>
         RevenueField.values.asNameMap()[query['reviewField']] ??
-        (company.operationalFields.length == 1 ? company.operationalFields.single : null) ??
-        (company.fieldRevenues.length == 1 ? company.fieldRevenues.keys.single : null);
+        (company.operationalFields.length == 1
+            ? company.operationalFields.single
+            : null) ??
+        (company.fieldRevenues.length == 1
+            ? company.fieldRevenues.keys.single
+            : null);
 
     void search(BuyerCompanyFilter next) =>
         context.go(location.replace(queryParameters: next.query).toString());
@@ -151,6 +156,9 @@ class RoleCompanyDashboard extends StatelessWidget {
     }
 
     return PageSurface(
+      scrollId: selection != null
+          ? 'buyer-company-${selection.id}'
+          : 'buyer-company-results-${filter.query}',
       children: [
         const PageHeading(
           '기업정보 대시보드',
@@ -249,8 +257,11 @@ class RoleCompanyDashboard extends StatelessWidget {
           BuyerContractReviewLink(
             supplierId: selection.id,
             supplierName: selection.name,
-            field: reviewField(selection) ??
-                (comparison?.work.length == 1 ? comparison!.work.keys.single : null),
+            field:
+                reviewField(selection) ??
+                (comparison?.work.length == 1
+                    ? comparison!.work.keys.single
+                    : null),
           ),
           Align(
             alignment: Alignment.centerLeft,
@@ -260,7 +271,10 @@ class RoleCompanyDashboard extends StatelessWidget {
             ),
           ),
         ],
-        if (!hasSearch && defaultProfile == null && includePreviewSamples && !publicSourceData)
+        if (!hasSearch &&
+            defaultProfile == null &&
+            includePreviewSamples &&
+            !publicSourceData)
           BuyerContractReviewLink(
             supplierId: buyerLogisticsCompany.id,
             supplierName: buyerLogisticsCompany.name,
@@ -562,46 +576,41 @@ class _OtherCompanySummary extends StatelessWidget {
         if (company.revenueShare(field) case final share?)
           '${field.label} ${summaryWholeNumber(share)}%',
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return CompanySummaryDashboard(
+      data: company.summary,
+      wholeNumbers: true,
+      workspaceOverview: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const StatusLabel('샘플 · 가상 데이터'),
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
             children: [
-              const StatusLabel('샘플 · 가상 데이터'),
-              const SizedBox(height: 8),
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
-                runSpacing: 8,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      company.name,
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                  ),
-                  _sampleDashboardDownload(company, comparison: comparison),
-                ],
+              Semantics(
+                header: true,
+                child: Text(
+                  company.name,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
               ),
-              Text('전문 업무 · ${supplier?.expertise ?? work ?? '미확인'}'),
-              Text(
-                '수행 사례 · ${supplier?.performance ?? comparison?.project ?? '미확인'}',
-              ),
-              Text(
-                shares.isEmpty
-                    ? '분야별 매출 비중 미확인'
-                    : '분야별 매출 비중 · ${shares.join(' / ')}',
-              ),
+              _sampleDashboardDownload(company, comparison: comparison),
             ],
           ),
-        ),
-        const SizedBox(height: 12),
-        CompanySummaryDashboard(data: company.summary, wholeNumbers: true),
-      ],
+          Text('전문 업무 · ${supplier?.expertise ?? work ?? '미확인'}'),
+          Text(
+            '수행 사례 · ${supplier?.performance ?? comparison?.project ?? '미확인'}',
+          ),
+          Text(
+            shares.isEmpty
+                ? '분야별 매출 비중 미확인'
+                : '분야별 매출 비중 · ${shares.join(' / ')}',
+          ),
+        ],
+      ),
     );
   }
 }

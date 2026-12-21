@@ -17,6 +17,7 @@ import 'repository.dart';
 import 'showroom_profile.dart';
 import 'trade_relations.dart';
 import 'buyer_contract_reviews.dart';
+import 'buyer_qa.dart';
 import 'workspace_account.dart';
 
 class FirebaseRepository
@@ -175,8 +176,11 @@ class FirebaseRepository
     await auth.signOut();
   }
 
-  ContractReviewStore get contractReviews =>
-      FirebaseContractReviewStore((body) => _call('buyerContractReviews', body));
+  ContractReviewStore get contractReviews => FirebaseContractReviewStore(
+    (body) => _call('buyerContractReviews', body),
+  );
+
+  BuyerQaStore get buyerQa => BuyerQaStore((body) => _call('buyerQa', body));
 
   Future<Json> _call(String name, [Json body = const {}]) async {
     try {

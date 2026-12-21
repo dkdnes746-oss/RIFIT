@@ -48,6 +48,12 @@ class BuyerCompanySummary extends StatelessWidget {
           value: metric.select(latest)!,
           previous: metric.select(previous)!,
         ),
+      const _BuyerKpi(
+        label: '물류 운영 매출',
+        unit: '억 원',
+        value: buyerSampleLogisticsRevenue,
+        previous: null,
+      ),
     ];
 
     return LayoutBuilder(
@@ -69,40 +75,15 @@ class BuyerCompanySummary extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _BuyerSummaryHeader(companyName, reportAction: reportAction),
-            const SizedBox(height: 22),
-            _buyerHeading('${latest.year}년 핵심 재무'),
-            const Text(
-              '출처 · 체험용 가상 데이터',
-              style: TextStyle(color: summarySecondary, fontSize: 13),
+            _BuyerSummaryOverview(
+              header: _BuyerSummaryHeader(
+                companyName,
+                reportAction: reportAction,
+              ),
+              year: latest.year,
+              metrics: kpis,
             ),
-            const SizedBox(height: 10),
-            if (narrow) ...[
-              _buyerCard(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
-                child: Column(
-                  children: [
-                    for (final (index, kpi) in kpis.indexed) ...[
-                      if (index > 0)
-                        const Divider(height: 1, color: summaryBorder),
-                      kpi,
-                    ],
-                  ],
-                ),
-              ),
-            ] else
-              Row(
-                children: [
-                  for (final (index, kpi) in kpis.indexed) ...[
-                    if (index > 0) const SizedBox(width: 16),
-                    Expanded(child: _buyerCard(child: kpi)),
-                  ],
-                ],
-              ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
             if (narrow) ...[
               charts.first,
               const SizedBox(height: 12),
@@ -175,25 +156,15 @@ class BuyerCompanySummary extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _BuyerSummaryHeader(
-              companyName,
-              specialty: specialty,
-              reportAction: reportAction,
-            ),
-            const SizedBox(height: 22),
-            _buyerHeading(latest == null ? '핵심 재무' : '${latest.year}년 핵심 재무'),
-            const SizedBox(height: 10),
-            if (narrow)
-              _buyerCard(child: Column(children: metrics))
-            else
-              Row(
-                children: [
-                  for (final (index, metric) in metrics.indexed) ...[
-                    if (index > 0) const SizedBox(width: 16),
-                    Expanded(child: _buyerCard(child: metric)),
-                  ],
-                ],
+            _BuyerSummaryOverview(
+              header: _BuyerSummaryHeader(
+                companyName,
+                specialty: specialty,
+                reportAction: reportAction,
               ),
+              year: latest?.year,
+              metrics: metrics,
+            ),
             if (years.where((year) => year.revenue != null).length > 1) ...[
               const SizedBox(height: 16),
               _CompanyTrendChart(
@@ -241,11 +212,52 @@ Widget _buyerHeading(String text) => Semantics(
   ),
 );
 
-Widget _buyerCard({
-  required Widget child,
+class _BuyerSummaryOverview extends StatelessWidget {
+  const _BuyerSummaryOverview({
+    required this.header,
+    required this.year,
+    required this.metrics,
+  });
+  final Widget header;
+  final int? year;
+  final List<Widget> metrics;
 
-  EdgeInsetsGeometry padding = const EdgeInsets.all(18),
-}) => Container(decoration: summaryCard(), padding: padding, child: child);
+  @override
+  Widget build(BuildContext context) => BuyerFocusSurface(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        header,
+        const Divider(height: 26, color: summaryBorder),
+        _buyerHeading(year == null ? '핵심 재무' : '${year}년 핵심 재무'),
+        const Text(
+          '출처 · 체험용 가상 데이터',
+          style: TextStyle(color: summarySecondary, fontSize: 13),
+        ),
+        const SizedBox(height: 10),
+        LayoutBuilder(
+          builder: (context, size) {
+            final columns = size.maxWidth >= 660
+                ? metrics.length
+                : size.maxWidth >= 240
+                ? 2
+                : 1;
+            const gap = 14.0;
+            final width = (size.maxWidth - (columns - 1) * gap) / columns;
+            return Wrap(
+              spacing: gap,
+              runSpacing: 12,
+              children: [
+                for (final metric in metrics)
+                  SizedBox(width: width, child: metric),
+              ],
+            );
+          },
+        ),
+      ],
+    ),
+  );
+}
 
 class _BuyerSummaryHeader extends StatelessWidget {
   const _BuyerSummaryHeader(
@@ -258,54 +270,47 @@ class _BuyerSummaryHeader extends StatelessWidget {
   final Widget? reportAction;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: paper,
-      border: Border(bottom: BorderSide(color: summaryBorder)),
-    ),
-    padding: const EdgeInsets.all(20),
-    child: Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      spacing: 12,
-      runSpacing: 10,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                companyName,
-                style: const TextStyle(
-                  color: navy,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                ),
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    spacing: 12,
+    runSpacing: 10,
+    children: [
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              companyName,
+              style: const TextStyle(
+                color: navy,
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 5),
-            Text(
-              '주력 업무 · ${specialty?.isNotEmpty == true ? specialty! : '미확인'}',
-              style: const TextStyle(color: summarySecondary),
-            ),
-          ],
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            const _Badge(
-              '샘플 · 가상 데이터',
-              foreground: navy,
-              background: selectedFill,
-            ),
-            ?reportAction,
-          ],
-        ),
-      ],
-    ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            '주력 업무 · ${specialty?.isNotEmpty == true ? specialty! : '미확인'}',
+            style: const TextStyle(color: summarySecondary),
+          ),
+        ],
+      ),
+      Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          const _Badge(
+            '샘플 · 가상 데이터',
+            foreground: navy,
+            background: selectedFill,
+          ),
+          ?reportAction,
+        ],
+      ),
+    ],
   );
 }
 
@@ -339,59 +344,53 @@ class _BuyerKpi extends StatelessWidget {
         : decrease
         ? '감소'
         : '증가';
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        runSpacing: 4,
-        spacing: 8,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: summarySecondary,
-              fontWeight: FontWeight.w600,
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: summarySecondary,
+            fontWeight: FontWeight.w600,
           ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: _buyerNumber(value),
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                        color: navy,
-                      ),
+        ),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: _buyerNumber(value),
+                    style: const TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w700,
+                      color: navy,
                     ),
-                    TextSpan(
-                      text: value == null ? '' : ' $unit',
-                      style: const TextStyle(
-                        color: navy,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  ),
+                  TextSpan(
+                    text: value == null ? '' : ' $unit',
+                    style: const TextStyle(
+                      color: navy,
+                      fontWeight: FontWeight.w600,
                     ),
-                  ],
+                  ),
+                ],
+              ),
+            ),
+            if (change != null)
+              Text(
+                '$sign${summaryWholeNumber(change.abs())}${unit == '%' ? '%p' : '%'} $direction',
+                style: TextStyle(
+                  color: decrease ? _buyerAttention : const Color(0xFF244E91),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              if (change != null)
-                Text(
-                  '$sign${summaryWholeNumber(change.abs())}${unit == '%' ? '%p' : '%'} $direction',
-                  style: TextStyle(
-                    color: decrease ? _buyerAttention : const Color(0xFF244E91),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
+          ],
+        ),
+      ],
     );
   }
 }

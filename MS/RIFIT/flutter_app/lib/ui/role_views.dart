@@ -91,12 +91,16 @@ class RoleAlerts extends StatelessWidget {
 
 class RoleConsulting extends StatelessWidget {
   const RoleConsulting({super.key, required this.model});
+  static const title = 'Consulting';
   final WorkspaceController model;
 
   @override
   Widget build(BuildContext context) => PageSurface(
     children: [
-      const PageHeading('도입 상담', '위탁 범위와 평가 기준을 정리할 수 있도록 도입 컨설팅을 문의하세요.'),
+      const PageHeading(
+        title,
+        '위탁 범위와 평가 기준을 정리할 수 있도록 도입 컨설팅을 문의하세요.',
+      ),
       Panel(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

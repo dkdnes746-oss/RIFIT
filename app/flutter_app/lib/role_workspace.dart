@@ -5,8 +5,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'company_summary/buyer_comparison.dart';
 import 'company_summary/buyer_assistant.dart';
 import 'company_summary/buyer_company_catalog.dart' show RevenueField;
-import 'data/buyer_contract_reviews.dart';
 import 'data/buyer_rfp_record.dart';
+import 'data/buyer_contract_reviews.dart';
 import 'data/buyer_showroom.dart';
 import 'data/demo_repository.dart';
 import 'data/dart_company_profile.dart';
@@ -23,9 +23,11 @@ import 'ui/buyer_assistant_chat.dart';
 import 'ui/buyer_compare_view.dart';
 import 'ui/buyer_companies_view.dart';
 import 'ui/buyer_contract_reviews_view.dart';
+import 'ui/buyer_qa_view.dart';
 import 'ui/buyer_rfp_browser.dart';
 import 'ui/buyer_rfp_view.dart';
 import 'ui/buyer_showroom_view.dart';
+import 'ui/buyer_workspace_style.dart';
 import 'ui/company_views.dart' show CompareView, RfpEntry;
 import 'ui/platform_admin_view.dart';
 import 'ui/preferences.dart';
@@ -39,6 +41,7 @@ import 'ui/workspace_controller.dart';
 import 'ui/workspace_access_view.dart';
 import 'ui/workspace_design.dart';
 import 'ui/workspace_preview_activity.dart';
+import 'ui/workspace_reading.dart' show BuyerWorkspaceNews;
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -60,14 +63,28 @@ const _workspaceAdminEnabled = bool.fromEnvironment(
 );
 const _privateRfpLive = bool.fromEnvironment('REFIT_BUYER_RFP_LIVE');
 
+bool _canReadBuyerQa(WorkspaceController model) {
+  final repository = model.repository;
+  return repository is FirebaseRepository &&
+      repository.inspectionId == null &&
+      model.signedIn &&
+      model.account?.emailVerified == true &&
+      model.organization?.role == CompanyRole.buyer;
+}
+
 enum WorkMenu {
   companies(CompanyRole.buyer, '기업정보 대시보드', Icons.business_outlined),
   compare(CompanyRole.buyer, '업체 비교', Icons.view_column_outlined),
-  contracts(CompanyRole.buyer, '사용기업 계약후기', Icons.rate_review_outlined),
   rfp(CompanyRole.buyer, 'RFP등록', Icons.assignment_outlined),
   showroom(CompanyRole.buyer, buyerShowroomLabel, Icons.storefront_outlined),
-  consulting(CompanyRole.buyer, 'BPO Consulting', Icons.forum_outlined),
-  buyerCommunity(CompanyRole.buyer, '커뮤니티', Icons.forum_outlined),
+  consulting(CompanyRole.buyer, RoleConsulting.title, Icons.forum_outlined),
+  contracts(
+    CompanyRole.buyer,
+    BuyerContractReviewsView.title,
+    Icons.rate_review_outlined,
+  ),
+  buyerCommunity(CompanyRole.buyer, BuyerQaView.title, Icons.forum_outlined),
+  news(CompanyRole.buyer, 'News', Icons.newspaper_outlined),
   bids(CompanyRole.vendor, '입찰 공고', Icons.list_alt_outlined),
   inbox(CompanyRole.vendor, 'Workspace', Icons.inventory_2_outlined),
   history(CompanyRole.vendor, '입찰 이력', Icons.history_outlined),
@@ -135,6 +152,8 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
   WorkspaceController? _inspection;
   String? _inspectionId;
   final _modelsChanged = ValueNotifier<int>(0);
+  final _workspaceScroll = Expando<Map<String, PageStorageBucket>>();
+  final _buyerSidebarPreference = Expando<Map<String, bool>>();
   bool _unavailable = false;
   EntryConfig _entryConfig = const EntryConfig();
   bool get _workflowEnabled => widget.workflowPreview || widget.hostedWorkflow;
@@ -685,8 +704,24 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
             }
           });
         }
-        // Only construct a role-specific child after the organization has been resolved.
+        // Keep list positions across detail routes in the same organization.
+        final buckets = _workspaceScroll[model] ??= {};
+        final scrollStorage = buckets.putIfAbsent(
+          org.id,
+          PageStorageBucket.new,
+        );
+        final sidebarPreference = _buyerSidebarPreference[model] ??= {};
         return _WorkShell(
+          scrollStorage: scrollStorage,
+          buyerSidebarCollapsed: sidebarPreference[org.id] ?? false,
+          onBuyerSidebarChanged: (collapsed) =>
+              sidebarPreference[org.id] = collapsed,
+          onMenuNavigate: (path) {
+            if (state.uri.path != Uri.parse(path).path) {
+              buckets[org.id] = PageStorageBucket();
+            }
+            context.go(path);
+          },
           model: model,
           organization: org,
           selected: chosen,
@@ -709,170 +744,187 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     );
   }
 
-  Widget _view(WorkspaceController model, WorkMenu menu, GoRouterState state) =>
-      switch (menu) {
-        WorkMenu.companies => FutureBuilder<List<DartCompanyProfile>>(
-          key: ValueKey(model.organization?.id),
-          future: model.dartCompanies,
-          builder: (context, snapshot) => RoleCompanyDashboard(
-            comparePath: WorkMenu.compare.path,
-            location: state.uri,
-            profiles: snapshot.data ?? const [],
-            dartError: snapshot.hasError,
-            dartLoading: snapshot.connectionState == ConnectionState.waiting,
-            publicSourceData: model.isPublicPreview,
-            includePreviewSamples: model.previewRepository != null,
-            loadTradeRelations: switch (model.repository) {
-              final TradeRelationsRepository repository =>
-                repository.approvedTradeRelations,
-              _ => null,
-            },
+  Widget _view(
+    WorkspaceController model,
+    WorkMenu menu,
+    GoRouterState state,
+  ) => switch (menu) {
+    WorkMenu.companies => FutureBuilder<List<DartCompanyProfile>>(
+      key: ValueKey(model.organization?.id),
+      future: model.dartCompanies,
+      builder: (context, snapshot) => RoleCompanyDashboard(
+        comparePath: WorkMenu.compare.path,
+        location: state.uri,
+        profiles: snapshot.data ?? const [],
+        dartError: snapshot.hasError,
+        dartLoading: snapshot.connectionState == ConnectionState.waiting,
+        publicSourceData: model.isPublicPreview,
+        includePreviewSamples: model.previewRepository != null,
+        loadTradeRelations: switch (model.repository) {
+          final TradeRelationsRepository repository =>
+            repository.approvedTradeRelations,
+          _ => null,
+        },
+      ),
+    ),
+    WorkMenu.compare => FutureBuilder<List<DartCompanyProfile>>(
+      key: ValueKey(state.uri.path),
+      future: model.dartCompanies,
+      builder: (context, snapshot) => BuyerCompareView(
+        session: model.buyerComparison,
+        favorites: model.buyerFavorites,
+        recommendation: state.uri.path == comparisonRecommendationPath,
+        publicSourceData: model.isPublicPreview,
+        includePreviewSamples: model.previewRepository != null,
+        profiles: snapshot.data ?? const [],
+        dartError: snapshot.hasError,
+        dartAccess: model.repository is DartCompanyRepository
+            ? model.repository as DartCompanyRepository
+            : null,
+      ),
+    ),
+    WorkMenu.showroom => BuyerShowroomView(
+      key: ValueKey((model, model.organization?.id, state.uri.path)),
+      location: state.uri,
+      favorites: model.buyerFavorites,
+      promotionId: state.pathParameters['promotionId'],
+      includeReviewVideos: model.isPublicPreview,
+      store: switch (model.repository) {
+        final FirebaseRepository repository => repository.showroom,
+        _ => null,
+      },
+    ),
+    WorkMenu.rfp =>
+      state.uri.path == '/rfp/matching'
+          ? CompareView(model: model, entry: RfpEntry.match)
+          : BuyerRfpView(
+              key: ValueKey((model, state.uri.path)),
+              store: _buyerRfpStore(model),
+              demo: model.isDemo,
+              editing:
+                  state.uri.path == buyerRfpRegisterPath ||
+                  state.uri.path.endsWith('/edit'),
+              recordId: state.pathParameters['rfpId'],
+              justSaved: state.uri.queryParameters['saved'] == '1',
+              highlightedRecordId: state.uri.queryParameters['registered'],
+            ),
+    WorkMenu.consulting => RoleConsulting(model: model),
+    WorkMenu.contracts => BuyerContractReviewsView(
+      key: ValueKey((model, model.organization?.id)),
+      location: state.uri,
+      buyerName: model.organization?.name ?? '사용기업',
+      industry: model.organization?.industry,
+      sample: model.previewRepository != null,
+      store: switch ((
+        model.previewRepository?.previewStorage,
+        model.repository,
+      )) {
+        (final WorkspacePreviewStorage storage, _) =>
+          PreviewContractReviewStore(
+            storage,
+            model.organization?.name ?? '사용기업',
           ),
-        ),
-        WorkMenu.compare => FutureBuilder<List<DartCompanyProfile>>(
-          key: ValueKey(state.uri.path),
-          future: model.dartCompanies,
-          builder: (context, snapshot) => BuyerCompareView(
-            session: model.buyerComparison,
-            favorites: model.buyerFavorites,
-            recommendation: state.uri.path == comparisonRecommendationPath,
-            publicSourceData: model.isPublicPreview,
-            includePreviewSamples: model.previewRepository != null,
-            profiles: snapshot.data ?? const [],
-            dartError: snapshot.hasError,
-            dartAccess: model.repository is DartCompanyRepository
-                ? model.repository as DartCompanyRepository
-                : null,
-          ),
-        ),
-        WorkMenu.showroom => BuyerShowroomView(
-          key: ValueKey((model, model.organization?.id, state.uri.path)),
-          location: state.uri,
-          favorites: model.buyerFavorites,
-          promotionId: state.pathParameters['promotionId'],
-          includeReviewVideos: model.isPublicPreview,
-          store: switch (model.repository) {
-            final FirebaseRepository repository => repository.showroom,
-            _ => null,
-          },
-        ),
-        WorkMenu.rfp =>
-          state.uri.path == '/rfp/matching'
-              ? CompareView(model: model, entry: RfpEntry.match)
-              : BuyerRfpView(
-                  key: ValueKey((model, state.uri.path)),
-                  store: _buyerRfpStore(model),
-                  demo: model.isDemo,
-                  editing:
-                      state.uri.path == buyerRfpRegisterPath ||
-                      state.uri.path.endsWith('/edit'),
-                  recordId: state.pathParameters['rfpId'],
-                  justSaved: state.uri.queryParameters['saved'] == '1',
-                  highlightedRecordId: state.uri.queryParameters['registered'],
-                ),
-        WorkMenu.consulting => RoleConsulting(model: model),
-        WorkMenu.contracts => BuyerContractReviewsView(
+        (_, final FirebaseRepository repository) => repository.contractReviews,
+        _ => null,
+      },
+    ),
+    WorkMenu.buyerCommunity => switch (model.repository) {
+      final FirebaseRepository repository when _canReadBuyerQa(model) =>
+        BuyerQaView(
           key: ValueKey((model, model.organization?.id)),
+          store: repository.buyerQa,
           location: state.uri,
-          buyerName: model.organization?.name ?? '사용기업',
-          industry: model.organization?.industry,
-          sample: model.previewRepository != null,
-          store: switch ((model.previewRepository?.previewStorage, model.repository)) {
-            (final WorkspacePreviewStorage storage, _) => PreviewContractReviewStore(
-              storage,
-              model.organization?.name ?? '사용기업',
-            ),
-            (_, final FirebaseRepository repository) => repository.contractReviews,
-            _ => null,
-          },
+          contractReviewsPath: WorkMenu.contracts.path,
         ),
-        WorkMenu.buyerCommunity || WorkMenu.vendorCommunity =>
-          switch (model.previewRepository?.previewStorage) {
-            final WorkspacePreviewStorage storage => WorkspaceCommunity(
-              key: ValueKey(menu),
-              role: menu.role,
-              storage: storage,
-            ),
-            null => const Center(child: Text('업무 커뮤니티는 체험용 미리보기에서 제공됩니다.')),
-          },
-        WorkMenu.inbox ||
-        WorkMenu.history => switch (state.pathParameters['id']) {
-          'new' => VendorNewPreparation(model: model, back: vendorProgressPath),
-          final String id
-              when menu == WorkMenu.history &&
-                  state.uri.queryParameters['record'] == '1' =>
-            VendorHistoryRecordView(
-              key: ValueKey((model, model.organization!.id, id, 'submission')),
-              model: model,
-              id: id,
-              fromList: state.extra == true,
-            ),
-          final String id => VendorArchiveWorkspace(
-            key: ValueKey((model, model.organization!.id, id, menu)),
-            model: model,
-            id: id,
-            history: menu == WorkMenu.history,
-            fromList: state.extra == true,
-          ),
-          null =>
-            menu == WorkMenu.history
-                ? VendorHistoryView(
-                    key: ValueKey((model, model.organization!.id, 'history')),
-                    model: model,
-                  )
-                : VendorProgressView(
-                    key: ValueKey((model, model.organization!.id, 'progress')),
-                    model: model,
-                    initialId: state.uri.queryParameters['selected'],
-                  ),
-        },
-        WorkMenu.bids => switch (state.pathParameters['bidId']) {
-          final String id => VendorBidDetailView(
-            key: ValueKey((model, model.organization!.id, state.uri.path)),
-            model: model,
-            location: state.uri,
-            noticeId: id,
-            kind: readBidKind(state.pathParameters['bidKind']),
-            fromBidList: state.extra == true,
-          ),
-          null => VendorBidsView(
-            key: ValueKey((model, model.organization!.id)),
-            model: model,
-            location: state.uri,
-          ),
-        },
-        WorkMenu.alerts => RoleAlerts(
-          key: ValueKey((model, model.organization!.id)),
+      _ => const Center(child: Text('이메일과 사용기업 소속이 확인된 회원만 이용할 수 있습니다.')),
+    },
+    WorkMenu.news => const BuyerWorkspaceNews(),
+    WorkMenu.vendorCommunity =>
+      switch (model.previewRepository?.previewStorage) {
+        final WorkspacePreviewStorage storage => WorkspaceCommunity(
+          key: ValueKey(menu),
+          role: menu.role,
+          storage: storage,
+        ),
+        null => const Center(child: Text('업무 커뮤니티는 체험용 미리보기에서 제공됩니다.')),
+      },
+    WorkMenu.inbox || WorkMenu.history => switch (state.pathParameters['id']) {
+      'new' => VendorNewPreparation(model: model, back: vendorProgressPath),
+      final String id
+          when menu == WorkMenu.history &&
+              state.uri.queryParameters['record'] == '1' =>
+        VendorHistoryRecordView(
+          key: ValueKey((model, model.organization!.id, id, 'submission')),
           model: model,
+          id: id,
+          fromList: state.extra == true,
         ),
-        WorkMenu.profile => RoleProfile(
-          key: ValueKey((model, model.organization!.id)),
-          organization: model.organization!,
-          subscriptionLimitsApplied: model.subscriptionLimitsApplied,
-          onPublisherSignIn:
-              model.isPublicPreview &&
-                  const bool.fromEnvironment('REFIT_SHOWROOM_LIVE')
-              ? () => _router.go('${WorkMenu.profile.path}?method=google')
-              : null,
-          showroom: switch (model.repository) {
-            final FirebaseRepository repository => repository.showroom,
-            _ => null,
-          },
-        ),
-        WorkMenu.companyDeck => VendorCompanyDeckView(
-          key: ValueKey((
-            model,
-            model.organization!.id,
-            state.uri.queryParameters['document'],
-          )),
-          store: switch (model.repository) {
-            final FirebaseRepository repository => repository.companyDecks,
-            _ => null,
-          },
-          initialId: state.uri.queryParameters['document'],
-          subscriptionLimitsApplied: model.subscriptionLimitsApplied,
-        ),
-      };
+      final String id => VendorArchiveWorkspace(
+        key: ValueKey((model, model.organization!.id, id, menu)),
+        model: model,
+        id: id,
+        history: menu == WorkMenu.history,
+        fromList: state.extra == true,
+      ),
+      null =>
+        menu == WorkMenu.history
+            ? VendorHistoryView(
+                key: ValueKey((model, model.organization!.id, 'history')),
+                model: model,
+              )
+            : VendorProgressView(
+                key: ValueKey((model, model.organization!.id, 'progress')),
+                model: model,
+                initialId: state.uri.queryParameters['selected'],
+              ),
+    },
+    WorkMenu.bids => switch (state.pathParameters['bidId']) {
+      final String id => VendorBidDetailView(
+        key: ValueKey((model, model.organization!.id, state.uri.path)),
+        model: model,
+        location: state.uri,
+        noticeId: id,
+        kind: readBidKind(state.pathParameters['bidKind']),
+        fromBidList: state.extra == true,
+      ),
+      null => VendorBidsView(
+        key: ValueKey((model, model.organization!.id)),
+        model: model,
+        location: state.uri,
+      ),
+    },
+    WorkMenu.alerts => RoleAlerts(
+      key: ValueKey((model, model.organization!.id)),
+      model: model,
+    ),
+    WorkMenu.profile => RoleProfile(
+      key: ValueKey((model, model.organization!.id)),
+      organization: model.organization!,
+      subscriptionLimitsApplied: model.subscriptionLimitsApplied,
+      onPublisherSignIn:
+          model.isPublicPreview &&
+              const bool.fromEnvironment('REFIT_SHOWROOM_LIVE')
+          ? () => _router.go('${WorkMenu.profile.path}?method=google')
+          : null,
+      showroom: switch (model.repository) {
+        final FirebaseRepository repository => repository.showroom,
+        _ => null,
+      },
+    ),
+    WorkMenu.companyDeck => VendorCompanyDeckView(
+      key: ValueKey((
+        model,
+        model.organization!.id,
+        state.uri.queryParameters['document'],
+      )),
+      store: switch (model.repository) {
+        final FirebaseRepository repository => repository.companyDecks,
+        _ => null,
+      },
+      initialId: state.uri.queryParameters['document'],
+      subscriptionLimitsApplied: model.subscriptionLimitsApplied,
+    ),
+  };
 
   BuyerRfpStore? _buyerRfpStore(WorkspaceController model) {
     if (model.isDemo) return openBuyerRfpReviewStore();
@@ -987,6 +1039,10 @@ class _WorkShell extends StatefulWidget {
     required this.comparisonRecommendation,
     required this.notice,
     required this.onLeave,
+    required this.scrollStorage,
+    required this.buyerSidebarCollapsed,
+    required this.onBuyerSidebarChanged,
+    required this.onMenuNavigate,
     required this.child,
     this.inspection = false,
     this.onAdmin,
@@ -997,6 +1053,10 @@ class _WorkShell extends StatefulWidget {
   final bool comparisonRecommendation;
   final String? notice;
   final VoidCallback onLeave;
+  final PageStorageBucket scrollStorage;
+  final bool buyerSidebarCollapsed;
+  final ValueChanged<bool> onBuyerSidebarChanged;
+  final ValueChanged<String> onMenuNavigate;
   final bool inspection;
   final VoidCallback? onAdmin;
   final Widget child;
@@ -1010,6 +1070,16 @@ class _WorkShellState extends State<_WorkShell> {
   final _launch = FocusNode();
   late bool _comparisonExpanded = widget.selected == WorkMenu.compare;
   bool _workspaceExpanded = true;
+  late bool _buyerSidebarCollapsed = widget.buyerSidebarCollapsed;
+
+  @override
+  void didUpdateWidget(covariant _WorkShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.model != widget.model ||
+        oldWidget.organization.id != widget.organization.id) {
+      _buyerSidebarCollapsed = widget.buyerSidebarCollapsed;
+    }
+  }
 
   @override
   void dispose() {
@@ -1086,13 +1156,15 @@ class _WorkShellState extends State<_WorkShell> {
     }
 
     final contentTheme = workspaceContentTheme(Theme.of(context));
-    final tone = switch (selected) {
-      WorkMenu.bids => WorkspaceTone.bids,
-      WorkMenu.inbox => WorkspaceTone.progress,
-      WorkMenu.history => WorkspaceTone.history,
-      WorkMenu.companies => WorkspaceTone.companies,
-      _ => WorkspaceTone.standard,
-    };
+    final tone = buyer
+        ? WorkspaceTone.buyer
+        : switch (selected) {
+            WorkMenu.bids => WorkspaceTone.bids,
+            WorkMenu.inbox => WorkspaceTone.progress,
+            WorkMenu.history => WorkspaceTone.history,
+            WorkMenu.companies => WorkspaceTone.companies,
+            _ => WorkspaceTone.standard,
+          };
     final messages = [
       if (widget.inspection) '관리자 점검 기업 · 고객 운영과 분리 · 공개 및 외부 발송 차단',
       ?widget.notice,
@@ -1102,10 +1174,233 @@ class _WorkShellState extends State<_WorkShell> {
     void navigate(BuildContext navContext, String path) {
       model.clearNotice();
       if (narrow) Scaffold.of(navContext).closeDrawer();
-      context.go(path);
+      widget.onMenuNavigate(path);
+    }
+
+    final leaveLabel = widget.inspection
+        ? '관리자 콘솔로'
+        : model.isDemo
+        ? '샘플 체험 종료'
+        : '로그아웃';
+    final planLabel = widget.inspection
+        ? (organization.plan == 'paid' ? '관리자 점검 · 유료' : '관리자 점검 · 일반')
+        : model.isDemo
+        ? (model.isPublicPreview ? '공개 자료 검수' : '샘플 체험 · 무료 플랜')
+        : (organization.hasPremiumAlerts ? '유료 플랜' : '무료 플랜');
+
+    Widget buyerNavigation(BuildContext navContext, {required bool expanded}) {
+      final comparisonLinks =
+          _comparisonExpanded || model.previewRepository == null;
+      const accountColor = Color(0xFFC8BED3);
+      const navLine = Color(0xFF42414D);
+      Widget menuRow(WorkMenu menu) => BuyerNavItem(
+        key: ValueKey('role-menu-${menu.name}'),
+        label: menu.label,
+        icon: menu.icon,
+        expanded: expanded,
+        active:
+            menu == selected && (menu != WorkMenu.compare || !comparisonLinks),
+        trailing: menu == WorkMenu.compare && model.previewRepository != null
+            ? Icon(
+                _comparisonExpanded ? Icons.expand_less : Icons.expand_more,
+                size: 17,
+                color: accountColor,
+              )
+            : null,
+        onPressed: () {
+          if (menu != WorkMenu.compare || model.previewRepository == null) {
+            navigate(navContext, menu.path);
+            return;
+          }
+          setState(() => _comparisonExpanded = !_comparisonExpanded);
+          if (_comparisonExpanded && selected != WorkMenu.compare) {
+            navigate(navContext, menu.path);
+          }
+        },
+      );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              expanded ? 19 : 4,
+              8,
+              expanded ? 10 : 4,
+              4,
+            ),
+            child: Row(
+              mainAxisAlignment: expanded
+                  ? MainAxisAlignment.spaceBetween
+                  : MainAxisAlignment.center,
+              children: [
+                if (expanded)
+                  Expanded(
+                    child: Text(
+                      organization.role.title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                IconButton(
+                  key: const ValueKey('buyer-sidebar-toggle'),
+                  tooltip: narrow
+                      ? '업무 메뉴 닫기'
+                      : _buyerSidebarCollapsed
+                      ? '사이드바 펼치기'
+                      : '사이드바 접기',
+                  onPressed: narrow
+                      ? () => Scaffold.of(navContext).closeDrawer()
+                      : () {
+                          setState(
+                            () => _buyerSidebarCollapsed =
+                                !_buyerSidebarCollapsed,
+                          );
+                          widget.onBuyerSidebarChanged(_buyerSidebarCollapsed);
+                        },
+                  icon: Icon(
+                    narrow
+                        ? Icons.close
+                        : _buyerSidebarCollapsed
+                        ? Icons.keyboard_double_arrow_right
+                        : Icons.keyboard_double_arrow_left,
+                    color: buyerLavender,
+                    size: 21,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (expanded)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(19, 0, 12, 5),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    organization.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: accountColor, fontSize: 13),
+                  ),
+                  if (model.subscriptionLimitsApplied)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        planLabel,
+                        style: const TextStyle(
+                          color: accountColor,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: ListView(
+              key: const PageStorageKey('buyer-sidebar'),
+              primary: false,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              children: [
+                BuyerNavGroup('업체 탐색', expanded: expanded),
+                menuRow(WorkMenu.companies),
+                menuRow(WorkMenu.compare),
+                AnimatedSize(
+                  alignment: Alignment.topCenter,
+                  duration: buyerTransition(navContext),
+                  child: comparisonLinks
+                      ? Column(
+                          children: [
+                            BuyerNavItem(
+                              key: const ValueKey(comparisonDirectPath),
+                              label: comparisonDirectLabel,
+                              icon: Icons.fact_check_outlined,
+                              expanded: expanded,
+                              nested: true,
+                              active:
+                                  selected == WorkMenu.compare &&
+                                  !widget.comparisonRecommendation,
+                              onPressed: () =>
+                                  navigate(navContext, comparisonDirectPath),
+                            ),
+                            BuyerNavItem(
+                              key: const ValueKey(comparisonRecommendationPath),
+                              label: comparisonRecommendationLabel,
+                              icon: Icons.tune,
+                              expanded: expanded,
+                              nested: true,
+                              active:
+                                  selected == WorkMenu.compare &&
+                                  widget.comparisonRecommendation,
+                              onPressed: () => navigate(
+                                navContext,
+                                comparisonRecommendationPath,
+                              ),
+                            ),
+                          ],
+                        )
+                      : const SizedBox.shrink(),
+                ),
+                menuRow(WorkMenu.showroom),
+                menuRow(WorkMenu.contracts),
+                BuyerNavGroup('입찰 관리', expanded: expanded),
+                menuRow(WorkMenu.rfp),
+                menuRow(WorkMenu.consulting),
+                BuyerNavGroup('정보·소통', expanded: expanded),
+                menuRow(WorkMenu.news),
+                if (_canReadBuyerQa(model)) menuRow(WorkMenu.buyerCommunity),
+                if (showAdminLink || showLeaveLink)
+                  const Divider(height: 16, color: navLine),
+                if (showAdminLink)
+                  BuyerNavItem(
+                    label: '관리자 콘솔',
+                    icon: Icons.admin_panel_settings_outlined,
+                    expanded: expanded,
+                    onPressed: widget.onAdmin,
+                  ),
+                if (showLeaveLink)
+                  BuyerNavItem(
+                    label: leaveLabel,
+                    icon: Icons.logout,
+                    expanded: expanded,
+                    onPressed: model.busy
+                        ? null
+                        : () {
+                            if (narrow) Scaffold.of(navContext).closeDrawer();
+                            widget.onLeave();
+                          },
+                  ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: navLine),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            child: BuyerNavItem(
+              key: const ValueKey('buyer-assistant-launch'),
+              focusNode: _launch,
+              label: 'AI 도우미',
+              icon: Icons.auto_awesome,
+              expanded: expanded,
+              onPressed: () {
+                if (chatOpen) {
+                  closeChat();
+                } else {
+                  if (narrow) Scaffold.of(navContext).closeDrawer();
+                  model.setBuyerAssistantOpen(true);
+                }
+              },
+            ),
+          ),
+        ],
+      );
     }
 
     Widget navigationList(BuildContext navContext) => ListView(
+      primary: false,
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 9),
       children: [
         Padding(
@@ -1128,13 +1423,7 @@ class _WorkShellState extends State<_WorkShell> {
               if (model.subscriptionLimitsApplied) ...[
                 const SizedBox(height: 5),
                 Text(
-                  widget.inspection
-                      ? (organization.plan == 'paid'
-                            ? '관리자 점검 · 유료'
-                            : '관리자 점검 · 일반')
-                      : model.isDemo
-                      ? (model.isPublicPreview ? '공개 자료 검수' : '샘플 체험 · 무료 플랜')
-                      : (organization.hasPremiumAlerts ? '유료 플랜' : '무료 플랜'),
+                  planLabel,
                   style: const TextStyle(
                     color: Color(0xFFD6E3F4),
                     fontSize: 13,
@@ -1149,31 +1438,20 @@ class _WorkShellState extends State<_WorkShell> {
               menu.role == organization.role &&
               menu != WorkMenu.history &&
               menu != WorkMenu.alerts &&
-              (model.previewRepository != null ||
-                  !const {
-                    WorkMenu.buyerCommunity,
-                    WorkMenu.vendorCommunity,
-                  }.contains(menu)),
+              (menu != WorkMenu.vendorCommunity ||
+                  model.previewRepository != null),
         )) ...[
           ListTile(
             key: ValueKey('role-menu-${menu.name}'),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(9),
             ),
-            selected:
-                menu == selected &&
-                menu != WorkMenu.compare &&
-                menu != WorkMenu.inbox,
+            selected: menu == selected && menu != WorkMenu.inbox,
             leading: Icon(menu.icon, size: 20),
             title: Text(menu.label),
             trailing: model.previewRepository == null
                 ? null
                 : switch (menu) {
-                    WorkMenu.compare => Icon(
-                      _comparisonExpanded
-                          ? Icons.expand_less
-                          : Icons.expand_more,
-                    ),
                     WorkMenu.inbox => Icon(
                       _workspaceExpanded
                           ? Icons.expand_less
@@ -1184,11 +1462,6 @@ class _WorkShellState extends State<_WorkShell> {
             onTap: () {
               if (model.previewRepository != null && menu == WorkMenu.inbox) {
                 setState(() => _workspaceExpanded = !_workspaceExpanded);
-              } else if (model.previewRepository != null &&
-                  menu == WorkMenu.compare) {
-                setState(() => _comparisonExpanded = !_comparisonExpanded);
-                if (_comparisonExpanded && selected != WorkMenu.compare)
-                  navigate(navContext, menu.path);
               } else {
                 navigate(navContext, menu.path);
               }
@@ -1239,34 +1512,6 @@ class _WorkShellState extends State<_WorkShell> {
                     )
                   : const SizedBox.shrink(),
             ),
-          if (menu == WorkMenu.compare)
-            if (_comparisonExpanded || model.previewRepository == null)
-              for (final (label, path, active) in [
-                (
-                  comparisonDirectLabel,
-                  comparisonDirectPath,
-                  !widget.comparisonRecommendation,
-                ),
-                (
-                  comparisonRecommendationLabel,
-                  comparisonRecommendationPath,
-                  widget.comparisonRecommendation,
-                ),
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(left: 18),
-                  child: ListTile(
-                    key: ValueKey(path),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    selected: selected == WorkMenu.compare && active,
-                    minLeadingWidth: 20,
-                    leading: const Icon(Icons.chevron_right, size: 16),
-                    title: Text(label, style: const TextStyle(fontSize: 14)),
-                    onTap: () => navigate(navContext, path),
-                  ),
-                ),
         ],
         if (showAdminLink || showLeaveLink)
           const Divider(height: 24, color: Color(0xFF496682)),
@@ -1279,13 +1524,7 @@ class _WorkShellState extends State<_WorkShell> {
         if (showLeaveLink)
           ListTile(
             leading: const Icon(Icons.logout, size: 20),
-            title: Text(
-              widget.inspection
-                  ? '관리자 콘솔로'
-                  : model.isDemo
-                  ? '샘플 체험 종료'
-                  : '로그아웃',
-            ),
+            title: Text(leaveLabel),
             onTap: model.busy
                 ? null
                 : () {
@@ -1295,62 +1534,35 @@ class _WorkShellState extends State<_WorkShell> {
           ),
       ],
     );
-    Widget navigation(BuildContext navContext) => !buyer
-        ? navigationList(navContext)
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: navigationList(navContext)),
-              const Divider(height: 1, color: Color(0xFF496682)),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
-                child: Semantics(
-                  selected: chatOpen,
-                  child: FilledButton.icon(
-                    key: const ValueKey('buyer-assistant-launch'),
-                    focusNode: _launch,
-                    style: FilledButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: const Color(0xFF28548B),
-                      minimumSize: const Size(0, 46),
-                      visualDensity: VisualDensity.standard,
-                      tapTargetSize: MaterialTapTargetSize.padded,
-                      alignment: Alignment.centerLeft,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    icon: const Icon(Icons.auto_awesome, size: 18),
-                    label: const Text('AI 도우미'),
-                    onPressed: () {
-                      if (chatOpen) {
-                        closeChat();
-                      } else {
-                        if (narrow) Scaffold.of(navContext).closeDrawer();
-                        model.setBuyerAssistantOpen(true);
-                      }
-                    },
-                  ),
+    Widget sidebar() => buyer
+        ? Theme(
+            data: contentTheme,
+            child: Material(
+              color: buyerSidebarColor,
+              child: LayoutBuilder(
+                builder: (navContext, size) => buyerNavigation(
+                  navContext,
+                  expanded: narrow || size.maxWidth >= 204,
                 ),
               ),
-            ],
+            ),
+          )
+        : Theme(
+            data: contentTheme.copyWith(
+              listTileTheme: const ListTileThemeData(
+                textColor: Color(0xFFE5EEFB),
+                iconColor: Color(0xFFD1E1F7),
+                selectedColor: Colors.white,
+                selectedTileColor: Color(0xFF2B5386),
+              ),
+              hoverColor: const Color(0xFF24466D),
+              focusColor: const Color(0xFF426B9D),
+            ),
+            child: Material(
+              color: workspaceNavy,
+              child: Builder(builder: navigationList),
+            ),
           );
-    Widget sidebar() => Theme(
-      data: contentTheme.copyWith(
-        listTileTheme: const ListTileThemeData(
-          textColor: Color(0xFFE5EEFB),
-          iconColor: Color(0xFFD1E1F7),
-          selectedColor: Colors.white,
-          selectedTileColor: Color(0xFF2B5386),
-        ),
-        hoverColor: const Color(0xFF24466D),
-        focusColor: const Color(0xFF426B9D),
-      ),
-      child: Material(
-        color: workspaceNavy,
-        child: Builder(builder: navigation),
-      ),
-    );
     final chat = !chatOpen
         ? null
         : ListenableBuilder(
@@ -1358,6 +1570,7 @@ class _WorkShellState extends State<_WorkShell> {
             builder: (_, _) => BuyerAssistantChat(
               key: ValueKey(model.buyerAssistant),
               session: model.buyerAssistant,
+              modal: fullChat,
               comparison:
                   model.isDemo &&
                       selected == WorkMenu.compare &&
@@ -1373,7 +1586,7 @@ class _WorkShellState extends State<_WorkShell> {
               onClose: closeChat,
               onNavigate: (path) {
                 if (fullChat) model.setBuyerAssistantOpen(false);
-                context.go(path);
+                widget.onMenuNavigate(path);
               },
             ),
           );
@@ -1403,14 +1616,23 @@ class _WorkShellState extends State<_WorkShell> {
       ),
       drawer: narrow
           ? Drawer(
-              backgroundColor: workspaceNavy,
+              backgroundColor: buyer ? buyerSidebarColor : workspaceNavy,
               child: SafeArea(child: sidebar()),
             )
           : null,
       body: SafeArea(
         child: Row(
           children: [
-            if (!narrow) SizedBox(width: 244, child: sidebar()),
+            if (!narrow)
+              if (buyer)
+                AnimatedContainer(
+                  duration: buyerTransition(context),
+                  curve: Curves.easeOutCubic,
+                  width: _buyerSidebarCollapsed ? 60 : 244,
+                  child: sidebar(),
+                )
+              else
+                SizedBox(width: 244, child: sidebar()),
             Expanded(
               child: WorkspaceDesign(
                 tone: tone,
@@ -1427,7 +1649,13 @@ class _WorkShellState extends State<_WorkShell> {
                             color: const Color(0xFFEAF1FF),
                             child: Text(message, textAlign: TextAlign.center),
                           ),
-                        Expanded(child: widget.child),
+                        Expanded(
+                          child: PageStorage(
+                            key: ObjectKey(widget.scrollStorage),
+                            bucket: widget.scrollStorage,
+                            child: widget.child,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -1448,16 +1676,23 @@ class _WorkShellState extends State<_WorkShell> {
         ),
       ),
     );
-    if (!fullChat || chat == null) return workspace;
+    final modalChat = fullChat && chat != null;
     return Stack(
       children: [
-        ExcludeSemantics(child: ExcludeFocus(child: workspace)),
-        Positioned.fill(
-          child: ColoredBox(
-            color: Colors.white,
-            child: SafeArea(child: chat),
+        ExcludeSemantics(
+          excluding: modalChat,
+          child: ExcludeFocus(
+            excluding: modalChat,
+            child: IgnorePointer(ignoring: modalChat, child: workspace),
           ),
         ),
+        if (modalChat)
+          Positioned.fill(
+            child: ColoredBox(
+              color: Colors.white,
+              child: SafeArea(child: chat),
+            ),
+          ),
       ],
     );
   }

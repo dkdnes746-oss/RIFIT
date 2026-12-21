@@ -391,6 +391,20 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
               final overflow = columnsWidth > available + 1;
               final dataWidth = columnsWidth / widget.companies.length;
               final compact = box.maxWidth < 490;
+              final nameStyle = Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(fontWeight: FontWeight.w800);
+              final direction = Directionality.of(context);
+              final scaler = MediaQuery.textScalerOf(context);
+              var headingHeight = (compact ? 60.0 : 52.0) * textScale;
+              for (final company in widget.companies) {
+                final painter = TextPainter(
+                  text: TextSpan(text: company.name, style: nameStyle),
+                  textDirection: direction,
+                  textScaler: scaler,
+                )..layout(maxWidth: dataWidth - 32);
+                headingHeight = math.max(headingHeight, painter.height + 16);
+                painter.dispose();
+              }
 
               Widget cell(
                 Widget child, {
@@ -398,13 +412,14 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                 bool label = false,
                 bool number = false,
               }) => Container(
-                height:
-                    (row == 4
-                        ? (compact ? 70.0 : 54.0)
-                        : compact
-                        ? 60.0
-                        : 52.0) *
-                    textScale,
+                height: row == -1
+                    ? headingHeight
+                    : (row == 4
+                              ? (compact ? 70.0 : 54.0)
+                              : compact
+                              ? 60.0
+                              : 52.0) *
+                          textScale,
                 alignment: label ? Alignment.centerLeft : Alignment.center,
                 padding: EdgeInsets.symmetric(horizontal: label ? 8 : 12),
                 decoration: BoxDecoration(
@@ -485,6 +500,7 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                                   'comparison-horizontal-scroll',
                                 ),
                                 controller: _horizontal,
+                                primary: false,
                                 scrollDirection: Axis.horizontal,
                                 padding: EdgeInsets.only(
                                   bottom: overflow ? 8 : 0,
@@ -516,9 +532,7 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                                                 child: Text(
                                                   company.name,
                                                   textAlign: TextAlign.center,
-                                                  style: const TextStyle(
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
+                                                  style: nameStyle,
                                                 ),
                                               ),
                                               row: -1,

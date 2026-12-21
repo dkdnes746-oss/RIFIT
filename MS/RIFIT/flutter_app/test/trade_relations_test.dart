@@ -68,7 +68,7 @@ void main() {
   });
 
   for (final width in [1440.0, 360.0]) {
-    testWidgets('trade relations show two cards per row at $width', (
+    testWidgets('trade relations arrange rows and preserve source information at $width', (
       tester,
     ) async {
       tester.view.physicalSize = Size(width, 820);
@@ -96,18 +96,23 @@ void main() {
       expect(find.text('컨택센터'), findsOneWidget);
       expect(find.text('분류 미확인'), findsNothing);
       expect(find.text('신청 안내'), findsOneWidget);
-      expect(find.text('2026-12-21'), findsNothing);
+      expect(find.textContaining('공고일 '), findsWidgets);
       expect(find.text('법인 미확인'), findsNothing);
-      expect(find.byType(DartExternalLink), findsNothing);
+      expect(find.byType(DartExternalLink), findsNWidgets(3));
       final names = find.text('가상 고객사');
       expect(names, findsNWidgets(2));
       final first = tester.getTopLeft(find.text('(주)가상 고객사'));
       final second = tester.getTopLeft(names.at(0));
       final third = tester.getTopLeft(names.at(1));
-      expect(second.dy, first.dy);
-      expect(second.dx, greaterThan(first.dx));
+      if (width == 360) {
+        expect(second.dx, first.dx);
+        expect(second.dy, greaterThan(first.dy));
+      } else {
+        expect(second.dy, first.dy);
+        expect(second.dx, greaterThan(first.dx));
+      }
       expect(third.dx, first.dx);
-      expect(third.dy, greaterThan(first.dy));
+      expect(third.dy, greaterThan(second.dy));
       expect(tester.getRect(find.text(longWork)).right, lessThan(width));
       expect(tester.takeException(), isNull);
     });

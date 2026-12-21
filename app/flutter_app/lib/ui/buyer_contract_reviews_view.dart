@@ -56,6 +56,7 @@ class BuyerContractReviewsView extends StatefulWidget {
     required this.sample,
   });
 
+  static const title = 'Reviews';
   final ContractReviewStore? store;
   final Uri location;
   final String buyerName;
@@ -282,7 +283,7 @@ class _BuyerContractReviewsViewState extends State<BuyerContractReviewsView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // The same typography as the other workspace page headings.
-              _ReviewTitle('사용기업 계약후기'),
+              _ReviewTitle(BuyerContractReviewsView.title),
               SizedBox(height: 8),
               Text('실제 맡긴 업무와 운영 경험을 확인하세요'),
             ],

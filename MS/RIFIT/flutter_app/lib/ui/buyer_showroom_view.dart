@@ -9,6 +9,7 @@ import '../data/buyer_favorites.dart';
 import '../data/buyer_showroom.dart';
 import '../data/showroom_profile.dart';
 import 'app.dart' show PageHeading, PageSurface, Panel, StatusLabel;
+import 'buyer_workspace_style.dart';
 import 'browser_back_stub.dart'
     if (dart.library.js_interop) 'browser_back_web.dart';
 import 'buyer_companies_view.dart' show buyerSearchTheme;
@@ -190,6 +191,9 @@ class _BuyerShowroomViewState extends State<BuyerShowroomView> {
           context.go(filter.location(promotionId: promotion.id).toString()),
     );
     return PageSurface(
+      scrollId: loading
+          ? 'buyer-showroom-loading'
+          : filter.location().toString(),
       children: [
         const PageHeading(
           buyerShowroomLabel,
@@ -351,7 +355,6 @@ class BuyerPromotionCard extends StatelessWidget {
       (_, RevenueField.facilities) => const Color(0xFF2C5F64),
       _ => const Color(0xFF4B6333),
     };
-    final surface = Color.lerp(Colors.white, accent, 0.045)!;
     final backdrop = Color.lerp(accent, const Color(0xFF181624), 0.52)!;
     final thumbnail = Ink(
       decoration: BoxDecoration(
@@ -531,27 +534,22 @@ class BuyerPromotionCard extends StatelessWidget {
         ),
       ],
     );
-    return Material(
-      color: surface,
-      elevation: 1,
-      shadowColor: accent.withValues(alpha: 0.25),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: accent.withValues(alpha: 0.66), width: 1.5),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            thumbnail,
-            const SizedBox(height: 10),
-            heading,
-            const SizedBox(height: 8),
-            details,
-          ],
-        ),
+    return BuyerFocusSurface(
+      padding: const EdgeInsets.all(12),
+      borderColor: Color.lerp(accent, buyerFocusBorder, .62)!,
+      liftOnHover: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          thumbnail,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 13, 4, 2),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [heading, const SizedBox(height: 8), details],
+            ),
+          ),
+        ],
       ),
     );
   }

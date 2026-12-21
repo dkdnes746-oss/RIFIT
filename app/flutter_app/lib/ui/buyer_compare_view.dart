@@ -12,6 +12,7 @@ import '../data/dart_company_profile.dart';
 import '../data/models.dart' show WorkspaceException;
 import '../onboarding/components.dart' show blue, navy;
 import 'app.dart' show PageSurface, Panel, StatusLabel;
+import 'buyer_workspace_style.dart';
 import 'buyer_companies_view.dart'
     show BuyerCompanySearchForm, buyerSearchTheme;
 import 'buyer_comparison_table.dart';
@@ -134,7 +135,9 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
   void _open(ComparisonCompany company) {
     final field = widget.recommendation
         ? session.recommendation.field
-        : session.filter.operation ?? session.filter.field ?? RevenueField.logistics;
+        : session.filter.operation ??
+              session.filter.field ??
+              RevenueField.logistics;
     context.go(
       Uri(
         path: '/work/buyer/companies',
@@ -258,18 +261,19 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
     ];
   }
 
-  Widget _reviewLinks(List<ComparisonCompany> companies, RevenueField field) => Wrap(
-    spacing: 12,
-    children: [
-      for (final company in companies)
-        BuyerContractReviewLink(
-          supplierId: company.id,
-          supplierName: company.name,
-          showSupplierName: true,
-          field: field,
-        ),
-    ],
-  );
+  Widget _reviewLinks(List<ComparisonCompany> companies, RevenueField field) =>
+      Wrap(
+        spacing: 12,
+        children: [
+          for (final company in companies)
+            BuyerContractReviewLink(
+              supplierId: company.id,
+              supplierName: company.name,
+              showSupplierName: true,
+              field: field,
+            ),
+        ],
+      );
 
   Widget _selectionPanel(
     BuildContext context,
@@ -825,7 +829,7 @@ class _ComparisonOpinion extends StatelessWidget {
       ),
       TextSpan(
         text: '${leading.map((row) => row.company).join(', ')} ($number$unit)',
-        style: const TextStyle(color: blue, fontWeight: FontWeight.w800),
+        style: const TextStyle(fontWeight: FontWeight.w700),
       ),
       TextSpan(
         text: values.length == 1
@@ -915,7 +919,8 @@ class _ComparisonOpinion extends StatelessWidget {
       return const ContactCenterComparisonOpinion();
     }
     if (companies.any((company) => company.dartProfile != null)) {
-      return Panel(
+      return BuyerFocusSurface(
+        color: buyerNeutral,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -959,9 +964,8 @@ class _ComparisonOpinion extends StatelessWidget {
     final margins = _values((company) => company.margin);
     final missing = companies.length - sales.length;
     final area = field.label;
-    return Container(
-      decoration: summaryCard(color: const Color(0xFFE9F1FE)),
-      padding: const EdgeInsets.all(16),
+    return BuyerFocusSurface(
+      color: buyerNeutral,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../company_summary/contact_center_opinion.dart';
 import '../company_summary/dashboard.dart' show summaryText;
 import '../company_summary/pdf_report.dart';
-import '../onboarding/components.dart' show blue, navy;
-import 'app.dart' show Panel;
+import '../onboarding/components.dart' show navy;
 import 'buyer_comparison_table.dart' show comparisonHeading;
+import 'buyer_workspace_style.dart';
 import 'dart_company_summary.dart' show DartExternalLink;
 
 const _headingColor = Color(0xFFEDF3FC);
@@ -19,26 +19,28 @@ class ContactCenterComparisonOpinion extends StatelessWidget {
   const ContactCenterComparisonOpinion({super.key});
 
   @override
-  Widget build(BuildContext context) => const Panel(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _OpinionHeading(),
-        SizedBox(height: 14),
-        _FinancialHistory(),
-        SizedBox(height: 20),
-        Text(
-          '발주 조건별 검토 의견',
-          style: TextStyle(
-            color: navy,
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-          ),
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      BuyerFocusSurface(
+        color: buyerNeutral,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [_OpinionHeading(), SizedBox(height: 14), ..._conditions],
         ),
-        SizedBox(height: 8),
-        ..._conditions,
-      ],
-    ),
+      ),
+      SizedBox(height: 24),
+      Text(
+        '비교에 사용한 재무 추이',
+        style: TextStyle(
+          color: navy,
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      SizedBox(height: 10),
+      _FinancialHistory(),
+    ],
   );
 
   static const _conditions = [
@@ -194,8 +196,7 @@ class _FinancialHistory extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 8),
           child: DecoratedBox(
             decoration: const BoxDecoration(
-              color: _headingColor,
-              borderRadius: BorderRadius.all(Radius.circular(8)),
+              border: Border(top: BorderSide(color: _line)),
             ),
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -269,10 +270,7 @@ class _ConditionOpinion extends StatelessWidget {
                 condition,
                 style: _text.copyWith(color: navy, fontWeight: FontWeight.w800),
               ),
-              Text(
-                company,
-                style: _text.copyWith(color: blue, fontWeight: FontWeight.w800),
-              ),
+              Text(company, style: _meta),
             ],
           ),
           const SizedBox(height: 4),

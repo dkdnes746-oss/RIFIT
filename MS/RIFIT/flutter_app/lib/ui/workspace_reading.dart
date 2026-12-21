@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'app.dart' show PageHeading, PageSurface;
 import 'workspace_design.dart';
 
 typedef _ReadingItem = ({String slug, String title, String detail});
@@ -27,14 +28,18 @@ const _community = <_ReadingItem>[
   ),
 ];
 
-Future<List<_ReadingItem>> _loadApprovedNews() async {
-  if (!kIsWeb) return const [];
+Future<Map<String, dynamic>> _publicNews(Map<String, String> query) async {
+  if (!kIsWeb) return const {'rows': []};
   final endpoint = Uri.base
       .resolve('/api/hr-news')
-      .replace(queryParameters: {'latest': '1'});
+      .replace(queryParameters: query);
   final response = await http.get(endpoint).timeout(const Duration(seconds: 8));
   if (response.statusCode != 200) throw StateError('뉴스 조회 실패');
-  final data = jsonDecode(utf8.decode(response.bodyBytes)) as Map;
+  return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+}
+
+Future<List<_ReadingItem>> _loadApprovedNews() async {
+  final data = await _publicNews({'latest': '1'});
   return [
     for (final row in (data['rows'] as List).whereType<Map>())
       (
@@ -45,6 +50,153 @@ Future<List<_ReadingItem>> _loadApprovedNews() async {
             '${row['sourceName']} · ${(row['postedOn'] as String).replaceAll('-', '.')}',
       ),
   ];
+}
+
+class BuyerWorkspaceNews extends StatefulWidget {
+  const BuyerWorkspaceNews({super.key});
+
+  @override
+  State<BuyerWorkspaceNews> createState() => _BuyerWorkspaceNewsState();
+}
+
+class _BuyerWorkspaceNewsState extends State<BuyerWorkspaceNews> {
+  final _rows = <Map>[];
+  String? _cursor;
+  bool _loading = false;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final page = await _publicNews({'tab': 'news', 'cursor': ?_cursor});
+      if (!mounted) return;
+      setState(() {
+        _rows.addAll((page['rows'] as List).whereType<Map>());
+        _cursor = page['next'] as String?;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PageSurface(
+    children: [
+      const PageHeading('News', '인사·노무 소식과 BPO 업계 동향을 살펴보세요.'),
+      const Divider(height: 1),
+      for (final row in _rows) ...[
+        _BuyerNewsRow(row: row),
+        const Divider(height: 1),
+      ],
+      if (_loading)
+        const LinearProgressIndicator(semanticsLabel: '뉴스 불러오는 중')
+      else if (_failed)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('소식을 불러오지 못했습니다.'),
+          subtitle: Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(onPressed: _load, child: const Text('다시 불러오기')),
+          ),
+        )
+      else if (_rows.isEmpty)
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 24),
+          child: Text('공개된 소식이 없습니다.'),
+        )
+      else if (_cursor != null)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(onPressed: _load, child: const Text('소식 더 보기')),
+        ),
+    ],
+  );
+}
+
+class _BuyerNewsRow extends StatelessWidget {
+  const _BuyerNewsRow({required this.row});
+  final Map row;
+  static const _topics = {
+    'wage': '임금·근로시간',
+    'minimum-wage': '최저임금',
+    'dispatch': '파견·도급',
+    'illegal-dispatch': '불법파견',
+    'safety': '산업안전',
+    'relations': '노사관계',
+    'employment': '고용지원',
+    'bpo': 'BPO 업계',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final title = row['title'] as String;
+    final url = row['url'];
+    final link = url is String ? Uri.tryParse(url) : null;
+    final canOpen =
+        link != null &&
+        ['http', 'https'].contains(link.scheme) &&
+        link.host.isNotEmpty;
+    final kind = switch (row['kind']) {
+      'article' => '언론 기사',
+      'policy' => '고용노동 정책',
+      'proposal' => '입법예고',
+      _ => 'News',
+    };
+    final topics = [
+      for (final topic in (row['topics'] as List? ?? const [])) ?_topics[topic],
+    ];
+    final text = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: canOpen
+          ? () => launchUrl(link, webOnlyWindowName: '_blank')
+          : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 2),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      WorkspaceStatus(kind),
+                      for (final topic in topics) WorkspaceStatus(topic),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
+                  Text(title, style: text.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(
+                    "${row['sourceName']} · ${row['postedOn']}",
+                    style: text.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            if (canOpen) ...[
+              const SizedBox(width: 10),
+              const Icon(Icons.north_east, size: 16, semanticLabel: '원문 보기'),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class WorkspaceReading extends StatefulWidget {

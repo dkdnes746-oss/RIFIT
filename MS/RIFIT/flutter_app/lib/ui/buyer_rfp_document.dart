@@ -6,22 +6,38 @@ import 'package:material_ui/material_ui.dart';
 import '../data/buyer_rfp_record.dart';
 import 'app.dart' show Panel;
 import 'buyer_rfp_browser.dart';
+import 'workspace_scroll_region.dart';
 
 class BuyerRfpDocument extends StatefulWidget {
-  const BuyerRfpDocument({super.key, required this.file, required this.read});
+  const BuyerRfpDocument({
+    super.key,
+    required this.file,
+    required this.read,
+    this.embedded = false,
+  });
   final RfpFile file;
   final Future<Uint8List> Function() read;
+  final bool embedded;
 
   @override
   State<BuyerRfpDocument> createState() => _BuyerRfpDocumentState();
 }
 
 class _BuyerRfpDocumentState extends State<BuyerRfpDocument> {
+  final _documentScroll = ScrollController(keepScrollOffset: false);
+  final _renderedDocument = GlobalKey();
+  double _loadingHeight = 240;
   late Future<Uint8List> _bytes = widget.read();
   int _page = 1;
   int _sheet = 0;
   late Future<Map<String, dynamic>> _content = _render();
   bool _downloading = false;
+
+  @override
+  void dispose() {
+    _documentScroll.dispose();
+    super.dispose();
+  }
 
   Future<Map<String, dynamic>> _render() async {
     final bytes = await _bytes;
@@ -29,6 +45,8 @@ class _BuyerRfpDocumentState extends State<BuyerRfpDocument> {
   }
 
   void _navigate({int? page, int? sheet}) {
+    _loadingHeight = _renderedDocument.currentContext?.size?.height ?? 240;
+    if (_documentScroll.hasClients) _documentScroll.jumpTo(0);
     setState(() {
       if (page != null) _page = page;
       if (sheet != null) _sheet = sheet;
@@ -57,90 +75,102 @@ class _BuyerRfpDocumentState extends State<BuyerRfpDocument> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final format = widget.file.format;
-    return Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              '문서 미리보기',
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: const Color(0xFF17365D),
-                fontWeight: FontWeight.w700,
-              ),
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            '문서 미리보기',
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: const Color(0xFF17365D),
+              fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 5),
-          Text(
-            widget.file.name,
-            softWrap: true,
-            style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          widget.file.name,
+          softWrap: true,
+          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _downloading ? null : _download,
+            icon: const Icon(Icons.download_outlined, size: 18),
+            label: Text(_downloading ? '원본 가져오는 중' : '원본 다운로드'),
           ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _downloading ? null : _download,
-              icon: const Icon(Icons.download_outlined, size: 18),
-              label: Text(_downloading ? '원본 가져오는 중' : '원본 다운로드'),
-            ),
-          ),
-          if (format == RfpFormat.docx)
-            const Text('Word 미리보기는 원본과 줄바꿈·페이지 배치가 다를 수 있습니다.'),
-          if (format == RfpFormat.xlsx)
-            const Text('시트의 값을 표시합니다. 셀 서식과 병합은 원본에서 확인하세요.'),
-          const SizedBox(height: 10),
-          FutureBuilder<Map<String, dynamic>>(
-            future: _content,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const SizedBox(
-                  height: 240,
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      semanticsLabel: '문서 내용을 불러오는 중',
-                    ),
+        ),
+        if (format == RfpFormat.docx)
+          const Text('Word 미리보기는 원본과 줄바꿈·페이지 배치가 다를 수 있습니다.'),
+        if (format == RfpFormat.xlsx)
+          const Text('시트의 값을 표시합니다. 셀 서식과 병합은 원본에서 확인하세요.'),
+        const SizedBox(height: 10),
+        FutureBuilder<Map<String, dynamic>>(
+          future: _content,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return SizedBox(
+                height: _loadingHeight,
+                child: const Center(
+                  child: CircularProgressIndicator(
+                    semanticsLabel: '문서 내용을 불러오는 중',
                   ),
-                );
-              }
-              if (snapshot.hasError || !snapshot.hasData) {
-                return DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.errorContainer,
-                    borderRadius: BorderRadius.circular(8),
+                ),
+              );
+            }
+            if (snapshot.hasError || !snapshot.hasData) {
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        '미리보기를 열 수 없습니다. 손상되었거나 암호로 보호된 파일일 수 있습니다. 원본 다운로드로 파일을 확인하세요.',
+                      ),
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _bytes = widget.read();
+                          _content = _render();
+                        }),
+                        child: const Text('다시 불러오기'),
+                      ),
+                    ],
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          '미리보기를 열 수 없습니다. 손상되었거나 암호로 보호된 파일일 수 있습니다. 원본 다운로드로 파일을 확인하세요.',
-                        ),
-                        TextButton(
-                          onPressed: () => setState(() {
-                            _bytes = widget.read();
-                            _content = _render();
-                          }),
-                          child: const Text('다시 불러오기'),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }
-              return _document(snapshot.data!);
-            },
-          ),
-        ],
-      ),
+                ),
+              );
+            }
+            return KeyedSubtree(
+              key: _renderedDocument,
+              child: _document(snapshot.data!),
+            );
+          },
+        ),
+      ],
     );
+    return widget.embedded
+        ? Padding(padding: const EdgeInsets.all(20), child: content)
+        : Panel(child: content);
   }
 
   Widget _document(Map<String, dynamic> data) {
     switch (widget.file.format) {
       case RfpFormat.pdf:
         final pages = data['pages'] as int;
+        final width = data['width'] as num?;
+        final height = data['height'] as num?;
+        final image = Image.memory(
+          base64Decode(data['png'] as String),
+          width: double.infinity,
+          fit: BoxFit.fitWidth,
+          semanticLabel: '${widget.file.name}의 $_page쪽',
+        );
         return Column(
           children: [
             Wrap(
@@ -165,12 +195,9 @@ class _BuyerRfpDocumentState extends State<BuyerRfpDocument> {
               ],
             ),
             _paper(
-              Image.memory(
-                base64Decode(data['png'] as String),
-                width: double.infinity,
-                fit: BoxFit.fitWidth,
-                semanticLabel: '${widget.file.name}의 $_page쪽',
-              ),
+              width != null && height != null && width > 0 && height > 0
+                  ? AspectRatio(aspectRatio: width / height, child: image)
+                  : image,
             ),
           ],
         );
@@ -241,7 +268,9 @@ class _BuyerRfpDocumentState extends State<BuyerRfpDocument> {
   }
 
   Widget _paper(Widget child) => Container(
-    constraints: const BoxConstraints(maxHeight: 455),
+    constraints: BoxConstraints(
+      maxHeight: (MediaQuery.sizeOf(context).height * .58).clamp(180.0, 455.0),
+    ),
     width: double.infinity,
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
@@ -249,7 +278,18 @@ class _BuyerRfpDocumentState extends State<BuyerRfpDocument> {
       borderRadius: BorderRadius.circular(8),
       border: Border.all(color: const Color(0xFFDCE6F3)),
     ),
-    child: SingleChildScrollView(child: child),
+    child: WorkspaceScrollRegion(
+      controller: _documentScroll,
+      child: Scrollbar(
+        controller: _documentScroll,
+        interactive: true,
+        child: SingleChildScrollView(
+          controller: _documentScroll,
+          primary: false,
+          child: child,
+        ),
+      ),
+    ),
   );
 
   Widget _table(List<dynamic> rows) {
@@ -259,6 +299,7 @@ class _BuyerRfpDocumentState extends State<BuyerRfpDocument> {
     );
     if (count == 0) return const SizedBox.shrink();
     return SingleChildScrollView(
+      primary: false,
       scrollDirection: Axis.horizontal,
       child: Table(
         defaultColumnWidth: const IntrinsicColumnWidth(),
