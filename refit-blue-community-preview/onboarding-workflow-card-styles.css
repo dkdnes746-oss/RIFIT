@@ -102,23 +102,49 @@
   }
 }
 
-.workflow-draft-playback {
-  display: block;
-  min-block-size: 40px;
-  margin: 7px auto 0;
-  padding-inline: 11px;
-  border: 1px solid #506a90;
+.workflow-case-roles:has(> .workflow-role-link) {
+  align-items: center;
+  column-gap: 6px;
+}
+.workflow-case-roles :is(.workflow-role-link, .workflow-draft-playback) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-block-size: 44px;
+  padding-inline: 9px;
+  border: 1px solid var(--role-control-border, #506a90);
   border-radius: 8px;
-  background: #18243a;
-  color: #eaf2ff;
+  background: var(--role-control-surface, #18243a);
+  color: var(--role-control-text, #eaf2ff);
   font-size: 12px;
   font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
 }
-.workflow-draft-playback:hover { border-color: #9bb6df; }
-:root[data-overview-background="white"] .workflow-draft-playback {
-  background: #f5f8fc;
-  border-color: #9badc6;
-  color: #193b66;
+.workflow-case-roles :is(.workflow-role-link, .workflow-draft-playback):hover {
+  border-color: var(--role-control-hover, #9bb6df);
+}
+.workflow-case-roles :is(.workflow-role-link, .workflow-draft-playback):focus-visible {
+  outline: 2px solid var(--role-control-hover, #9bb6df);
+  outline-offset: 2px;
+}
+.workflow-role-link::before {
+  content: "";
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--role-buyer-dot, #b6d0ff);
+}
+.workflow-role-link[data-role="supplier"]::before {
+  background: var(--role-supplier-dot, #81e8d1);
+}
+:root[data-overview-background="white"] .workflow-case-roles {
+  --role-control-surface: #f5f8fc;
+  --role-control-border: #9badc6;
+  --role-control-text: #193b66;
+  --role-control-hover: #3266a5;
+  --role-buyer-dot: var(--overview-blue);
+  --role-supplier-dot: var(--overview-green);
 }
 
 :root[data-glass-gradient="center"][data-overview-design="route"] [data-journey-recap] .workflow-step-list > li {
@@ -172,15 +198,9 @@
   translate: clamp(-30px, -2.1vw, -8px) 0;
 }
 @media (min-width: 960px) {
-  :root[data-onboarding-draft] .role-preview-actions {
-    position: relative;
-  }
-  .workflow-draft-playback {
-    position: absolute;
-    inset-block-start: 50%;
-    inset-inline-end: 0;
-    translate: 0 -50%;
-    margin: 0;
+  .workflow-case-roles :is(.workflow-role-link, .workflow-draft-playback) {
+    min-block-size: 28px;
+    margin-block: -7px;
   }
   :root[data-glass-gradient="center"] .workflow-hero .role-preview-actions .actions {
     display: grid;
@@ -250,4 +270,33 @@
 :root:is([data-frame-background], [data-onboarding-draft])[data-glass-gradient="center"] .workflow-hero [data-motion-view] :is(.workflow-focus-back, .workflow-focus-link):focus-visible {
   outline: none;
   text-decoration-thickness: 2px;
+}
+
+@media (max-width: 959px) {
+  :root[data-onboarding-draft][data-overview-background="white"][data-expanded-design="glass"] .workflow-hero [data-motion-view] {
+    --glass-highlight: var(--focus-accent);
+    color: #162438;
+  }
+  :root[data-onboarding-draft][data-overview-background="white"] .workflow-hero [data-motion-view] .workflow-focus-layout {
+    background: rgb(255 255 255 / 66%);
+    border-color: rgb(103 119 137 / 32%);
+    box-shadow: 0 12px 32px rgb(20 36 54 / 10%);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  :root[data-onboarding-draft][data-overview-background="white"] .workflow-hero [data-motion-view] :is(
+    .workflow-focus-task, .workflow-focus-note, .workflow-motion-status
+  ) {
+    color: #425268;
+  }
+  :root[data-onboarding-draft][data-overview-background="white"] .workflow-hero [data-motion-view] :is(
+    .workflow-motion-paper, .workflow-motion-tray
+  ) {
+    background: rgb(255 255 255 / 80%);
+    box-shadow: 0 6px 15px rgb(20 36 54 / 10%);
+  }
+  :root[data-onboarding-draft][data-overview-background="white"] .workflow-hero [data-motion-view] .workflow-motion-check {
+    color: #fff;
+    box-shadow: 0 0 0 .16em rgb(255 255 255 / 85%);
+  }
 }

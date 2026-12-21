@@ -368,6 +368,7 @@ export function mountWorkflow() {
   const zoomStops = { buyer: [0, 4], supplier: [2] };
   const readingTime = zoom ? 1050 : 2250;
   const openingDelay = motion ? 780 : zoom ? 1050 : 120;
+  const draftOverviewDuration = 5000;
   let role = 'buyer';
   let mode = 'open';
   let current = 0;
@@ -668,7 +669,7 @@ export function mountWorkflow() {
         else {
           stop();
           if (recapPreview) root.setAttribute('data-journey-recap', '');
-          if (onboardingDraft) resumeDraftTour(1400);
+          if (onboardingDraft) resumeDraftTour();
         }
       });
       if (opened) return;
@@ -744,7 +745,7 @@ export function mountWorkflow() {
       if (journey) {
         zoomView?.resetTracking(true);
         if (motion) root.setAttribute('data-journey-recap', '');
-        const recapDelay = onboardingDraft ? 1650 : motion ? 3600 : readingTime;
+        const recapDelay = onboardingDraft ? draftOverviewDuration : motion ? 3600 : readingTime;
         nextTimer = setTimeout(() => render(true, openingDelay), recapDelay);
         return;
       }
@@ -888,7 +889,7 @@ export function mountWorkflow() {
             return;
           }
         }
-        render(true, openingDelay);
+        render(true, continueCurrent ? openingDelay : draftOverviewDuration);
       });
     }, delay);
   }

@@ -20,8 +20,8 @@
   <link rel="stylesheet" href="./onboarding-workflow-preview.css?v=onboarding-draft">
   <link rel="stylesheet" href="./onboarding-workflow-theme.css?v=4">
   <link rel="stylesheet" href="./onboarding-workflow-card-designs.css?v=7">
-  <link rel="stylesheet" href="./onboarding-workflow-card-styles.css?v=journey-playback">
-  <script type="module" src="./onboarding-home.js?v=journey-playback"></script>
+  <link rel="stylesheet" href="./onboarding-workflow-card-styles.css?v=journey-role-links">
+  <script type="module" src="./onboarding-home.js?v=overview-hold"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -121,7 +121,11 @@
             <h1 id="company-intro-title"><span>요청부터 공급까지,</span> <span>한곳에서</span></h1>
             <p class="company-circuit__summary">리핏은 사용기업과 공급기업이 민간 입찰공고, 제안서와 입찰 기록을 한곳에서 관리하는 아웃소싱 플랫폼입니다.</p>
             <div class="workflow-case" hidden>
-              <p class="workflow-case-roles"><span>사용기업</span><span>공급기업</span></p>
+              <p class="workflow-case-roles">
+                <a class="workflow-role-link" data-role="buyer" href="./blue-workspace/?role=buyer&amp;v=buyer-drawer#/work/buyer/companies">사용기업</a>
+                <a class="workflow-role-link" data-role="supplier" href="./blue-workspace/?role=vendor&amp;v=buyer-drawer#/work/vendor/bids">공급기업</a>
+                <button class="workflow-draft-playback" type="button" data-draft-playback hidden>일시정지</button>
+              </p>
             </div>
             <div class="company-circuit__tabs" role="tablist" aria-label="기업 유형">
               <button id="circuit-buyer-tab" type="button" role="tab" aria-selected="true" aria-controls="workflow-panel" data-side="buyer">사용기업</button>
@@ -177,7 +181,6 @@
             <a class="button primary" id="hero-company-link" href="#company">기업요약 샘플 보기 <span class="arrow" aria-hidden="true"></span></a>
             <a class="button secondary" id="hero-rfp-link" href="#rfp-logistics">입찰 업무함 샘플 보기</a>
           </div>
-          <button class="workflow-draft-playback" type="button" data-draft-playback hidden>일시정지</button>
         </div>
       </div>
     </section>
