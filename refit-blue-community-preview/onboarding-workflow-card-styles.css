@@ -161,79 +161,24 @@
   .comparison-actions button { padding-inline: 6px; font-size: 12px; }
 }
 
-:root[data-expanded-design="glass"] .workflow-hero [data-motion-view] {
-  --focus-accent: #234c81;
-  --glass-surface: rgb(211 225 237 / 74%);
-  --glass-shaded: rgb(177 197 215 / 73%);
-  --glass-edge: rgb(243 250 255 / 64%);
-  --glass-control: rgb(248 251 255 / 52%);
-  --glass-paper: rgb(247 251 255 / 44%);
-  --glass-halo: #dce8fb;
-  --glass-blue-light: #3266a5;
-  --glass-mid-light: #729dcb;
-  --glass-edge-light: #bfd3e2;
-  color: #152c4b;
-}
-:root[data-expanded-design="glass"] .workflow-hero [data-motion-view][data-role="supplier"] {
-  --focus-accent: #165850;
-}
-:root[data-overview-background="white"][data-expanded-design="glass"] .workflow-hero [data-motion-view] {
-  --glass-surface: rgb(251 253 255 / 76%);
-  --glass-shaded: rgb(232 241 248 / 65%);
-  --glass-edge: #b7ccdf;
-  --glass-blue-light: #7da9d7;
-  --glass-mid-light: #a5c4e1;
-  --glass-edge-light: #dce7ee;
+@media (max-width: 959px) {
+  :root[data-frame-background]:has(.workflow-hero[data-map-focus]) .site-header { position: relative; }
 }
 
-/* Colored reflections sit behind the card so the glass can soften their edges. */
-:root[data-expanded-design="glass"] .workflow-hero [data-motion-view]::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  inset: 2px 0 0 auto;
-  width: min(100%, 760px);
-  background:
-    radial-gradient(ellipse 56% 88% at 28% 71%, transparent 38%, var(--glass-blue-light) 51%, var(--glass-mid-light) 59%, transparent 72%),
-    radial-gradient(ellipse 58% 88% at 91% 88%, transparent 37%, var(--glass-edge-light) 51%, transparent 79%),
-    radial-gradient(ellipse 48% 32% at 65% 54%, var(--glass-blue-light), transparent 84%);
-  filter: blur(15px);
-  mask-image: radial-gradient(ellipse at 55% 50%, #000 38%, transparent 78%);
-}
+/* Keep the paper treatment and compare only the surface translucency. */
 :root[data-expanded-design="glass"] .workflow-hero [data-motion-view] .workflow-focus-layout {
-  background:
-    url("./assets/frost-grain.webp") repeat,
-    radial-gradient(ellipse at 12% 0%, #f8fcff73, transparent 63%),
-    linear-gradient(147deg, var(--glass-surface), var(--glass-shaded));
-  background-size: 128px 128px, auto, auto;
-  border-color: var(--glass-edge);
-  backdrop-filter: blur(25px) saturate(1.25);
-  box-shadow: inset 0 1px 0 #fff6, 0 18px 46px #0b1d3c29;
+  background: rgb(255 255 255 / 50%);
+  backdrop-filter: blur(18px);
 }
-:root[data-expanded-design="glass"] .workflow-hero [data-motion-view] :is(
+:root[data-overview-background="navy"][data-expanded-design="glass"] .workflow-hero [data-motion-view] {
+  --focus-accent: #0c243d;
+  color: #0a1b2e;
+}
+:root[data-overview-background="navy"][data-expanded-design="glass"] .workflow-hero [data-motion-view][data-role="supplier"] {
+  --focus-accent: #0d322c;
+}
+:root[data-overview-background="navy"][data-expanded-design="glass"] .workflow-hero [data-motion-view] :is(
   .workflow-focus-task, .workflow-focus-note, .workflow-motion-feature, .workflow-motion-status
 ) {
   color: inherit;
-}
-:root[data-expanded-design="glass"] .workflow-hero [data-motion-view] :is(.workflow-motion-paper, .workflow-motion-tray) {
-  background: var(--glass-paper);
-  box-shadow: 0 6px 16px #193b6412;
-}
-:root[data-expanded-design="glass"] .workflow-hero [data-motion-view] .workflow-motion-check {
-  color: #fff;
-  box-shadow: 0 0 0 .15em var(--glass-halo);
-}
-:root[data-expanded-design="glass"] .workflow-hero [data-motion-view] :is(.workflow-focus-back, .workflow-focus-link) {
-  border: 1px solid var(--glass-edge);
-  border-radius: 7px;
-  background: var(--glass-control);
-  color: inherit;
-}
-:root[data-expanded-design="glass"] .workflow-hero [data-motion-view] .workflow-focus-link {
-  padding-inline: 10px;
-  text-decoration: none;
-}
-:root[data-expanded-design="glass"] .workflow-hero [data-motion-view] :is(.workflow-focus-back, .workflow-focus-link):hover {
-  border-color: var(--focus-accent);
 }

@@ -92,33 +92,33 @@
   to { opacity: 1; scale: 1.12; }
 }
 
-:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] {
+:root:is([data-expanded-design="paper"], [data-expanded-design="glass"]) .workflow-hero [data-motion-view] {
   --focus-accent: #285493;
   color: #14253c;
 }
-:root[data-expanded-design="paper"] .workflow-hero [data-motion-view][data-role="supplier"] { --focus-accent: #176451; }
-:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] .workflow-focus-layout {
+:root:is([data-expanded-design="paper"], [data-expanded-design="glass"]) .workflow-hero [data-motion-view][data-role="supplier"] { --focus-accent: #176451; }
+:root:is([data-expanded-design="paper"], [data-expanded-design="glass"]) .workflow-hero [data-motion-view] .workflow-focus-layout {
   background: #f5f7fa;
   border-color: #d4dfe9;
 }
-:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] .workflow-focus-back {
+:root:is([data-expanded-design="paper"], [data-expanded-design="glass"]) .workflow-hero [data-motion-view] .workflow-focus-back {
   background: #fbfcfe;
   border-color: #9aacc4;
   color: #233751;
 }
-:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] :is(.workflow-focus-task, .workflow-focus-note, .workflow-motion-status) {
+:root:is([data-expanded-design="paper"], [data-expanded-design="glass"]) .workflow-hero [data-motion-view] :is(.workflow-focus-task, .workflow-focus-note, .workflow-motion-status) {
   color: #374d68;
 }
-:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] .workflow-motion-feature { color: #13253f; }
-:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] :is(.workflow-motion-paper, .workflow-motion-tray) {
+:root:is([data-expanded-design="paper"], [data-expanded-design="glass"]) .workflow-hero [data-motion-view] .workflow-motion-feature { color: #13253f; }
+:root:is([data-expanded-design="paper"], [data-expanded-design="glass"]) .workflow-hero [data-motion-view] :is(.workflow-motion-paper, .workflow-motion-tray) {
   background: #fff;
   box-shadow: 0 9px 18px #1e3b7420;
 }
-:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] .workflow-motion-check {
+:root:is([data-expanded-design="paper"], [data-expanded-design="glass"]) .workflow-hero [data-motion-view] .workflow-motion-check {
   color: #fff;
   box-shadow: 0 0 0 .15em #f5f7fa;
 }
-:root[data-expanded-design="paper"] .workflow-hero [data-motion-view] .workflow-focus-link {
+:root:is([data-expanded-design="paper"], [data-expanded-design="glass"]) .workflow-hero [data-motion-view] .workflow-focus-link {
   padding-inline: 10px;
   border: 1px solid #9aacc4;
   border-radius: 6px;
