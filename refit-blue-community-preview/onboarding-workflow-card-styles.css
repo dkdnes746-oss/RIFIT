@@ -165,24 +165,39 @@
   :root[data-frame-background]:has(.workflow-hero[data-map-focus]) .site-header { position: relative; }
 }
 
-/* Diffuse the existing backdrop through the glass surface. */
+:root[data-expanded-design="glass"] .workflow-hero [data-motion-view] {
+  --glass-highlight: #d8e8ff;
+  color: #f5f8ff;
+}
+:root[data-expanded-design="glass"] .workflow-hero [data-motion-view][data-role="supplier"] {
+  --glass-highlight: #b0f4e5;
+}
 :root[data-expanded-design="glass"] .workflow-hero [data-motion-view] .workflow-focus-layout {
-  background: linear-gradient(150deg, rgb(251 253 255 / 73%), rgb(226 237 251 / 64%));
+  background: linear-gradient(150deg, rgb(38 66 107 / 82%), rgb(18 38 70 / 75%));
+  border-color: rgb(170 198 237 / 55%);
   -webkit-backdrop-filter: blur(26px);
   backdrop-filter: blur(26px);
 }
-:root[data-overview-background="navy"][data-expanded-design="glass"] .workflow-hero [data-motion-view] .workflow-focus-layout {
-  border-color: rgb(234 243 255 / 64%);
+:root[data-expanded-design="glass"] .workflow-hero [data-motion-view] :is(
+  .workflow-focus-role, .workflow-motion-status strong
+) {
+  color: var(--glass-highlight);
 }
-:root[data-overview-background="navy"][data-expanded-design="glass"] .workflow-hero [data-motion-view] {
-  --focus-accent: #0c243d;
-  color: #0a1b2e;
+:root[data-expanded-design="glass"] .workflow-hero [data-motion-view] :is(
+  .workflow-focus-task, .workflow-focus-note, .workflow-motion-status
+) {
+  color: #dfebfb;
 }
-:root[data-overview-background="navy"][data-expanded-design="glass"] .workflow-hero [data-motion-view][data-role="supplier"] {
-  --focus-accent: #0d322c;
-}
-:root[data-overview-background="navy"][data-expanded-design="glass"] .workflow-hero [data-motion-view] :is(
-  .workflow-focus-task, .workflow-focus-note, .workflow-motion-feature, .workflow-motion-status
+:root[data-expanded-design="glass"] .workflow-hero [data-motion-view] :is(
+  .workflow-motion-feature, .workflow-focus-back span
 ) {
   color: inherit;
+}
+:root[data-expanded-design="glass"] .workflow-hero [data-motion-view] :is(.workflow-focus-back, .workflow-focus-link) {
+  background: rgb(12 27 49 / 58%);
+  border-color: #8ba5c9;
+  color: inherit;
+}
+:root[data-expanded-design="glass"] .workflow-hero [data-motion-view] :is(.workflow-focus-back, .workflow-focus-link):hover {
+  border-color: var(--glass-highlight);
 }
