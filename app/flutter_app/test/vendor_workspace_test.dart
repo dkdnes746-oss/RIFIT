@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rifit/data/entry_config.dart';
+import 'package:rifit/data/models.dart';
 import 'package:rifit/data/vendor_workspace.dart';
 import 'package:rifit/data/vendor_workspace_demo.dart';
 import 'package:rifit/role_workspace.dart';
@@ -86,7 +89,7 @@ void main() {
     expect(RfpWorkspacePlan(archive).versions, hasLength(2));
   });
 
-  for (final width in [1440.0, 390.0]) {
+  for (final width in [1440.0, 360.0]) {
     testWidgets('supplier Workspace menus and readiness at $width', (
       tester,
     ) async {
@@ -114,10 +117,73 @@ void main() {
       final router = GoRouter.of(
         tester.element(find.byType(VendorProgressView)),
       );
+      await tap(find.byKey(const ValueKey('progress-sample-case-a')));
+      final checklist = find.text('제출서류 체크리스트');
+      final sourceHeading = find.text('원본 RFP');
+      expect(checklist, findsOneWidget);
+      expect(find.text('필수 2/3 완료'), findsWidgets);
+      expect(find.text('실제 제출 기록 없음'), findsOneWidget);
+      final current = find.byKey(const ValueKey('a-price'));
+      expect(
+        find.descendant(of: current, matching: find.text('다음 할 일')),
+        findsOneWidget,
+      );
+      if (width == 1440) {
+        expect(
+          tester.getTopLeft(sourceHeading).dx,
+          greaterThan(tester.getTopLeft(checklist).dx),
+        );
+      } else {
+        expect(
+          tester.getTopLeft(sourceHeading).dy,
+          greaterThan(tester.getTopLeft(checklist).dy),
+        );
+      }
+      await tap(find.byKey(const ValueKey('progress-sample-case-b')));
+      expect(find.byKey(const ValueKey('a-price')), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('b-evidence')),
+          matching: find.text('보완 필요'),
+        ),
+        findsOneWidget,
+      );
+      final model = tester
+          .widget<VendorProgressView>(find.byType(VendorProgressView))
+          .model;
+      const name =
+          '2026_Hospital_RFP_Operational_Certification_and_Facilities_Staffing_Replacement_Document.pdf';
+      if (width == 360) {
+        final file = await model.uploadVendorFile(
+          'sample-case-b',
+          name,
+          FileKind.other,
+          File('assets/rfp/review-example.pdf').readAsBytesSync(),
+        );
+        expect(file, isNotNull);
+        final attached = await model.updateVendorWorkflow(
+          'sample-case-b',
+          'attach',
+          {'id': 'b-evidence', 'path': file!.path},
+        );
+        await tester.pumpAndSettle();
+        expect(attached, isTrue);
+        final row = find.byKey(const ValueKey('b-evidence'));
+        expect(
+          find.descendant(of: row, matching: find.text(name)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: row, matching: find.text('등록됨 · 확인 대기')),
+          findsOneWidget,
+        );
+      }
+      expect(tester.takeException(), isNull);
       if (width < 820) await tap(find.byTooltip('업무 메뉴 열기'));
       expect(find.text('Workspace'), findsOneWidget);
       expect(find.byKey(const ValueKey('role-menu-alerts')), findsNothing);
-      expect(find.text('Company Profile'), findsOneWidget);
+      expect(find.text('Company Profile'), findsNothing);
+      expect(find.text('AI Company Deck'), findsOneWidget);
       final bids = find.byKey(const ValueKey('role-menu-bids'));
       final workspace = find.byKey(const ValueKey('role-menu-inbox'));
       final progress = find.byKey(const ValueKey(vendorProgressPath));
@@ -135,8 +201,8 @@ void main() {
         lessThan(tester.getTopLeft(history).dy),
       );
       await tap(find.byKey(const ValueKey(vendorHistoryPath)));
-      expect(find.text('입찰 이력'), findsWidgets);
-      expect(find.text('제출 연월'), findsOneWidget);
+      expect(find.text('Bid History'), findsWidgets);
+      expect(find.text('입찰 기록'), findsOneWidget);
       if (width == 1440) {
         expect(find.text('가격입찰서.pdf'), findsOneWidget);
         expect(find.text('가격입찰 접수증.pdf', skipOffstage: false), findsNothing);
@@ -153,24 +219,20 @@ void main() {
         expect(find.text('물류 거점 운영 용역 제안서.pdf'), findsOneWidget);
         expect(find.text('가격입찰서.pdf'), findsNothing);
 
-        final year = find.widgetWithText(
-          DropdownButtonFormField<int?>,
-          '제출 연도',
-        );
+        final year = find.widgetWithText(DropdownButtonFormField<int?>, '연도');
         await tap(year);
         await tap(find.text('2025년').last);
         expect(find.text('시설 통합관리 용역'), findsOneWidget);
         expect(find.text('의료 지원 인력 운영'), findsNothing);
 
-        final month = find.widgetWithText(
-          DropdownButtonFormField<int?>,
-          '제출 월',
-        );
+        final month = find.widgetWithText(DropdownButtonFormField<int?>, '월');
         await tap(month);
         await tap(find.text('12월').last);
         expect(find.text('2025년 12월 제출본'), findsOneWidget);
+        expect(find.text('물류 거점 운영 용역 제안서.pdf'), findsOneWidget);
+        expect(find.text('가격입찰서.pdf'), findsNothing);
         expect(
-          find.byKey(const ValueKey((2025, 12, 'sample-history-logistics'))),
+          find.byKey(const ValueKey('history-sample-history-logistics')),
           findsOneWidget,
         );
         expect(find.text('시설 통합관리 용역'), findsNothing);
@@ -178,26 +240,53 @@ void main() {
         await tester.enterText(find.byType(TextField), '시설서비스원');
         await tester.pumpAndSettle();
         expect(find.text('선택한 조건에 해당하는 제출본이 없습니다.'), findsOneWidget);
+        expect(find.text('물류 거점 운영 용역 제안서.pdf'), findsNothing);
         await tap(find.text('초기화'));
         final partial = find.byKey(
-          const ValueKey((2025, 11, 'sample-history-facilities')),
+          const ValueKey('history-sample-history-facilities'),
         );
         expect(partial, findsOneWidget);
         expect(
-          find.byKey(const ValueKey((2024, 12, 'sample-history-healthcare'))),
+          find.byKey(const ValueKey('history-sample-history-healthcare')),
           findsOneWidget,
         );
         await tap(partial);
-        expect(find.text('제안서 기록 있음 · 가격입찰 미기록'), findsOneWidget);
+        expect(find.textContaining('제안서 기록 있음 · 가격입찰 미기록'), findsOneWidget);
       } else {
-        final latest = find.byKey(
-          const ValueKey((2026, 1, 'sample-history-logistics')),
+        final search = find.byType(TextField);
+        await tester.enterText(search, '물류사업단');
+        await tester.pumpAndSettle();
+        final year = find.widgetWithText(DropdownButtonFormField<int?>, '연도');
+        await tap(year);
+        await tap(find.text('2025년').last);
+        final matching = find.byKey(
+          const ValueKey('history-sample-history-logistics'),
         );
-        await tap(latest);
+        await tap(matching);
+        expect(find.text('물류 거점 운영 용역 제안서.pdf'), findsOneWidget);
         await tap(find.text('제출 타임라인'));
         expect(find.text('접수 자료 · 가격입찰 접수증.pdf'), findsOneWidget);
         await tap(find.text('입찰 이력으로'));
-        expect(latest, findsOneWidget);
+        expect(matching, findsOneWidget);
+        expect(tester.widget<TextField>(search).controller?.text, '물류사업단');
+        expect(find.text('2025년 제출본'), findsOneWidget);
+
+        expect(
+          await model.updateVendorWorkflow('sample-case-b', 'disposition', {
+            'disposition': RfpDisposition.notSubmitted.name,
+          }),
+          isTrue,
+        );
+        await tester.pumpAndSettle();
+        await tap(find.text('초기화'));
+        await tap(find.widgetWithText(ChoiceChip, '미제출'));
+        await tap(find.text('병원 인력파견'));
+        expect(find.text('제출 기록 없음'), findsOneWidget);
+        expect(find.text('제출 기록 있음'), findsNothing);
+        await tap(find.text(name));
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.text('원본 다운로드'), findsOneWidget);
+        await tap(find.text('닫기'));
       }
       router.go('/archive/sample-case-c');
       await tester.pumpAndSettle();

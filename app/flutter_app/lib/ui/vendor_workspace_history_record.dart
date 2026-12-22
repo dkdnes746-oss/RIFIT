@@ -5,12 +5,14 @@ class VendorHistoryRecordView extends StatefulWidget {
     super.key,
     required this.model,
     required this.id,
+    this.initialVersion,
     this.embedded = false,
     this.fromList = false,
   });
 
   final WorkspaceController model;
   final String id;
+  final String? initialVersion;
   final bool embedded;
   final bool fromList;
 
@@ -56,165 +58,301 @@ class _VendorHistoryRecordViewState extends State<VendorHistoryRecordView> {
   @override
   Widget build(BuildContext context) {
     final archive = _authorized ? widget.model.archiveById(widget.id) : null;
-    final rs = [
-      if (!widget.embedded) ...[
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () {
-              if (widget.fromList && context.canPop()) {
-                context.pop();
-              } else {
-                context.go(vendorHistoryPath);
-              }
-            },
-            icon: const Icon(Icons.arrow_back, size: 18),
-            label: const Text('입찰 이력으로'),
-          ),
-        ),
-        const SizedBox(height: 8),
-      ],
-      if (_loading)
-        const Panel(
-          child: Column(
+    final content = _loading
+        ? const Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('제출 기록을 불러오는 중입니다.'),
+              Text('입찰 기록을 불러오는 중입니다.'),
               SizedBox(height: 12),
-              LinearProgressIndicator(semanticsLabel: '제출 기록 불러오는 중'),
+              LinearProgressIndicator(semanticsLabel: '입찰 기록 불러오는 중'),
             ],
-          ),
-        )
-      else if (archive == null)
-        Panel(
-          child: Column(
+          )
+        : archive == null
+        ? Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('이 제출 기록을 열람할 수 없거나 불러오지 못했습니다.'),
+              const Text('이 입찰 기록을 열람할 수 없거나 불러오지 못했습니다.'),
               TextButton(onPressed: _load, child: const Text('다시 조회')),
             ],
-          ),
-        )
-      else
-        _record(RfpWorkspacePlan(archive)),
-    ];
-    if (!widget.embedded) return PageSurface(children: rs);
-    return ListView(
-      primary: false,
-      controller: _scroll,
-      padding: const EdgeInsets.fromLTRB(2, 2, 8, 20),
-      children: rs,
-    );
-  }
-
-  Widget _record(RfpWorkspacePlan plan) {
-    final versions = plan.newestSubmissions;
-    final selected =
-        versions.where((entry) => entry.id == _version).firstOrNull ??
-        versions.firstOrNull;
-    final labels = {for (final entry in versions) entry.id: entry.versionLabel};
-    return Material(
-      color: Colors.white,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+          )
+        : _record(context, RfpWorkspacePlan(archive));
+    if (widget.embedded) {
+      return _HistorySurface(
+        padding: EdgeInsets.zero,
+        child: ListView(
+          primary: false,
+          controller: _scroll,
+          padding: const EdgeInsets.all(20),
+          children: [content],
+        ),
+      );
+    }
+    return ColoredBox(
+      color: _historyBackground,
+      child: PageSurface(
         children: [
-          Panel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    plan.archive.title,
-                    style: const TextStyle(
-                      fontFamily: 'Pretendard',
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF17365D),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  plan.agency,
-                  style: const TextStyle(
-                    fontFamily: 'Pretendard',
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 7,
-                  runSpacing: 6,
-                  children: [
-                    if (versions.isNotEmpty) const StatusLabel('담당자 기록'),
-                    StatusLabel(plan.submissionCoverage),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    ChoiceChip(
-                      label: const Text('최종 제출본'),
-                      selected: !_timeline,
-                      onSelected: (_) => setState(() => _timeline = false),
-                    ),
-                    ChoiceChip(
-                      label: const Text('제출 타임라인'),
-                      selected: _timeline,
-                      onSelected: (_) => setState(() => _timeline = true),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          if (selected == null)
-            const Panel(child: Text('보관된 제출 기록이 없습니다.'))
-          else if (_timeline)
-            for (final (index, entry) in versions.indexed)
-              _TimelineEntry(
-                first: index == 0,
-                last: index == versions.length - 1,
-                child: VendorSubmissionVersion(
-                  model: widget.model,
-                  version: entry,
-                  asTimeline: true,
-                ),
-              )
-          else ...[
-            if (versions.length > 1) ...[
-              Panel(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: rfpSelect<String>(
-                  '제출본 버전',
-                  selected.id,
-                  labels.keys.toList(),
-                  (id) => id == versions.first.id
-                      ? '${labels[id]} · 최종'
-                      : labels[id]!,
-                  (id) => setState(() => _version = id),
-                ),
-              ),
-              const SizedBox(height: 10),
-            ],
-            VendorSubmissionVersion(model: widget.model, version: selected),
-          ],
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
-              onPressed: () => context.push<void>(
-                vendorArchivePath(plan.archive.id, history: true),
-                extra: true,
-              ),
-              icon: const Icon(Icons.assignment_outlined, size: 18),
-              label: const Text('입찰 업무 열기'),
+              onPressed: () {
+                if (widget.fromList && context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go(vendorHistoryPath);
+                }
+              },
+              icon: const Icon(Icons.arrow_back, size: 18),
+              label: const Text('입찰 이력으로'),
             ),
           ),
+          const SizedBox(height: 8),
+          _HistorySurface(child: content),
         ],
+      ),
+    );
+  }
+
+  Widget _record(BuildContext context, RfpWorkspacePlan plan) {
+    final versions = plan.newestSubmissions;
+    final initial =
+        widget.initialVersion ??
+        GoRouterState.of(context).uri.queryParameters['version'];
+    final selected =
+        versions
+            .where((entry) => entry.id == (_version ?? initial))
+            .firstOrNull ??
+        versions.firstOrNull;
+    final files = _otherArchivedFiles(plan).toList(growable: false);
+    final recorded = versions.any((entry) => entry.at != null);
+    DateTime? latestFile;
+    for (final file in plan.archive.files) {
+      if (latestFile == null || file.uploadedAt.isAfter(latestFile)) {
+        latestFile = file.uploadedAt;
+      }
+    }
+    final (dateLabel, date) = selected?.at != null
+        ? ('기록 일시', selected!.at)
+        : latestFile != null
+        ? ('파일 등록일', latestFile)
+        : ('기록 일시', null);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            plan.archive.title,
+            style: const TextStyle(
+              color: workspaceNavy,
+              fontSize: 23,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(plan.agency, style: const TextStyle(color: workspaceMuted)),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 12,
+          runSpacing: 6,
+          children: [
+            Text('$dateLabel ${rfpDate(date)}'),
+            if (plan.disposition != RfpDisposition.active)
+              Text(plan.disposition.label),
+            Text(
+              recorded ? '제출 기록 있음' : '제출 기록 없음',
+              style: const TextStyle(
+                color: workspaceNavy,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        if (recorded) ...[
+          const SizedBox(height: 6),
+          Text(
+            '담당자 기록 · ${plan.submissionCoverage}',
+            style: const TextStyle(color: workspaceMuted, fontSize: 13),
+          ),
+        ],
+        if (selected != null) ...[
+          const SizedBox(height: 13),
+          Wrap(
+            spacing: 8,
+            runSpacing: 5,
+            children: [
+              ChoiceChip(
+                label: const Text('최종 제출본'),
+                selected: !_timeline,
+                elevation: 0,
+                pressElevation: 0,
+                onSelected: (_) => setState(() => _timeline = false),
+              ),
+              ChoiceChip(
+                label: const Text('제출 타임라인'),
+                selected: _timeline,
+                elevation: 0,
+                pressElevation: 0,
+                onSelected: (_) => setState(() => _timeline = true),
+              ),
+            ],
+          ),
+        ],
+        const Divider(height: 28, color: _historyBorder),
+        if (selected != null && _timeline)
+          for (final (index, entry) in versions.indexed)
+            _TimelineEntry(
+              first: index == 0,
+              last: index == versions.length - 1,
+              child: _submission(entry, timeline: true),
+            )
+        else if (selected != null) ...[
+          if (versions.length > 1) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 320),
+                child: rfpSelect<String>(
+                  '제출본 버전',
+                  selected.id,
+                  [for (final entry in versions) entry.id],
+                  (id) => id == versions.first.id
+                      ? '${versions.first.versionLabel} · 최종'
+                      : versions
+                            .firstWhere((entry) => entry.id == id)
+                            .versionLabel,
+                  (id) => setState(() => _version = id),
+                ),
+              ),
+            ),
+            const SizedBox(height: 13),
+          ],
+          _submission(selected),
+        ],
+        if (files.isNotEmpty || selected == null) ...[
+          if (selected != null) const SizedBox(height: 15),
+          _fileGroup('보관 서류', files, empty: '보관된 서류가 없습니다.'),
+        ],
+        const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => context.push<void>(
+              vendorArchivePath(plan.archive.id, history: true),
+              extra: true,
+            ),
+            icon: const Icon(Icons.assignment_outlined, size: 18),
+            label: const Text('입찰 업무 열기'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _submission(RfpSubmission version, {bool timeline = false}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        [
+          version.versionLabel,
+          version.type?.label ?? '제출 유형 미기록',
+          version.channel,
+        ].join(' · '),
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+      ),
+      if (timeline)
+        Text(
+          rfpDate(version.at),
+          style: const TextStyle(color: workspaceMuted),
+        ),
+      if (version.evidence?.isNotEmpty == true)
+        Text('제출 확인 자료 · ${version.evidence}'),
+      const SizedBox(height: 9),
+      _fileGroup('실제 제출 파일', version.files, empty: '기존 기록에 최종 제출 파일 정보가 없습니다.'),
+      if (version.receipts.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        _fileGroup('접수증 및 제출 증빙', version.receipts, receipt: true),
+      ],
+    ],
+  );
+
+  Widget _fileGroup(
+    String title,
+    List<ArchiveFile> files, {
+    String? empty,
+    bool receipt = false,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Semantics(
+        header: true,
+        child: Text(
+          title,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        ),
+      ),
+      const SizedBox(height: 5),
+      if (files.isEmpty && empty != null)
+        Text(empty, style: const TextStyle(color: workspaceMuted)),
+      for (final file in files) ...[
+        const Divider(height: 1, color: _historyBorder),
+        _HistoryFileRow(model: widget.model, file: file, receipt: receipt),
+      ],
+    ],
+  );
+}
+
+class _HistoryFileRow extends StatelessWidget {
+  const _HistoryFileRow({
+    required this.model,
+    required this.file,
+    required this.receipt,
+  });
+  final WorkspaceController model;
+  final ArchiveFile file;
+  final bool receipt;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = receipt ? '접수 자료 · ${file.name}' : file.name;
+    final supported = RfpFormat.forName(file.name) != null;
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 3),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.description_outlined,
+            size: 19,
+            color: workspaceMuted,
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, softWrap: true),
+                if (!supported)
+                  const Text(
+                    '미리보기 미지원',
+                    style: TextStyle(color: workspaceMuted, fontSize: 12),
+                  ),
+              ],
+            ),
+          ),
+          if (supported) ...[
+            const SizedBox(width: 8),
+            const Icon(Icons.open_in_new, size: 16, color: workspaceMuted),
+          ],
+        ],
+      ),
+    );
+    if (!supported) return row;
+    return Semantics(
+      button: true,
+      hint: '문서 보기 및 다운로드',
+      child: InkWell(
+        onTap: () => vendorDocumentPreview(context, model, file),
+        child: row,
       ),
     );
   }
@@ -234,27 +372,27 @@ class _TimelineEntry extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
     children: [
       Padding(
-        padding: const EdgeInsets.only(left: 30, bottom: 4, top: 8),
+        padding: const EdgeInsets.only(left: 25, bottom: 12, top: 7),
         child: child,
       ),
       if (!first || !last)
         Positioned(
-          left: 17,
-          top: first ? 25 : 0,
+          left: 8,
+          top: first ? 15 : 0,
           bottom: last ? null : 0,
-          height: last ? 25 : null,
-          width: 2,
-          child: const ColoredBox(color: Color(0xFFBECFE6)),
+          height: last ? 15 : null,
+          width: 1,
+          child: const ColoredBox(color: _historyBorder),
         ),
       Positioned(
-        left: 13,
-        top: 21,
-        width: 10,
-        height: 10,
+        left: 5,
+        top: 11,
+        width: 7,
+        height: 7,
         child: DecoratedBox(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Theme.of(context).colorScheme.primary,
+            color: workspaceMuted,
           ),
         ),
       ),

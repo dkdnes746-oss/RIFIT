@@ -737,6 +737,15 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
           onBuyerSidebarChanged: (collapsed) =>
               sidebarPreference[org.id] = collapsed,
           onMenuNavigate: (path) {
+            if (identical(model, _publicBidModel) &&
+                (path == vendorProgressPath || path == vendorHistoryPath)) {
+              _startSample(
+                CompanyRole.vendor,
+                origin: Uri(path: path, queryParameters: {'entry': 'onboarding'}),
+                publicData: true,
+              );
+              return;
+            }
             if (state.uri.path != Uri.parse(path).path) {
               buckets[org.id] = PageStorageBucket();
             }
@@ -1495,7 +1504,9 @@ class _WorkShellState extends State<_WorkShell> {
             ),
             selected: menu == selected && menu != WorkMenu.inbox,
             leading: Icon(menu.icon, size: 20),
-            title: Text(menu.label),
+            title: Text(
+              menu == WorkMenu.companyDeck ? 'AI Company Deck' : menu.label,
+            ),
             trailing: model.previewRepository == null
                 ? null
                 : switch (menu) {
@@ -1525,12 +1536,12 @@ class _WorkShellState extends State<_WorkShell> {
                       children: [
                         for (final (label, path, active) in [
                           (
-                            'RFP 진행 현황',
+                            'Active RFPs',
                             vendorProgressPath,
                             selected == WorkMenu.inbox,
                           ),
                           (
-                            '입찰 이력',
+                            'Bid History',
                             vendorHistoryPath,
                             selected == WorkMenu.history,
                           ),

@@ -213,17 +213,18 @@ class RfpWorkspacePlan {
       required.isEmpty || !confirmed && completed == required.length
       ? '요건 확인 중'
       : '필수 $completed/${required.length} 완료';
+  RfpItem? get nextActionItem =>
+      hasUnreadSources || drafts.isNotEmpty || hasOpenConditions
+      ? null
+      : pending.firstOrNull;
   String get nextAction => hasUnreadSources
       ? '읽지 못한 원문 수동 확인'
       : drafts.isNotEmpty
       ? '구비서류 초안 검토'
       : hasOpenConditions
       ? '조건부 서류 적용 여부 확인'
-      : pending.isNotEmpty
-      ? pending.first.title
-      : !confirmed
-      ? '현 단계의 필수 요건 확정'
-      : '실제 제출 후 제출 기록 남기기';
+      : nextActionItem?.title ??
+            (confirmed ? '실제 제출 후 제출 기록 남기기' : '현 단계의 필수 요건 확정');
   DateTime? get nextDeadline {
     final deadlines = [
       ...pending.map((item) => item.deadline).whereType<DateTime>(),

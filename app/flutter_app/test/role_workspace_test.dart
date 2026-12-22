@@ -1034,6 +1034,14 @@ void main() {
     expect(location.path, WorkMenu.vendorCommunity.path);
     expect(location.queryParameters, {'view': 'public', 'topic': 'bids'});
     expect(find.text('신규 BPO 기업은 입찰 참여 실적이 부족할 때 어떻게 준비하시나요?'), findsOneWidget);
+    await tester.tap(find.byKey(ValueKey(WorkMenu.inbox.path)));
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, WorkMenu.inbox.path);
+    expect(find.text('제출서류 체크리스트'), findsOneWidget);
+    await tester.tap(find.byKey(ValueKey(WorkMenu.history.path)));
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, WorkMenu.history.path);
+    expect(find.text('지난 입찰과 보관 서류를 찾아보세요.'), findsOneWidget);
     expect(await live.sessions.first, isNull);
     expect(tester.takeException(), isNull);
   });

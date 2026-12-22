@@ -9,7 +9,6 @@ import 'vendor_workspace_files.dart';
 import 'vendor_workspace_forms.dart';
 import 'workspace_controller.dart';
 import 'workspace_design.dart';
-import 'workspace_reading.dart';
 
 part 'vendor_workspace_progress.dart';
 
@@ -77,12 +76,14 @@ class VendorArchiveWorkspace extends StatefulWidget {
     this.history = false,
     this.embedded = false,
     this.fromList = false,
+    this.activeRfp = false,
   });
   final WorkspaceController model;
   final String id;
   final bool history;
   final bool embedded;
   final bool fromList;
+  final bool activeRfp;
 
   @override
   State<VendorArchiveWorkspace> createState() => _VendorArchiveWorkspaceState();
@@ -168,6 +169,143 @@ class _VendorArchiveWorkspaceState extends State<VendorArchiveWorkspace> {
     }
   }
 
+  Widget _activeContent(RfpWorkspacePlan plan, bool work) {
+    final model = widget.model;
+    final archive = plan.archive;
+    final currentItem = plan.nextActionItem;
+    final files = archive.files.where((file) => file.kind == FileKind.rfp);
+    final checklist = _ActiveRfpSurface(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 15, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const _ActiveRfpHeading('제출서류 체크리스트'),
+                const SizedBox(height: 5),
+                const Text(
+                  '파일을 올린 뒤 서류 확인에서 체크하고 저장하세요.',
+                  style: _activeSecondaryText,
+                ),
+                const SizedBox(height: 7),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: work ? null : () => _item(plan),
+                      icon: const Icon(Icons.add, size: 17),
+                      label: const Text('서류 항목 직접 추가'),
+                    ),
+                    OutlinedButton(
+                      onPressed: work || !plan.canFinalize || plan.confirmed
+                          ? null
+                          : () => model.updateVendorWorkflow(
+                              archive.id,
+                              'finalize',
+                            ),
+                      child: const Text('현 단계 요건 확정'),
+                    ),
+                  ],
+                ),
+                if (plan.current.isEmpty) ...[
+                  const SizedBox(height: 8),
+                  const Text('등록된 구비서류가 없습니다. 업무함에서 직접 추가하세요.'),
+                ],
+              ],
+            ),
+          ),
+          if (plan.current.isNotEmpty) ...[
+            const _ActiveChecklistHeader(),
+            for (final item in _orderedChecklist(plan, plan.phase))
+              _RequirementRow(
+                key: ValueKey(item.id),
+                item: item,
+                archive: archive,
+                disabled: work,
+                model: model,
+                edit: () => _item(plan, item),
+                upload: () => _upload(FileKind.other, item: item),
+                active: true,
+                highlighted: item.id == currentItem?.id,
+              ),
+          ],
+        ],
+      ),
+    );
+    final aside = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _ActiveRfpNext(plan: plan, currentItem: currentItem),
+        const SizedBox(height: 14),
+        _ActiveRfpSurface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _ActiveRfpHeading('원본 RFP'),
+              const SizedBox(height: 9),
+              if (files.isEmpty)
+                const Text('등록된 원본 RFP가 없습니다.', style: _activeSecondaryText),
+              for (final file in files)
+                _WorkspaceFile(
+                  file: file,
+                  plan: plan,
+                  model: model,
+                  busy: work,
+                ),
+              for (final failed in _attempted.where(
+                (file) => file.saved == null,
+              ))
+                Text(
+                  '${failed.file.name} · ${failed.message ?? '등록하지 못했습니다.'}',
+                ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: work ? null : () => _upload(FileKind.rfp),
+                  icon: const Icon(Icons.attach_file, size: 17),
+                  label: const Text('공고문·RFP·첨부서식 등록'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _ActiveRfpSummary(plan: plan),
+        if (plan.correction case final correction?) ...[
+          const SizedBox(height: 12),
+          _SampleNote('공고 변경 · 재확인 필요', correction),
+        ],
+        const SizedBox(height: 14),
+        LayoutBuilder(
+          builder: (context, box) {
+            if (!vendorWorkspaceWide(context, box.maxWidth)) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [checklist, const SizedBox(height: 14), aside],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 65, child: checklist),
+                const SizedBox(width: 16),
+                Expanded(flex: 35, child: aside),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   @override
   void dispose() {
     _detailScroll.dispose();
@@ -180,6 +318,35 @@ class _VendorArchiveWorkspaceState extends State<VendorArchiveWorkspace> {
     final archive = _loadFailed ? null : model.archiveById(widget.id);
     final plan = archive == null ? null : RfpWorkspacePlan(archive);
     final work = _uploading || _reading || model.busy;
+    if (widget.activeRfp) {
+      if (_reading) {
+        return const _ActiveRfpSurface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('회사 권한과 입찰 자료를 확인하는 중입니다.'),
+              SizedBox(height: 10),
+              LinearProgressIndicator(
+                color: _activeTeal,
+                semanticsLabel: '입찰 자료 불러오는 중',
+              ),
+            ],
+          ),
+        );
+      }
+      if (plan == null) {
+        return _ActiveRfpSurface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('열람할 수 있는 입찰을 확인하지 못했습니다.'),
+              TextButton(onPressed: _open, child: const Text('다시 조회')),
+            ],
+          ),
+        );
+      }
+      return _activeContent(plan, work);
+    }
     final back = widget.history ? vendorHistoryPath : vendorProgressPath;
     final children = <Widget>[
       if (!widget.embedded)
@@ -622,6 +789,8 @@ class _RequirementRow extends StatelessWidget {
     required this.model,
     required this.edit,
     required this.upload,
+    this.active = false,
+    this.highlighted = false,
   });
   final RfpItem item;
   final Archive archive;
@@ -629,6 +798,8 @@ class _RequirementRow extends StatelessWidget {
   final WorkspaceController model;
   final VoidCallback edit;
   final VoidCallback upload;
+  final bool active;
+  final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
@@ -768,6 +939,22 @@ class _RequirementRow extends StatelessWidget {
         ),
       ],
     );
+    if (active) {
+      return _ActiveChecklistRow(
+        item: item,
+        highlighted: highlighted,
+        reference: '원문 · $origin · $reference',
+        fileName: item.method != RfpMethod.upload
+            ? item.method.label
+            : file?.name ?? '파일 미등록',
+        openFile: file == null || disabled
+            ? null
+            : () => vendorDocumentPreview(context, model, file),
+        actions: actions,
+        details: details,
+        detailKey: PageStorageKey('active-rfp-item-${archive.id}-${item.id}'),
+      );
+    }
     return Material(
       color: Colors.white,
       shape: const Border(bottom: BorderSide(color: workspaceLine)),
