@@ -35,6 +35,7 @@ import 'ui/platform_admin_view.dart';
 import 'ui/preferences.dart';
 import 'ui/role_views.dart';
 import 'ui/vendor_bids_view.dart';
+import 'ui/vendor_company_deck_preview.dart';
 import 'ui/vendor_company_deck_view.dart';
 import 'ui/vendor_workspace_files.dart';
 import 'ui/vendor_workspace_history.dart';
@@ -596,9 +597,18 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
         !state.uri.queryParameters.containsKey('invite');
     final explicitPublicBids =
         canShowPublicBids && state.uri.queryParameters['view'] == 'public';
+    final publicDeckPreview =
+        routePath == WorkMenu.companyDeck.path &&
+        _entryConfig.publicRolePreview &&
+        _entryConfig.publicSourceData &&
+        state.uri.queryParameters['view'] == 'public' &&
+        state.uri.queryParameters['method'] != 'google' &&
+        !state.uri.queryParameters.containsKey('invite') &&
+        !state.uri.queryParameters.containsKey('document') &&
+        _live?.signedIn != true;
     final model = inspection != null
         ? _inspection
-        : explicitPublicBids
+        : explicitPublicBids || publicDeckPreview
         ? (_sample?.isPublicPreview == true &&
                   _sample?.organization?.role != CompanyRole.buyer
               ? _sample
@@ -838,18 +848,15 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
           contractReviewsPath: WorkMenu.contracts.path,
         ),
       _ when model.isPublicPreview => BuyerQaView(
-          store: buyerQaExampleStore,
-          location: state.uri,
-          contractReviewsPath: WorkMenu.contracts.path,
-          onSignIn: () =>
-              _router.go('${WorkMenu.buyerCommunity.path}?method=google'),
-        ),
+        store: buyerQaExampleStore,
+        location: state.uri,
+        contractReviewsPath: WorkMenu.contracts.path,
+        onSignIn: () =>
+            _router.go('${WorkMenu.buyerCommunity.path}?method=google'),
+      ),
       _ => const PageSurface(
         children: [
-          PageHeading(
-            BuyerQaView.title,
-            '이메일과 사용기업 소속이 확인된 회원만 이용할 수 있습니다.',
-          ),
+          PageHeading(BuyerQaView.title, '이메일과 사용기업 소속이 확인된 회원만 이용할 수 있습니다.'),
         ],
       ),
     },
@@ -925,6 +932,10 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
         final FirebaseRepository repository => repository.showroom,
         _ => null,
       },
+    ),
+    WorkMenu.companyDeck when model.isPublicPreview => VendorCompanyDeckPreview(
+      key: ValueKey((model, model.organization!.id)),
+      onSignIn: () => _router.go('${WorkMenu.companyDeck.path}?method=google'),
     ),
     WorkMenu.companyDeck => VendorCompanyDeckView(
       key: ValueKey((
