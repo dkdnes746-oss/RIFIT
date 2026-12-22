@@ -20,16 +20,18 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./assets/refit-icon.png" type="image/png">
   <script>
-    const onboarding = new URL("./refit-blue-community-preview/onboarding-company-intro-preview.html", window.location.href);
+    const current = new URL(window.location.href);
+    const isNewsRoute = current.searchParams.get("view") === "news" || /^#news(?:-detail)?(?:\?|$)/.test(current.hash);
+    const onboarding = new URL(isNewsRoute ? "./refit-blue-community-preview/onboarding-company-intro-preview.html" : "./refit-approved-onboarding/onboarding.html", current);
     onboarding.search = window.location.search;
     onboarding.hash = window.location.hash;
     window.location.replace(onboarding);
   </script>
   <noscript>
-    <meta http-equiv="refresh" content="0; url=./refit-blue-community-preview/onboarding-company-intro-preview.html">
+    <meta http-equiv="refresh" content="0; url=./refit-approved-onboarding/onboarding.html">
   </noscript>
 </head>
 <body>
-  <main><a href="./refit-blue-community-preview/onboarding-company-intro-preview.html">리핏 온보딩 열기</a></main>
+  <main><a href="./refit-approved-onboarding/onboarding.html">리핏 온보딩 열기</a></main>
 </body>
 </html>
