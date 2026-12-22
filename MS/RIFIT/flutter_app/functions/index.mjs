@@ -34,6 +34,10 @@ initializeApp();
 const db = getFirestore();
 const common = { region: 'asia-northeast3', maxInstances: 5 };
 const localQaEmulator = isLocalWorkspaceQa();
+const workspaceEmailAuthEnabled = process.env.RIFIT_EMAIL_PASSWORD_ENABLED === 'true' ||
+  (process.env.FUNCTIONS_EMULATOR === 'true' &&
+    process.env.GCLOUD_PROJECT === 'demo-rifit-live-data-qa' &&
+    /^127\.0\.0\.1:\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST ?? ''));
 const callable = (handler, { inspection = false, ...options } = {}) =>
   onCall({ ...common, ...options }, (req) => {
     need(req.data?.inspectionOrgId == null || inspection, 'permission-denied',
@@ -46,7 +50,9 @@ const users = db.collection('rifitUsers');
 const orgs = db.collection('rifitOrgs');
 const bids = db.collection('rifitBids');
 const invites = db.collection('rifitInvites');
-const platform = platformAdminHandlers({ db, account, need, enabled: workspaceAdminEnabled() });
+const platform = platformAdminHandlers({
+  db, account: googleAccount, need, enabled: workspaceAdminEnabled(),
+});
 
 function need(condition, code, message) {
   if (!condition) throw new HttpsError(code, message);
@@ -69,10 +75,23 @@ function choose(value, allowed, label) {
   return value;
 }
 
-function account(req) {
+function googleAccount(req) {
   const uid = req.auth?.uid;
   need(uid && req.auth.token.firebase?.sign_in_provider === 'google.com',
     'unauthenticated', 'Google 계정으로 로그인하세요.');
+  return uid;
+}
+
+function account(req, { allowUnverifiedPassword = false } = {}) {
+  const uid = req.auth?.uid;
+  const provider = req.auth?.token.firebase?.sign_in_provider;
+  need(uid && (provider === 'google.com' ||
+    (provider === 'password' && workspaceEmailAuthEnabled)),
+    'unauthenticated', '리핏 계정으로 로그인하세요.');
+  if (provider === 'password' && !allowUnverifiedPassword) {
+    need(req.auth.token.email_verified === true, 'failed-precondition',
+      '이메일을 확인한 뒤 계속하세요.');
+  }
   return uid;
 }
 
@@ -84,7 +103,7 @@ function memberName(req) {
 function verifiedAccount(req) {
   const uid = account(req);
   need(req.auth.token.email_verified === true, 'failed-precondition',
-    '이메일이 확인된 Google 계정으로 계속하세요.');
+    '이메일이 확인된 계정으로 계속하세요.');
   return uid;
 }
 
@@ -102,7 +121,13 @@ function accessStatus(member) {
 }
 
 export const workspaceAccount = callable(async (req) => {
-  const uid = account(req);
+  const uid = account(req, { allowUnverifiedPassword: true });
+  const provider = req.auth.token.firebase.sign_in_provider;
+  const emailVerified = req.auth.token.email_verified === true;
+  if (provider === 'password' && !emailVerified) {
+    return { emailVerified, workspaces: [], platformAdmin: false,
+      subscriptionLimitsApplied: subscriptionLimitsApplied() };
+  }
   const profile = (await users.doc(uid).get()).data();
   const ids = workspaceIds(profile);
   const workspaces = await Promise.all(ids.map(async (orgId) => {
@@ -113,9 +138,9 @@ export const workspaceAccount = callable(async (req) => {
     return { id: orgId, name: header.get('name'), role: header.get('role'), status };
   }));
   return {
-    emailVerified: req.auth.token.email_verified === true,
+    emailVerified,
     workspaces: workspaces.filter(Boolean),
-    platformAdmin: await platform.hasGrant(uid),
+    platformAdmin: provider === 'google.com' && await platform.hasGrant(uid),
     subscriptionLimitsApplied: subscriptionLimitsApplied(),
   };
 });

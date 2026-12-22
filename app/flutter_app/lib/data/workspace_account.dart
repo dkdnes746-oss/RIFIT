@@ -6,6 +6,14 @@ abstract interface class WorkspaceAccountRepository {
   Future<WorkspaceInvite> inspectWorkspaceInvite(String code);
 }
 
+abstract interface class EmailWorkspaceAuth {
+  bool get emailPasswordAuthAvailable;
+  Future<void> signInWithEmail(String email, String password);
+  Future<void> registerEmail(String name, String email, String password);
+  Future<void> sendVerificationEmail();
+  Future<void> sendPasswordReset(String email);
+}
+
 abstract interface class LocalRoleLoginRepository {
   bool get localRoleLoginAvailable;
   Future<void> signInAsLocalRole(CompanyRole role);

@@ -26,8 +26,10 @@ Future<RifitRepository> initializeRepository() async {
       : qa
       ? qaProject
       : 'rifit-fb9a1';
-  final quickLogin =
-      localQa && isLocalWebPreview && (await readEntryConfig()).localRoleLogin;
+  final localEntry = localQa && isLocalWebPreview
+      ? await readEntryConfig()
+      : null;
+  final quickLogin = localEntry?.localRoleLogin == true;
   const localOptions = FirebaseOptions(
     apiKey: 'fake-api-key',
     appId: '1:1234567890:web:0123456789',
@@ -69,9 +71,25 @@ Future<RifitRepository> initializeRepository() async {
   );
   if (localQa) {
     const loopback = '127.0.0.1';
-    await auth.useAuthEmulator(loopback, 59099);
-    db.useFirestoreEmulator(loopback, 58080);
-    functions.useFunctionsEmulator(loopback, 5001);
+    await auth.useAuthEmulator(
+      loopback,
+      const int.fromEnvironment('RIFIT_QA_AUTH_PORT', defaultValue: 59099),
+    );
+    db.useFirestoreEmulator(
+      loopback,
+      const int.fromEnvironment('RIFIT_QA_DB_PORT', defaultValue: 58080),
+    );
+    functions.useFunctionsEmulator(
+      loopback,
+      const int.fromEnvironment('RIFIT_QA_FUNCTIONS_PORT', defaultValue: 5001),
+    );
   }
-  return FirebaseRepository(auth: auth, db: db, functions: functions);
+  return FirebaseRepository(
+    auth: auth,
+    db: db,
+    functions: functions,
+    emailPasswordAuthAvailable: localQa
+        ? localEntry?.localEmailLogin == true
+        : const bool.fromEnvironment('RIFIT_EMAIL_PASSWORD_ENABLED'),
+  );
 }

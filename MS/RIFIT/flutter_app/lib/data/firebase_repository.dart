@@ -24,6 +24,7 @@ class FirebaseRepository
     implements
         RifitRepository,
         WorkspaceAccountRepository,
+        EmailWorkspaceAuth,
         LocalRoleLoginRepository,
         DartCompanyRepository,
         TradeRelationsRepository,
@@ -32,16 +33,20 @@ class FirebaseRepository
     required this.auth,
     required this.db,
     required this.functions,
+    this.emailPasswordAuthAvailable = false,
   }) : inspectionId = null;
 
   FirebaseRepository._inspection(FirebaseRepository original, this.inspectionId)
     : auth = original.auth,
       db = original.db,
-      functions = original.functions;
+      functions = original.functions,
+      emailPasswordAuthAvailable = false;
   final FirebaseAuth auth;
   final FirebaseFirestore db;
   final FirebaseFunctions functions;
   final String? inspectionId;
+  @override
+  final bool emailPasswordAuthAvailable;
   String get _orgCollection =>
       inspectionId == null ? 'rifitOrgs' : 'rifitInspectionOrgs';
   @override
@@ -135,6 +140,69 @@ class FirebaseRepository
       }
     }
   }
+
+  Future<void> _emailAction(Future<void> Function() action) async {
+    if (!emailPasswordAuthAvailable) {
+      throw const WorkspaceException('현재 이메일·비밀번호 인증을 사용할 수 없습니다.');
+    }
+    try {
+      await action();
+    } on FirebaseAuthException catch (failure) {
+      throw WorkspaceException(switch (failure.code) {
+        'operation-not-allowed' => '현재 이메일 인증을 사용할 수 없습니다.',
+        'invalid-email' => '올바른 이메일 주소를 입력하세요.',
+        'weak-password' || 'password-does-not-meet-requirements' =>
+          '비밀번호가 인증 서비스의 설정 기준을 충족하지 않습니다.',
+        'email-already-in-use' || 'account-exists-with-different-credential' =>
+          '계정을 만들 수 없습니다. 기존 로그인이나 비밀번호 찾기를 이용하세요.',
+        'invalid-credential' || 'user-not-found' || 'wrong-password' ||
+        'invalid-login-credentials' || 'user-disabled' =>
+          '이메일 또는 비밀번호를 확인해 주세요.',
+        'too-many-requests' => '요청이 많습니다. 잠시 후 다시 시도하세요.',
+        'network-request-failed' => '네트워크 연결을 확인한 뒤 다시 시도하세요.',
+        _ => '이메일 인증 요청을 완료하지 못했습니다. 다시 시도하세요.',
+      });
+    }
+  }
+
+  @override
+  Future<void> signInWithEmail(String email, String password) =>
+      _emailAction(() async {
+        await auth.signInWithEmailAndPassword(email: email, password: password);
+      });
+
+  @override
+  Future<void> registerEmail(String name, String email, String password) =>
+      _emailAction(() async {
+        final credential = await auth.createUserWithEmailAndPassword(
+          email: email,
+          password: password,
+        );
+        final user = credential.user;
+        if (user == null) {
+          throw const WorkspaceException('계정 상태를 확인하지 못했습니다. 다시 로그인하세요.');
+        }
+        await user.updateDisplayName(name);
+        await user.sendEmailVerification();
+      });
+
+  @override
+  Future<void> sendVerificationEmail() => _emailAction(() async {
+    final user = auth.currentUser;
+    if (user == null || user.email == null || user.emailVerified) {
+      throw const WorkspaceException('인증 메일을 보낼 이메일을 다시 확인하세요.');
+    }
+    await user.sendEmailVerification();
+  });
+
+  @override
+  Future<void> sendPasswordReset(String email) => _emailAction(() async {
+    try {
+      await auth.sendPasswordResetEmail(email: email);
+    } on FirebaseAuthException catch (failure) {
+      if (failure.code != 'user-not-found') rethrow;
+    }
+  });
 
   @override
   bool get localRoleLoginAvailable =>

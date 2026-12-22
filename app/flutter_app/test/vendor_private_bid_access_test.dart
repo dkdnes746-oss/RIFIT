@@ -56,8 +56,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final openVendor = find.text('공급기업 로그인');
-      final router = GoRouter.of(tester.element(openVendor));
+      final router = GoRouter.of(tester.element(find.text('리핏에 로그인')));
+      router.go('$vendorBidsPath?entry=onboarding');
+      await tester.pumpAndSettle();
+      final openVendor = find.text('공개 자료 둘러보기');
+      await tester.ensureVisible(openVendor);
       await tester.tap(openVendor);
       await tester.pumpAndSettle();
 
@@ -104,7 +107,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final router = GoRouter.of(tester.element(find.text('공급기업 로그인')));
+    final router = GoRouter.of(tester.element(find.text('리핏에 로그인')));
     router.go('/bids/private/published-review?view=public');
     await tester.pumpAndSettle();
     expect(find.text(_title), findsOneWidget);

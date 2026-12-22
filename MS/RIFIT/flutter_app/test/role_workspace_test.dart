@@ -73,13 +73,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final choice = find.text(
-        role == CompanyRole.buyer ? '사용기업 로그인' : '공급기업 로그인',
-      );
-      final router = GoRouter.of(tester.element(choice));
-      expect(find.textContaining('가입 없이 역할을 선택해'), findsOneWidget);
-      await tester.tap(choice);
-      await tester.pumpAndSettle();
+      final router = _loginRouter(tester);
+      expect(find.text('공개 자료 둘러보기'), findsNothing);
+      await _openRolePreview(tester, router, role);
       expect(
         router.routeInformationProvider.value.uri.path,
         WorkMenu.first(role).path,
@@ -109,15 +105,8 @@ void main() {
       expect(find.text('공급기업 로그인'), findsNothing);
       expect(await live.sessions.first, isNull);
 
-      router.go('/login');
+      router.go('/login?method=google');
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Google로 로그인'));
-      await tester.tap(find.text('Google로 로그인'));
-      await tester.pumpAndSettle();
-      expect(
-        router.routeInformationProvider.value.uri.queryParameters['method'],
-        'google',
-      );
       expect(find.text('사용기업 로그인'), findsNothing);
       expect(find.text('로그인'), findsOneWidget);
       expect(await live.sessions.first, isNull);
@@ -144,10 +133,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final buyer = find.text('사용기업 로그인');
-      final router = GoRouter.of(tester.element(buyer));
-      await tester.tap(buyer);
-      await tester.pumpAndSettle();
+      final router = _loginRouter(tester);
+      await _openRolePreview(tester, router, CompanyRole.buyer);
       expect(find.text('Q&A Community'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('role-menu-buyerCommunity')));
       await tester.pumpAndSettle();
@@ -202,20 +189,18 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final choice = find.text('공급기업 로그인');
-      final router = GoRouter.of(tester.element(choice));
-      await tester.tap(choice);
-      await tester.pumpAndSettle();
+      final router = _loginRouter(tester);
+      await _openRolePreview(tester, router, CompanyRole.vendor);
       expect(find.byKey(const ValueKey('role-menu-profile')), findsNothing);
       router.go(WorkMenu.profile.path);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Google로 로그인'));
+      router.go('${WorkMenu.profile.path}?method=google');
       await tester.pumpAndSettle();
       final signIn = router.routeInformationProvider.value.uri;
       expect(signIn.path, WorkMenu.profile.path);
       expect(signIn.queryParameters['method'], 'google');
-      expect(choice, findsNothing);
+      expect(find.text('공개 자료 둘러보기'), findsNothing);
       expect(await live.sessions.first, isNull);
 
       await tester.tap(find.text('로그인'));
@@ -234,8 +219,8 @@ void main() {
       await repo.signOut();
       await tester.pumpWidget(RoleWorkspaceApp(repository: () async => repo));
       await tester.pumpAndSettle();
-      final router = GoRouter.of(tester.element(find.text('리핏 테스트 로그인')));
-      expect(find.textContaining('계정이 없으신가요?'), findsNothing);
+      final router = _loginRouter(tester);
+      expect(find.text('로컬 테스트 업무 공간 열기'), findsNothing);
       await tester.ensureVisible(find.text('관리자 콘솔'));
       await tester.tap(find.text('관리자 콘솔'));
       await tester.pumpAndSettle();
@@ -245,18 +230,16 @@ void main() {
       expect(find.text('공급기업 로그인'), findsNothing);
       router.go('/login');
       await tester.pumpAndSettle();
-      await tester.tap(find.text(role == CompanyRole.buyer ? '사용기업 로그인' : '공급기업 로그인'));
-      await tester.pumpAndSettle();
+      await _openRolePreview(tester, router, role, local: true);
       expect(repo.selected, role);
       expect(router.routeInformationProvider.value.uri.path, WorkMenu.first(role).path);
       expect(find.text('샘플 체험 종료'), findsNothing);
 
+      await repo.signOut();
       router.go('/login');
       await tester.pumpAndSettle();
-      expect(find.text('리핏 테스트 로그인'), findsOneWidget);
       final next = role == CompanyRole.buyer ? CompanyRole.vendor : CompanyRole.buyer;
-      await tester.tap(find.text(next == CompanyRole.buyer ? '사용기업 로그인' : '공급기업 로그인'));
-      await tester.pumpAndSettle();
+      await _openRolePreview(tester, router, next, local: true);
       expect(repo.selected, next);
       expect(router.routeInformationProvider.value.uri.path, WorkMenu.first(next).path);
     });
@@ -275,13 +258,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final buyer = find.text('사용기업 로그인');
-      final vendor = find.text('공급기업 로그인');
-      final router = GoRouter.of(tester.element(buyer));
+      final preview = find.text('공개 자료 둘러보기');
+      final router = _loginRouter(tester);
 
       router.go('/rfp/register?entry=onboarding');
       await tester.pumpAndSettle();
-      await tester.tap(buyer);
+      await tester.tap(preview);
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/rfp/register');
       expect(find.text('RFP 등록'), findsWidgets);
@@ -289,32 +271,30 @@ void main() {
 
       router.go('/login?method=google');
       await tester.pumpAndSettle();
-      router.go('/work/vendor/history?entry=onboarding');
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Google로 로그인'));
+      router.go('/work/vendor/history?entry=onboarding&method=google');
       await tester.pumpAndSettle();
       final googleReturn = router.routeInformationProvider.value.uri;
       expect(googleReturn.path, '/work/vendor/history');
       expect(googleReturn.queryParameters['method'], 'google');
-      expect(vendor, findsNothing);
+      expect(preview, findsNothing);
 
       router.go('/work/vendor/history?entry=onboarding');
       await tester.pumpAndSettle();
-      await tester.tap(vendor);
+      await tester.tap(preview);
       await tester.pumpAndSettle();
       expect(
         router.routeInformationProvider.value.uri.path,
         '/work/vendor/history',
       );
-      expect(find.text('입찰 이력'), findsWidgets);
+      expect(find.text('Bid History'), findsWidgets);
       expect(await live.sessions.first, isNull);
 
       router.go('/login?method=google');
       await tester.pumpAndSettle();
       router.go('/work/buyer/showroom?entry=onboarding');
       await tester.pumpAndSettle();
-      expect(buyer, findsNothing);
-      expect(vendor, findsNothing);
+      expect(find.text('사용기업 로그인'), findsNothing);
+      expect(preview, findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -963,7 +943,7 @@ void main() {
     (tester) async {
       _resize(tester, const Size(360, 860));
       await _openSample(tester, '공급기업');
-      expect(find.text('RFP 진행 현황'), findsWidgets);
+      expect(find.text('Active RFPs'), findsWidgets);
       expect(find.text('새 입찰 준비'), findsOneWidget);
       await tester.tap(find.byTooltip('업무 메뉴 열기'));
       await tester.pumpAndSettle();
@@ -1103,10 +1083,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final buyer = find.text('사용기업 로그인');
-    final router = GoRouter.of(tester.element(buyer));
-    await tester.tap(buyer);
-    await tester.pumpAndSettle();
+    final router = _loginRouter(tester);
+    await _openRolePreview(tester, router, CompanyRole.buyer);
     router.go('${WorkMenu.vendorCommunity.path}?view=public');
     await tester.pumpAndSettle();
     expect(find.text('공급기업끼리 입찰과 운영 경험을 나누세요.'), findsOneWidget);
@@ -1247,5 +1225,22 @@ Future<void> _openSample(WidgetTester tester, String role) async {
   await tester.pumpAndSettle();
   expect(find.text('리핏 샘플 체험'), findsOneWidget);
   await tester.tap(find.text('$role 샘플 체험'));
+  await tester.pumpAndSettle();
+}
+
+GoRouter _loginRouter(WidgetTester tester) =>
+    GoRouter.of(tester.element(find.text('리핏에 로그인')));
+
+Future<void> _openRolePreview(
+  WidgetTester tester,
+  GoRouter router,
+  CompanyRole role, {
+  bool local = false,
+}) async {
+  router.go('${WorkMenu.first(role).path}?entry=onboarding');
+  await tester.pumpAndSettle();
+  final button = find.text(local ? '로컬 테스트 업무 공간 열기' : '공개 자료 둘러보기');
+  await tester.ensureVisible(button);
+  await tester.tap(button);
   await tester.pumpAndSettle();
 }

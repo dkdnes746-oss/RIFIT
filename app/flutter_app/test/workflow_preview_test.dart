@@ -89,7 +89,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('사용기업 로그인'));
+      final accessRouter = GoRouter.of(tester.element(find.text('리핏에 로그인')));
+      accessRouter.go('${WorkMenu.companies.path}?entry=onboarding');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('공개 자료 둘러보기'));
       await tester.pumpAndSettle();
       expect(find.text('효성ITX'), findsOneWidget);
       expect(find.text('기업 검색'), findsOneWidget);
@@ -347,7 +350,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('사용기업 로그인'));
+      final accessRouter = GoRouter.of(tester.element(find.text('리핏에 로그인')));
+      accessRouter.go('${WorkMenu.companies.path}?entry=onboarding');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('공개 자료 둘러보기'));
       await tester.pumpAndSettle();
       Future<void> openMenu(Finder menuItem) async {
         if (width < 600) {

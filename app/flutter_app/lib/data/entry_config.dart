@@ -15,12 +15,14 @@ class EntryConfig {
   const EntryConfig({
     this.showSampleEntries = false,
     this.localRoleLogin = false,
+    this.localEmailLogin = false,
     this.publicRolePreview = false,
     this.publicSourceData = false,
   });
 
   final bool showSampleEntries;
   final bool localRoleLogin;
+  final bool localEmailLogin;
   final bool publicRolePreview;
   final bool publicSourceData;
 }
@@ -39,6 +41,7 @@ Future<EntryConfig> _readEntryConfig() async {
         return EntryConfig(
           showSampleEntries: data['showSampleEntries'] == true,
           localRoleLogin: data['localRoleLogin'] == true,
+          localEmailLogin: data['localEmailLogin'] == true,
           publicRolePreview: data['publicRolePreview'] == true,
           publicSourceData: data['publicSourceData'] == true,
         );

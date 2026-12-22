@@ -41,6 +41,7 @@ class WorkspaceController extends ChangeNotifier {
   bool loadingBids = false;
   bool signedIn = false;
   bool accountLoadFailed = false;
+  bool workspaceJustCreated = false;
   WorkspaceAccount? account;
   bool busy = false;
   String? error;
@@ -183,6 +184,7 @@ class WorkspaceController extends ChangeNotifier {
     loadingAccount = signedIn;
     account = null;
     accountLoadFailed = false;
+    workspaceJustCreated = false;
     error = null;
     workspace = const WorkspaceData();
     comparison = null;
@@ -341,6 +343,25 @@ class WorkspaceController extends ChangeNotifier {
   Future<bool> signIn() => _perform(repository.signIn);
   Future<bool> signOut() => _perform(repository.signOut);
 
+  bool get supportsEmailAuth => switch (repository) {
+    EmailWorkspaceAuth provider => provider.emailPasswordAuthAvailable,
+    _ => false,
+  };
+
+  EmailWorkspaceAuth get _emailAuth => repository as EmailWorkspaceAuth;
+
+  Future<bool> signInWithEmail(String email, String password) =>
+      _perform(() => _emailAuth.signInWithEmail(email, password));
+
+  Future<bool> registerEmail(String name, String email, String password) =>
+      _perform(() => _emailAuth.registerEmail(name, email, password));
+
+  Future<bool> sendVerificationEmail() =>
+      _perform(_emailAuth.sendVerificationEmail);
+
+  Future<bool> sendPasswordReset(String email) =>
+      _perform(() => _emailAuth.sendPasswordReset(email));
+
   bool get localRoleLoginAvailable => switch (repository) {
     LocalRoleLoginRepository local => local.localRoleLoginAvailable,
     _ => false,
@@ -383,6 +404,7 @@ class WorkspaceController extends ChangeNotifier {
         final data = await _loadAccount(session);
         if (session != _session) return;
         _applyWorkspace(data);
+        workspaceJustCreated = data.organization != null;
         comparison = null;
         matches = null;
       });

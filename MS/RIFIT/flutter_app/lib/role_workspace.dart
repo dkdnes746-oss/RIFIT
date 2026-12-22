@@ -419,9 +419,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
 
   bool _canChoosePublicRole(Uri location) =>
       _entryConfig.publicRolePreview &&
-      (location.path == '/login' ||
-          location.path == '/' ||
-          _onboardingWorkspaceRole(location) != null) &&
+      _onboardingWorkspaceRole(location) != null &&
       !location.queryParameters.containsKey('invite') &&
       location.queryParameters['method'] != 'google';
 
@@ -542,13 +540,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
 
   bool _canChooseLocalRole(WorkspaceController? model, Uri location) =>
       model?.localRoleLoginAvailable == true &&
-      !const {
-        '/admin',
-        '/signup',
-        '/invite',
-        '/sample',
-        '/register-company',
-      }.contains(location.path) &&
+      _onboardingWorkspaceRole(location) != null &&
       !location.queryParameters.containsKey('invite') &&
       location.queryParameters['method'] != 'google';
 
@@ -623,11 +615,6 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
         ? _live
         : _sample ?? _live;
     if (routePath == '/sample') return _access(context, state, null);
-    if (accessRoutes.contains(routePath) &&
-        _canChoosePublicRole(state.uri) &&
-        model?.localRoleLoginAvailable != true) {
-      return _access(context, state, model);
-    }
     final invite = accessRoutes.contains(routePath)
         ? state.uri.queryParameters['invite']
         : null;
@@ -655,12 +642,12 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     return ListenableBuilder(
       listenable: model,
       builder: (context, _) {
-        if ((routePath == '/login' || routePath == '/') &&
-            _canChooseLocalRole(model, state.uri)) {
-          return _access(context, state, model);
-        }
         final org = model.organization;
         if (model.loadingAccount) return checkingAccess;
+        if (model.workspaceJustCreated &&
+            (routePath == '/signup' || routePath == '/register-company')) {
+          return _access(context, state, model);
+        }
         if (inspection != null &&
             (!model.signedIn || org == null || model.accountLoadFailed)) {
           return _inspectionBlocked('현재 점검 기업에 접근할 수 없습니다.');
@@ -989,31 +976,33 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     WorkspaceController? model,
   ) {
     final invite = state.uri.queryParameters['invite'];
+    final localRolePreview = _canChooseLocalRole(model, state.uri);
+    final rolePreview = localRolePreview || _canChoosePublicRole(state.uri)
+        ? _onboardingWorkspaceRole(state.uri)
+        : null;
     return WorkspaceAccessView(
       key: ValueKey((state.uri.path, invite)),
       path: state.uri.path,
       invite: invite,
-      appBar: _workspaceHeader(),
       model: model,
       preview: _rfpReviewBuild,
       unavailable: _unavailable,
       onHome: _openHome,
       onSignIn: model == null ? null : () => _signIn(model),
-      onLocalRoleSignIn: _canChooseLocalRole(model, state.uri)
-          ? (role) => _signIn(model!, localRole: role)
-          : null,
-      googleLoginPath: _onboardingWorkspaceRole(state.uri) == null
-          ? '/login?method=google'
-          : state.uri
-                .replace(
-                  queryParameters: {
-                    ...state.uri.queryParameters,
-                    'method': 'google',
-                  },
-                )
-                .toString(),
-      publicRolePreview: _canChoosePublicRole(state.uri),
-      publicSourceData: _entryConfig.publicSourceData,
+      onOpenRolePreview: rolePreview == null
+          ? null
+          : localRolePreview
+          ? () => _signIn(model!, localRole: rolePreview)
+          : () => _startSample(
+              rolePreview,
+              origin: state.uri,
+              publicData: _entryConfig.publicSourceData,
+            ),
+      rolePreviewLabel: rolePreview == null
+          ? null
+          : localRolePreview
+          ? '로컬 테스트 업무 공간 열기'
+          : '공개 자료 둘러보기',
       showAdmin: !_liveDataQa && _workspaceAdminEnabled,
       onOpenSample: _entryConfig.showSampleEntries
           ? () => context.go('/sample', extra: state.uri)

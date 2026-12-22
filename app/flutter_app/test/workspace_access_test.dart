@@ -30,7 +30,7 @@ void main() {
   testWidgets('hosted workflow keeps the existing Google sign-in path', (
     tester,
   ) async {
-    final repo = _AccountReview(workspaces: [buyer]);
+    final repo = _AccountReview(workspaces: [buyer], passwordEnabled: false);
     await repo.signOut();
     await tester.pumpWidget(
       RoleWorkspaceApp(
@@ -41,14 +41,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     final router = GoRouter.of(tester.element(find.text('리핏에 로그인')));
-    await _tap(tester, '사용기업 로그인');
-    expect(repo.selected, isNull);
-    expect(
-      router.routeInformationProvider.value.uri.path,
-      WorkMenu.companies.path,
-    );
-    router.go('/login?method=google');
-    await tester.pumpAndSettle();
+    expect(find.text('사용기업 로그인'), findsNothing);
+    expect(find.text('공급기업 로그인'), findsNothing);
+    expect(find.text('비밀번호'), findsNothing);
+    expect(find.text('비밀번호 찾기'), findsNothing);
     await _tap(tester, '로그인');
     expect(repo.selected, buyer);
     expect(
@@ -65,7 +61,7 @@ void main() {
     final router = await _open(tester, repo, const Size(1440, 900));
     router.go(WorkMenu.rfp.path);
     await tester.pumpAndSettle();
-    await _tap(tester, '로그인');
+    await _tap(tester, 'Google 계정으로 계속');
     expect(find.text('업무 공간 선택'), findsOneWidget);
     expect(find.text('테스트 리핏 · 사용기업'), findsOneWidget);
     expect(find.text('테스트 리핏 · 공급기업'), findsOneWidget);
@@ -77,44 +73,73 @@ void main() {
     expect(find.byKey(const ValueKey('role-menu-rfp')), findsNothing);
   });
 
-  testWidgets('mobile signup checks email, fields and registers once', (
-    tester,
-  ) async {
-    final repo = _AccountReview(emailVerified: false);
-    final router = await _open(tester, repo, const Size(390, 844));
-    await _tap(tester, '계정이 없으신가요? 회원가입');
-    expect(router.routeInformationProvider.value.uri.path, '/signup');
-    expect(find.text('리핏 계정 만들기'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, '회원가입'), findsOneWidget);
-    expect(
-      tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, '회원가입'))
-          .onPressed,
-      isNull,
+  for (final (company, home) in [
+    (buyer, WorkMenu.companies.path),
+    (vendor, WorkMenu.inbox.path),
+  ]) {
+    testWidgets('email login opens ${company.role.name} based on the account', (
+      tester,
+    ) async {
+      final repo = _AccountReview(workspaces: [company]);
+      final router = await _open(tester, repo, const Size(1440, 900));
+      await _enter(tester, '이메일', 'member@example.test');
+      await _enter(tester, '비밀번호', 'incorrect-qa');
+      await _tap(tester, '로그인');
+      expect(find.text('이메일 또는 비밀번호를 확인해 주세요.'), findsOneWidget);
+      await _tap(tester, '비밀번호 찾기');
+      await _tap(tester, '재설정 메일 보내기');
+      expect(repo.resetEmail, 'member@example.test');
+      await _tap(tester, '닫기');
+      await _enter(tester, '비밀번호', 'synthetic-qa');
+      await tester.tap(find.byTooltip('비밀번호 표시'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText).last).obscureText,
+        isFalse,
+      );
+      await _tap(tester, '로그인');
+      expect(repo.selected, company);
+      expect(router.routeInformationProvider.value.uri.path, home);
+    });
+
+    testWidgets(
+      '360px signup verifies email before registering ${company.role.name}',
+      (tester) async {
+        final repo = _AccountReview(emailVerified: false);
+        final router = await _open(tester, repo, const Size(360, 780));
+        await _tap(tester, '리핏 회원이 아니신가요? 회원가입');
+        expect(router.routeInformationProvider.value.uri.path, '/signup');
+        await _enter(tester, '이름', '검수 사용자');
+        await _enter(tester, '이메일', 'member@example.test');
+        await _enter(tester, '비밀번호', 'synthetic-qa');
+        await _enter(tester, '비밀번호 확인', 'different-qa');
+        await _tap(tester, '필수 · 계정 정보 사용 확인');
+        await _tap(tester, '회원가입');
+        expect(find.text('비밀번호가 일치하지 않습니다.'), findsOneWidget);
+        await _enter(tester, '비밀번호 확인', 'synthetic-qa');
+        await _tap(tester, '회원가입');
+        expect(find.text('이메일 확인'), findsOneWidget);
+        expect(repo.registrations, 0);
+        await _tap(tester, '인증 메일 다시 보내기');
+        expect(repo.verificationRequests, 1);
+        repo.emailVerified = true;
+        await _tap(tester, '이메일 상태 다시 확인');
+        expect(find.text('기업 유형 선택'), findsOneWidget);
+        await _tap(tester, company.role.name == 'buyer' ? '사용기업' : '공급기업');
+        await _tap(tester, '다음');
+        expect(find.text('기업 정보 입력'), findsOneWidget);
+        await _tap(tester, '기업 등록');
+        expect(find.text('회사명을 두 글자 이상 입력하세요.'), findsOneWidget);
+        await _enter(tester, '회사명', 'QA Sample');
+        await _tap(tester, '기업 등록');
+        expect(repo.registrations, 1);
+        expect(find.text('가입 완료'), findsOneWidget);
+        await _tap(tester, '업무 공간 열기');
+        expect(router.routeInformationProvider.value.uri.path, home);
+        expect(tester.takeException(), isNull);
+      },
     );
-    await _tap(tester, '필수 · Google 계정 정보 사용 확인');
-    await _tap(tester, '회원가입');
-    expect(find.text('이메일 확인'), findsOneWidget);
-    expect(find.text('새 기업 등록'), findsNothing);
-    repo.emailVerified = true;
-    await _tap(tester, '이메일 상태 다시 확인');
-    await _tap(tester, '새 기업 등록');
-    await _tap(tester, '기업 등록');
-    expect(find.text('회사명을 두 글자 이상 입력하세요.'), findsOneWidget);
-    expect(find.text('기업 역할을 선택하세요.'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField), 'QA Sample');
-    await tester.tap(find.byType(DropdownButtonFormField<CompanyRole>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('사용기업').last);
-    await tester.pumpAndSettle();
-    await _tap(tester, '기업 등록');
-    expect(repo.registrations, 1);
-    expect(
-      router.routeInformationProvider.value.uri.path,
-      WorkMenu.companies.path,
-    );
-    expect(tester.takeException(), isNull);
-  });
+  }
 
   testWidgets(
     'invite link survives signup/login and requires explicit acceptance',
@@ -123,13 +148,13 @@ void main() {
       final router = await _open(tester, repo, const Size(390, 844));
       router.go('/invite?invite=VALID');
       await tester.pumpAndSettle();
-      await _tap(tester, '계정이 없으신가요? 회원가입');
+      await _tap(tester, '리핏 회원이 아니신가요? 회원가입');
       expect(
         router.routeInformationProvider.value.uri.queryParameters['invite'],
         'VALID',
       );
       await _tap(tester, '이미 계정이 있으신가요? 로그인');
-      await _tap(tester, '로그인');
+      await _tap(tester, 'Google 계정으로 계속');
       expect(router.routeInformationProvider.value.uri.path, '/invite');
       expect(find.text('VALID'), findsOneWidget);
       expect(repo.acceptances, 0);
@@ -138,6 +163,8 @@ void main() {
       expect(repo.acceptances, 0);
       await _tap(tester, '초대 수락');
       expect(repo.acceptances, 1);
+      expect(find.text('가입 완료'), findsOneWidget);
+      await _tap(tester, '업무 공간 열기');
       expect(
         router.routeInformationProvider.value.uri.path,
         WorkMenu.inbox.path,
@@ -157,7 +184,7 @@ void main() {
     final router = await _open(tester, repo, const Size(390, 844));
     router.go('/invite?invite=EXPIRED');
     await tester.pumpAndSettle();
-    await _tap(tester, '로그인');
+    await _tap(tester, 'Google 계정으로 계속');
     await _tap(tester, '초대 확인');
     expect(find.text('만료된 초대입니다.'), findsOneWidget);
     expect(find.text('초대 수락'), findsNothing);
@@ -187,24 +214,58 @@ Future<GoRouter> _open(
 }
 
 Future<void> _tap(WidgetTester tester, String label) async {
-  final control = find.text(label);
+  final control = find.text(label).last;
   await tester.ensureVisible(control);
   await tester.tap(control);
   await tester.pumpAndSettle();
 }
 
+Future<void> _enter(WidgetTester tester, String label, String value) async {
+  final field = find.byWidgetPredicate(
+    (widget) => widget is TextField && widget.decoration?.labelText == label,
+  );
+  await tester.ensureVisible(field);
+  await tester.enterText(field, value);
+  await tester.pumpAndSettle();
+}
+
 class _AccountReview extends DemoRepository
-    implements WorkspaceAccountRepository {
+    implements WorkspaceAccountRepository, EmailWorkspaceAuth {
   _AccountReview({
     this.emailVerified = true,
+    this.passwordEnabled = true,
     List<AccountWorkspace> workspaces = const [],
   }) : workspaces = [...workspaces];
 
   bool emailVerified;
+  final bool passwordEnabled;
   final List<AccountWorkspace> workspaces;
   AccountWorkspace? selected;
   int registrations = 0;
   int acceptances = 0;
+  int verificationRequests = 0;
+  String? resetEmail;
+
+  @override
+  bool get emailPasswordAuthAvailable => passwordEnabled;
+
+  @override
+  Future<void> signInWithEmail(String email, String password) async {
+    if (email != 'member@example.test' || password != 'synthetic-qa') {
+      throw const WorkspaceException('이메일 또는 비밀번호를 확인해 주세요.');
+    }
+    await signIn();
+  }
+
+  @override
+  Future<void> registerEmail(String name, String email, String password) =>
+      signInWithEmail(email, password);
+
+  @override
+  Future<void> sendVerificationEmail() async => verificationRequests++;
+
+  @override
+  Future<void> sendPasswordReset(String email) async => resetEmail = email;
 
   @override
   bool get isDemo => false;
