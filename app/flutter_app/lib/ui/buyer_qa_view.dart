@@ -19,6 +19,11 @@ String _date(int milliseconds) {
   return '${date.year}.${date.month.toString().padLeft(2, '0')}.${date.day.toString().padLeft(2, '0')}';
 }
 
+String _byline(String name, int? createdAt) => [
+  if (name.isNotEmpty) name,
+  if (createdAt != null) _date(createdAt),
+].join(' · ');
+
 String _message(Object error, String fallback) =>
     error is WorkspaceException ? error.message : fallback;
 
@@ -29,17 +34,31 @@ class BuyerQaView extends StatelessWidget {
     required this.location,
     required this.contractReviewsPath,
     this.onSignIn,
-  });
+  }) : vendorPreview = false;
+
+  const BuyerQaView.vendorPreview({
+    super.key,
+    required this.store,
+    required this.location,
+  }) : vendorPreview = true,
+       contractReviewsPath = null,
+       onSignIn = null;
 
   static const title = 'Q&A Community';
   final BuyerQaStore store;
   final Uri location;
-  final String contractReviewsPath;
+  final bool vendorPreview;
+  final String? contractReviewsPath;
   final VoidCallback? onSignIn;
 
   @override
   Widget build(BuildContext context) {
-    final filter = BuyerQaFilter.fromUri(location);
+    final filter = BuyerQaFilter.fromUri(
+      location,
+      path: vendorPreview ? location.path : buyerQaPath,
+      publicPreview: vendorPreview,
+      topics: store.topics,
+    );
     final id = location.queryParameters['question'];
     final readOnly = onSignIn != null;
     return ColoredBox(
@@ -51,6 +70,7 @@ class BuyerQaView extends StatelessWidget {
               filter: filter,
               contractReviewsPath: contractReviewsPath,
               onSignIn: onSignIn,
+              vendorPreview: vendorPreview,
             )
           : _QuestionDetail(
               key: ValueKey((readOnly, id)),
@@ -59,6 +79,7 @@ class BuyerQaView extends StatelessWidget {
               filter: filter,
               contractReviewsPath: contractReviewsPath,
               onSignIn: onSignIn,
+              vendorPreview: vendorPreview,
             ),
     );
   }
@@ -71,10 +92,12 @@ class _QuestionList extends StatefulWidget {
     required this.filter,
     required this.contractReviewsPath,
     required this.onSignIn,
+    required this.vendorPreview,
   });
   final BuyerQaStore store;
   final BuyerQaFilter filter;
-  final String contractReviewsPath;
+  final bool vendorPreview;
+  final String? contractReviewsPath;
   final VoidCallback? onSignIn;
 
   @override
@@ -128,10 +151,12 @@ class _QuestionListState extends State<_QuestionList> {
     }
   }
 
-  void _filter({BuyerQaTopic? topic, required BuyerQaStatus status}) {
+  void _filter({QaTopic? topic, required BuyerQaStatus status}) {
     context.go(
       BuyerQaFilter(
         title: _search.text,
+        path: widget.filter.path,
+        publicPreview: widget.filter.publicPreview,
         topic: topic,
         status: status,
       ).location().toString(),
@@ -143,6 +168,7 @@ class _QuestionListState extends State<_QuestionList> {
       context,
       widget.store,
       widget.contractReviewsPath,
+      vendorPreview: widget.vendorPreview,
     );
     if (id != null && mounted) {
       context.go(widget.filter.location(questionId: id).toString());
@@ -163,12 +189,17 @@ class _QuestionListState extends State<_QuestionList> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  BuyerQaView.title,
+                  widget.vendorPreview ? 'Community Q&A' : BuyerQaView.title,
                   style: Theme.of(context).textTheme.headlineMedium
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 6),
-                const Text('BPO 도입과 운영, 다른 담당자는 어떻게 하고 있을까요?'),
+                if (widget.vendorPreview) ...[
+                  const Text('공급기업끼리 입찰과 운영 경험을 나누세요.'),
+                  const SizedBox(height: 6),
+                  const Text('체험용 · 이 브라우저에 저장됩니다.'),
+                ] else
+                  const Text('BPO 도입과 운영, 다른 담당자는 어떻게 하고 있을까요?'),
                 if (signIn != null) ...[
                   const SizedBox(height: 6),
                   const Text('예시 콘텐츠 · 로그인 없이 읽을 수 있습니다.'),
@@ -225,21 +256,43 @@ class _QuestionListState extends State<_QuestionList> {
                     ),
                   ),
                 ),
-                SizedBox(
-                  width: stacked ? constraints.maxWidth : 200,
-                  child: _topicPicker(
-                    value: filter.topic,
-                    onChanged: (value) =>
-                        _filter(topic: value, status: filter.status),
-                    includeAll: true,
-                    key: ValueKey(('topic', filter.topic)),
+                if (!widget.vendorPreview)
+                  SizedBox(
+                    width: stacked ? constraints.maxWidth : 200,
+                    child: _topicPicker(
+                      value: filter.topic,
+                      topics: widget.store.topics,
+                      onChanged: (value) =>
+                          _filter(topic: value, status: filter.status),
+                      includeAll: true,
+                      key: ValueKey(('topic', filter.topic)),
+                    ),
                   ),
-                ),
               ],
             );
           },
         ),
         const SizedBox(height: 16),
+        if (widget.vendorPreview) ...[
+          Semantics(
+            label: '카테고리',
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final topic in [null, ...widget.store.topics])
+                  ChoiceChip(
+                    label: Text(topic?.label ?? '전체 주제'),
+                    selected: filter.topic == topic,
+                    selectedColor: _sage,
+                    onSelected: (_) =>
+                        _filter(topic: topic, status: filter.status),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
         Wrap(
           spacing: 8,
           runSpacing: 6,
@@ -280,7 +333,12 @@ class _QuestionListState extends State<_QuestionList> {
                 if (filter.active || signIn == null)
                   TextButton(
                     onPressed: filter.active
-                        ? () => context.go(buyerQaPath)
+                        ? () => context.go(
+                            BuyerQaFilter(
+                              path: filter.path,
+                              publicPreview: filter.publicPreview,
+                            ).location().toString(),
+                          )
                         : _compose,
                     child: Text(filter.active ? '필터 초기화' : '첫 질문 작성하기'),
                   ),
@@ -323,12 +381,18 @@ class _QuestionRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 7),
-                  _Tags(field: row.field, topic: row.topic),
-                  const SizedBox(height: 7),
-                  Text(
-                    '${row.nickname} · ${_date(row.createdAt)}',
-                    style: Theme.of(context).textTheme.bodySmall,
+                  _Tags(
+                    field: row.field,
+                    topic: row.topic,
+                    isExample: row.isExample,
                   ),
+                  if (_byline(row.nickname, row.createdAt).isNotEmpty) ...[
+                    const SizedBox(height: 7),
+                    Text(
+                      _byline(row.nickname, row.createdAt),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -353,11 +417,13 @@ class _QuestionDetail extends StatefulWidget {
     required this.filter,
     required this.contractReviewsPath,
     required this.onSignIn,
+    required this.vendorPreview,
   });
   final String id;
   final BuyerQaStore store;
   final BuyerQaFilter filter;
-  final String contractReviewsPath;
+  final bool vendorPreview;
+  final String? contractReviewsPath;
   final VoidCallback? onSignIn;
 
   @override
@@ -425,6 +491,7 @@ class _QuestionDetailState extends State<_QuestionDetail> {
               context,
               widget.store,
               widget.contractReviewsPath,
+              vendorPreview: widget.vendorPreview,
               existing: question,
             ) !=
             null &&
@@ -552,13 +619,18 @@ class _QuestionDetailState extends State<_QuestionDetail> {
             ),
           ),
           const SizedBox(height: 10),
-          _Tags(field: question.field, topic: question.topic),
+          _Tags(
+            field: question.field,
+            topic: question.topic,
+            isExample: question.isExample,
+          ),
           const SizedBox(height: 8),
           if (signIn != null) const Text('예시 콘텐츠'),
-          Text(
-            '${question.nickname} · ${_date(question.createdAt)}',
-            style: typography.bodySmall,
-          ),
+          if (_byline(question.nickname, question.createdAt).isNotEmpty)
+            Text(
+              _byline(question.nickname, question.createdAt),
+              style: typography.bodySmall,
+            ),
           if (signIn == null && question.canEdit)
             Wrap(
               children: [
@@ -573,8 +645,12 @@ class _QuestionDetailState extends State<_QuestionDetail> {
               ],
             ),
           const SizedBox(height: 16),
-          _Section(label: '현장 상황', body: question.situation),
-          _Section(label: '궁금한 점', body: question.question),
+          if (!widget.vendorPreview)
+            _Section(label: '현장 상황', body: question.situation),
+          _Section(
+            label: widget.vendorPreview ? '본문' : '궁금한 점',
+            body: question.question,
+          ),
           const Divider(color: _rule, height: 26),
           Text('답변 ${question.replyCount}', style: typography.titleLarge),
           if (question.replyCount == 0)
@@ -584,11 +660,13 @@ class _QuestionDetailState extends State<_QuestionDetail> {
             ),
           for (final reply in _replies) ...[
             const Divider(color: _rule),
-            Text(
-              '${reply.nickname} · ${_date(reply.createdAt)}',
-              style: typography.bodySmall,
-            ),
-            const SizedBox(height: 6),
+            if (_byline(reply.nickname, reply.createdAt).isNotEmpty) ...[
+              Text(
+                _byline(reply.nickname, reply.createdAt),
+                style: typography.bodySmall,
+              ),
+              const SizedBox(height: 6),
+            ],
             SelectableText(reply.text, style: const TextStyle(height: 1.55)),
             if (signIn == null && reply.canEdit)
               Wrap(
@@ -640,7 +718,7 @@ class _QuestionDetailState extends State<_QuestionDetail> {
               child: const Text('Google로 로그인'),
             ),
           ),
-        if (question != null && signIn == null) ...[
+        if (question != null && signIn == null && !question.isExample) ...[
           const SizedBox(height: 20),
           Text(
             _editing == null ? '답변 작성' : '답변 수정',
@@ -649,7 +727,12 @@ class _QuestionDetailState extends State<_QuestionDetail> {
             ),
           ),
           const SizedBox(height: 8),
-          _WritingGuide(onReview: () => context.go(widget.contractReviewsPath)),
+          _WritingGuide(
+            showReview: !widget.vendorPreview,
+            onReview: widget.contractReviewsPath == null
+                ? null
+                : () => context.go(widget.contractReviewsPath!),
+          ),
           const SizedBox(height: 8),
           TextField(
             controller: _answer,
@@ -657,7 +740,7 @@ class _QuestionDetailState extends State<_QuestionDetail> {
             readOnly: _saving,
             minLines: 3,
             maxLines: 7,
-            maxLength: 1800,
+            maxLength: widget.vendorPreview ? 600 : 1800,
             decoration: const InputDecoration(
               labelText: '답변 내용',
               alignLabelWithHint: true,
@@ -701,16 +784,21 @@ class _QuestionDetailState extends State<_QuestionDetail> {
 Future<String?> _editQuestion(
   BuildContext context,
   BuyerQaStore store,
-  String contractReviewsPath, {
+  String? contractReviewsPath, {
+  required bool vendorPreview,
   BuyerQaQuestion? existing,
 }) async {
   final router = GoRouter.of(context);
   final result = await showDialog<String>(
     context: context,
     barrierDismissible: false,
-    builder: (context) => _QuestionForm(store: store, existing: existing),
+    builder: (context) => _QuestionForm(
+      store: store,
+      existing: existing,
+      vendorPreview: vendorPreview,
+    ),
   );
-  if (result == _reviewResult) {
+  if (result == _reviewResult && contractReviewsPath != null) {
     if (context.mounted) router.go(contractReviewsPath);
     return null;
   }
@@ -720,8 +808,13 @@ Future<String?> _editQuestion(
 const _reviewResult = '/contracts';
 
 class _QuestionForm extends StatefulWidget {
-  const _QuestionForm({required this.store, required this.existing});
+  const _QuestionForm({
+    required this.store,
+    required this.existing,
+    required this.vendorPreview,
+  });
   final BuyerQaStore store;
+  final bool vendorPreview;
   final BuyerQaQuestion? existing;
 
   @override
@@ -737,7 +830,7 @@ class _QuestionFormState extends State<_QuestionForm> {
   );
   late final _question = TextEditingController(text: widget.existing?.question);
   late RevenueField? _field = widget.existing?.field;
-  late BuyerQaTopic? _topic = widget.existing?.topic;
+  late QaTopic? _topic = widget.existing?.topic;
   String? _error;
   bool _saving = false;
 
@@ -760,8 +853,8 @@ class _QuestionFormState extends State<_QuestionForm> {
         _id,
         version: widget.existing?.version,
         draft: {
-          'field': _field!.name,
-          'topic': _topic!.name,
+          if (!widget.vendorPreview) 'field': _field!.name,
+          'topic': _topic!.key,
           'title': _title.text.trim(),
           'situation': _situation.text.trim(),
           'question': _question.text.trim(),
@@ -793,31 +886,44 @@ class _QuestionFormState extends State<_QuestionForm> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _WritingGuide(
-                onReview: _saving
+                showReview: !widget.vendorPreview,
+                onReview: _saving || widget.vendorPreview
                     ? null
                     : () => Navigator.of(context).pop(_reviewResult),
               ),
               const SizedBox(height: 10),
-              _fieldPicker(
-                value: _field,
-                onChanged: _saving ? null : (value) => _field = value,
-              ),
-              const SizedBox(height: 12),
+              if (!widget.vendorPreview) ...[
+                _fieldPicker(
+                  value: _field,
+                  onChanged: _saving ? null : (value) => _field = value,
+                ),
+                const SizedBox(height: 12),
+              ],
               _topicPicker(
                 value: _topic,
+                topics: widget.store.topics,
                 onChanged: _saving ? null : (value) => _topic = value,
               ),
               const SizedBox(height: 12),
               _input(
                 _title,
                 '제목',
-                maxLength: 90,
-                hint: '컨택센터를 위탁할 때 야간 운영 품질은 어떤 지표로 보세요?',
+                maxLength: widget.vendorPreview ? 100 : 90,
+                hint: widget.vendorPreview
+                    ? null
+                    : '컨택센터를 위탁할 때 야간 운영 품질은 어떤 지표로 보세요?',
               ),
               const SizedBox(height: 8),
-              _input(_situation, '현장 상황', maxLength: 1800, lines: 3),
-              const SizedBox(height: 8),
-              _input(_question, '궁금한 점', maxLength: 1800, lines: 3),
+              if (!widget.vendorPreview) ...[
+                _input(_situation, '현장 상황', maxLength: 1800, lines: 3),
+                const SizedBox(height: 8),
+              ],
+              _input(
+                _question,
+                widget.vendorPreview ? '게시글 본문' : '궁금한 점',
+                maxLength: widget.vendorPreview ? 4000 : 1800,
+                lines: 3,
+              ),
               if (_error != null)
                 Text(
                   _error!,
@@ -881,10 +987,11 @@ Widget _fieldPicker({
 
 Widget _topicPicker({
   Key? key,
-  required BuyerQaTopic? value,
-  required ValueChanged<BuyerQaTopic?>? onChanged,
+  required QaTopic? value,
+  required List<QaTopic> topics,
+  required ValueChanged<QaTopic?>? onChanged,
   bool includeAll = false,
-}) => DropdownButtonFormField<BuyerQaTopic>(
+}) => DropdownButtonFormField<QaTopic>(
   key: key,
   initialValue: value,
   isExpanded: true,
@@ -892,7 +999,7 @@ Widget _topicPicker({
   decoration: const InputDecoration(labelText: '주제'),
   items: [
     if (includeAll) const DropdownMenuItem(child: Text('전체 주제')),
-    for (final topic in BuyerQaTopic.values)
+    for (final topic in topics)
       DropdownMenuItem(value: topic, child: Text(topic.label)),
   ],
   onChanged: onChanged,
@@ -902,16 +1009,25 @@ Widget _topicPicker({
 );
 
 class _Tags extends StatelessWidget {
-  const _Tags({required this.field, required this.topic});
-  final RevenueField field;
-  final BuyerQaTopic topic;
+  const _Tags({
+    required this.field,
+    required this.topic,
+    this.isExample = false,
+  });
+  final RevenueField? field;
+  final QaTopic topic;
+  final bool isExample;
 
   @override
   Widget build(BuildContext context) => Wrap(
     spacing: 6,
     runSpacing: 5,
     children: [
-      for (final label in [field.label, topic.label])
+      for (final label in [
+        if (field != null) field!.label,
+        topic.label,
+        if (isExample) "예시",
+      ])
         DecoratedBox(
           decoration: BoxDecoration(
             color: _sage,
@@ -956,15 +1072,20 @@ class _Section extends StatelessWidget {
 }
 
 class _WritingGuide extends StatelessWidget {
-  const _WritingGuide({required this.onReview});
+  const _WritingGuide({required this.onReview, this.showReview = true});
   final VoidCallback? onReview;
+  final bool showReview;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       const Text(_privacy),
-      TextButton(onPressed: onReview, child: const Text('업체 평가를 남기려면 계약후기 보기')),
+      if (showReview)
+        TextButton(
+          onPressed: onReview,
+          child: const Text('업체 평가를 남기려면 계약후기 보기'),
+        ),
     ],
   );
 }

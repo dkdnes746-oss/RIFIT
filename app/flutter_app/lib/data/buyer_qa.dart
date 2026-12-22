@@ -13,14 +13,23 @@ const buyerQaFields = [
   RevenueField.healthcare,
 ];
 
-enum BuyerQaTopic {
+abstract interface class QaTopic {
+  String get key;
+  String get label;
+}
+
+enum BuyerQaTopic implements QaTopic {
   selection('도입·업체 선정'),
   operations('운영·품질'),
   labor('인력·노무'),
   transition('계약 종료·인수인계');
 
   const BuyerQaTopic(this.label);
+  @override
   final String label;
+
+  @override
+  String get key => name;
 }
 
 enum BuyerQaStatus {
@@ -37,18 +46,31 @@ class BuyerQaFilter {
     this.title = '',
     this.topic,
     this.status = BuyerQaStatus.all,
+    this.path = buyerQaPath,
+    this.publicPreview = false,
   });
 
-  factory BuyerQaFilter.fromUri(Uri uri) => BuyerQaFilter(
+  factory BuyerQaFilter.fromUri(
+    Uri uri, {
+    String path = buyerQaPath,
+    List<QaTopic> topics = BuyerQaTopic.values,
+    bool publicPreview = false,
+  }) => BuyerQaFilter(
+    path: path,
+    publicPreview: publicPreview,
     title: uri.queryParameters['q'] ?? '',
-    topic: BuyerQaTopic.values.asNameMap()[uri.queryParameters['topic']],
+    topic: topics
+        .where((topic) => topic.key == uri.queryParameters['topic'])
+        .firstOrNull,
     status:
         BuyerQaStatus.values.asNameMap()[uri.queryParameters['status']] ??
         BuyerQaStatus.all,
   );
 
   final String title;
-  final BuyerQaTopic? topic;
+  final QaTopic? topic;
+  final String path;
+  final bool publicPreview;
   final BuyerQaStatus status;
 
   bool get active =>
@@ -56,13 +78,14 @@ class BuyerQaFilter {
 
   Uri location({String? questionId}) {
     final parameters = {
+      if (publicPreview) 'view': 'public',
       if (title.trim().isNotEmpty) 'q': title.trim(),
-      'topic': ?topic?.name,
+      'topic': ?topic?.key,
       if (status != BuyerQaStatus.all) 'status': status.name,
       'question': ?questionId,
     };
     return Uri(
-      path: buyerQaPath,
+      path: path,
       queryParameters: parameters.isEmpty ? null : parameters,
     );
   }
@@ -77,37 +100,40 @@ String newBuyerQaId() {
 }
 
 class BuyerQaQuestion {
-  BuyerQaQuestion.fromJson(Json json)
+  BuyerQaQuestion.fromJson(Json json, {required List<QaTopic> topics})
     : id = json['id'] as String,
       title = json['title'] as String,
-      field = RevenueField.values.byName(json['field'] as String),
-      topic = BuyerQaTopic.values.byName(json['topic'] as String),
+      field = RevenueField.values.asNameMap()[json['field']],
+      topic = topics.firstWhere((topic) => topic.key == json['topic']),
       situation = json['situation'] as String? ?? '',
       question = json['question'] as String? ?? '',
-      nickname = json['nickname'] as String,
-      createdAt = (json['createdAt'] as num).toInt(),
+      nickname = json['nickname'] as String? ?? '',
+      createdAt = (json['createdAt'] as num?)?.toInt(),
       replyCount = (json['replyCount'] as num).toInt(),
       version = (json['version'] as num).toInt(),
-      canEdit = json['canEdit'] == true;
+      canEdit = json['canEdit'] == true,
+      isExample = json['isExample'] == true;
 
   final String id, title, situation, question, nickname;
-  final RevenueField field;
-  final BuyerQaTopic topic;
-  final int createdAt, replyCount, version;
-  final bool canEdit;
+  final RevenueField? field;
+  final QaTopic topic;
+  final int? createdAt;
+  final int replyCount, version;
+  final bool canEdit, isExample;
 }
 
 class BuyerQaReply {
   BuyerQaReply.fromJson(Json json)
     : id = json['id'] as String,
       text = json['text'] as String,
-      nickname = json['nickname'] as String,
-      createdAt = (json['createdAt'] as num).toInt(),
+      nickname = json['nickname'] as String? ?? '',
+      createdAt = (json['createdAt'] as num?)?.toInt(),
       version = (json['version'] as num).toInt(),
       canEdit = json['canEdit'] == true;
 
   final String id, text, nickname;
-  final int createdAt, version;
+  final int? createdAt;
+  final int version;
   final bool canEdit;
 }
 
@@ -121,21 +147,22 @@ typedef BuyerQaThread = ({
 Json? _cursor(Object? value) => value is Map ? Json.from(value) : null;
 
 class BuyerQaStore {
-  const BuyerQaStore(this.call);
+  const BuyerQaStore(this.call, {this.topics = BuyerQaTopic.values});
   final Future<Json> Function(Json body) call;
+  final List<QaTopic> topics;
 
   Future<BuyerQaPage> list(BuyerQaFilter filter, {Json? cursor}) async {
     final result = await call({
       'action': 'list',
       'title': filter.title,
-      'topic': ?filter.topic?.name,
+      'topic': ?filter.topic?.key,
       'status': filter.status.name,
       'cursor': ?cursor,
     });
     return (
       rows: [
         for (final row in result['rows'] as List)
-          BuyerQaQuestion.fromJson(Json.from(row as Map)),
+          BuyerQaQuestion.fromJson(Json.from(row as Map), topics: topics),
       ],
       next: _cursor(result['next']),
     );
@@ -148,7 +175,10 @@ class BuyerQaStore {
       'cursor': ?cursor,
     });
     return (
-      question: BuyerQaQuestion.fromJson(Json.from(result['question'] as Map)),
+      question: BuyerQaQuestion.fromJson(
+        Json.from(result['question'] as Map),
+        topics: topics,
+      ),
       replies: [
         for (final row in result['replies'] as List)
           BuyerQaReply.fromJson(Json.from(row as Map)),

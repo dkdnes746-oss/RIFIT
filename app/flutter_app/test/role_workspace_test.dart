@@ -1001,6 +1001,43 @@ void main() {
     },
   );
 
+  testWidgets('supplier Community Q&A opens from a saved buyer preview', (
+    tester,
+  ) async {
+    _resize(tester, const Size(1440, 950));
+    final live = _AccountFixture(CompanyRole.buyer);
+    await live.signOut();
+    await tester.pumpWidget(
+      RoleWorkspaceApp(
+        repository: () async => live,
+        hostedWorkflow: true,
+        entryConfig: () async =>
+            const EntryConfig(publicRolePreview: true, publicSourceData: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final buyer = find.text('사용기업 로그인');
+    final router = GoRouter.of(tester.element(buyer));
+    await tester.tap(buyer);
+    await tester.pumpAndSettle();
+    router.go('${WorkMenu.vendorCommunity.path}?view=public');
+    await tester.pumpAndSettle();
+    expect(find.text('공급기업끼리 입찰과 운영 경험을 나누세요.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('role-menu-profile')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('role-menu-buyerCommunity')),
+      findsNothing,
+    );
+    await tester.tap(find.widgetWithText(ChoiceChip, '입찰·RFP'));
+    await tester.pumpAndSettle();
+    final location = router.routeInformationProvider.value.uri;
+    expect(location.path, WorkMenu.vendorCommunity.path);
+    expect(location.queryParameters, {'view': 'public', 'topic': 'bids'});
+    expect(find.text('신규 BPO 기업은 입찰 참여 실적이 부족할 때 어떻게 준비하시나요?'), findsOneWidget);
+    expect(await live.sessions.first, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('an account role takes precedence over a requested direct URL', (
     tester,
   ) async {

@@ -16,6 +16,7 @@ import 'data/firebase_repository.dart';
 import 'data/models.dart';
 import 'data/platform_admin.dart';
 import 'data/trade_relations.dart';
+import 'data/vendor_qa_preview.dart';
 import 'data/public_workspace_repository.dart';
 import 'data/repository.dart';
 import 'data/workspace_preview_storage.dart';
@@ -43,7 +44,6 @@ import 'ui/vendor_workspace_view.dart';
 import 'ui/workspace_controller.dart';
 import 'ui/workspace_access_view.dart';
 import 'ui/workspace_design.dart';
-import 'ui/workspace_preview_activity.dart';
 import 'ui/workspace_reading.dart' show BuyerWorkspaceNews;
 
 void main() {
@@ -98,7 +98,7 @@ enum WorkMenu {
     vendorCompanyDeckLabel,
     Icons.slideshow_outlined,
   ),
-  vendorCommunity(CompanyRole.vendor, '커뮤니티', Icons.forum_outlined);
+  vendorCommunity(CompanyRole.vendor, 'Community Q&A', Icons.forum_outlined);
 
   const WorkMenu(this.role, this.label, this.icon);
   final CompanyRole role;
@@ -600,21 +600,23 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
         !state.uri.queryParameters.containsKey('invite');
     final explicitPublicBids =
         canShowPublicBids && state.uri.queryParameters['view'] == 'public';
-    final requestsPublicDeck =
-        routePath == WorkMenu.companyDeck.path &&
+    final requestsPublicSupplierPreview =
+        (routePath == WorkMenu.companyDeck.path ||
+            routePath == WorkMenu.vendorCommunity.path) &&
         state.uri.queryParameters['view'] == 'public' &&
         state.uri.queryParameters['method'] != 'google' &&
         !state.uri.queryParameters.containsKey('invite') &&
         !state.uri.queryParameters.containsKey('document') &&
         inspection == null;
-    if (requestsPublicDeck && !_entryConfigReady) return checkingAccess;
-    final publicDeckPreview =
-        requestsPublicDeck &&
+    if (requestsPublicSupplierPreview && !_entryConfigReady)
+      return checkingAccess;
+    final publicSupplierPreview =
+        requestsPublicSupplierPreview &&
         _entryConfig.publicRolePreview &&
         _entryConfig.publicSourceData;
     final model = inspection != null
         ? _inspection
-        : explicitPublicBids || publicDeckPreview
+        : explicitPublicBids || publicSupplierPreview
         ? (_sample?.isPublicPreview == true &&
                   _sample?.organization?.role != CompanyRole.buyer
               ? _sample
@@ -739,7 +741,9 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
               buckets[org.id] = PageStorageBucket();
             }
             context.go(
-              path == WorkMenu.companyDeck.path && model.isPublicPreview
+              model.isPublicPreview &&
+                      (path == WorkMenu.companyDeck.path ||
+                          path == WorkMenu.vendorCommunity.path)
                   ? Uri(
                       path: path,
                       queryParameters: {'view': 'public'},
@@ -875,14 +879,13 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     },
     WorkMenu.news => const BuyerWorkspaceNews(),
     WorkMenu.vendorCommunity =>
-      switch (model.previewRepository?.previewStorage) {
-        final WorkspacePreviewStorage storage => WorkspaceCommunity(
-          key: ValueKey(menu),
-          role: menu.role,
-          storage: storage,
-        ),
-        null => const Center(child: Text('업무 커뮤니티는 체험용 미리보기에서 제공됩니다.')),
-      },
+      model.previewRepository?.previewStorage != null
+          ? BuyerQaView.vendorPreview(
+              key: ValueKey((model, model.organization?.id)),
+              store: vendorQaPreviewStore,
+              location: state.uri,
+            )
+          : const Center(child: Text('업무 커뮤니티는 체험용 미리보기에서 제공됩니다.')),
     WorkMenu.inbox || WorkMenu.history => switch (state.pathParameters['id']) {
       'new' => VendorNewPreparation(model: model, back: vendorProgressPath),
       final String id
@@ -1481,6 +1484,7 @@ class _WorkShellState extends State<_WorkShell> {
               menu.role == organization.role &&
               menu != WorkMenu.history &&
               menu != WorkMenu.alerts &&
+              menu != WorkMenu.profile &&
               (menu != WorkMenu.vendorCommunity ||
                   model.previewRepository != null),
         )) ...[

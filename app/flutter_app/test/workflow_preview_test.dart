@@ -5,16 +5,18 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rifit/company_summary/buyer_comparison.dart';
 import 'package:rifit/company_summary/pdf_report.dart';
+import 'package:rifit/data/buyer_qa.dart';
 import 'package:rifit/data/demo_repository.dart';
 import 'package:rifit/data/entry_config.dart';
 import 'package:rifit/data/models.dart';
 import 'package:rifit/data/public_workspace_repository.dart';
 import 'package:rifit/data/vendor_bids.dart';
+import 'package:rifit/data/vendor_qa_preview.dart';
 import 'package:rifit/data/vendor_workspace.dart';
 import 'package:rifit/data/workspace_preview_storage.dart';
 import 'package:rifit/role_workspace.dart';
 import 'package:rifit/ui/pdf_download_button.dart';
-import 'package:rifit/ui/workspace_preview_activity.dart';
+import 'package:rifit/ui/buyer_qa_view.dart';
 
 const _notice = VendorBidNotice(
   id: 'preview-persistence-fixture',
@@ -211,61 +213,122 @@ void main() {
   );
 
   testWidgets(
-    'community posts and comments are stored separately for each role',
+    'vendor Q&A keeps legacy posts, isolates their role and offers five read-only examples',
     (tester) async {
-      Future<void> show(CompanyRole role) async {
-        final router = GoRouter(
-          routes: [
-            GoRoute(
-              path: '/',
-              builder: (context, state) => Scaffold(
-                body: WorkspaceCommunity(
-                  key: ValueKey(role),
-                  role: role,
-                  storage: WorkspacePreviewStorage(role),
-                ),
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1440, 960);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final buyer = WorkspacePreviewStorage(CompanyRole.buyer);
+      final vendor = WorkspacePreviewStorage(CompanyRole.vendor);
+      final oldBuyer = await buyer.read('community');
+      final oldVendor = await vendor.read('community');
+      addTearDown(() async {
+        await buyer.write('community', oldBuyer);
+        await vendor.write('community', oldVendor);
+      });
+      final buyerFixture = {
+        'posts': [
+          {
+            'id': 'buyer-post',
+            'title': '사용기업 검수 글',
+            'body': '사용기업 본문',
+            'comments': ['사용기업 검수 댓글'],
+          },
+        ],
+      };
+      await buyer.write('community', buyerFixture);
+      await vendor.write('community', {
+        'posts': [
+          {
+            'id': 'vendor-legacy',
+            'title': '기존 공급기업 검수 글',
+            'body': '기존 공급기업 본문',
+            'comments': ['기존 공급기업 댓글'],
+          },
+        ],
+      });
+      final path = WorkMenu.vendorCommunity.path;
+      final router = GoRouter(
+        initialLocation: path,
+        routes: [
+          GoRoute(
+            path: path,
+            builder: (context, state) => Scaffold(
+              body: BuyerQaView.vendorPreview(
+                store: vendorQaPreviewStore,
+                location: state.uri,
               ),
             ),
-          ],
-        );
-        addTearDown(router.dispose);
-        await tester.pumpWidget(
-          MaterialApp.router(key: ValueKey(role), routerConfig: router),
-        );
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      Future<void> tap(Finder control) async {
+        await tester.ensureVisible(control);
+        await tester.tap(control);
         await tester.pumpAndSettle();
       }
 
-      Future<void> post(String title, String reply) async {
-        await tester.tap(find.text('글쓰기'));
-        await tester.pumpAndSettle();
-        await tester.enterText(find.byType(TextFormField).first, title);
-        await tester.enterText(
-          find.byType(TextFormField).last,
-          '별도 미리보기 검수 본문',
-        );
-        await tester.tap(find.text('게시글 등록'));
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.byKey(const ValueKey('community-comment')),
-          reply,
-        );
-        await tester.ensureVisible(find.text('댓글 등록'));
-        await tester.tap(find.text('댓글 등록'));
-        await tester.pumpAndSettle();
-        expect(find.text(reply), findsOneWidget);
-      }
-
-      await show(CompanyRole.buyer);
-      await post('사용기업 검수 글', '사용기업 검수 댓글');
-      await show(CompanyRole.vendor);
-      expect(find.text('사용기업 검수 글'), findsNothing);
-      await post('공급기업 검수 글', '공급기업 검수 댓글');
-      await show(CompanyRole.buyer);
-      expect(find.text('공급기업 검수 글'), findsNothing);
-      await tester.tap(find.text('사용기업 검수 글'));
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
       await tester.pumpAndSettle();
-      expect(find.text('사용기업 검수 댓글'), findsOneWidget);
-      expect(find.text('공급기업 검수 댓글'), findsNothing);
+      final initial = await vendorQaPreviewStore.list(const BuyerQaFilter());
+      expect(initial.rows.where((row) => row.isExample), hasLength(5));
+      expect(initial.rows.map((row) => row.id), isNot(contains('buyer-post')));
+      expect(initial.rows.first.title, '기존 공급기업 검수 글');
+      expect(initial.rows.first.topic, VendorQaTopic.general);
+
+      await tap(find.widgetWithText(ChoiceChip, '입찰·RFP'));
+      final sampleTitle = find.text('신규 BPO 기업은 입찰 참여 실적이 부족할 때 어떻게 준비하시나요?');
+      expect(sampleTitle, findsOneWidget);
+      expect(find.text('기존 공급기업 검수 글'), findsNothing);
+      await tap(sampleTitle);
+      expect(find.text('예시'), findsOneWidget);
+      expect(find.text('아직 등록된 답변이 없습니다.'), findsOneWidget);
+      expect(find.text('답변 등록'), findsNothing);
+      await tap(find.text('질문 목록'));
+      expect(
+        router.routeInformationProvider.value.uri.queryParameters['topic'],
+        VendorQaTopic.bids.key,
+      );
+      await tap(find.widgetWithText(ChoiceChip, '전체 주제'));
+
+      await tester.enterText(find.byType(TextField), '기존 공급기업');
+      await tap(find.byTooltip('검색'));
+      expect(sampleTitle, findsNothing);
+      await tap(find.text('기존 공급기업 검수 글'));
+      expect(find.text('기존 공급기업 댓글'), findsOneWidget);
+      await tap(find.text('질문 목록'));
+      expect(
+        router.routeInformationProvider.value.uri.queryParameters['q'],
+        '기존 공급기업',
+      );
+
+      await tap(find.text('질문하기'));
+      await tap(find.byType(DropdownButtonFormField<QaTopic>));
+      await tap(find.text('자유 Q&A').last);
+      final form = find.byType(AlertDialog);
+      final inputs = find.descendant(
+        of: form,
+        matching: find.byType(TextFormField),
+      );
+      await tester.enterText(inputs.at(0), '새 공급기업 검수 글');
+      await tester.enterText(inputs.at(1), '새 공급기업 본문');
+      await tap(find.widgetWithText(FilledButton, '등록'));
+      expect(find.text('새 공급기업 검수 글'), findsOneWidget);
+      final answer = find.byType(TextField);
+      await tester.ensureVisible(answer);
+      await tester.enterText(answer, '새 공급기업 검수 댓글');
+      await tap(find.text('답변 등록'));
+      expect(find.text('새 공급기업 검수 댓글'), findsOneWidget);
+      final savedPath = router.routeInformationProvider.value.uri.toString();
+      router.go(path);
+      await tester.pumpAndSettle();
+      router.go(savedPath);
+      await tester.pumpAndSettle();
+      expect(find.text('새 공급기업 검수 댓글'), findsOneWidget);
+      expect(await buyer.read('community'), buyerFixture);
+      expect(tester.takeException(), isNull);
     },
   );
 
