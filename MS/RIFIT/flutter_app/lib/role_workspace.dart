@@ -160,6 +160,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
   final _buyerSidebarPreference = Expando<Map<String, bool>>();
   bool _unavailable = false;
   EntryConfig _entryConfig = const EntryConfig();
+  bool _entryConfigReady = false;
   bool get _workflowEnabled => widget.workflowPreview || widget.hostedWorkflow;
   late final GoRouter _router = GoRouter(
     initialLocation: '/login',
@@ -238,7 +239,9 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
   void initState() {
     super.initState();
     widget.entryConfig().then((config) {
-      if (mounted && (config.showSampleEntries || config.publicRolePreview)) {
+      if (!mounted) return;
+      _entryConfigReady = true;
+      if (config.showSampleEntries || config.publicRolePreview) {
         _entryConfig = config;
         if (_workflowEnabled) {
           final uri = _router.routeInformationProvider.value.uri;
@@ -266,8 +269,8 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
             }
           }
         }
-        _modelsChanged.value++;
       }
+      _modelsChanged.value++;
     });
     if (!_rfpReviewBuild && !widget.workflowPreview) _connect();
   }
@@ -592,15 +595,18 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
         !state.uri.queryParameters.containsKey('invite');
     final explicitPublicBids =
         canShowPublicBids && state.uri.queryParameters['view'] == 'public';
-    final publicDeckPreview =
+    final requestsPublicDeck =
         routePath == WorkMenu.companyDeck.path &&
-        _entryConfig.publicRolePreview &&
-        _entryConfig.publicSourceData &&
         state.uri.queryParameters['view'] == 'public' &&
         state.uri.queryParameters['method'] != 'google' &&
         !state.uri.queryParameters.containsKey('invite') &&
         !state.uri.queryParameters.containsKey('document') &&
-        _live?.signedIn != true;
+        inspection == null;
+    if (requestsPublicDeck && !_entryConfigReady) return checkingAccess;
+    final publicDeckPreview =
+        requestsPublicDeck &&
+        _entryConfig.publicRolePreview &&
+        _entryConfig.publicSourceData;
     final model = inspection != null
         ? _inspection
         : explicitPublicBids || publicDeckPreview
@@ -727,7 +733,14 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
             if (state.uri.path != Uri.parse(path).path) {
               buckets[org.id] = PageStorageBucket();
             }
-            context.go(path);
+            context.go(
+              path == WorkMenu.companyDeck.path && model.isPublicPreview
+                  ? Uri(
+                      path: path,
+                      queryParameters: {'view': 'public'},
+                    ).toString()
+                  : path,
+            );
           },
           model: model,
           organization: org,
