@@ -5,7 +5,8 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import 'app.dart' show PageHeading, PageSurface;
+import 'app.dart' show PageSurface;
+import 'buyer_workspace_style.dart' show BuyerFocusSurface, buyerSidebarColor;
 import 'workspace_design.dart';
 
 typedef _ReadingItem = ({String slug, String title, String detail});
@@ -92,37 +93,207 @@ class _BuyerWorkspaceNewsState extends State<BuyerWorkspaceNews> {
   }
 
   @override
-  Widget build(BuildContext context) => PageSurface(
-    children: [
-      const PageHeading('News', '인사·노무 소식과 BPO 업계 동향을 살펴보세요.'),
-      const Divider(height: 1),
-      for (final row in _rows) ...[
-        _BuyerNewsRow(row: row),
-        const Divider(height: 1),
-      ],
-      if (_loading)
-        const LinearProgressIndicator(semanticsLabel: '뉴스 불러오는 중')
-      else if (_failed)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('소식을 불러오지 못했습니다.'),
-          subtitle: Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(onPressed: _load, child: const Text('다시 불러오기')),
+  Widget build(BuildContext context) {
+    // The existing public endpoint returns released articles only.
+    final featured = _rows
+        .where(
+          (row) =>
+              (row['kind'] == 'article' || row['kind'] == 'policy') &&
+              _newsUrl(row) != null &&
+              _newsText(row, 'title').isNotEmpty &&
+              _newsText(row, 'sourceName').isNotEmpty &&
+              _newsText(row, 'postedOn').isNotEmpty,
+        )
+        .firstOrNull;
+    final articles = _rows.where(
+      (row) => featured == null || !_sameNews(row, featured),
+    );
+    return PageSurface(
+      children: [
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 14,
+            runSpacing: 6,
+            children: [
+              const _BuyerNewsHeading('News', size: 28),
+              TextButton.icon(
+                onPressed: () => launchUrl(
+                  Uri.base.resolve('../?view=news#news?tab=law'),
+                  webOnlyWindowName: '_blank',
+                ),
+                icon: const Icon(Icons.open_in_new, size: 15),
+                label: const Text('관계법령'),
+              ),
+            ],
           ),
-        )
-      else if (_rows.isEmpty)
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 24),
-          child: Text('공개된 소식이 없습니다.'),
-        )
-      else if (_cursor != null)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(onPressed: _load, child: const Text('소식 더 보기')),
         ),
-    ],
+        const SizedBox(height: 4),
+        const Text(
+          '인사·노무 소식과 BPO 업계 동향을 살펴보세요.',
+          style: TextStyle(color: _newsMuted, fontSize: 14, height: 1.5),
+        ),
+        const SizedBox(height: 20),
+        if (featured != null) ...[
+          _FeaturedBuyerNews(row: featured),
+          if (articles.isNotEmpty) ...[
+            const SizedBox(height: 22),
+            const _BuyerNewsHeading('소식 목록', size: 17),
+            const SizedBox(height: 9),
+          ],
+        ],
+        if (articles.isNotEmpty) const Divider(height: 1),
+        for (final row in articles) ...[
+          _BuyerNewsRow(row: row),
+          const Divider(height: 1),
+        ],
+        if (_loading)
+          const LinearProgressIndicator(semanticsLabel: '뉴스 불러오는 중')
+        else if (_failed)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('소식을 불러오지 못했습니다.'),
+            subtitle: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(onPressed: _load, child: const Text('다시 불러오기')),
+            ),
+          )
+        else if (_rows.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Text('공개된 소식이 없습니다.'),
+          )
+        else if (_cursor != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(onPressed: _load, child: const Text('소식 더 보기')),
+          ),
+      ],
+    );
+  }
+}
+
+const _newsMuted = Color(0xFF56635F);
+const _newsGreen = Color(0xFF153E34);
+
+String _newsText(Map row, String key) =>
+    row[key] is String ? (row[key] as String).trim() : '';
+
+Uri? _newsUrl(Map row) {
+  final link = Uri.tryParse(_newsText(row, 'url'));
+  return link != null &&
+          (link.scheme == 'https' || link.scheme == 'http') &&
+          link.host.isNotEmpty
+      ? link
+      : null;
+}
+
+bool _sameNews(Map row, Map highlight) {
+  final id = _newsText(highlight, 'id');
+  return identical(row, highlight) ||
+      (id.isNotEmpty && _newsText(row, 'id') == id) ||
+      _newsUrl(row) == _newsUrl(highlight);
+}
+
+String _newsByline(Map row) => [
+  _newsText(row, 'sourceName'),
+  _newsText(row, 'postedOn').replaceAll('-', '.'),
+].where((part) => part.isNotEmpty).join(' · ');
+
+String _newsKind(Map row) => switch (row['kind']) {
+  'article' => '언론 기사',
+  'policy' => '고용노동 정책',
+  'proposal' => '입법예고',
+  _ => 'News',
+};
+
+class _BuyerNewsHeading extends StatelessWidget {
+  const _BuyerNewsHeading(this.text, {required this.size});
+  final String text;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      text,
+      style: TextStyle(
+        color: buyerSidebarColor,
+        fontSize: size,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
   );
+}
+
+class _FeaturedBuyerNews extends StatelessWidget {
+  const _FeaturedBuyerNews({required this.row});
+  final Map row;
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = _newsText(row, 'summary');
+    final original = _newsUrl(row)!;
+    return BuyerFocusSurface(
+      color: _newsGreen,
+      borderColor: const Color(0xFF24563F),
+      padding: const EdgeInsets.fromLTRB(20, 17, 20, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _newsKind(row),
+            style: const TextStyle(
+              color: Color(0xFFBCE0CE),
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Semantics(
+            header: true,
+            child: Text(
+              _newsText(row, 'title'),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                height: 1.35,
+              ),
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            _newsByline(row),
+            style: const TextStyle(color: Color(0xFFD6E9E0), fontSize: 13),
+          ),
+          if (summary.isNotEmpty) ...[
+            const SizedBox(height: 9),
+            Text(
+              summary,
+              style: const TextStyle(
+                color: Color(0xFFEAF4EE),
+                fontSize: 14,
+                height: 1.5,
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => launchUrl(original, webOnlyWindowName: '_blank'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.white,
+              side: const BorderSide(color: Color(0xFF82AE98)),
+            ),
+            icon: const Icon(Icons.open_in_new, size: 15),
+            label: const Text('원문 보기'),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _BuyerNewsRow extends StatelessWidget {
@@ -141,54 +312,49 @@ class _BuyerNewsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = row['title'] as String;
-    final url = row['url'];
-    final link = url is String ? Uri.tryParse(url) : null;
-    final canOpen =
-        link != null &&
-        ['http', 'https'].contains(link.scheme) &&
-        link.host.isNotEmpty;
-    final kind = switch (row['kind']) {
-      'article' => '언론 기사',
-      'policy' => '고용노동 정책',
-      'proposal' => '입법예고',
-      _ => 'News',
-    };
+    final link = _newsUrl(row);
     final topics = [
       for (final topic in (row['topics'] as List? ?? const [])) ?_topics[topic],
     ];
-    final text = Theme.of(context).textTheme;
     return InkWell(
-      onTap: canOpen
+      onTap: link != null
           ? () => launchUrl(link, webOnlyWindowName: '_blank')
           : null,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 2),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 3),
         child: Row(
           children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      WorkspaceStatus(kind),
-                      for (final topic in topics) WorkspaceStatus(topic),
-                    ],
+                  Text(
+                    [_newsKind(row), ...topics].join(' · '),
+                    style: const TextStyle(
+                      color: _newsGreen,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  const SizedBox(height: 7),
-                  Text(title, style: text.titleMedium),
                   const SizedBox(height: 4),
                   Text(
-                    "${row['sourceName']} · ${row['postedOn']}",
-                    style: text.bodySmall,
+                    _newsText(row, 'title'),
+                    style: const TextStyle(
+                      color: buyerSidebarColor,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    _newsByline(row),
+                    style: const TextStyle(color: _newsMuted, fontSize: 13),
                   ),
                 ],
               ),
             ),
-            if (canOpen) ...[
+            if (link != null) ...[
               const SizedBox(width: 10),
               const Icon(Icons.north_east, size: 16, semanticLabel: '원문 보기'),
             ],

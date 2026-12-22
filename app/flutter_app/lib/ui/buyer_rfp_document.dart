@@ -14,10 +14,12 @@ class BuyerRfpDocument extends StatefulWidget {
     required this.file,
     required this.read,
     this.embedded = false,
+    this.registrationPaper,
   });
   final RfpFile file;
   final Future<Uint8List> Function() read;
   final bool embedded;
+  final BoxDecoration? registrationPaper;
 
   @override
   State<BuyerRfpDocument> createState() => _BuyerRfpDocumentState();
@@ -75,37 +77,63 @@ class _BuyerRfpDocumentState extends State<BuyerRfpDocument> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final format = widget.file.format;
+    final registration = widget.registrationPaper != null;
+    final filename = Text(
+      widget.file.name,
+      softWrap: true,
+      style: TextStyle(
+        color: theme.colorScheme.onSurfaceVariant,
+        fontSize: registration ? 13 : null,
+        fontWeight: registration ? FontWeight.w600 : null,
+      ),
+    );
+    final download = TextButton.icon(
+      onPressed: _downloading ? null : _download,
+      icon: const Icon(Icons.download_outlined, size: 18),
+      label: Text(_downloading ? '원본 가져오는 중' : '원본 다운로드'),
+    );
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            '문서 미리보기',
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: const Color(0xFF17365D),
-              fontWeight: FontWeight.w700,
+        if (!registration) ...[
+          Semantics(
+            header: true,
+            child: Text(
+              '문서 미리보기',
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: const Color(0xFF17365D),
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          widget.file.name,
-          softWrap: true,
-          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: _downloading ? null : _download,
-            icon: const Icon(Icons.download_outlined, size: 18),
-            label: Text(_downloading ? '원본 가져오는 중' : '원본 다운로드'),
+          const SizedBox(height: 5),
+        ],
+        if (registration)
+          LayoutBuilder(
+            builder: (context, size) => size.maxWidth >= 420
+                ? Row(
+                    children: [
+                      Expanded(child: filename),
+                      const SizedBox(width: 8),
+                      download,
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [filename, download],
+                  ),
+          )
+        else ...[
+          filename,
+          Align(alignment: Alignment.centerLeft, child: download),
+        ],
+        if (format != RfpFormat.pdf)
+          Text(
+            format == RfpFormat.docx
+                ? 'Word 미리보기는 원본과 줄바꿈·페이지 배치가 다를 수 있습니다.'
+                : '시트의 값을 표시합니다. 셀 서식과 병합은 원본에서 확인하세요.',
+            style: registration ? theme.textTheme.bodySmall : null,
           ),
-        ),
-        if (format == RfpFormat.docx)
-          const Text('Word 미리보기는 원본과 줄바꿈·페이지 배치가 다를 수 있습니다.'),
-        if (format == RfpFormat.xlsx)
-          const Text('시트의 값을 표시합니다. 셀 서식과 병합은 원본에서 확인하세요.'),
         const SizedBox(height: 10),
         FutureBuilder<Map<String, dynamic>>(
           future: _content,
@@ -155,7 +183,12 @@ class _BuyerRfpDocumentState extends State<BuyerRfpDocument> {
       ],
     );
     return widget.embedded
-        ? Padding(padding: const EdgeInsets.all(20), child: content)
+        ? Padding(
+            padding: registration
+                ? const EdgeInsets.fromLTRB(16, 8, 16, 16)
+                : const EdgeInsets.all(20),
+            child: content,
+          )
         : Panel(child: content);
   }
 
@@ -272,12 +305,14 @@ class _BuyerRfpDocumentState extends State<BuyerRfpDocument> {
       maxHeight: (MediaQuery.sizeOf(context).height * .58).clamp(180.0, 455.0),
     ),
     width: double.infinity,
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: const Color(0xFFF7F9FD),
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: const Color(0xFFDCE6F3)),
-    ),
+    padding: EdgeInsets.all(widget.registrationPaper == null ? 12 : 16),
+    decoration:
+        widget.registrationPaper ??
+        BoxDecoration(
+          color: const Color(0xFFF7F9FD),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFFDCE6F3)),
+        ),
     child: WorkspaceScrollRegion(
       controller: _documentScroll,
       child: Scrollbar(

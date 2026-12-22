@@ -8,8 +8,10 @@ import 'package:rifit/data/buyer_showroom.dart';
 import 'package:rifit/data/demo_repository.dart';
 import 'package:rifit/data/entry_config.dart';
 import 'package:rifit/data/models.dart';
+import 'package:rifit/data/public_workspace_repository.dart';
 import 'package:rifit/data/workspace_account.dart';
 import 'package:rifit/role_workspace.dart';
+import 'package:rifit/ui/buyer_showroom_view.dart';
 import 'package:rifit/ui/vendor_bids_view.dart';
 
 void main() {
@@ -63,6 +65,12 @@ void main() {
       );
       expect(find.text('온보딩으로'), findsNothing);
       expect(find.text('공개 자료 닫기'), findsNothing);
+      if (role == CompanyRole.vendor) {
+        expect(
+          find.byKey(const ValueKey('role-menu-buyerCommunity')),
+          findsNothing,
+        );
+      }
 
       router.go('/admin');
       await tester.pumpAndSettle();
@@ -107,6 +115,46 @@ void main() {
       expect(find.text('샘플 체험 종료'), findsNothing);
     });
   }
+
+  testWidgets(
+    'buyer preview Q&A uses verified Google sign-in on the same route',
+    (tester) async {
+      _resize(tester, const Size(1440, 900));
+      final live = _AccountFixture(CompanyRole.buyer);
+      await live.signOut();
+      await tester.pumpWidget(
+        RoleWorkspaceApp(
+          repository: () async => live,
+          entryConfig: () async => const EntryConfig(
+            publicRolePreview: true,
+            publicSourceData: true,
+          ),
+          publishedRepository: ({required role}) => PublicWorkspaceRepository(
+            role: role,
+            load: () async => {'schema': 1},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final buyer = find.text('사용기업 로그인');
+      final router = GoRouter.of(tester.element(buyer));
+      await tester.tap(buyer);
+      await tester.pumpAndSettle();
+      expect(find.text('Q&A Community'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('role-menu-buyerCommunity')));
+      await tester.pumpAndSettle();
+      expect(find.text('이메일과 사용기업 소속이 확인된 회원만 이용할 수 있습니다.'), findsOneWidget);
+      expect(find.text('질문하기'), findsNothing);
+      await tester.tap(find.text('Google로 로그인'));
+      await tester.pumpAndSettle();
+      final destination = router.routeInformationProvider.value.uri;
+      expect(destination.path, WorkMenu.buyerCommunity.path);
+      expect(destination.queryParameters['method'], 'google');
+      expect(find.text('로그인'), findsOneWidget);
+      expect(find.text('질문하기'), findsNothing);
+      expect(await live.sessions.first, isNull);
+    },
+  );
 
   testWidgets(
     'onboarding opens only the requested workspace after role selection',
@@ -239,7 +287,7 @@ void main() {
   });
 
   testWidgets(
-    'buyer showroom combines filters, returns and opens the same company',
+    'buyer showroom opens the card list and returns from promotion details',
     (tester) async {
       _resize(tester, const Size(1440, 1000));
       await _openSample(tester, '사용기업');
@@ -256,46 +304,70 @@ void main() {
       );
       await tester.tap(showroomMenu);
       await tester.pumpAndSettle();
-      final left = tester.getRect(find.byKey(const ValueKey('showroom-card-sample-logistics-a')));
-      final right = tester.getRect(find.byKey(const ValueKey('showroom-card-sample-facilities')));
-      expect(left.top, right.top);
-      expect(left.right, lessThan(right.left));
-      expect(left.width, closeTo(right.width, 0.1));
-      final query = find.byKey(const ValueKey('showroom-search'));
-      final logistics = find.byKey(const ValueKey('showroom-field-logistics'));
-      final manufacturing = find.byKey(
-        const ValueKey('showroom-field-manufacturing'),
-      );
+      for (final (width, columns) in [
+        (1440.0, 4),
+        (1100.0, 3),
+        (700.0, 2),
+        (390.0, 1),
+      ]) {
+        tester.view.physicalSize = Size(width, 1000);
+        await tester.pumpAndSettle();
+        final cards = find.byType(BuyerPromotionCard);
+        expect(cards, findsAtLeastNWidgets(columns + 1));
+        final first = tester.getRect(cards.first);
+        for (var i = 1; i < columns; i++) {
+          final card = tester.getRect(cards.at(i));
+          expect(card.top, first.top);
+          expect(card.width, closeTo(first.width, 0.1));
+          expect(card.left, greaterThan(first.left));
+        }
+        final next = tester.getRect(cards.at(columns));
+        expect(next.top, greaterThan(first.bottom));
+        expect(next.left, closeTo(first.left, 0.1));
+        expect(next.width, closeTo(first.width, 0.1));
+        final thumbnail = tester.getSize(
+          find.descendant(of: cards.first, matching: find.byType(AspectRatio)),
+        );
+        expect(thumbnail.aspectRatio, closeTo(16 / 9, 0.01));
+        expect(tester.takeException(), isNull);
+      }
+      tester.view.physicalSize = const Size(1440, 1000);
+      await tester.pumpAndSettle();
       final listing = find.byKey(
         const ValueKey('open-promotion-sample-logistics-a'),
       );
       expect(listing, findsOneWidget);
       expect(find.textContaining('유료 홍보'), findsNothing);
-      expect(find.textContaining('리핏의 업체 추천이나 검증과 무관합니다'), findsOneWidget);
+      expect(find.text('업무 분야별 공급기업의 서비스와 운영 사례를 살펴보세요.'), findsNothing);
+      expect(find.textContaining('리핏의 업체 추천이나 검증과 무관합니다'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(find.text('홍보 상세 보기'), findsNothing);
+      expect(find.text('기업소개 보기'), findsNothing);
+
+      final preview = find.byKey(
+        const ValueKey('showroom-media-sample-logistics-a'),
+      );
+      await tester.tap(preview);
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
+      await tester.tap(find.descendant(
+        of: find.byType(Dialog),
+        matching: find.byTooltip('닫기'),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+
       final favorite = find.byKey(
         const ValueKey('showroom-favorite-sample-logistics-a'),
       );
       await tester.tap(favorite);
       await tester.pumpAndSettle();
       expect(tester.widget<IconButton>(favorite).isSelected, isTrue);
-      expect(query, findsOneWidget);
       expect(
         find.byKey(const ValueKey('showroom-card-sample-operator-a')),
         findsNothing,
       );
-      await tester.enterText(query, '  피킹  ');
-      await tester.tap(manufacturing);
-      await tester.pumpAndSettle();
-      expect(find.text('조건에 맞는 홍보가 없습니다'), findsOneWidget);
-      await tester.tap(find.text('초기화'));
-      await tester.pumpAndSettle();
-      expect(tester.widget<TextField>(query).controller!.text, isEmpty);
-      await tester.enterText(query, '피킹');
-      await tester.tap(logistics);
-      await tester.pumpAndSettle();
-      expect(find.text('홍보 1건'), findsOneWidget);
-      expect(listing, findsOneWidget);
-
       await tester.tap(listing);
       await tester.pumpAndSettle();
       expect(find.text('공급기업 제공'), findsOneWidget);
@@ -309,8 +381,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('홍보관 목록'));
       await tester.pumpAndSettle();
-      expect(tester.widget<TextField>(query).controller!.text, '피킹');
-      expect(tester.widget<ChoiceChip>(logistics).selected, isTrue);
+      expect(find.byType(BuyerPromotionCard), findsAtLeastNWidgets(4));
       expect(tester.widget<IconButton>(favorite).isSelected, isTrue);
 
       await tester.tap(listing);

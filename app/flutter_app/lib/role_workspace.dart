@@ -19,6 +19,7 @@ import 'data/public_workspace_repository.dart';
 import 'data/repository.dart';
 import 'data/workspace_preview_storage.dart';
 import 'main.dart' show initializeRepository;
+import 'ui/app.dart' show PageHeading, PageSurface;
 import 'ui/buyer_assistant_chat.dart';
 import 'ui/buyer_compare_view.dart';
 import 'ui/buyer_companies_view.dart';
@@ -785,7 +786,6 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     ),
     WorkMenu.showroom => BuyerShowroomView(
       key: ValueKey((model, model.organization?.id, state.uri.path)),
-      location: state.uri,
       favorites: model.buyerFavorites,
       promotionId: state.pathParameters['promotionId'],
       includeReviewVideos: model.isPublicPreview,
@@ -836,7 +836,23 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
           location: state.uri,
           contractReviewsPath: WorkMenu.contracts.path,
         ),
-      _ => const Center(child: Text('이메일과 사용기업 소속이 확인된 회원만 이용할 수 있습니다.')),
+      _ => PageSurface(
+        children: [
+          const PageHeading(
+            BuyerQaView.title,
+            '이메일과 사용기업 소속이 확인된 회원만 이용할 수 있습니다.',
+          ),
+          if (model.isPublicPreview)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton(
+                onPressed: () =>
+                    _router.go('${WorkMenu.buyerCommunity.path}?method=google'),
+                child: const Text('Google로 로그인'),
+              ),
+            ),
+        ],
+      ),
     },
     WorkMenu.news => const BuyerWorkspaceNews(),
     WorkMenu.vendorCommunity =>
@@ -1351,7 +1367,8 @@ class _WorkShellState extends State<_WorkShell> {
                 menuRow(WorkMenu.consulting),
                 BuyerNavGroup('정보·소통', expanded: expanded),
                 menuRow(WorkMenu.news),
-                if (_canReadBuyerQa(model)) menuRow(WorkMenu.buyerCommunity),
+                if (_canReadBuyerQa(model) || model.isPublicPreview)
+                  menuRow(WorkMenu.buyerCommunity),
                 if (showAdminLink || showLeaveLink)
                   const Divider(height: 16, color: navLine),
                 if (showAdminLink)

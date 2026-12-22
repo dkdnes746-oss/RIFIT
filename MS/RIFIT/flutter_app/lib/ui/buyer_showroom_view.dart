@@ -19,21 +19,18 @@ import 'showroom_video_stub.dart'
 const _navy = Color(0xFF17365D);
 const _blue = Color(0xFF2563EB);
 const _note = Color(0xFF506681);
-const _notice = '공급기업이 제공한 홍보 자료이며, 리핏의 업체 추천이나 검증과 무관합니다.';
 const _burgundy = Color(0xFF60223C);
 const _wine = Color(0xFF371728);
 
 class BuyerShowroomView extends StatefulWidget {
   const BuyerShowroomView({
     super.key,
-    required this.location,
     required this.favorites,
     this.promotionId,
     this.store,
     this.includeReviewVideos = false,
   });
 
-  final Uri location;
   final BuyerFavorites favorites;
   final String? promotionId;
   final ShowroomProfileStore? store;
@@ -44,16 +41,12 @@ class BuyerShowroomView extends StatefulWidget {
 }
 
 class _BuyerShowroomViewState extends State<BuyerShowroomView> {
-  late final TextEditingController _keyword;
   Timer? _boundary;
   late Future<List<BuyerPromotion>> _catalog;
-
-  ShowroomFilter get _filter => ShowroomFilter.fromLocation(widget.location);
 
   @override
   void initState() {
     super.initState();
-    _keyword = TextEditingController(text: _filter.keyword);
     _catalog = _loadCatalog();
     _scheduleRefresh();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -68,13 +61,6 @@ class _BuyerShowroomViewState extends State<BuyerShowroomView> {
   ];
 
   void _refresh() => setState(() => _catalog = _loadCatalog());
-
-  @override
-  void didUpdateWidget(BuyerShowroomView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final previous = ShowroomFilter.fromLocation(oldWidget.location).keyword;
-    if (previous != _filter.keyword) _keyword.text = _filter.keyword;
-  }
 
   void _scheduleRefresh() {
     final now = DateTime.now();
@@ -97,23 +83,12 @@ class _BuyerShowroomViewState extends State<BuyerShowroomView> {
   @override
   void dispose() {
     _boundary?.cancel();
-    _keyword.dispose();
     super.dispose();
   }
 
-  void _search(RevenueField? field) => context.go(
-    ShowroomFilter(keyword: _keyword.text, field: field).location().toString(),
-  );
-
-  void _clear() {
-    _keyword.clear();
-    context.go(buyerShowroomPath);
-  }
-
   void _returnToList() {
-    final destination = _filter.location().toString();
-    if (!backInBrowser(expectedLocation: destination)) {
-      Router.neglect(context, () => context.go(destination));
+    if (!backInBrowser(expectedLocation: buyerShowroomPath)) {
+      Router.neglect(context, () => context.go(buyerShowroomPath));
     }
   }
 
@@ -134,18 +109,7 @@ class _BuyerShowroomViewState extends State<BuyerShowroomView> {
                 .where((entry) => entry.id == id)
                 .firstOrNull;
             if (id == null) {
-              return LayoutBuilder(
-                builder: (context, constraints) {
-                  final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-                  return _list(
-                    now,
-                    entries,
-                    loading,
-                    snapshot.hasError,
-                    twoColumns: constraints.maxWidth >= 708 * scale,
-                  );
-                },
-              );
+              return _list(now, entries, loading, snapshot.hasError);
             }
             if (promotion == null && loading) {
               return const Center(child: CircularProgressIndicator());
@@ -176,96 +140,30 @@ class _BuyerShowroomViewState extends State<BuyerShowroomView> {
     DateTime now,
     List<BuyerPromotion> entries,
     bool loading,
-    bool failed, {
-    required bool twoColumns,
-  }) {
-    final filter = _filter;
+    bool failed,
+  ) {
+    const filter = ShowroomFilter();
     final results = filter.results(entries, now);
-    final columns = twoColumns ? 2 : 1;
     Widget card(BuyerPromotion promotion) => BuyerPromotionCard(
       key: ValueKey('showroom-card-${promotion.id}'),
       promotion: promotion,
       favorites: widget.favorites,
+      compact: true,
       onMedia: () => showIntroduction(context, promotion, store: widget.store),
       onOpen: () =>
           context.go(filter.location(promotionId: promotion.id).toString()),
     );
     return PageSurface(
-      scrollId: loading
-          ? 'buyer-showroom-loading'
-          : filter.location().toString(),
+      scrollId: loading ? 'buyer-showroom-loading' : buyerShowroomPath,
       children: [
-        const PageHeading(
-          buyerShowroomLabel,
-          '업무 분야별 공급기업의 서비스와 운영 사례를 살펴보세요.',
-        ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: const Color(0xFFEAF1FB),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFD8E4F6)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.info_outline, size: 18, color: _navy),
-                const SizedBox(width: 9),
-                const Expanded(
-                  child: Text(_notice, style: TextStyle(color: _navy)),
-                ),
-              ],
-            ),
+        Semantics(
+          header: true,
+          child: Text(
+            buyerShowroomLabel,
+            style: Theme.of(context).textTheme.headlineMedium,
           ),
         ),
-        const SizedBox(height: 16),
-        Panel(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      key: const ValueKey('showroom-search'),
-                      controller: _keyword,
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: (_) => _search(filter.field),
-                      decoration: const InputDecoration(
-                        labelText: '기업명·서비스 키워드',
-                        hintText: '예: 물류, 피킹',
-                        prefixIcon: Icon(Icons.search),
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    onPressed: () => _search(filter.field),
-                    child: const Text('검색'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 7,
-                runSpacing: 5,
-                children: [
-                  for (final field in [null, ...showroomFields.keys])
-                    ChoiceChip(
-                      key: ValueKey('showroom-field-${field?.name ?? 'all'}'),
-                      label: Text(showroomFields[field] ?? '전체'),
-                      selected: filter.field == field,
-                      onSelected: (_) => _search(field),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 21),
+        const SizedBox(height: 20),
         if (widget.favorites.loadFailed) _FavoriteLoadWarning(widget.favorites),
         if (loading &&
             (widget.store != null ||
@@ -287,40 +185,32 @@ class _BuyerShowroomViewState extends State<BuyerShowroomView> {
           ),
         ),
         const SizedBox(height: 10),
-        if (results.isEmpty)
-          Panel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  '조건에 맞는 홍보가 없습니다',
-                  style: TextStyle(color: _navy, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 6),
-                const Text('분야를 바꾸거나 검색어를 확인해 보세요.'),
-                const SizedBox(height: 12),
-                OutlinedButton(onPressed: _clear, child: const Text('초기화')),
-              ],
-            ),
-          )
-        else
-          for (var index = 0; index < results.length; index += columns)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Row(
-                spacing: 14,
-                crossAxisAlignment: CrossAxisAlignment.start,
+        if (results.isEmpty && !loading && !failed)
+          const Panel(child: Text('등록된 홍보가 없습니다.')),
+        if (results.isNotEmpty)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const gap = 18.0;
+              final width = constraints.maxWidth;
+              final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+              final columns = switch (width /
+                  textScale.clamp(1, double.infinity)) {
+                >= 960 => 4,
+                >= 720 => 3,
+                >= 480 => 2,
+                _ => 1,
+              };
+              final cardWidth = (width - gap * (columns - 1)) / columns;
+              return Wrap(
+                spacing: gap,
+                runSpacing: 28,
                 children: [
-                  Expanded(child: card(results[index])),
-                  if (twoColumns)
-                    Expanded(
-                      child: index + 1 < results.length
-                          ? card(results[index + 1])
-                          : const SizedBox.shrink(),
-                    ),
+                  for (final promotion in results)
+                    SizedBox(width: cardWidth, child: card(promotion)),
                 ],
-              ),
-            ),
+              );
+            },
+          ),
       ],
     );
   }
@@ -333,12 +223,14 @@ class BuyerPromotionCard extends StatelessWidget {
     required this.onMedia,
     this.favorites,
     this.onOpen,
+    this.compact = false,
   });
 
   final BuyerPromotion promotion;
   final BuyerFavorites? favorites;
   final VoidCallback onMedia;
   final VoidCallback? onOpen;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -356,101 +248,208 @@ class BuyerPromotionCard extends StatelessWidget {
       _ => const Color(0xFF4B6333),
     };
     final backdrop = Color.lerp(accent, const Color(0xFF181624), 0.52)!;
-    final thumbnail = Ink(
-      decoration: BoxDecoration(
-        color: backdrop,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onMedia,
-        child: AspectRatio(
-          aspectRatio: 16 / 9,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (promotion.posterUrl case final poster?)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: Image.network(
-                    poster,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    final radius = BorderRadius.circular(12);
+    final poster = promotion.posterUrl;
+    final quietSlide = compact && !hasVideo && poster == null;
+    final thumbnail = ClipRRect(
+      borderRadius: radius,
+      child: AspectRatio(
+        aspectRatio: 16 / 9,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(
+              color: quietSlide
+                  ? Color.lerp(buyerNeutral, accent, .10)!
+                  : backdrop,
+            ),
+            if (poster != null)
+              Image.network(
+                poster,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              )
+            else
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    18,
+                    12,
+                    quietSlide ? 18 : 68,
+                    12,
                   ),
-                )
-              else
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 12, 68, 12),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (!quietSlide) ...[
                         Text(
                           promotion.fieldLabel,
                           style: const TextStyle(color: Color(0xFFE9E4EF)),
                         ),
                         const SizedBox(height: 7),
-                        Text(
-                          hasVideo
-                              ? promotion.company
-                              : promotion.introduction.first.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 23,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
                       ],
+                      Text(
+                        hasVideo
+                            ? promotion.company
+                            : promotion.introduction.first.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: quietSlide ? accent : Colors.white,
+                          fontSize: quietSlide ? 20 : 23,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            if (hasVideo)
+              Center(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: compact
+                        ? const Color(0xA61A2332)
+                        : backdrop.withValues(alpha: 0.85),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Icon(
+                      Icons.play_arrow_rounded,
+                      color: Colors.white,
+                      size: compact ? 24 : 30,
                     ),
                   ),
                 ),
-              if (hasVideo)
-                Center(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: backdrop.withValues(alpha: 0.85),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Padding(
-                      padding: EdgeInsets.all(10),
-                      child: Icon(
-                        Icons.play_arrow_rounded,
-                        color: Colors.white,
-                        size: 30,
-                      ),
-                    ),
+              )
+            else
+              Positioned(
+                right: 10,
+                bottom: 10,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: quietSlide ? Colors.white : accent,
+                    borderRadius: BorderRadius.circular(6),
                   ),
-                )
-              else
-                Positioned(
-                  right: 10,
-                  bottom: 10,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: accent,
-                      borderRadius: BorderRadius.circular(6),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 5,
-                      ),
-                      child: Text(
-                        '${promotion.introduction.length}장',
-                        style: const TextStyle(color: Colors.white),
+                    child: Text(
+                      '${promotion.introduction.length}장',
+                      style: TextStyle(
+                        color: quietSlide ? accent : Colors.white,
                       ),
                     ),
                   ),
                 ),
-            ],
-          ),
+              ),
+            Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                key: compact
+                    ? ValueKey('showroom-media-${promotion.id}')
+                    : null,
+                borderRadius: radius,
+                onTap: onMedia,
+                focusColor: quietSlide
+                    ? const Color(0x262563EB)
+                    : const Color(0x32FFFFFF),
+                hoverColor: quietSlide
+                    ? const Color(0x142563EB)
+                    : const Color(0x12FFFFFF),
+              ),
+            ),
+          ],
         ),
       ),
     );
+    if (compact) {
+      final company = Text(
+        promotion.company,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      );
+      return Material(
+        type: MaterialType.transparency,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Tooltip(
+              message: mediaLabel,
+              excludeFromSemantics: true,
+              child: Semantics(
+                button: true,
+                label: '${promotion.company} $mediaLabel',
+                child: thumbnail,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Row(
+              children: [
+                Expanded(
+                  child: onOpen == null
+                      ? company
+                      : TextButton(
+                          key: ValueKey('open-promotion-${promotion.id}'),
+                          onPressed: onOpen,
+                          style: TextButton.styleFrom(
+                            alignment: Alignment.centerLeft,
+                            foregroundColor: _navy,
+                            minimumSize: const Size(0, 44),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 4,
+                            children: [
+                              Flexible(child: company),
+                              const Icon(Icons.chevron_right_rounded, size: 17),
+                            ],
+                          ),
+                        ),
+                ),
+                if (favorites case final saved? when saved.available)
+                  _FavoriteButton(
+                    promotion: promotion,
+                    favorites: saved,
+                    iconOnly: true,
+                  ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${promotion.fieldLabel} · 기업 홍보',
+                    style: const TextStyle(color: _note, fontSize: 13),
+                  ),
+                  if (promotion.isRefitSample) ...[
+                    const SizedBox(height: 4),
+                    const Text(
+                      refitShowroomSampleLabel,
+                      style: TextStyle(color: _note, fontSize: 12),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     final heading = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -486,7 +485,7 @@ class BuyerPromotionCard extends StatelessWidget {
           _FavoriteButton(
             promotion: promotion,
             favorites: saved,
-            cardAccent: accent,
+            iconOnly: true,
           ),
       ],
     );
@@ -534,22 +533,27 @@ class BuyerPromotionCard extends StatelessWidget {
         ),
       ],
     );
-    return BuyerFocusSurface(
-      padding: const EdgeInsets.all(12),
-      borderColor: Color.lerp(accent, buyerFocusBorder, .62)!,
-      liftOnHover: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          thumbnail,
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 13, 4, 2),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [heading, const SizedBox(height: 8), details],
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: Color.lerp(accent, buyerFocusBorder, .62)!),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            thumbnail,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 13, 4, 2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [heading, const SizedBox(height: 8), details],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -825,12 +829,12 @@ class _FavoriteButton extends StatelessWidget {
   const _FavoriteButton({
     required this.promotion,
     required this.favorites,
-    this.cardAccent,
+    this.iconOnly = false,
   });
 
   final BuyerPromotion promotion;
   final BuyerFavorites favorites;
-  final Color? cardAccent;
+  final bool iconOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -846,8 +850,8 @@ class _FavoriteButton extends StatelessWidget {
       ).showSnackBar(const SnackBar(content: Text('찜을 변경하지 못했습니다. 다시 시도하세요.')));
     }
 
-    if (cardAccent case final accent?) {
-      return IconButton.outlined(
+    if (iconOnly) {
+      return IconButton(
         key: key,
         tooltip: saved ? '찜한 기업 · 찜 해제' : '찜하기',
         isSelected: saved,
@@ -855,12 +859,8 @@ class _FavoriteButton extends StatelessWidget {
           minimumSize: const Size.square(44),
           visualDensity: VisualDensity.standard,
           tapTargetSize: MaterialTapTargetSize.padded,
-          foregroundColor: accent,
+          foregroundColor: saved ? _blue : _note,
           disabledForegroundColor: _note,
-          backgroundColor: saved
-              ? Color.lerp(Colors.white, accent, 0.12)
-              : null,
-          side: BorderSide(color: accent.withValues(alpha: 0.58)),
         ),
         onPressed: canToggle ? toggle : null,
         icon: const Icon(Icons.favorite_border, size: 19),

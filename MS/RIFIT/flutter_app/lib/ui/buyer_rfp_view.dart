@@ -19,6 +19,19 @@ const buyerRfpDetailPath = '/rfp/records/:rfpId';
 const buyerRfpDraftPath = '/rfp/records/:rfpId/edit';
 const _templateName = '리핏 표준 RFP 양식.docx';
 const _navy = Color(0xFF17365D);
+const _editorInk = Color(0xFF24252D);
+const _editorMuted = Color(0xFF565D6D);
+const _editorRule = Color(0xFFDEE1E8);
+const _previewCanvas = Color(0xFFEFF1F4);
+const _previewToolbar = Color(0xFF343640);
+const _paperDecoration = BoxDecoration(
+  color: Colors.white,
+  border: Border.fromBorderSide(BorderSide(color: _editorRule)),
+  borderRadius: BorderRadius.all(Radius.circular(6)),
+  boxShadow: [
+    BoxShadow(color: Color(0x1424252D), blurRadius: 14, offset: Offset(0, 5)),
+  ],
+);
 
 String _detailPath(String id) => '/rfp/records/$id';
 String _draftPath(String id) => '${_detailPath(id)}/edit';
@@ -461,21 +474,40 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
               label: const Text('내 RFP·발주 관리'),
             ),
           ),
-        PageHeading(
-          title,
-          isList
-              ? '비공개 RFP와 작성 중인 문서를 확인하세요.'
-              : editing
-              ? '제안요청서를 첨부하고 내용을 확인하세요.'
-              : '저장된 RFP와 첨부 원본을 확인하세요.',
-        ),
+        if (editing) ...[
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: const TextStyle(
+                color: _editorInk,
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            '제안요청서를 첨부하고 내용을 확인하세요.',
+            style: TextStyle(color: _editorMuted, fontSize: 14, height: 1.5),
+          ),
+          const SizedBox(height: 14),
+        ] else
+          PageHeading(
+            title,
+            isList ? '비공개 RFP와 작성 중인 문서를 확인하세요.' : '저장된 RFP와 첨부 원본을 확인하세요.',
+          ),
         if (widget.store == null)
           const Panel(child: Text('체험용 미리보기에서 RFP 등록을 이용할 수 있습니다.'))
         else ...[
           if (widget.demo) ...[
-            const Text(
+            Text(
               '체험용 · 이 브라우저에만 저장됩니다.',
-              style: TextStyle(color: _navy, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                color: editing ? _editorMuted : _navy,
+                fontSize: editing ? 12 : null,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 12),
           ],
@@ -556,96 +588,206 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
   Widget _editor(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Panel(
-        child: TextField(
-          controller: _title,
-          maxLength: 120,
-          enabled: !_busy,
-          decoration: const InputDecoration(
-            labelText: 'RFP 제목',
-            hintText: '예: 물류센터 운영 지원',
-            border: OutlineInputBorder(),
-            counterText: '',
+      LayoutBuilder(
+        builder: (context, size) {
+          final split = size.maxWidth >= 770;
+          final attachments = DecoratedBox(
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8F8FB),
+              border: Border.all(color: _editorRule),
+              borderRadius: const BorderRadius.all(Radius.circular(12)),
+            ),
+            child: _filePanel(context, editing: true),
+          );
+          final preview = _registrationPreview();
+          return split
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 2, child: attachments),
+                    const SizedBox(width: 20),
+                    Expanded(flex: 3, child: preview),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [attachments, const SizedBox(height: 16), preview],
+                );
+        },
+      ),
+      const SizedBox(height: 18),
+      const Divider(height: 1, color: _editorRule),
+      const SizedBox(height: 12),
+      if (_error ?? _status case final message?) ...[
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            message,
+            style: TextStyle(
+              color: _error != null
+                  ? Theme.of(context).colorScheme.error
+                  : _navy,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
-      ),
-      const SizedBox(height: 16),
-      _columns(_filePanel(context, editing: true), _preview()),
-      const SizedBox(height: 16),
-      Panel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _heading(context, '저장 확인'),
-            const SizedBox(height: 8),
-            if (_error ?? _status case final message?) ...[
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  message,
-                  style: TextStyle(
-                    color: _error != null
-                        ? Theme.of(context).colorScheme.error
-                        : _navy,
-                    fontWeight: FontWeight.w600,
-                  ),
+        const SizedBox(height: 8),
+      ],
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 20,
+        runSpacing: 10,
+        children: [
+          const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '저장 확인',
+                style: TextStyle(
+                  color: _editorInk,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 10),
-            ],
-            const Text('비공개 등록 · 제출하거나 알림을 보내지 않습니다.'),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (!_editingRegistered)
-                  OutlinedButton(
-                    onPressed: _busy ? null : () => _save(register: false),
-                    child: const Text('임시저장'),
-                  ),
-                FilledButton.icon(
-                  focusNode: _registerFocus,
-                  onPressed: _busy ? null : () => _save(register: true),
-                  icon: const Icon(Icons.lock_outline, size: 18),
-                  label: Text(
-                    _busy
-                        ? '처리 중'
-                        : _editingRegistered
-                        ? '수정 저장'
-                        : '확인 후 등록',
-                  ),
+              SizedBox(height: 3),
+              Text(
+                '비공개 등록 · 제출하거나 알림을 보내지 않습니다.',
+                style: TextStyle(
+                  color: _editorMuted,
+                  fontSize: 13,
+                  height: 1.45,
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (!_editingRegistered)
+                OutlinedButton(
+                  onPressed: _busy ? null : () => _save(register: false),
+                  child: const Text('임시저장'),
+                ),
+              FilledButton.icon(
+                focusNode: _registerFocus,
+                onPressed: _busy ? null : () => _save(register: true),
+                icon: const Icon(Icons.lock_outline, size: 18),
+                label: Text(
+                  _busy
+                      ? '처리 중'
+                      : _editingRegistered
+                      ? '수정 저장'
+                      : '확인 후 등록',
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     ],
   );
 
-  Widget _filePanel(BuildContext context, {required bool editing}) => Panel(
-    child: Column(
+  Widget _registrationPreview() {
+    final format = _selected?.file?.format;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: _previewCanvas,
+        border: Border.all(color: _editorRule),
+        borderRadius: const BorderRadius.all(Radius.circular(12)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ColoredBox(
+            color: _previewToolbar,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.description_outlined,
+                    color: Colors.white70,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: const Text(
+                        '문서 미리보기',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (format != null)
+                    Text(
+                      format.label,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          _preview(registration: true),
+        ],
+      ),
+    );
+  }
+
+  Widget _filePanel(BuildContext context, {required bool editing}) {
+    final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _heading(context, editing ? '파일 첨부' : '저장된 첨부'),
+        if (editing) ...[
+          TextField(
+            controller: _title,
+            maxLength: 120,
+            enabled: !_busy,
+            style: const TextStyle(fontSize: 14),
+            decoration: const InputDecoration(
+              labelText: 'RFP 제목',
+              hintText: '제안요청서 제목을 입력하세요',
+              border: OutlineInputBorder(),
+              counterText: '',
+              filled: true,
+              fillColor: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 15),
+          _registrationHeading('파일 첨부'),
+        ] else
+          _heading(context, '저장된 첨부'),
         const SizedBox(height: 8),
         if (editing) ...[
-          const Text('PDF, .docx, .xlsx · 파일당 최대 8MB'),
+          const Text(
+            'PDF, .docx, .xlsx · 파일당 최대 8MB',
+            style: TextStyle(color: _editorMuted, fontSize: 12),
+          ),
           const SizedBox(height: 10),
           CustomPaint(
             foregroundPainter: const _UploadOutline(),
             child: Stack(
               children: [
                 const SizedBox(
-                  height: 82,
+                  height: 76,
                   width: double.infinity,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(Icons.cloud_upload_outlined, color: _navy),
                       SizedBox(height: 4),
-                      Text('파일을 여기에 놓으세요'),
+                      Text('파일을 여기에 놓으세요', style: TextStyle(fontSize: 14)),
                     ],
                   ),
                 ),
@@ -678,8 +820,8 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
           const Text('첨부한 파일이 여기에 표시됩니다.'),
         ],
         if (editing) ...[
-          const Divider(height: 28),
-          _heading(context, 'RFP가 없다면'),
+          const Divider(height: 24, color: _editorRule),
+          _registrationHeading('RFP가 없다면'),
           const SizedBox(height: 4),
           const Text('Word에서 양식을 작성한 뒤 첨부하세요.'),
           Align(
@@ -692,6 +834,21 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
           ),
         ],
       ],
+    );
+    return editing
+        ? Padding(padding: const EdgeInsets.all(16), child: content)
+        : Panel(child: content);
+  }
+
+  Widget _registrationHeading(String text) => Semantics(
+    header: true,
+    child: Text(
+      text,
+      style: const TextStyle(
+        color: _editorInk,
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+      ),
     ),
   );
 
@@ -705,13 +862,20 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Material(
-        color: selected ? const Color(0xFFEAF1FF) : const Color(0xFFF5F7FA),
+        color: editing
+            ? selected
+                  ? const Color(0xFFEEEBF7)
+                  : Colors.white
+            : selected
+            ? const Color(0xFFEAF1FF)
+            : const Color(0xFFF5F7FA),
         borderRadius: BorderRadius.circular(8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ListTile(
               selected: selected,
+              dense: editing,
               enabled: item.file != null && !_busy,
               leading: const Icon(Icons.description_outlined, size: 19),
               title: Text(item.name, softWrap: true),
@@ -745,7 +909,7 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
     );
   }
 
-  Widget _preview() {
+  Widget _preview({bool registration = false}) {
     final attachment = _selected;
     if (attachment?.file case final file?) {
       return BuyerRfpDocument(
@@ -753,6 +917,41 @@ class _BuyerRfpViewState extends State<BuyerRfpView> {
         file: file,
         read: attachment!.read!,
         embedded: true,
+        registrationPaper: registration ? _paperDecoration : null,
+      );
+    }
+    if (registration) {
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: DecoratedBox(
+          decoration: _paperDecoration,
+          child: const SizedBox(
+            height: 245,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.description_outlined,
+                    size: 30,
+                    color: _editorMuted,
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    '파일을 첨부하면 문서 내용을 확인할 수 있습니다.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: _editorMuted,
+                      fontSize: 14,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       );
     }
     return Padding(

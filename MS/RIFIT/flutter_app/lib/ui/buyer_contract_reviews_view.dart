@@ -8,8 +8,11 @@ import '../data/models.dart' show WorkspaceException;
 import 'app.dart' show PageSurface, Panel;
 import 'browser_back_stub.dart'
     if (dart.library.js_interop) 'browser_back_web.dart';
+import 'buyer_workspace_style.dart' show BuyerFocusSurface, buyerSidebarColor;
 
 const _rule = Color(0xFFDBE4EC);
+const _reviewLine = Color(0xFFE7E2EC);
+const _reviewMuted = Color(0xFF5F596B);
 
 String _foldCompanyName(String value) =>
     value.toLowerCase().replaceAll(RegExp(r'\s+'), '');
@@ -277,36 +280,27 @@ class _BuyerContractReviewsViewState extends State<BuyerContractReviewsView> {
   Widget build(BuildContext context) => PageSurface(
     scrollId: 'buyer-contract-reviews',
     children: [
-      LayoutBuilder(
-        builder: (context, size) {
-          const heading = Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // The same typography as the other workspace page headings.
-              _ReviewTitle(BuyerContractReviewsView.title),
-              SizedBox(height: 8),
-              Text('실제 맡긴 업무와 운영 경험을 확인하세요'),
-            ],
-          );
-          final write = FilledButton.icon(
-            onPressed: widget.store == null ? null : _edit,
-            icon: const Icon(Icons.edit_outlined, size: 18),
-            label: const Text('후기 작성'),
-          );
-          return size.maxWidth < 520
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [heading, const SizedBox(height: 16), write],
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Expanded(child: heading),
-                    write,
-                  ],
-                );
-        },
+      SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 16,
+          runSpacing: 8,
+          children: [
+            const _ReviewTitle(BuyerContractReviewsView.title),
+            FilledButton.icon(
+              onPressed: widget.store == null ? null : _edit,
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: const Text('후기 작성'),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 4),
+      const Text(
+        '실제 맡긴 업무와 운영 경험을 확인하세요',
+        style: TextStyle(color: _reviewMuted, fontSize: 14, height: 1.5),
       ),
       const SizedBox(height: 20),
       if (widget.store == null)
@@ -320,6 +314,7 @@ class _BuyerContractReviewsViewState extends State<BuyerContractReviewsView> {
               ChoiceChip(
                 label: Text(title),
                 selected: _mine == mine,
+                selectedColor: const Color(0xFFEEE8F6),
                 onSelected: (_) {
                   if (_mine == mine) return;
                   setState(() {
@@ -330,8 +325,7 @@ class _BuyerContractReviewsViewState extends State<BuyerContractReviewsView> {
               ),
           ],
         ),
-        if (!_mine) ...[const SizedBox(height: 14), _filters()],
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
         FutureBuilder<List<ContractReview>>(
           future: _reviews,
           builder: (context, snapshot) {
@@ -365,46 +359,72 @@ class _BuyerContractReviewsViewState extends State<BuyerContractReviewsView> {
                   .firstOrNull;
               if (detail != null) _showLinkedDetail(detail);
             }
-            if (rows.isEmpty) {
-              return Panel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _mine
-                          ? '작성한 계약후기가 없어요'
-                          : allReviews.isEmpty
-                          ? '아직 등록된 계약후기가 없습니다'
-                          : '이 조건에 등록된 계약후기가 없어요',
-                    ),
-                    if (_mine || allReviews.isEmpty)
-                      TextButton(onPressed: _edit, child: const Text('후기 작성'))
-                    else
-                      TextButton(
-                        onPressed: _reset,
-                        child: const Text('필터 초기화'),
-                      ),
-                  ],
-                ),
-              );
-            }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('${rows.length}건 · 최신순'),
-                const SizedBox(height: 10),
-                for (final row in rows)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: _ReviewCard(
-                      row: row,
-                      mine: _mine,
-                      sample: widget.sample,
-                      details: () => _details(row),
-                      edit: () => _edit(row),
-                      withdraw: () => _withdraw(row),
+                if (!_mine && allReviews.isNotEmpty) ...[
+                  _filters(),
+                  const SizedBox(height: 14),
+                ],
+                if (rows.isEmpty)
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFCFAFD),
+                      border: Border.all(color: _reviewLine),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 26,
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            _mine
+                                ? '작성한 계약후기가 없어요'
+                                : allReviews.isEmpty
+                                ? '아직 등록된 계약후기가 없습니다'
+                                : '이 조건에 등록된 계약후기가 없어요',
+                            textAlign: TextAlign.center,
+                          ),
+                          if (!_mine && allReviews.isNotEmpty)
+                            TextButton(
+                              onPressed: _reset,
+                              child: const Text('필터 초기화'),
+                            ),
+                        ],
+                      ),
+                    ),
+                  )
+                else ...[
+                  Text(
+                    '${rows.length}건 · 최신순',
+                    style: const TextStyle(color: _reviewMuted, fontSize: 13),
+                  ),
+                  const SizedBox(height: 10),
+                  BuyerFocusSurface(
+                    padding: EdgeInsets.zero,
+                    borderColor: _reviewLine,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (index, row) in rows.indexed) ...[
+                          if (index > 0)
+                            const Divider(height: 1, color: _reviewLine),
+                          _ReviewCard(
+                            row: row,
+                            mine: _mine,
+                            sample: widget.sample,
+                            details: () => _details(row),
+                            edit: () => _edit(row),
+                            withdraw: () => _withdraw(row),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
+                ],
               ],
             );
           },
@@ -414,6 +434,7 @@ class _BuyerContractReviewsViewState extends State<BuyerContractReviewsView> {
   );
 
   Widget _filters() => Panel(
+    padding: EdgeInsets.zero,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -542,7 +563,14 @@ class _ReviewTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
-    child: Text(title, style: Theme.of(context).textTheme.headlineMedium),
+    child: Text(
+      title,
+      style: const TextStyle(
+        color: buyerSidebarColor,
+        fontSize: 28,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
   );
 }
 
@@ -621,108 +649,122 @@ class _ReviewCard extends StatelessWidget {
   final bool mine, sample;
   final VoidCallback? details, edit, withdraw;
 
-  static const _plum = Color(0xFF30253F);
-  static const _sage = Color(0xFFE8F1E9);
-  static const _rose = Color(0xFFF7E8EB);
-  static const _lavender = Color(0xFFF0ECF6);
-
   @override
-  Widget build(BuildContext context) => Container(
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      color: Colors.white,
-      border: Border.all(color: const Color(0xFFE5DFEA)),
-      borderRadius: BorderRadius.circular(16),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x1030253F),
-          blurRadius: 12,
-          offset: Offset(0, 3),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, size) {
+      final stacked = size.maxWidth < 520;
+      final inset = stacked ? 16.0 : 20.0;
+      final strengths = _ReviewCardField(
+        label: '장점',
+        value: row.strengths,
+        point: const Color(0xFF398364),
+      );
+      final cautions = _ReviewCardField(
+        label: '단점',
+        value: row.cautions,
+        point: const Color(0xFFC46E64),
+      );
+      return DefaultTextStyle.merge(
+        style: const TextStyle(
+          color: buyerSidebarColor,
+          fontSize: 14,
+          height: 1.55,
         ),
-      ],
-    ),
-    child: LayoutBuilder(
-      builder: (context, size) {
-        final stacked = size.maxWidth < 520;
-        return DefaultTextStyle.merge(
-          style: const TextStyle(color: _plum, fontSize: 15, height: 1.6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _header(stacked),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  stacked ? 14 : 20,
-                  16,
-                  stacked ? 14 : 20,
-                  8,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _ReviewCardField(
-                      label: '맡긴 업무',
-                      value: row.work,
-                      inline: true,
-                    ),
-                    if (row.field != null || row.dispatch) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        [
-                          if (row.field case final field?) field.label,
-                          if (row.dispatch) '계약 유형 · 근로자파견',
-                        ].join(' · '),
-                        style: const TextStyle(fontSize: 13),
-                      ),
-                    ],
-                    const SizedBox(height: 14),
-                    _comparison(stacked),
-                    const SizedBox(height: 10),
-                    _ReviewCardField(
-                      label: '기타 의견',
-                      value: row.otherOpinion,
-                      background: _lavender,
-                      inline: true,
-                    ),
-                    const SizedBox(height: 12),
-                    _ReviewMetadata(row: row, mine: mine, sample: false),
-                    if (details != null) ...[
-                      const SizedBox(height: 8),
-                      const Divider(height: 1, color: _rule),
-                      Wrap(
-                        spacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            row.writtenAt > 0
-                                ? _reviewDate(row.writtenAt)
-                                : '작성일 · 미기재',
-                          ),
-                          TextButton(
-                            onPressed: details,
-                            child: const Text('상세 보기'),
-                          ),
-                          if (mine)
-                            TextButton(
-                              onPressed: edit,
-                              child: const Text('후기 수정'),
-                            ),
-                          if (mine && row.status != ReviewStatus.private)
-                            TextButton(
-                              onPressed: withdraw,
-                              child: const Text('비공개 전환'),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ColoredBox(
+              color: const Color(0xFFF7F4FA),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: inset, vertical: 14),
+                child: _header(stacked),
               ),
-            ],
-          ),
-        );
-      },
-    ),
+            ),
+            const Divider(height: 1, color: _reviewLine),
+            Padding(
+              padding: EdgeInsets.fromLTRB(inset, 14, inset, 9),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (stacked)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        strengths,
+                        const Divider(height: 23, color: _reviewLine),
+                        cautions,
+                      ],
+                    )
+                  else
+                    Table(
+                      border: const TableBorder(
+                        verticalInside: BorderSide(color: _reviewLine),
+                      ),
+                      children: [
+                        TableRow(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(right: 18),
+                              child: strengths,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(left: 18),
+                              child: cautions,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  const Divider(height: 26, color: _reviewLine),
+                  _ReviewCardField(
+                    label: '기타 의견',
+                    value: row.otherOpinion,
+                    inline: true,
+                  ),
+                  const SizedBox(height: 11),
+                  DefaultTextStyle.merge(
+                    style: const TextStyle(color: _reviewMuted, fontSize: 12),
+                    child: _ReviewMetadata(row: row, mine: mine, sample: false),
+                  ),
+                  if (details != null) ...[
+                    const Divider(height: 16, color: _reviewLine),
+                    Wrap(
+                      spacing: 7,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          row.writtenAt > 0
+                              ? _reviewDate(row.writtenAt)
+                              : '작성일 · 미기재',
+                          style: const TextStyle(
+                            color: _reviewMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: details,
+                          child: const Text('상세 보기'),
+                        ),
+                        if (mine)
+                          TextButton(
+                            onPressed: edit,
+                            child: const Text('후기 수정'),
+                          ),
+                        if (mine && row.status != ReviewStatus.private)
+                          TextButton(
+                            onPressed: withdraw,
+                            child: const Text('비공개 전환'),
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    },
   );
 
   Widget _header(bool stacked) {
@@ -732,30 +774,23 @@ class _ReviewCard extends StatelessWidget {
         Text(
           _reviewValue(row.supplierName),
           style: const TextStyle(
-            color: Colors.white,
-            fontSize: 21,
+            fontSize: 18,
             fontWeight: FontWeight.w700,
-            height: 1.25,
+            height: 1.35,
           ),
         ),
-        if (sample) ...[
-          const SizedBox(height: 5),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              color: Color(0x29FFFFFF),
-              borderRadius: BorderRadius.all(Radius.circular(5)),
-            ),
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-              child: Text(
-                '샘플',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
+        if (sample)
+          const Text('샘플', style: TextStyle(color: _reviewMuted, fontSize: 12)),
+        const SizedBox(height: 5),
+        _ReviewCardField(label: '맡긴 업무', value: row.work, inline: true),
+        if (row.field != null || row.dispatch) ...[
+          const SizedBox(height: 3),
+          Text(
+            [
+              if (row.field case final field?) field.label,
+              if (row.dispatch) '계약 유형 · 근로자파견',
+            ].join(' · '),
+            style: const TextStyle(color: _reviewMuted, fontSize: 12),
           ),
         ],
       ],
@@ -767,74 +802,28 @@ class _ReviewCard extends StatelessWidget {
           ? CrossAxisAlignment.start
           : CrossAxisAlignment.end,
       children: [
-        const Text(
-          '계약기간',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        const Text('계약기간', style: TextStyle(color: _reviewMuted, fontSize: 12)),
         Text(
           start.isEmpty && end.isEmpty
               ? '미기재'
               : '${_reviewValue(start)} ~ ${_reviewValue(end)}',
           textAlign: stacked ? TextAlign.start : TextAlign.end,
-          style: const TextStyle(color: Colors.white, fontSize: 14),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
         ),
       ],
     );
-    return ColoredBox(
-      color: _plum,
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: stacked ? 14 : 20,
-          vertical: 14,
-        ),
-        child: stacked
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [company, const SizedBox(height: 10), period],
-              )
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 2, child: company),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Align(alignment: Alignment.topRight, child: period),
-                  ),
-                ],
-              ),
-      ),
-    );
-  }
-
-  Widget _comparison(bool stacked) {
-    final strengths = _ReviewCardField(
-      label: '장점',
-      value: row.strengths,
-      background: _sage,
-    );
-    final cautions = _ReviewCardField(
-      label: '단점',
-      value: row.cautions,
-      background: _rose,
-    );
     return stacked
         ? Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [strengths, const SizedBox(height: 10), cautions],
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [company, const SizedBox(height: 9), period],
           )
-        : IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: strengths),
-                const SizedBox(width: 12),
-                Expanded(child: cautions),
-              ],
-            ),
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: company),
+              const SizedBox(width: 20),
+              period,
+            ],
           );
   }
 }
@@ -845,27 +834,39 @@ class _ReviewCardField extends StatelessWidget {
   const _ReviewCardField({
     required this.label,
     required this.value,
-    this.background,
+    this.point,
     this.inline = false,
   });
 
   final String label, value;
-  final Color? background;
+  final Color? point;
   final bool inline;
 
   @override
   Widget build(BuildContext context) {
-    final heading = Text(
-      label,
-      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+    final heading = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (point case final color?) ...[
+          DecoratedBox(
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            child: const SizedBox.square(dimension: 7),
+          ),
+          const SizedBox(width: 7),
+        ],
+        Text(
+          label,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
+      ],
     );
     final body = Text(_reviewValue(value));
-    final content = inline
+    return inline
         ? Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               heading,
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(child: body),
             ],
           )
@@ -873,17 +874,6 @@ class _ReviewCardField extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [heading, const SizedBox(height: 4), body],
           );
-    if (background == null) return content;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-        child: content,
-      ),
-    );
   }
 }
 
@@ -1160,7 +1150,14 @@ class _ReviewWizardState extends State<_ReviewWizard> {
           else if (_step == 1)
             ..._experience()
           else ...[
-            _ReviewCard(row: _record, mine: false, sample: widget.sample),
+            BuyerFocusSurface(
+              padding: EdgeInsets.zero,
+              child: _ReviewCard(
+                row: _record,
+                mine: false,
+                sample: widget.sample,
+              ),
+            ),
             const SizedBox(height: 12),
             CheckboxListTile(
               title: Text('작성 기업명 공개에 동의합니다 · ${widget.buyerName}'),
