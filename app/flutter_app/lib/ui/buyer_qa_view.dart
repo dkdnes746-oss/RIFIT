@@ -28,32 +28,37 @@ class BuyerQaView extends StatelessWidget {
     required this.store,
     required this.location,
     required this.contractReviewsPath,
+    this.onSignIn,
   });
 
   static const title = 'Q&A Community';
   final BuyerQaStore store;
   final Uri location;
   final String contractReviewsPath;
+  final VoidCallback? onSignIn;
 
   @override
   Widget build(BuildContext context) {
     final filter = BuyerQaFilter.fromUri(location);
     final id = location.queryParameters['question'];
+    final readOnly = onSignIn != null;
     return ColoredBox(
       color: Colors.white,
       child: id == null
           ? _QuestionList(
-              key: ValueKey(filter.location().toString()),
+              key: ValueKey((readOnly, filter.location())),
               store: store,
               filter: filter,
               contractReviewsPath: contractReviewsPath,
+              onSignIn: onSignIn,
             )
           : _QuestionDetail(
-              key: ValueKey(id),
+              key: ValueKey((readOnly, id)),
               id: id,
               store: store,
               filter: filter,
               contractReviewsPath: contractReviewsPath,
+              onSignIn: onSignIn,
             ),
     );
   }
@@ -65,10 +70,12 @@ class _QuestionList extends StatefulWidget {
     required this.store,
     required this.filter,
     required this.contractReviewsPath,
+    required this.onSignIn,
   });
   final BuyerQaStore store;
   final BuyerQaFilter filter;
   final String contractReviewsPath;
+  final VoidCallback? onSignIn;
 
   @override
   State<_QuestionList> createState() => _QuestionListState();
@@ -145,6 +152,7 @@ class _QuestionListState extends State<_QuestionList> {
   @override
   Widget build(BuildContext context) {
     final filter = widget.filter;
+    final signIn = widget.onSignIn;
     void search() => _filter(topic: filter.topic, status: filter.status);
     return PageSurface(
       scrollId: 'buyer-qa-${filter.location()}',
@@ -161,13 +169,22 @@ class _QuestionListState extends State<_QuestionList> {
                 ),
                 const SizedBox(height: 6),
                 const Text('BPO 도입과 운영, 다른 담당자는 어떻게 하고 있을까요?'),
+                if (signIn != null) ...[
+                  const SizedBox(height: 6),
+                  const Text('예시 콘텐츠 · 로그인 없이 읽을 수 있습니다.'),
+                ],
               ],
             );
-            final action = FilledButton.icon(
-              onPressed: _compose,
-              icon: const Icon(Icons.edit_outlined, size: 18),
-              label: const Text('질문하기'),
-            );
+            final action = signIn == null
+                ? FilledButton.icon(
+                    onPressed: _compose,
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('질문하기'),
+                  )
+                : OutlinedButton(
+                    onPressed: signIn,
+                    child: const Text('Google로 로그인'),
+                  );
             return constraints.maxWidth >= 575
                 ? Row(
                     children: [
@@ -260,12 +277,13 @@ class _QuestionListState extends State<_QuestionList> {
               children: [
                 Text(filter.active ? '조건에 맞는 질문이 없습니다' : '아직 등록된 질문이 없습니다'),
                 const SizedBox(height: 8),
-                TextButton(
-                  onPressed: filter.active
-                      ? () => context.go(buyerQaPath)
-                      : _compose,
-                  child: Text(filter.active ? '필터 초기화' : '첫 질문 작성하기'),
-                ),
+                if (filter.active || signIn == null)
+                  TextButton(
+                    onPressed: filter.active
+                        ? () => context.go(buyerQaPath)
+                        : _compose,
+                    child: Text(filter.active ? '필터 초기화' : '첫 질문 작성하기'),
+                  ),
               ],
             ),
           )
@@ -334,11 +352,13 @@ class _QuestionDetail extends StatefulWidget {
     required this.store,
     required this.filter,
     required this.contractReviewsPath,
+    required this.onSignIn,
   });
   final String id;
   final BuyerQaStore store;
   final BuyerQaFilter filter;
   final String contractReviewsPath;
+  final VoidCallback? onSignIn;
 
   @override
   State<_QuestionDetail> createState() => _QuestionDetailState();
@@ -510,6 +530,7 @@ class _QuestionDetailState extends State<_QuestionDetail> {
   @override
   Widget build(BuildContext context) {
     final question = _question;
+    final signIn = widget.onSignIn;
     final typography = Theme.of(context).textTheme;
     return PageSurface(
       scrollId: 'buyer-qa-thread-${widget.id}',
@@ -533,11 +554,12 @@ class _QuestionDetailState extends State<_QuestionDetail> {
           const SizedBox(height: 10),
           _Tags(field: question.field, topic: question.topic),
           const SizedBox(height: 8),
+          if (signIn != null) const Text('예시 콘텐츠'),
           Text(
             '${question.nickname} · ${_date(question.createdAt)}',
             style: typography.bodySmall,
           ),
-          if (question.canEdit)
+          if (signIn == null && question.canEdit)
             Wrap(
               children: [
                 TextButton(
@@ -568,7 +590,7 @@ class _QuestionDetailState extends State<_QuestionDetail> {
             ),
             const SizedBox(height: 6),
             SelectableText(reply.text, style: const TextStyle(height: 1.55)),
-            if (reply.canEdit)
+            if (signIn == null && reply.canEdit)
               Wrap(
                 children: [
                   TextButton(
@@ -610,7 +632,15 @@ class _QuestionDetailState extends State<_QuestionDetail> {
             text: _readError!,
             retry: () => _load(more: _loadMore),
           ),
-        if (question != null) ...[
+        if (question != null && signIn != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: signIn,
+              child: const Text('Google로 로그인'),
+            ),
+          ),
+        if (question != null && signIn == null) ...[
           const SizedBox(height: 20),
           Text(
             _editing == null ? '답변 작성' : '답변 수정',

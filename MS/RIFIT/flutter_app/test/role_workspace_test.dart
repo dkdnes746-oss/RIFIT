@@ -12,6 +12,7 @@ import 'package:rifit/data/public_workspace_repository.dart';
 import 'package:rifit/data/vendor_bids.dart';
 import 'package:rifit/data/workspace_account.dart';
 import 'package:rifit/role_workspace.dart';
+import 'package:rifit/ui/buyer_rfp_view.dart';
 import 'package:rifit/ui/buyer_showroom_view.dart';
 import 'package:rifit/ui/vendor_bids_view.dart';
 
@@ -124,7 +125,7 @@ void main() {
   }
 
   testWidgets(
-    'buyer preview Q&A uses verified Google sign-in on the same route',
+    'buyer preview Q&A reads examples before verified sign-in',
     (tester) async {
       _resize(tester, const Size(1440, 900));
       final live = _AccountFixture(CompanyRole.buyer);
@@ -150,8 +151,26 @@ void main() {
       expect(find.text('Q&A Community'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('role-menu-buyerCommunity')));
       await tester.pumpAndSettle();
-      expect(find.text('이메일과 사용기업 소속이 확인된 회원만 이용할 수 있습니다.'), findsOneWidget);
+      expect(find.text('예시 콘텐츠 · 로그인 없이 읽을 수 있습니다.'), findsOneWidget);
       expect(find.text('질문하기'), findsNothing);
+      expect(await live.sessions.first, isNull);
+
+      final title = find.text('물류센터 운영사를 고를 때 성수기 대응은 어떻게 확인하시나요?');
+      await tester.enterText(find.widgetWithText(TextField, '제목 검색'), '성수기');
+      await tester.tap(find.byTooltip('검색'));
+      await tester.pumpAndSettle();
+      expect(title, findsOneWidget);
+      expect(find.textContaining('생산라인 외주 운영에서'), findsNothing);
+      await tester.tap(title);
+      await tester.pumpAndSettle();
+      expect(find.text('현장 상황'), findsOneWidget);
+      expect(find.textContaining('같은 예상 물량과 출고 마감 조건'), findsOneWidget);
+      expect(find.text('답변 작성'), findsNothing);
+      await tester.tap(find.text('질문 목록'));
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.queryParameters['q'], '성수기');
+      expect(title, findsOneWidget);
+
       await tester.tap(find.text('Google로 로그인'));
       await tester.pumpAndSettle();
       final destination = router.routeInformationProvider.value.uri;
@@ -912,7 +931,18 @@ void main() {
       expect(find.text(comparisonDirectLabel), findsWidgets);
       await tester.tap(find.byKey(const ValueKey('role-menu-rfp')));
       await tester.pumpAndSettle();
-      expect(find.text('내 RFP·발주 관리'), findsWidgets);
+      final editor = find.byType(BuyerRfpView);
+      final rfpRouter = GoRouter.of(tester.element(editor));
+      expect(
+        rfpRouter.routeInformationProvider.value.uri.path,
+        buyerRfpRegisterPath,
+      );
+      expect(find.text('RFP 등록'), findsOneWidget);
+      expect(find.text('제안요청서를 첨부하고 내용을 확인하세요.'), findsOneWidget);
+      expect(find.text('내 RFP 목록'), findsNothing);
+      await tester.tap(find.widgetWithText(TextButton, '내 RFP·발주 관리'));
+      await tester.pumpAndSettle();
+      expect(rfpRouter.routeInformationProvider.value.uri.path, buyerRfpListPath);
       expect(find.text('비공개 RFP와 작성 중인 문서를 확인하세요.'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('role-menu-consulting')));
       await tester.pumpAndSettle();

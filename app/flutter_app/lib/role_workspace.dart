@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'company_summary/buyer_comparison.dart';
 import 'company_summary/buyer_assistant.dart';
 import 'company_summary/buyer_company_catalog.dart' show RevenueField;
+import 'data/buyer_qa_examples.dart';
 import 'data/buyer_rfp_record.dart';
 import 'data/buyer_contract_reviews.dart';
 import 'data/buyer_showroom.dart';
@@ -836,21 +837,19 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
           location: state.uri,
           contractReviewsPath: WorkMenu.contracts.path,
         ),
-      _ => PageSurface(
+      _ when model.isPublicPreview => BuyerQaView(
+          store: buyerQaExampleStore,
+          location: state.uri,
+          contractReviewsPath: WorkMenu.contracts.path,
+          onSignIn: () =>
+              _router.go('${WorkMenu.buyerCommunity.path}?method=google'),
+        ),
+      _ => const PageSurface(
         children: [
-          const PageHeading(
+          PageHeading(
             BuyerQaView.title,
             '이메일과 사용기업 소속이 확인된 회원만 이용할 수 있습니다.',
           ),
-          if (model.isPublicPreview)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FilledButton(
-                onPressed: () =>
-                    _router.go('${WorkMenu.buyerCommunity.path}?method=google'),
-                child: const Text('Google로 로그인'),
-              ),
-            ),
         ],
       ),
     },
@@ -1225,7 +1224,10 @@ class _WorkShellState extends State<_WorkShell> {
             : null,
         onPressed: () {
           if (menu != WorkMenu.compare || model.previewRepository == null) {
-            navigate(navContext, menu.path);
+            navigate(
+              navContext,
+              menu == WorkMenu.rfp ? buyerRfpRegisterPath : menu.path,
+            );
             return;
           }
           setState(() => _comparisonExpanded = !_comparisonExpanded);
