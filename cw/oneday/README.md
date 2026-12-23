@@ -56,3 +56,12 @@ Firebase 설정과 별개로 플랫폼마다 해당 Maps API에 제한된 키를
   ```xcconfig
   ONEDAY_MAPS_IOS_KEY = YOUR_IOS_KEY
   ```
+
+## Firebase Hosting 배포
+
+`cw/oneday`에서 웹 앱을 빌드하고 `oneday-246af`에 배포합니다.
+
+```sh
+flutter build web --no-web-resources-cdn
+firebase deploy --only hosting --project oneday-246af
+```
