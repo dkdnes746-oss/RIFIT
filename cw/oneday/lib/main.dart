@@ -11,10 +11,7 @@ Future<void> main() async {
 
 Future<String> initializeOnedayFirebase() async {
   try {
-    final app = await initializeOnedayFirebaseApp();
-    if (app == null) {
-      return 'Firebase 앱 설정을 추가해 주세요.';
-    }
+    await initializeOnedayFirebaseApp();
     return 'Firebase SDK 초기화 완료';
   } on FirebaseException catch (error) {
     debugPrint('Firebase initialization failed: ${error.code}');
