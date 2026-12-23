@@ -3,11 +3,13 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rifit/data/demo_repository.dart';
 import 'package:rifit/data/entry_config.dart';
 import 'package:rifit/data/models.dart';
 import 'package:rifit/data/vendor_workspace.dart';
 import 'package:rifit/data/vendor_workspace_demo.dart';
 import 'package:rifit/role_workspace.dart';
+import 'package:rifit/ui/vendor_workspace_history.dart';
 import 'package:rifit/ui/vendor_workspace_view.dart';
 
 void main() {
@@ -202,74 +204,77 @@ void main() {
       );
       await tap(find.byKey(const ValueKey(vendorHistoryPath)));
       expect(find.text('Bid History'), findsWidgets);
-      expect(find.text('입찰 기록'), findsOneWidget);
+      expect(find.text('입찰 이력 및 보관 서류를 한곳에서 관리하세요.'), findsOneWidget);
+      const logistics = ValueKey('history-sample-history-logistics');
+      const facility = ValueKey('history-sample-history-facilities');
+      const healthcare = ValueKey('history-sample-history-healthcare');
+      final search = find.byType(TextField);
+      final year = find.widgetWithText(DropdownButtonFormField<int?>, '연도');
+      final month = find.widgetWithText(DropdownButtonFormField<int?>, '월');
       if (width == 1440) {
+        expect(find.text('보관 파일 수'), findsOneWidget);
+        expect(find.text('가격입찰서.pdf'), findsNothing);
+        expect(
+          tester.getTopLeft(find.byKey(logistics)).dy,
+          lessThan(tester.getTopLeft(find.byKey(facility)).dy),
+        );
+        await tap(find.byKey(logistics));
         expect(find.text('가격입찰서.pdf'), findsOneWidget);
-        expect(find.text('가격입찰 접수증.pdf', skipOffstage: false), findsNothing);
-        await tap(find.text('제출 타임라인'));
-        expect(find.text('접수 자료 · 제안서 접수증.pdf'), findsOneWidget);
+        expect(find.text('접수 자료 · 가격입찰 접수증.pdf'), findsNothing);
+        await tap(find.text('제출본 및 확인 자료'));
         expect(find.text('접수 자료 · 가격입찰 접수증.pdf'), findsOneWidget);
-        await tap(find.text('최종 제출본'));
+        await tap(find.text('제출 타임라인'));
+        expect(find.text('접수 자료 · 제안서 접수증.pdf'), findsWidgets);
+        await tap(find.text('제출 타임라인'));
         final version = find.widgetWithText(
-          DropdownButtonFormField<String>,
+          DropdownButtonFormField<String?>,
           '제출본 버전',
         );
         await tap(version);
         await tap(find.text('제출본 V1').last);
-        expect(find.text('물류 거점 운영 용역 제안서.pdf'), findsOneWidget);
         expect(find.text('가격입찰서.pdf'), findsNothing);
+        expect(find.text('물류 거점 운영 용역 제안서.pdf'), findsOneWidget);
 
-        final year = find.widgetWithText(DropdownButtonFormField<int?>, '연도');
         await tap(year);
         await tap(find.text('2025년').last);
-        expect(find.text('시설 통합관리 용역'), findsOneWidget);
-        expect(find.text('의료 지원 인력 운영'), findsNothing);
-
-        final month = find.widgetWithText(DropdownButtonFormField<int?>, '월');
+        expect(find.byKey(facility), findsOneWidget);
+        expect(find.byKey(healthcare), findsNothing);
         await tap(month);
         await tap(find.text('12월').last);
-        expect(find.text('2025년 12월 제출본'), findsOneWidget);
+        expect(find.byKey(logistics), findsOneWidget);
+        expect(find.byKey(facility), findsNothing);
+        await tap(find.byKey(logistics));
         expect(find.text('물류 거점 운영 용역 제안서.pdf'), findsOneWidget);
         expect(find.text('가격입찰서.pdf'), findsNothing);
-        expect(
-          find.byKey(const ValueKey('history-sample-history-logistics')),
-          findsOneWidget,
-        );
-        expect(find.text('시설 통합관리 용역'), findsNothing);
 
-        await tester.enterText(find.byType(TextField), '시설서비스원');
+        await tester.enterText(search, '시설서비스원');
         await tester.pumpAndSettle();
-        expect(find.text('선택한 조건에 해당하는 제출본이 없습니다.'), findsOneWidget);
-        expect(find.text('물류 거점 운영 용역 제안서.pdf'), findsNothing);
+        expect(find.text('조건에 맞는 입찰 이력이 없습니다.'), findsOneWidget);
+        expect(find.byType(VendorHistoryRecordView), findsNothing);
         await tap(find.text('초기화'));
-        final partial = find.byKey(
-          const ValueKey('history-sample-history-facilities'),
-        );
-        expect(partial, findsOneWidget);
-        expect(
-          find.byKey(const ValueKey('history-sample-history-healthcare')),
-          findsOneWidget,
-        );
-        await tap(partial);
-        expect(find.textContaining('제안서 기록 있음 · 가격입찰 미기록'), findsOneWidget);
+        await tap(find.byKey(facility));
+        expect(find.byType(VendorHistoryRecordView), findsOneWidget);
+        await tap(find.byKey(healthcare));
+        expect(find.byType(VendorHistoryRecordView), findsOneWidget);
+        expect(find.text('시설 통합관리 용역 제안서.pdf'), findsNothing);
       } else {
-        final search = find.byType(TextField);
         await tester.enterText(search, '물류사업단');
         await tester.pumpAndSettle();
-        final year = find.widgetWithText(DropdownButtonFormField<int?>, '연도');
         await tap(year);
         await tap(find.text('2025년').last);
-        final matching = find.byKey(
-          const ValueKey('history-sample-history-logistics'),
-        );
-        await tap(matching);
+        await tap(month);
+        await tap(find.text('12월').last);
+        await tap(find.byKey(logistics));
         expect(find.text('물류 거점 운영 용역 제안서.pdf'), findsOneWidget);
+        expect(find.text('가격입찰서.pdf'), findsNothing);
+        await tap(find.text('제출본 및 확인 자료'));
         await tap(find.text('제출 타임라인'));
         expect(find.text('접수 자료 · 가격입찰 접수증.pdf'), findsOneWidget);
         await tap(find.text('입찰 이력으로'));
-        expect(matching, findsOneWidget);
+        expect(find.byKey(logistics), findsOneWidget);
         expect(tester.widget<TextField>(search).controller?.text, '물류사업단');
-        expect(find.text('2025년 제출본'), findsOneWidget);
+        expect(find.text('2025년'), findsWidgets);
+        expect(find.text('12월'), findsWidgets);
 
         expect(
           await model.updateVendorWorkflow('sample-case-b', 'disposition', {
@@ -277,16 +282,57 @@ void main() {
           }),
           isTrue,
         );
+        expect(
+          await model.updateVendorWorkflow('sample-case-a', 'disposition', {
+            'disposition': RfpDisposition.withdrawn.name,
+          }),
+          isTrue,
+        );
         await tester.pumpAndSettle();
         await tap(find.text('초기화'));
-        await tap(find.widgetWithText(ChoiceChip, '미제출'));
+        await tap(find.text('전체 상태').first);
+        await tap(find.text('미제출').last);
+        expect(find.byKey(logistics), findsNothing);
         await tap(find.text('병원 인력파견'));
         expect(find.text('제출 기록 없음'), findsOneWidget);
         expect(find.text('제출 기록 있음'), findsNothing);
-        await tap(find.text(name));
+        final fileRow = find.ancestor(
+          of: find.text(name),
+          matching: find.byKey(
+            ValueKey(
+              model
+                  .archiveById('sample-case-b')!
+                  .files
+                  .firstWhere((item) => item.name == name)
+                  .path,
+            ),
+          ),
+        );
+        expect(
+          find.descendant(of: fileRow, matching: find.text('PDF')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: fileRow, matching: find.text('다운로드')),
+          findsOneWidget,
+        );
+        await tap(find.descendant(of: fileRow, matching: find.text('미리보기')));
         expect(find.byType(AlertDialog), findsOneWidget);
         expect(find.text('원본 다운로드'), findsOneWidget);
         await tap(find.text('닫기'));
+        await tap(find.text('입찰 이력으로'));
+        await tap(find.text('미제출').first);
+        await tap(find.text('철회').last);
+        expect(find.text('시설관리용역'), findsOneWidget);
+        expect(find.text('병원 인력파견'), findsNothing);
+      }
+      if (width == 1440) {
+        router.go(
+          '/archive/sample-history-logistics?from=history&record=1&version=unavailable',
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('선택한 제출본을 찾을 수 없습니다.'), findsOneWidget);
+        expect(find.text('가격입찰서.pdf'), findsNothing);
       }
       router.go('/archive/sample-case-c');
       await tester.pumpAndSettle();
@@ -339,5 +385,90 @@ void main() {
       expect(find.text('실제 제출 기록 없음'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+  }
+
+  for (final width in [1440.0, 360.0]) {
+    testWidgets('history handles 36 existing-fixture records at $width', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 860);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final repository = _HistoryVolumeRepository();
+      await tester.pumpWidget(
+        RoleWorkspaceApp(repository: () async => repository),
+      );
+      await tester.pumpAndSettle();
+      final router = GoRouter.of(tester.element(find.text('리핏에 로그인')));
+      router.go(vendorHistoryPath);
+      await tester.pumpAndSettle();
+
+      final filter = find.widgetWithText(
+        DropdownButtonFormField<String?>,
+        '업무분류',
+      );
+      await tester.tap(filter);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('물류 운영').last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('history-volume-0')), findsOneWidget);
+
+      final history = find.byType(VendorHistoryView);
+      final scrollable = find
+          .descendant(of: history, matching: find.byType(Scrollable))
+          .first;
+      final last = find.byKey(const ValueKey('history-volume-35'));
+      await tester.scrollUntilVisible(last, 480, scrollable: scrollable);
+      final position = tester.state<ScrollableState>(scrollable).position;
+      final offset = position.pixels;
+      expect(offset, greaterThan(0));
+      await tester.tap(last);
+      await tester.pumpAndSettle();
+      expect(find.byType(VendorHistoryRecordView), findsOneWidget);
+      if (width == 360) {
+        expect(find.text('보관 서류'), findsOneWidget);
+        await tester.tap(find.text('입찰 이력으로'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.state<ScrollableState>(scrollable).position.pixels,
+          closeTo(offset, 1),
+        );
+        expect(last, findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+}
+
+class _HistoryVolumeRepository extends DemoRepository {
+  _HistoryVolumeRepository() : super(role: CompanyRole.vendor);
+
+  static final _source = vendorWorkspaceSamples()['sample-history-logistics']!;
+  late final _rows = List<Archive>.generate(
+    36,
+    (index) => Archive(
+      id: 'volume-$index',
+      title:
+          '${_source.title} · ${_source.title} · ${RfpWorkspacePlan(_source).agency} $index',
+      files: _source.files,
+      submittedAt: DateTime.utc(2025, 12, 30).subtract(Duration(days: index)),
+      workflow: {..._source.workflow, 'field': '물류 운영'},
+    ),
+  );
+
+  @override
+  Future<List<Archive>> loadVendorHistory(String orgId) async {
+    await super.loadVendorHistory(orgId);
+    return _rows;
+  }
+
+  @override
+  Future<Archive> loadArchive(String orgId, String archiveId) async {
+    if (!archiveId.startsWith('volume-')) {
+      return super.loadArchive(orgId, archiveId);
+    }
+    await super.loadArchive(orgId, _source.id);
+    return _rows.firstWhere((archive) => archive.id == archiveId);
   }
 }

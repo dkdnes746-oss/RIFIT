@@ -1106,7 +1106,7 @@ void main() {
     await tester.tap(find.byKey(ValueKey(WorkMenu.history.path)));
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, WorkMenu.history.path);
-    expect(find.text('지난 입찰과 보관 서류를 찾아보세요.'), findsOneWidget);
+    expect(find.text('입찰 이력 및 보관 서류를 한곳에서 관리하세요.'), findsOneWidget);
     expect(await live.sessions.first, isNull);
     expect(tester.takeException(), isNull);
   });
