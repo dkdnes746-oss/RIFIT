@@ -25,6 +25,8 @@ extension RoleLabel on CompanyRole {
   };
 }
 
+const workspaceAccountPath = '/account';
+
 String accessPath(String path, String? invite) => Uri(
   path: path,
   queryParameters: invite == null ? null : {'invite': invite},
@@ -40,6 +42,8 @@ class WorkspaceAccessView extends StatefulWidget {
     required this.unavailable,
     required this.onHome,
     required this.onSignIn,
+    this.onContinueAccount,
+    this.onPublicRolePreview,
     this.onOpenRolePreview,
     this.rolePreviewLabel,
     this.showAdmin = true,
@@ -54,6 +58,8 @@ class WorkspaceAccessView extends StatefulWidget {
   final bool unavailable;
   final VoidCallback onHome;
   final VoidCallback? onSignIn;
+  final VoidCallback? onContinueAccount;
+  final ValueChanged<CompanyRole>? onPublicRolePreview;
   final VoidCallback? onOpenRolePreview;
   final String? rolePreviewLabel;
   final bool showAdmin;
@@ -164,6 +170,17 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
         ],
       );
     }
+    if (model?.signedIn == true && widget.onContinueAccount != null) {
+      return (
+        '리핏에 로그인',
+        '현재 계정으로 소속 기업의 업무 공간을 열 수 있어요.',
+        [
+          _primary('내 업무 공간 열기', widget.onContinueAccount!),
+          _signOut(context, model!),
+          ..._publicRolePreviews(),
+        ],
+      );
+    }
     if (model?.signedIn != true || model == null) {
       return _credentials(context, signup: widget.path == '/signup');
     }
@@ -218,7 +235,7 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
         '${model.organization!.name} 업무 공간을 이용할 수 있습니다.',
         [
           const _SignupSteps(current: 4),
-          _primary('업무 공간 열기', () => context.go('/login')),
+          _primary('업무 공간 열기', () => context.go(workspaceAccountPath)),
         ],
       );
     }
@@ -464,6 +481,7 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
             onPressed: _busy ? null : widget.onOpenRolePreview,
             child: Text(widget.rolePreviewLabel!),
           ),
+        ..._publicRolePreviews(),
         if (!signup && !admin && invite == null && widget.onOpenSample != null)
           TextButton(
             onPressed: _busy ? null : widget.onOpenSample,
@@ -471,6 +489,34 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
           ),
       ],
     );
+  }
+
+  List<Widget> _publicRolePreviews() {
+    final open = widget.onPublicRolePreview;
+    if (open == null) return const [];
+    return [
+      const Divider(height: 24, color: _border),
+      const Text(
+        '역할별 업무 화면 미리보기',
+        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+      ),
+      const SizedBox(height: 4),
+      const Text('공개·예시 자료로 두 역할의 메뉴를 둘러볼 수 있어요.'),
+      const SizedBox(height: 12),
+      for (final role in CompanyRole.values) ...[
+        OutlinedButton.icon(
+          onPressed: _busy ? null : () => open(role),
+          icon: Icon(
+            role == CompanyRole.buyer
+                ? Icons.business_outlined
+                : Icons.inventory_2_outlined,
+            size: 18,
+          ),
+          label: Text('${role.title} 미리보기'),
+        ),
+        const SizedBox(height: 6),
+      ],
+    ];
   }
 
   Future<void> _submitEmail(WorkspaceController? model, bool signup) async {
@@ -488,6 +534,7 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
     if (mounted && (success || model.signedIn)) {
       _password.clear();
       _passwordAgain.clear();
+      if (!signup && success) widget.onContinueAccount?.call();
     }
   }
 
@@ -597,7 +644,7 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
         '초대에 지정된 권한으로 기업에 합류했습니다.',
         [
           const _SignupSteps(current: 4),
-          _primary('업무 공간 열기', () => context.go('/login')),
+          _primary('업무 공간 열기', () => context.go(workspaceAccountPath)),
         ],
       );
     }
@@ -663,7 +710,7 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
       );
 
   Widget _back(BuildContext context) => TextButton(
-    onPressed: _busy ? null : () => context.go('/login'),
+    onPressed: _busy ? null : () => context.go(workspaceAccountPath),
     child: const Text('계정 화면으로 돌아가기'),
   );
 

@@ -171,6 +171,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
             '/signup',
             '/invite',
             '/register-company',
+            workspaceAccountPath,
           }.contains(path) ||
           location.queryParameters.containsKey('invite') ||
           location.queryParameters['method'] == 'google') {
@@ -180,6 +181,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
         '/admin',
         '/',
         '/login',
+        workspaceAccountPath,
         '/signup',
         '/sample',
       }.contains(path)) {
@@ -203,6 +205,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
       for (final path in [
         '/',
         '/login',
+        workspaceAccountPath,
         '/signup',
         '/invite',
         '/register-company',
@@ -528,6 +531,8 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
       _modelsChanged.value++;
     }
     if (localRole == null) {
+      final entry = _router.routeInformationProvider.value.uri;
+      if (_isLoginLanding(entry)) _router.go(workspaceAccountPath);
       await model.signIn();
     } else {
       final entry = _router.routeInformationProvider.value.uri;
@@ -542,6 +547,10 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
       }
     }
   }
+
+  bool _isLoginLanding(Uri location) =>
+      (location.path == '/login' || location.path == '/') &&
+      !location.queryParameters.containsKey('invite');
 
   bool _canChooseLocalRole(WorkspaceController? model, Uri location) =>
       model?.localRoleLoginAvailable == true &&
@@ -577,6 +586,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     const accessRoutes = {
       '/',
       '/login',
+      workspaceAccountPath,
       '/signup',
       '/invite',
       '/register-company',
@@ -647,6 +657,7 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     return ListenableBuilder(
       listenable: model,
       builder: (context, _) {
+        if (_isLoginLanding(state.uri)) return _access(context, state, model);
         final org = model.organization;
         if (model.loadingAccount) return checkingAccess;
         if (model.workspaceJustCreated &&
@@ -993,6 +1004,17 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
       unavailable: _unavailable,
       onHome: _openHome,
       onSignIn: model == null ? null : () => _signIn(model),
+      onContinueAccount: _isLoginLanding(state.uri)
+          ? () => context.go(workspaceAccountPath)
+          : null,
+      onPublicRolePreview: _entryConfig.publicRolePreview &&
+              (_isLoginLanding(state.uri) || state.uri.path == workspaceAccountPath)
+          ? (role) => _startSample(
+              role,
+              origin: state.uri,
+              publicData: _entryConfig.publicSourceData,
+            )
+          : null,
       onOpenRolePreview: rolePreview == null
           ? null
           : localRolePreview

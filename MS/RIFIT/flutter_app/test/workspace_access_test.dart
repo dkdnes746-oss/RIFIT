@@ -43,6 +43,8 @@ void main() {
     final router = GoRouter.of(tester.element(find.text('리핏에 로그인')));
     expect(find.text('사용기업 로그인'), findsNothing);
     expect(find.text('공급기업 로그인'), findsNothing);
+    expect(find.text('사용기업 미리보기'), findsOneWidget);
+    expect(find.text('공급기업 미리보기'), findsOneWidget);
     expect(find.text('비밀번호'), findsNothing);
     expect(find.text('비밀번호 찾기'), findsNothing);
     await _tap(tester, '로그인');
@@ -53,6 +55,59 @@ void main() {
     );
     expect(find.text('계약·후기'), findsNothing);
   });
+
+  testWidgets(
+    'an existing account can see login and explore both menus separately',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1440, 900);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final repo = _AccountReview(workspaces: [buyer], passwordEnabled: false);
+      await repo.signIn();
+      await tester.pumpWidget(
+        RoleWorkspaceApp(
+          hostedWorkflow: true,
+          repository: () async => repo,
+          entryConfig: () async => const EntryConfig(publicRolePreview: true),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final heading = find.text('리핏에 로그인');
+      final router = GoRouter.of(tester.element(heading));
+      expect(router.routeInformationProvider.value.uri.path, '/login');
+      expect(find.text('내 업무 공간 열기'), findsOneWidget);
+
+      await _tap(tester, '공급기업 미리보기');
+      expect(find.byKey(const ValueKey('role-menu-inbox')), findsOneWidget);
+      expect(find.byKey(const ValueKey('role-menu-companies')), findsNothing);
+      expect(repo.selected, buyer);
+
+      router.go('/login');
+      await tester.pumpAndSettle();
+      expect(heading, findsOneWidget);
+      await _tap(tester, '사용기업 미리보기');
+      expect(find.byKey(const ValueKey('role-menu-companies')), findsOneWidget);
+      expect(find.byKey(const ValueKey('role-menu-inbox')), findsNothing);
+
+      router.go('/login');
+      await tester.pumpAndSettle();
+      await _tap(tester, '내 업무 공간 열기');
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        WorkMenu.companies.path,
+      );
+      expect(repo.selected, buyer);
+      router.go(WorkMenu.history.path);
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        WorkMenu.companies.path,
+      );
+      expect(find.byKey(const ValueKey('role-menu-inbox')), findsNothing);
+    },
+  );
 
   testWidgets('multi-workspace selection lists roles after login', (
     tester,
