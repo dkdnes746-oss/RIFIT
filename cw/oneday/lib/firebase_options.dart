@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
 const _projectId = 'oneday-246af';
 
@@ -13,9 +14,12 @@ const _webOptions = FirebaseOptions(
   measurementId: 'G-TS7VKFLTRW',
 );
 
-FirebaseOptions? get onedayFirebaseOptions {
+Future<FirebaseApp?> initializeOnedayFirebaseApp() async {
   if (kIsWeb) {
-    return _webOptions;
+    return Firebase.initializeApp(options: _webOptions);
+  }
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    return Firebase.initializeApp();
   }
 
   const apiKey = String.fromEnvironment('FIREBASE_API_KEY');
@@ -28,10 +32,12 @@ FirebaseOptions? get onedayFirebaseOptions {
     return null;
   }
 
-  return const FirebaseOptions(
-    apiKey: apiKey,
-    appId: appId,
-    messagingSenderId: messagingSenderId,
-    projectId: _projectId,
+  return Firebase.initializeApp(
+    options: const FirebaseOptions(
+      apiKey: apiKey,
+      appId: appId,
+      messagingSenderId: messagingSenderId,
+      projectId: _projectId,
+    ),
   );
 }

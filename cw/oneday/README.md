@@ -14,7 +14,10 @@ flutter pub get
 flutter run -d chrome
 ```
 
-Android와 iOS는 플랫폼별 앱을 등록한 뒤, 해당 앱의 SDK 설정에서 아래 값을
+Android 앱은 Gradle이 `android/app/google-services.json`에서 생성한 설정을
+읽어 SDK를 초기화합니다.
+
+iOS는 앱을 등록한 뒤, 해당 앱의 SDK 설정에서 아래 값을
 가져와 `--dart-define-from-file`로 전달합니다.
 
 | 빌드 변수 | Firebase 값 |
