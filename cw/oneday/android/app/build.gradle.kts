@@ -18,6 +18,10 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.rifit.oneday"
+        manifestPlaceholders["onedayMapsApiKey"] =
+            providers.gradleProperty("ONEDAY_MAPS_ANDROID_KEY")
+                .orElse(providers.environmentVariable("ONEDAY_MAPS_ANDROID_KEY"))
+                .orElse("").get().trim()
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
