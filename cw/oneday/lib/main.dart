@@ -27,11 +27,12 @@ class OnedayApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ColorScheme.fromSeed(
-      seedColor: onedayGreen,
-      primary: onedayGreen,
+      seedColor: onedayAccent,
+      brightness: Brightness.dark,
+      primary: onedayPrimary,
       onPrimary: onedayWhite,
-      surface: onedayWhite,
-      onSurface: onedayDark,
+      surface: onedaySurface,
+      onSurface: onedayText,
       onSurfaceVariant: onedayMuted,
       outline: onedayLine,
     );
@@ -43,10 +44,20 @@ class OnedayApp extends StatelessWidget {
         fontFamily: 'OnedaySans',
         scaffoldBackgroundColor: onedayCanvas,
         dividerColor: onedayLine,
+        textSelectionTheme: const TextSelectionThemeData(
+          cursorColor: onedayAccent,
+          selectionColor: onedaySelection,
+          selectionHandleColor: onedayAccent,
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(foregroundColor: onedayAccent),
+        ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: const Color(0xd6ffffff),
+          fillColor: onedaySurface,
           hintStyle: const TextStyle(color: onedayMuted),
+          prefixIconColor: onedayMuted,
+          suffixIconColor: onedayAccent,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 12,
             vertical: 12,
@@ -59,14 +70,18 @@ class OnedayApp extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: onedayLine),
           ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: onedayAccent, width: 2),
+          ),
         ),
         chipTheme: ChipThemeData(
-          backgroundColor: const Color(0xc9ffffff),
-          selectedColor: onedayMint,
-          secondarySelectedColor: onedayMint,
+          backgroundColor: onedaySurface,
+          selectedColor: onedaySelection,
+          secondarySelectedColor: onedaySelection,
           side: const BorderSide(color: onedayLine),
           labelStyle: const TextStyle(
-            color: onedayDark,
+            color: onedayText,
             fontWeight: FontWeight.w600,
           ),
           padding: const EdgeInsets.symmetric(horizontal: 5),

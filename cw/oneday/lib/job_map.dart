@@ -8,6 +8,20 @@ import 'jobs.dart';
 import 'map_access.dart';
 import 'oneday_theme.dart';
 
+const _nightMapStyle = '''
+[
+  {"elementType":"geometry","stylers":[{"color":"#19223a"}]},
+  {"elementType":"labels.text.fill","stylers":[{"color":"#bac5de"}]},
+  {"elementType":"labels.text.stroke","stylers":[{"color":"#19223a"}]},
+  {"featureType":"poi","elementType":"labels","stylers":[{"visibility":"off"}]},
+  {"featureType":"poi.park","elementType":"geometry","stylers":[{"color":"#1e343e"}]},
+  {"featureType":"road","elementType":"geometry","stylers":[{"color":"#34405c"}]},
+  {"featureType":"road.highway","elementType":"geometry","stylers":[{"color":"#445174"}]},
+  {"featureType":"transit","elementType":"geometry","stylers":[{"color":"#444778"}]},
+  {"featureType":"water","elementType":"geometry","stylers":[{"color":"#10182e"}]}
+]
+''';
+
 class JobMap extends StatefulWidget {
   const JobMap({
     super.key,
@@ -101,14 +115,14 @@ class _JobMapState extends State<JobMap> {
   Future<BitmapDescriptor> _drawMarker(DemoJob job, bool selected) async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)..scale(2);
-    final fill = selected ? onedayGreen : onedayWhite;
-    final foreground = selected ? onedayWhite : onedayDark;
+    final fill = selected ? onedayPrimary : onedaySurface;
+    final foreground = selected ? onedayWhite : onedayText;
     final box = RRect.fromRectAndRadius(
       const Rect.fromLTWH(2, 2, 82, 31),
       const Radius.circular(12),
     );
     final shadow = Path()..addRRect(box);
-    canvas.drawShadow(shadow, const Color(0x6020362c), 2, false);
+    canvas.drawShadow(shadow, const Color(0x66060914), 2, false);
     canvas.drawRRect(box, Paint()..color = fill);
     if (!selected) {
       canvas.drawRRect(
@@ -133,7 +147,7 @@ class _JobMapState extends State<JobMap> {
           fontFamily: icon.fontFamily,
           package: icon.fontPackage,
           fontSize: 13,
-          color: selected ? onedayWhite : onedayGreen,
+          color: selected ? onedayWhite : onedayAccent,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -211,6 +225,7 @@ class _JobMapState extends State<JobMap> {
         children: [
           if (hasMap)
             GoogleMap(
+              style: _nightMapStyle,
               initialCameraPosition: CameraPosition(
                 target: _center,
                 zoom: _defaultZoom(widget.radiusKm),
@@ -252,7 +267,7 @@ class _JobMapState extends State<JobMap> {
                   child: Text(
                     _providerReady == null ? '지도 연결 확인 중' : '공고 위치 미리보기',
                     style: const TextStyle(
-                      color: onedayDark,
+                      color: onedayText,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                     ),
@@ -330,7 +345,7 @@ class _JobMapState extends State<JobMap> {
                   top: center.dy - 5,
                   child: const DecoratedBox(
                     decoration: BoxDecoration(
-                      color: onedayGreen,
+                      color: onedayAccent,
                       shape: BoxShape.circle,
                     ),
                     child: SizedBox(width: 10, height: 10),
@@ -353,7 +368,7 @@ class _JobMapState extends State<JobMap> {
       child: Text(
         name,
         style: const TextStyle(
-          color: Color(0xff49655a),
+          color: onedayMuted,
           fontSize: 12,
           fontWeight: FontWeight.w700,
         ),
@@ -375,10 +390,15 @@ class _JobMapState extends State<JobMap> {
         child: Tooltip(
           message: '${job.title} · ${job.payLabel}',
           child: Material(
-            color: selected ? onedayGreen : onedayWhite,
-            borderRadius: BorderRadius.circular(12),
+            color: selected ? onedayPrimary : onedaySurface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(
+                color: selected ? const Color(0xff8b9bff) : onedayLine,
+              ),
+            ),
             elevation: selected ? 4 : 1,
-            shadowColor: const Color(0x50243b2e),
+            shadowColor: const Color(0x66060914),
             child: InkWell(
               onTap: () => widget.onSelect(job),
               borderRadius: BorderRadius.circular(12),
@@ -391,7 +411,7 @@ class _JobMapState extends State<JobMap> {
                     Icon(
                       jobIcon(job.category),
                       size: 13,
-                      color: selected ? onedayWhite : onedayGreen,
+                      color: selected ? onedayWhite : onedayAccent,
                     ),
                     const SizedBox(width: 4),
                     Flexible(
@@ -402,7 +422,7 @@ class _JobMapState extends State<JobMap> {
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
-                            color: selected ? onedayWhite : onedayDark,
+                            color: selected ? onedayWhite : onedayText,
                           ),
                         ),
                       ),
@@ -429,10 +449,10 @@ class _DistrictBackdrop extends CustomPainter {
     canvas.scale(sx, sy);
     canvas.drawRect(
       const Rect.fromLTWH(0, 0, 800, 600),
-      Paint()..color = const Color(0xffedf0e6),
+      Paint()..color = const Color(0xff182139),
     );
 
-    final blockPaint = Paint()..color = const Color(0xffe1e8da);
+    final blockPaint = Paint()..color = const Color(0xff202b45);
     for (var row = -1; row < 10; row++) {
       for (var col = -1; col < 14; col++) {
         final x = col * 69.0 + (row % 3) * 22.0;
@@ -452,7 +472,7 @@ class _DistrictBackdrop extends CustomPainter {
       ..lineTo(267, 0)
       ..lineTo(0, 0)
       ..close();
-    canvas.drawPath(park, Paint()..color = const Color(0xffcedfbd));
+    canvas.drawPath(park, Paint()..color = const Color(0xff1e343e));
     final water = Path()
       ..moveTo(0, 408)
       ..cubicTo(165, 460, 288, 463, 460, 549)
@@ -460,7 +480,7 @@ class _DistrictBackdrop extends CustomPainter {
       ..lineTo(800, 600)
       ..lineTo(0, 600)
       ..close();
-    canvas.drawPath(water, Paint()..color = const Color(0xffbadbdf));
+    canvas.drawPath(water, Paint()..color = const Color(0xff10182e));
 
     final routes = [
       Path()
@@ -483,14 +503,14 @@ class _DistrictBackdrop extends CustomPainter {
       canvas.drawPath(
         path,
         Paint()
-          ..color = const Color(0xffd7ded0)
+          ..color = const Color(0xff25314c)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 20,
       );
       canvas.drawPath(
         path,
         Paint()
-          ..color = const Color(0xfffcfbf5)
+          ..color = const Color(0xff34405c)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 15,
       );
@@ -502,7 +522,7 @@ class _DistrictBackdrop extends CustomPainter {
     canvas.drawPath(
       rail,
       Paint()
-        ..color = const Color(0xff8cb09a)
+        ..color = const Color(0xff6267ab)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3,
     );

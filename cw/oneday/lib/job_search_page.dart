@@ -77,18 +77,7 @@ class _JobSearchPageState extends State<JobSearchPage> {
         return Scaffold(
           resizeToAvoidBottomInset: false,
           body: DecoratedBox(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xffd3ebe0),
-                  Color(0xfff6faf6),
-                  Color(0xffc6e6e2),
-                ],
-                stops: [0, .48, 1],
-              ),
-            ),
+            decoration: const BoxDecoration(gradient: onedayBackdrop),
             child: SafeArea(
               bottom: false,
               child: Column(
@@ -183,11 +172,11 @@ class _JobSearchPageState extends State<JobSearchPage> {
             const Text(
               '홍대·합정 알바',
               style: TextStyle(
-                fontSize: 28,
+                fontSize: 30,
                 height: 1.2,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -.7,
-                color: onedayDark,
+                color: onedayText,
               ),
             ),
             const SizedBox(height: 14),
@@ -246,7 +235,7 @@ class _JobSearchPageState extends State<JobSearchPage> {
 
   Widget _categoryChip(JobCategory? category) {
     final selected = _category == category;
-    final color = selected ? onedayGreen : onedayDark;
+    final color = selected ? onedayAccent : onedayText;
     return Semantics(
       selected: selected,
       child: OutlinedButton(
@@ -257,11 +246,9 @@ class _JobSearchPageState extends State<JobSearchPage> {
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           foregroundColor: color,
-          backgroundColor: selected
-              ? const Color(0xffd6ede0)
-              : const Color(0xbfffffff),
+          backgroundColor: selected ? onedaySelection : onedaySurface,
           side: BorderSide(
-            color: selected ? const Color(0xff8ab29e) : onedayLine,
+            color: selected ? const Color(0xff7586d5) : onedayLine,
           ),
         ),
         child: Row(
@@ -386,7 +373,7 @@ class _JobSearchPageState extends State<JobSearchPage> {
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  color: onedayDark,
+                  color: onedayText,
                 ),
               ),
               const Spacer(),
@@ -403,7 +390,7 @@ class _JobSearchPageState extends State<JobSearchPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.search_off_outlined, color: onedayGreen),
+                const Icon(Icons.search_off_outlined, color: onedayAccent),
                 const SizedBox(height: 9),
                 const Text(
                   '조건에 맞는 공고가 없어요',
@@ -645,9 +632,13 @@ class _TopBar extends StatelessWidget {
                 Container(
                   width: 35,
                   height: 35,
-                  decoration: BoxDecoration(
-                    color: onedayGreen,
-                    borderRadius: BorderRadius.circular(11),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [onedayPrimary, Color(0xff523789)],
+                    ),
+                    borderRadius: BorderRadius.all(Radius.circular(11)),
                   ),
                   child: const Icon(
                     Icons.location_on_outlined,
@@ -659,7 +650,7 @@ class _TopBar extends StatelessWidget {
                 const Text(
                   '원데이 알바',
                   style: TextStyle(
-                    color: onedayDark,
+                    color: onedayText,
                     fontWeight: FontWeight.w800,
                     fontSize: 19,
                     letterSpacing: -.4,
@@ -702,10 +693,10 @@ class _FilterButton extends StatelessWidget {
     return OutlinedButton(
       onPressed: onTap,
       style: OutlinedButton.styleFrom(
-        backgroundColor: active ? onedayMint : const Color(0xbbffffff),
-        foregroundColor: active ? onedayGreen : onedayDark,
+        backgroundColor: active ? onedaySelection : onedaySurface,
+        foregroundColor: active ? onedayAccent : onedayText,
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-        side: BorderSide(color: active ? onedayGreen : onedayLine),
+        side: BorderSide(color: active ? onedayAccent : onedayLine),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
       ),
       child: Row(
@@ -734,87 +725,114 @@ class _JobCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      selected: selected,
-      child: Material(
-        color: selected ? const Color(0xe5e3f3e8) : const Color(0xc0ffffff),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(13),
-          side: BorderSide(
-            color: selected ? const Color(0xff8ab29e) : onedayLine,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onOpen,
-          child: Padding(
-            padding: const EdgeInsets.all(11),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final mutedColor = selected ? walletMuted : onedayMuted;
+    final content = InkWell(
+      onTap: onOpen,
+      focusColor: selected ? walletSheen : null,
+      hoverColor: selected ? const Color(0x1aa6afff) : null,
+      splashColor: selected ? walletSheen : null,
+      child: Padding(
+        padding: EdgeInsets.all(selected ? 13 : 11),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 33,
-                      height: 33,
-                      decoration: BoxDecoration(
-                        color: onedayMint,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        jobIcon(job.category),
-                        size: 17,
-                        color: onedayGreen,
-                      ),
+                _JobCategoryIcon(category: job.category, onWallet: selected),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    job.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: onedayText,
                     ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: Text(
-                        job.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: onedayDark,
-                        ),
-                      ),
-                    ),
-                    const Icon(
-                      Icons.chevron_right,
-                      size: 19,
-                      color: onedayMuted,
-                    ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 7),
+                Icon(Icons.chevron_right, size: 19, color: mutedColor),
+              ],
+            ),
+            const SizedBox(height: 7),
+            Text(
+              '${job.neighborhood} · ${job.distanceLabel} · ${job.business}',
+              style: TextStyle(color: mutedColor, fontSize: 12),
+            ),
+            if (selected)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Divider(height: 1, color: walletSheen),
+              )
+            else
+              const SizedBox(height: 6),
+            Wrap(
+              alignment: selected
+                  ? WrapAlignment.spaceBetween
+                  : WrapAlignment.start,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
                 Text(
-                  '${job.neighborhood} · ${job.distanceLabel} · ${job.business}',
-                  style: const TextStyle(color: onedayMuted, fontSize: 12),
+                  job.shiftLabel,
+                  style: TextStyle(fontSize: 12, color: mutedColor),
                 ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 3,
-                  children: [
-                    Text(
-                      job.shiftLabel,
-                      style: const TextStyle(fontSize: 12, color: onedayMuted),
-                    ),
-                    Text(
-                      job.payLabel,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: onedayGreen,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
+                Text(
+                  job.payLabel,
+                  style: selected
+                      ? walletPayStyle
+                      : const TextStyle(
+                          fontSize: 13,
+                          color: onedayAccent,
+                          fontWeight: FontWeight.w800,
+                        ),
                 ),
               ],
             ),
-          ),
+          ],
         ),
+      ),
+    );
+
+    return Semantics(
+      selected: selected,
+      child: selected
+          ? WalletPlate(child: content)
+          : Material(
+              color: onedaySurface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(13),
+                side: const BorderSide(color: onedayLine),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: content,
+            ),
+    );
+  }
+}
+
+class _JobCategoryIcon extends StatelessWidget {
+  const _JobCategoryIcon({required this.category, required this.onWallet});
+
+  final JobCategory category;
+  final bool onWallet;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 33,
+      height: 33,
+      decoration: BoxDecoration(
+        color: onWallet ? const Color(0x29a6afff) : onedaySelection,
+        borderRadius: BorderRadius.circular(10),
+        border: onWallet ? Border.all(color: walletSheen) : null,
+      ),
+      child: Icon(
+        jobIcon(category),
+        size: 17,
+        color: onWallet ? walletAccent : onedayAccent,
       ),
     );
   }
@@ -838,26 +856,63 @@ class _JobDetail extends StatelessWidget {
             label: const Text('공고 목록'),
           ),
         ),
-        const SizedBox(height: 16),
-        Icon(jobIcon(job.category), color: onedayGreen, size: 27),
-        const SizedBox(height: 9),
-        Text(
-          job.title,
-          style: const TextStyle(
-            color: onedayDark,
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
+        const SizedBox(height: 12),
+        WalletPlate(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _JobCategoryIcon(category: job.category, onWallet: true),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            job.title,
+                            style: const TextStyle(
+                              color: onedayText,
+                              fontSize: 22,
+                              height: 1.25,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${job.business} · ${job.category.label}',
+                            style: const TextStyle(color: walletMuted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Divider(height: 1, color: walletSheen),
+                const SizedBox(height: 10),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 10,
+                  runSpacing: 4,
+                  children: [
+                    const Text('급여', style: TextStyle(color: walletMuted)),
+                    Text(
+                      job.payLabel,
+                      style: walletPayStyle.copyWith(fontSize: 24),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          '${job.business} · ${job.category.label}',
-          style: const TextStyle(color: onedayMuted),
-        ),
-        const SizedBox(height: 17),
-        const Divider(),
+        const SizedBox(height: 14),
         _detailRow('근무 시간', job.shiftLabel),
-        _detailRow('급여', job.payLabel),
         _detailRow(
           '근무 지역',
           '${job.neighborhood} · 기준 위치에서 ${job.distanceLabel}',
@@ -890,7 +945,7 @@ class _JobDetail extends StatelessWidget {
           child: Text(
             value,
             style: const TextStyle(
-              color: onedayDark,
+              color: onedayText,
               fontWeight: FontWeight.w700,
             ),
           ),
