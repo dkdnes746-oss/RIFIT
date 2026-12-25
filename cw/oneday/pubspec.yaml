@@ -14,6 +14,7 @@ dependencies:
     sdk: flutter
   google_maps_flutter: ^2.20.1
   material_ui: ^1.1.0
+  shared_preferences: ^2.5.4
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -22,11 +23,13 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/fonts/LICENSE.txt
+    - assets/fonts/Pretendard-OFL.txt
   fonts:
-    - family: OnedaySans
+    - family: Pretendard
       fonts:
-        - asset: assets/fonts/NotoSansKR-Regular.otf
+        - asset: assets/fonts/Pretendard-Regular.otf
           weight: 400
-        - asset: assets/fonts/NotoSansKR-Bold.otf
-          weight: 700
+        - asset: assets/fonts/Pretendard-SemiBold.otf
+          weight: 600
+        - asset: assets/fonts/Pretendard-ExtraBold.otf
+          weight: 800

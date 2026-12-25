@@ -1,45 +1,200 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oneday/jobs.dart';
 import 'package:oneday/main.dart';
+import 'package:oneday/oneday_demo.dart';
+
+final _now = DateTime.utc(2026, 12, 25, 0);
+
+Future<OnedayDemo> _show(WidgetTester tester, Size size) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  const maps = MethodChannel('com.rifit.oneday/maps');
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(maps, (_) async => false);
+  addTearDown(() => messenger.setMockMethodCallHandler(maps, null));
+  final demo = OnedayDemo(clock: () => _now);
+  await tester.pumpWidget(OnedayApp(demo: demo));
+  await tester.pumpAndSettle();
+  return demo;
+}
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _back(WidgetTester tester) =>
+    _tap(tester, find.byType(BackButton).hitTestable());
+
+Finder _key(String key) => find.byKey(ValueKey(key));
 
 void main() {
-  testWidgets('filters demo posts and opens details when Maps is unavailable', (
+  testWidgets('desktop filters the same jobs in results and map pins', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1280, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    const maps = MethodChannel('com.rifit.oneday/maps');
-    final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(maps, (_) async => false);
-    addTearDown(() => messenger.setMockMethodCallHandler(maps, null));
-
-    await tester.pumpWidget(const OnedayApp());
-    await tester.pumpAndSettle();
-    expect(find.text('공고 위치 미리보기'), findsOneWidget);
+    final demo = await _show(tester, const Size(1440, 960));
+    expect(find.text('테스트 지도'), findsOneWidget);
     expect(find.text('공고 8개'), findsOneWidget);
 
-    await tester.tap(find.text('카페'));
-    await tester.pumpAndSettle();
+    await _tap(tester, _key('업종 선택'));
+    await _tap(tester, find.text('카페'));
     expect(find.text('공고 2개'), findsOneWidget);
-
-    final search = find.byKey(const Key('job-search'));
-    await tester.enterText(search, '모모');
-    await tester.pumpAndSettle();
+    expect(_key('map-pin-demo-0'), findsOneWidget);
+    expect(_key('map-pin-demo-1'), findsNothing);
+    await _tap(tester, _key('급여 선택'));
+    await _tap(tester, find.text('시급 13,000원 이상'));
     expect(find.text('공고 1개'), findsOneWidget);
-    await tester.tap(find.text('테이크아웃 카페 마감 보조').first);
-    await tester.pumpAndSettle();
-    expect(find.text('업무 내용'), findsOneWidget);
+    expect(_key('map-pin-demo-4'), findsNothing);
+    final shiftDay = demo.discoverable.first.day;
+    await _tap(tester, _key('날짜 선택'));
+    await _tap(tester, find.text(dateLabel(shiftDay)));
+    await _tap(tester, _key('거리 선택'));
+    await _tap(tester, find.text('1 km 이내'));
+    expect(find.text('공고 1개'), findsOneWidget);
 
-    await tester.enterText(search, '일치하지 않는 검색어');
+    await tester.enterText(_key('job-search'), '일치하지 않는 검색어');
     await tester.pumpAndSettle();
     expect(find.text('조건에 맞는 공고가 없어요'), findsOneWidget);
-    await tester.tap(find.text('초기화').first);
+    await _tap(tester, find.text('초기화').first);
+    await _tap(tester, _key('지역 선택'));
+    await tester.enterText(_key('region-search'), '여의도');
     await tester.pumpAndSettle();
-    expect(find.text('공고 8개'), findsOneWidget);
+    await _tap(tester, _key('area-yeouido'));
+    expect(demo.searchArea.id, 'yeouido');
+    expect(_key('map-pin-demo-8'), findsOneWidget);
+    expect(find.text('행사 등록 데스크 운영'), findsWidgets);
+
+    final map = _key('test-map-canvas');
+    final origin = tester.getTopLeft(map);
+    await tester.dragFrom(
+      origin + const Offset(156, 142),
+      const Offset(125, 54),
+    );
+    await tester.pumpAndSettle();
+    expect(_key('search-this-area'), findsOneWidget);
+    await _tap(tester, _key('search-this-area'));
+    expect(demo.searchArea.id, 'map-search');
+    expect(_key('search-this-area'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'desktop returns to the same map and supports apply, offer and accept',
+    (tester) async {
+      final demo = await _show(tester, const Size(1440, 960));
+      await _tap(tester, _key('map-pin-demo-1'));
+      final selectedCard = _key('result-demo-1');
+      expect(selectedCard, findsOneWidget);
+      expect(
+        tester.getTopLeft(selectedCard).dy,
+        lessThan(tester.getTopLeft(_key('result-demo-0')).dy),
+      );
+
+      await tester.enterText(_key('job-search'), '모모');
+      await tester.pumpAndSettle();
+      final mapOrigin = tester.getTopLeft(_key('test-map-canvas'));
+      await tester.dragFrom(
+        mapOrigin + const Offset(155, 141),
+        const Offset(67, 21),
+      );
+      await tester.pumpAndSettle();
+      final pinPosition = tester.getCenter(_key('map-pin-demo-0'));
+      await _tap(tester, _key('favorite-demo-0'));
+      expect(demo.isFavorite('demo-0'), isTrue);
+      await _tap(tester, _key('open-application-demo-0'));
+      expect(find.text('업무 소개'), findsOneWidget);
+      await _tap(tester, _key('detail-apply'));
+      expect(demo.status('demo-0'), HireStatus.applied);
+      await _back(tester);
+      expect(
+        tester.widget<TextField>(_key('job-search')).controller!.text,
+        '모모',
+      );
+      expect(_key('map-pin-demo-0'), findsOneWidget);
+      expect(tester.getCenter(_key('map-pin-demo-0')), pinPosition);
+
+      await _tap(tester, _key('switch-role'));
+      await _tap(tester, _key('owner-job-demo-0'));
+      await _tap(tester, _key('employer-offer'));
+      expect(demo.status('demo-0'), HireStatus.offered);
+      await _back(tester);
+      await _tap(tester, _key('switch-role'));
+      await _tap(tester, _key('job-card-demo-0'));
+      expect(find.text('채용 제안 수락하기'), findsOneWidget);
+      await _tap(tester, _key('detail-apply'));
+      expect(demo.status('demo-0'), HireStatus.confirmed);
+      await _back(tester);
+      await _tap(tester, find.text('내 일정').hitTestable());
+      expect(find.text('예정 근무'), findsOneWidget);
+      expect(find.text('완료 근무'), findsOneWidget);
+      expect(find.text('테이크아웃 카페 마감 보조').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    '390px view has a draggable panel, stable list toggle and saved jobs',
+    (tester) async {
+      final demo = await _show(tester, const Size(390, 844));
+      expect(find.text('테스트 지도'), findsOneWidget);
+      final handle = _key('sheet-grab-handle');
+      final before = tester.getTopLeft(handle).dy;
+      await tester.drag(handle, const Offset(0, -220));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(handle).dy, lessThan(before - 30));
+      await _tap(tester, _key('favorite-demo-0'));
+      expect(demo.isFavorite('demo-0'), isTrue);
+      final card = _key('job-card-demo-0');
+      await tester.ensureVisible(card);
+      final position = Scrollable.of(tester.element(card)).position.pixels;
+      await tester.tap(card);
+      await tester.pumpAndSettle();
+      expect(find.text('업무 소개'), findsOneWidget);
+      await _back(tester);
+      expect(Scrollable.of(tester.element(card)).position.pixels, position);
+
+      await _tap(tester, _key('view-목록'));
+      expect(find.text('테스트 지도'), findsNothing);
+      expect(find.text('공고 8개'), findsOneWidget);
+      await _tap(tester, find.text('찜').hitTestable());
+      expect(find.text('찜한 공고'), findsOneWidget);
+      expect(_key('job-card-demo-0'), findsOneWidget);
+      await _tap(tester, find.text('탐색').hitTestable());
+      expect(find.text('테스트 지도'), findsNothing);
+      await _tap(tester, _key('view-지도'));
+      expect(find.text('테스트 지도'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('390px owner form reviews and publishes a new demo job', (
+    tester,
+  ) async {
+    final demo = await _show(tester, const Size(390, 844));
+    await _tap(tester, _key('switch-role'));
+    await _tap(tester, _key('new-post'));
+
+    for (final (key, text) in const [
+      ('post-business', '테스트 매장'),
+      ('post-title', '테스트 오전 업무'),
+      ('post-description', '가상의 손님 안내 실습입니다.'),
+      ('post-payout', '15000'),
+    ]) {
+      final field = _key(key);
+      await tester.ensureVisible(field);
+      await tester.enterText(field, text);
+    }
+    await _tap(tester, _key('post-review'));
+    expect(find.text('등록 전 확인'), findsOneWidget);
+    expect(find.text('유급 5시간 30분 · 휴게 30분 · 1명 모집'), findsOneWidget);
+    await _tap(tester, _key('post-publish'));
+    expect(demo.discoverable.first.title, '테스트 오전 업무');
+    expect(find.text('테스트 오전 업무').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

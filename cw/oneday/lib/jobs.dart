@@ -5,6 +5,41 @@ const searchLongitude = 126.9195;
 const searchArea = '홍대·합정';
 const _koreaOffset = Duration(hours: 9);
 
+class JobArea {
+  const JobArea(
+    this.id,
+    this.label,
+    this.neighborhood,
+    this.latitude,
+    this.longitude,
+  );
+
+  final String id;
+  final String label;
+  final String neighborhood;
+  final double latitude;
+  final double longitude;
+}
+
+const homeArea = JobArea(
+  'hongdae',
+  searchArea,
+  '마포구',
+  searchLatitude,
+  searchLongitude,
+);
+
+const jobAreas = [
+  homeArea,
+  JobArea('hongik', '홍대입구역', '동교동', 37.5572, 126.9240),
+  JobArea('hapjeong', '합정역', '합정동', 37.5495, 126.9137),
+  JobArea('mangwon', '망원역', '망원동', 37.5560, 126.9101),
+  JobArea('sangsu', '상수역', '상수동', 37.5478, 126.9228),
+  JobArea('sinchon', '신촌역', '창천동', 37.5551, 126.9369),
+  JobArea('gongdeok', '공덕역', '공덕동', 37.5440, 126.9515),
+  JobArea('yeouido', '여의도역', '여의도동', 37.5216, 126.9243),
+];
+
 enum JobCategory {
   cafe('카페'),
   restaurant('식당'),
@@ -16,6 +51,27 @@ enum JobCategory {
 }
 
 DateTime koreaTime(DateTime time) => time.toUtc().add(_koreaOffset);
+
+DateTime koreaDay(DateTime time) {
+  final korea = koreaTime(time);
+  return DateTime.utc(korea.year, korea.month, korea.day);
+}
+
+DateTime koreaShiftStart(DateTime day, int minutes) => DateTime.utc(
+  day.year,
+  day.month,
+  day.day,
+).add(Duration(minutes: minutes) - _koreaOffset);
+
+String durationLabel(int minutes) {
+  if (minutes == 0) return '없음';
+  final hours = minutes ~/ 60;
+  final remainder = minutes % 60;
+  return [
+    if (hours > 0) '$hours시간',
+    if (remainder > 0) '$remainder분',
+  ].join(' ');
+}
 
 String dateLabel(DateTime date) =>
     '${date.month}.${date.day} (${['월', '화', '수', '목', '금', '토', '일'][date.weekday - 1]})';
@@ -42,6 +98,9 @@ class DemoJob {
     required this.pay,
     required this.hourly,
     required this.description,
+    this.breakMinutes = 0,
+    this.positions = 1,
+    this.areaId = 'hongdae',
   });
 
   final String id;
@@ -56,27 +115,65 @@ class DemoJob {
   final int pay;
   final bool hourly;
   final String description;
+  final int breakMinutes;
+  final int positions;
+  final String areaId;
 
   double get distanceKm => distanceFromSearchCenter(latitude, longitude);
+  double distanceFrom(JobArea area) =>
+      distanceFromSearchCenter(latitude, longitude, area: area);
+
+  String distanceFromLabel(JobArea area) =>
+      '${distanceFrom(area).toStringAsFixed(1)} km';
   String get payType => hourly ? '시급' : '일급';
   String get payLabel => '$payType ${won(pay)}';
   String get distanceLabel => '${distanceKm.toStringAsFixed(1)} km';
+  int get durationMinutes => end.difference(start).inMinutes;
+  int get paidMinutes => math.max(0, durationMinutes - breakMinutes);
+  int get expectedPay => hourly ? (pay * paidMinutes / 60).round() : pay;
+  DateTime get day => koreaDay(start);
+  double get publicLatitude => (latitude * 1000).round() / 1000;
+  double get publicLongitude => (longitude * 1000).round() / 1000;
   int get startMinute => koreaTime(start).hour * 60 + koreaTime(start).minute;
-  int get endMinute => startMinute + end.difference(start).inMinutes;
+  int get endMinute => startMinute + durationMinutes;
+  String get shiftEndLabel => endMinute < 1440
+      ? timeLabel(endMinute)
+      : '익일 ${timeLabel(endMinute % 1440)}';
   String get shiftLabel =>
-      '${dateLabel(koreaTime(start))} · ${timeLabel(startMinute)}–${timeLabel(endMinute)}';
+      '${dateLabel(day)} · ${timeLabel(startMinute)}–$shiftEndLabel';
 }
 
-double distanceFromSearchCenter(double latitude, double longitude) {
+double distanceFromSearchCenter(
+  double latitude,
+  double longitude, {
+  JobArea area = homeArea,
+}) {
   const radians = math.pi / 180;
-  final halfLatitude = (latitude - searchLatitude) * radians / 2;
-  final halfLongitude = (longitude - searchLongitude) * radians / 2;
+  final halfLatitude = (latitude - area.latitude) * radians / 2;
+  final halfLongitude = (longitude - area.longitude) * radians / 2;
   final a =
       math.pow(math.sin(halfLatitude), 2) +
-      math.cos(searchLatitude * radians) *
+      math.cos(area.latitude * radians) *
           math.cos(latitude * radians) *
           math.pow(math.sin(halfLongitude), 2);
   return 12742 * math.asin(math.sqrt(a.clamp(0.0, 1.0)));
+}
+
+enum JobPayFilter {
+  any('급여'),
+  hourly('시급 13,000원 이상'),
+  daily('일급 80,000원 이상'),
+  gross('예상 수입 60,000원 이상');
+
+  const JobPayFilter(this.label);
+  final String label;
+
+  bool matches(DemoJob job) => switch (this) {
+    any => true,
+    hourly => job.hourly && job.pay >= 13000,
+    daily => !job.hourly && job.pay >= 80000,
+    gross => job.expectedPay >= 60000,
+  };
 }
 
 List<DemoJob> filterJobs(
@@ -87,15 +184,18 @@ List<DemoJob> filterJobs(
   int? fromMinute,
   int? toMinute,
   int radiusKm = 3,
+  JobArea area = homeArea,
+  JobPayFilter pay = JobPayFilter.any,
 }) {
   final terms = query.trim().toLowerCase().split(RegExp(r'\s+'));
   final matches = jobs.where((job) {
     final day = koreaTime(job.start);
     final text =
         '${job.title} ${job.business} ${job.neighborhood} '
-                '${job.category.label} $searchArea'
+                '${job.category.label} ${area.label}'
             .toLowerCase();
-    return job.distanceKm <= radiusKm &&
+    return job.distanceFrom(area) <= radiusKm &&
+        pay.matches(job) &&
         (category == null || job.category == category) &&
         (date == null ||
             (date.year == day.year &&
@@ -106,7 +206,9 @@ List<DemoJob> filterJobs(
         terms.every(text.contains);
   }).toList();
   matches.sort((left, right) {
-    final byDistance = left.distanceKm.compareTo(right.distanceKm);
+    final byDistance = left
+        .distanceFrom(area)
+        .compareTo(right.distanceFrom(area));
     return byDistance != 0 ? byDistance : left.start.compareTo(right.start);
   });
   return matches;
@@ -296,6 +398,18 @@ List<DemoJob> demoJobs(DateTime now) {
         pay: item.pay,
         hourly: item.hourly,
         description: item.description,
+        breakMinutes: 30,
+        positions: 1 + index % 3,
+        areaId: switch (index) {
+          1 => 'hapjeong',
+          2 => 'sangsu',
+          3 => 'mangwon',
+          5 => 'sinchon',
+          7 => 'hongik',
+          8 => 'yeouido',
+          9 => 'gongdeok',
+          _ => homeArea.id,
+        },
       ),
   ];
 }

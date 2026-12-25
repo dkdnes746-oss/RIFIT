@@ -8,96 +8,159 @@ import 'jobs.dart';
 import 'map_access.dart';
 import 'oneday_theme.dart';
 
-const _nightMapStyle = '''
+const _mapStyle = '''
 [
-  {"elementType":"geometry","stylers":[{"color":"#19223a"}]},
-  {"elementType":"labels.text.fill","stylers":[{"color":"#bac5de"}]},
-  {"elementType":"labels.text.stroke","stylers":[{"color":"#19223a"}]},
+  {"elementType":"geometry","stylers":[{"color":"#ebece3"}]},
+  {"elementType":"labels.text.fill","stylers":[{"color":"#494e43"}]},
+  {"elementType":"labels.text.stroke","stylers":[{"color":"#f7f7f2"}]},
   {"featureType":"poi","elementType":"labels","stylers":[{"visibility":"off"}]},
-  {"featureType":"poi.park","elementType":"geometry","stylers":[{"color":"#1e343e"}]},
-  {"featureType":"road","elementType":"geometry","stylers":[{"color":"#34405c"}]},
-  {"featureType":"road.highway","elementType":"geometry","stylers":[{"color":"#445174"}]},
-  {"featureType":"transit","elementType":"geometry","stylers":[{"color":"#444778"}]},
-  {"featureType":"water","elementType":"geometry","stylers":[{"color":"#10182e"}]}
+  {"featureType":"poi.park","elementType":"geometry","stylers":[{"color":"#dce8cc"}]},
+  {"featureType":"road","elementType":"geometry","stylers":[{"color":"#ffffff"}]},
+  {"featureType":"road.highway","elementType":"geometry","stylers":[{"color":"#f4e7c8"}]},
+  {"featureType":"water","elementType":"geometry","stylers":[{"color":"#cde1e2"}]}
 ]
 ''';
+
+Offset _world(double latitude, double longitude) => Offset(
+  (longitude - searchLongitude) * 88,
+  (searchLatitude - latitude) * 111,
+);
+
+LatLng _coordinates(Offset point) =>
+    LatLng(searchLatitude - point.dy / 111, searchLongitude + point.dx / 88);
 
 class JobMap extends StatefulWidget {
   const JobMap({
     super.key,
     required this.jobs,
     required this.selectedId,
+    required this.area,
     required this.radiusKm,
     required this.onSelect,
+    required this.onSearchHere,
+    this.bottomInset = 0,
   });
 
   final List<DemoJob> jobs;
   final String? selectedId;
+  final JobArea area;
   final int radiusKm;
   final ValueChanged<DemoJob> onSelect;
+  final ValueChanged<JobArea> onSearchHere;
+  final double bottomInset;
 
   @override
   State<JobMap> createState() => _JobMapState();
 }
 
 class _JobMapState extends State<JobMap> {
-  static const _center = LatLng(searchLatitude, searchLongitude);
-  final _previewController = TransformationController();
   final _icons = <String, BitmapDescriptor>{};
-  GoogleMapController? _googleController;
-  bool? _providerReady;
-  double _previewZoom = 1;
+  GoogleMapController? _google;
+  bool _providerReady = false;
+  LatLng? _googleCenter;
+  late Offset _center;
+  Offset? _gestureAnchor;
+  double _zoom = 1;
+  double _startZoom = 1;
   int _iconBuild = 0;
+
+  Offset get _areaCenter => _world(widget.area.latitude, widget.area.longitude);
+  LatLng get _target => LatLng(widget.area.latitude, widget.area.longitude);
+  Offset get _currentCenter {
+    final live = _googleCenter;
+    return _providerReady && live != null
+        ? _world(live.latitude, live.longitude)
+        : _center;
+  }
 
   @override
   void initState() {
     super.initState();
-    _loadProvider();
+    _center = _areaCenter;
+    _loadMap();
   }
 
-  Future<void> _loadProvider() async {
+  Future<void> _loadMap() async {
+    var authFailed = false;
     final ready = await loadOnedayMap(() {
+      authFailed = true;
       if (mounted) {
-        _googleController = null;
-        setState(() => _providerReady = false);
+        setState(() {
+          _providerReady = false;
+          _google = null;
+        });
       }
     });
-    if (!mounted || _providerReady == false) return;
-    setState(() => _providerReady = ready);
-    if (ready) await _renderIcons();
+    if (!mounted || !ready || authFailed) return;
+    setState(() => _providerReady = true);
+    await _renderIcons();
   }
 
   @override
   void didUpdateWidget(covariant JobMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_providerReady == true &&
-        (oldWidget.selectedId != widget.selectedId ||
-            oldWidget.jobs.map((job) => job.id).join(',') !=
-                widget.jobs.map((job) => job.id).join(','))) {
+    if (widget.area != oldWidget.area ||
+        widget.radiusKm != oldWidget.radiusKm) {
+      _center = _areaCenter;
+      _zoom = 1;
+      _googleCenter = null;
+      _setGoogleCamera();
+    }
+    if (_providerReady &&
+        (widget.selectedId != oldWidget.selectedId ||
+            !listEqualsById(oldWidget.jobs, widget.jobs))) {
       _renderIcons();
     }
-    if (oldWidget.radiusKm != widget.radiusKm) {
-      _recenter();
-    } else if (oldWidget.selectedId != widget.selectedId) {
-      for (final job in widget.jobs) {
-        if (job.id == widget.selectedId) {
-          _googleController?.animateCamera(
-            CameraUpdate.newLatLng(LatLng(job.latitude, job.longitude)),
-          );
-          break;
-        }
-      }
+  }
+
+  bool listEqualsById(List<DemoJob> first, List<DemoJob> second) =>
+      first.length == second.length &&
+      first.indexed.every((entry) => entry.$2.id == second[entry.$1].id);
+
+  double get _googleZoom => switch (widget.radiusKm) {
+    1 => 15.0,
+    5 => 13.0,
+    _ => 14.0,
+  };
+
+  void _setGoogleCamera() {
+    _google?.animateCamera(
+      CameraUpdate.newCameraPosition(
+        CameraPosition(target: _target, zoom: _googleZoom),
+      ),
+    );
+  }
+
+  void _recenter() {
+    setState(() {
+      _center = _areaCenter;
+      _googleCenter = null;
+      _zoom = 1;
+    });
+    _setGoogleCamera();
+  }
+
+  void _changeZoom(double amount) {
+    if (_providerReady) {
+      _google?.animateCamera(CameraUpdate.zoomBy(amount));
+    } else {
+      setState(
+        () =>
+            _zoom = (_zoom * math.pow(1.28, amount)).clamp(.65, 3.0).toDouble(),
+      );
     }
   }
+
+  String _iconKey(DemoJob job) =>
+      '${job.category.name}:${job.payLabel}:${job.id == widget.selectedId}';
 
   Future<void> _renderIcons() async {
     final generation = ++_iconBuild;
     final missing = <String, Future<BitmapDescriptor>>{};
     for (final job in widget.jobs) {
-      final selected = job.id == widget.selectedId;
-      final key = _iconKey(job, selected);
+      final key = _iconKey(job);
       if (!_icons.containsKey(key)) {
-        missing[key] = _drawMarker(job, selected);
+        missing[key] = _drawMarker(job, selected: job.id == widget.selectedId);
       }
     }
     if (missing.isEmpty) return;
@@ -105,132 +168,113 @@ class _JobMapState extends State<JobMap> {
       for (final entry in missing.entries)
         entry.value.then((icon) => MapEntry(entry.key, icon)),
     ]);
-    if (!mounted || generation != _iconBuild) return;
-    setState(() => _icons.addEntries(entries));
+    if (mounted && generation == _iconBuild) {
+      setState(() => _icons.addEntries(entries));
+    }
   }
 
-  String _iconKey(DemoJob job, bool selected) =>
-      '${job.category.name}:${job.pay}:$selected';
-
-  Future<BitmapDescriptor> _drawMarker(DemoJob job, bool selected) async {
+  Future<BitmapDescriptor> _drawMarker(
+    DemoJob job, {
+    required bool selected,
+  }) async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)..scale(2);
-    final fill = selected ? onedayPrimary : onedaySurface;
-    final foreground = selected ? onedayWhite : onedayText;
+    final fill = selected ? limeColor : paperColor;
     final box = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(2, 2, 82, 31),
-      const Radius.circular(12),
+      const Rect.fromLTWH(2, 2, 101, 31),
+      const Radius.circular(13),
     );
-    final shadow = Path()..addRRect(box);
-    canvas.drawShadow(shadow, const Color(0x66060914), 2, false);
+    canvas.drawShadow(Path()..addRRect(box), const Color(0x40202413), 2, false);
     canvas.drawRRect(box, Paint()..color = fill);
-    if (!selected) {
-      canvas.drawRRect(
-        box,
-        Paint()
-          ..color = onedayLine
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1,
-      );
-    }
-    final arrow = Path()
-      ..moveTo(37, 32)
-      ..lineTo(43, 39)
-      ..lineTo(49, 32)
-      ..close();
-    canvas.drawPath(arrow, Paint()..color = fill);
-    final icon = jobIcon(job.category);
-    final iconPainter = TextPainter(
+    canvas.drawRRect(
+      box,
+      Paint()
+        ..color = selected ? limeBorder : lineColor
+        ..style = PaintingStyle.stroke,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(45, 31)
+        ..lineTo(52, 40)
+        ..lineTo(59, 31)
+        ..close(),
+      Paint()..color = fill,
+    );
+    final glyph = jobIcon(job.category);
+    final icon = TextPainter(
       text: TextSpan(
-        text: String.fromCharCode(icon.codePoint),
+        text: String.fromCharCode(glyph.codePoint),
         style: TextStyle(
-          fontFamily: icon.fontFamily,
-          package: icon.fontPackage,
-          fontSize: 13,
-          color: selected ? onedayWhite : onedayAccent,
+          fontFamily: glyph.fontFamily,
+          package: glyph.fontPackage,
+          fontSize: 15,
+          color: inkColor,
         ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    iconPainter.paint(canvas, const Offset(11, 11));
+    icon.paint(canvas, const Offset(9, 9));
     final label = TextPainter(
       text: TextSpan(
-        text: won(job.pay),
-        style: TextStyle(
-          fontFamily: 'OnedaySans',
-          color: foreground,
+        text: job.payLabel,
+        style: const TextStyle(
+          fontFamily: 'Pretendard',
           fontSize: 11,
           fontWeight: FontWeight.w800,
+          color: inkColor,
         ),
       ),
       maxLines: 1,
       textDirection: TextDirection.ltr,
-    )..layout(maxWidth: 54);
-    label.paint(canvas, const Offset(28, 10));
+    )..layout(maxWidth: 76);
+    label.paint(canvas, const Offset(27, 10));
     final picture = recorder.endRecording();
-    final image = await picture.toImage(172, 84);
+    final image = await picture.toImage(210, 82);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
     picture.dispose();
-    iconPainter.dispose();
+    icon.dispose();
     label.dispose();
-    return BitmapDescriptor.bytes(
-      bytes!.buffer.asUint8List(),
-      imagePixelRatio: 2,
+    return bytes == null
+        ? BitmapDescriptor.defaultMarker
+        : BitmapDescriptor.bytes(
+            bytes.buffer.asUint8List(),
+            imagePixelRatio: 2,
+          );
+  }
+
+  void _searchHere() {
+    final coordinates = _coordinates(_currentCenter);
+    widget.onSearchHere(
+      JobArea(
+        'map-search',
+        '지도 선택 지역',
+        '지도 중심',
+        coordinates.latitude,
+        coordinates.longitude,
+      ),
     );
-  }
-
-  void _zoom(double direction) {
-    if (_providerReady == true) {
-      _googleController?.animateCamera(CameraUpdate.zoomBy(direction));
-    } else {
-      setState(
-        () => _previewZoom = (_previewZoom + direction * .2).clamp(.8, 2),
-      );
-    }
-  }
-
-  void _recenter() {
-    if (_providerReady == true) {
-      _googleController?.animateCamera(
-        CameraUpdate.newCameraPosition(
-          CameraPosition(target: _center, zoom: _defaultZoom(widget.radiusKm)),
-        ),
-      );
-    } else {
-      _previewController.value = Matrix4.identity();
-      setState(() => _previewZoom = 1);
-    }
-  }
-
-  static double _defaultZoom(int radius) => switch (radius) {
-    1 => 15,
-    5 => 13,
-    _ => 14,
-  };
-
-  @override
-  void dispose() {
-    _previewController.dispose();
-    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final hasMap = _providerReady == true;
+    final searchMoved = (_currentCenter - _areaCenter).distance > .10;
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (hasMap)
+          if (_providerReady)
             GoogleMap(
-              style: _nightMapStyle,
+              style: _mapStyle,
+              padding: EdgeInsets.only(bottom: widget.bottomInset),
               initialCameraPosition: CameraPosition(
-                target: _center,
-                zoom: _defaultZoom(widget.radiusKm),
+                target: _target,
+                zoom: _googleZoom,
               ),
-              onMapCreated: (controller) => _googleController = controller,
+              onMapCreated: (controller) => _google = controller,
+              onCameraMove: (position) => _googleCenter = position.target,
+              onCameraIdle: () => setState(() {}),
               myLocationButtonEnabled: false,
               zoomControlsEnabled: false,
               mapToolbarEnabled: false,
@@ -238,191 +282,273 @@ class _JobMapState extends State<JobMap> {
                 for (final job in widget.jobs)
                   Marker(
                     markerId: MarkerId(job.id),
-                    position: LatLng(job.latitude, job.longitude),
+                    position: LatLng(job.publicLatitude, job.publicLongitude),
                     onTap: () => widget.onSelect(job),
                     consumeTapEvents: true,
                     zIndexInt: job.id == widget.selectedId ? 1 : 0,
                     icon:
-                        _icons[_iconKey(job, job.id == widget.selectedId)] ??
-                        BitmapDescriptor.defaultMarker,
+                        _icons[_iconKey(job)] ?? BitmapDescriptor.defaultMarker,
                     infoWindow: InfoWindow(
-                      title: '${job.title} · ${job.payLabel}',
+                      title: '${job.category.label} · ${job.payLabel}',
                     ),
                   ),
               },
             )
           else
             _preview(),
-          if (!hasMap)
-            Positioned(
-              left: 14,
-              top: 14,
-              child: GlassPanel(
-                radius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  child: Text(
-                    _providerReady == null ? '지도 연결 확인 중' : '공고 위치 미리보기',
-                    style: const TextStyle(
-                      color: onedayText,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ),
           Positioned(
-            top: 14,
-            right: 14,
-            child: GlassPanel(
-              raised: true,
-              radius: BorderRadius.circular(14),
-              child: Material(
-                type: MaterialType.transparency,
-                child: Column(
-                  children: [
-                    IconButton(
-                      tooltip: '지도 확대',
-                      onPressed: () => _zoom(1),
-                      icon: const Icon(Icons.add),
-                    ),
-                    IconButton(
-                      tooltip: '지도 축소',
-                      onPressed: () => _zoom(-1),
-                      icon: const Icon(Icons.remove),
-                    ),
-                    IconButton(
-                      tooltip: '홍대·합정 기준점',
-                      onPressed: _recenter,
-                      icon: const Icon(Icons.my_location_outlined),
-                    ),
-                  ],
-                ),
+            top: 13,
+            left: 13,
+            child: Surface(
+              radius: 9,
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+              child: Row(
+                children: [
+                  Icon(
+                    _providerReady ? Icons.map_outlined : Icons.layers_outlined,
+                    size: 14,
+                    color: limeInk,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    _providerReady ? '가상 공고 위치' : '테스트 지도',
+                    style: smallLabelStyle.copyWith(color: inkColor),
+                  ),
+                ],
               ),
             ),
           ),
+          Positioned(
+            top: 13,
+            right: 13,
+            child: Surface(
+              radius: 11,
+              raised: true,
+              child: Column(
+                children: [
+                  _mapButton('지도 확대', Icons.add_rounded, () => _changeZoom(1)),
+                  _mapButton(
+                    '지도 축소',
+                    Icons.remove_rounded,
+                    () => _changeZoom(-1),
+                  ),
+                  _mapButton(
+                    '선택 지역으로 돌아가기',
+                    Icons.my_location_rounded,
+                    _recenter,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (searchMoved)
+            Positioned(
+              left: 10,
+              right: 59,
+              top: 61,
+              child: Center(
+                child: FilledButton.icon(
+                  key: const Key('search-this-area'),
+                  onPressed: _searchHere,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('이 지역에서 다시 검색'),
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _preview() {
-    final ordered = [
-      ...widget.jobs.where((job) => job.id != widget.selectedId),
-      ...widget.jobs.where((job) => job.id == widget.selectedId),
-    ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final size = constraints.biggest;
-        final scale =
-            math.min(size.width, size.height) *
-            (widget.radiusKm == 5 ? .115 : .19) *
-            _previewZoom;
-        final center = Offset(size.width * .5, size.height * .47);
-        Offset point(double lat, double lon) => Offset(
-          center.dx + (lon - searchLongitude) * 88.0 * scale,
-          center.dy - (lat - searchLatitude) * 111.0 * scale,
-        );
-        return InteractiveViewer(
-          transformationController: _previewController,
-          minScale: .9,
-          maxScale: 2.5,
-          child: SizedBox.fromSize(
-            size: size,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                const CustomPaint(painter: _DistrictBackdrop()),
-                _station(point(37.5572, 126.924), '홍대입구'),
-                _station(point(37.5495, 126.9137), '합정'),
-                _station(point(37.5478, 126.9228), '상수'),
-                Positioned(
-                  left: center.dx - 5,
-                  top: center.dy - 5,
-                  child: const DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: onedayAccent,
-                      shape: BoxShape.circle,
-                    ),
-                    child: SizedBox(width: 10, height: 10),
-                  ),
-                ),
-                for (final job in ordered)
-                  _previewPin(job, point(job.latitude, job.longitude), size),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
+  Widget _mapButton(String title, IconData icon, VoidCallback onPressed) =>
+      IconButton(
+        tooltip: title,
+        onPressed: onPressed,
+        icon: Icon(icon, size: 19),
+        constraints: const BoxConstraints.tightFor(width: 42, height: 42),
+      );
 
-  Widget _station(Offset point, String name) => Positioned(
-    left: point.dx + 6,
-    top: point.dy + 4,
-    child: ExcludeSemantics(
-      child: Text(
-        name,
-        style: const TextStyle(
-          color: onedayMuted,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    ),
-  );
-
-  Widget _previewPin(DemoJob job, Offset position, Size size) {
-    final selected = widget.selectedId == job.id;
-    final shownAt = Offset(
-      (position.dx - 38).clamp(7.0, math.max(7.0, size.width - 84)),
-      (position.dy - 24).clamp(7.0, math.max(7.0, size.height - 49)),
-    );
-    return Positioned(
-      left: shownAt.dx,
-      top: shownAt.dy,
-      child: Semantics(
-        selected: selected,
-        child: Tooltip(
-          message: '${job.title} · ${job.payLabel}',
-          child: Material(
-            color: selected ? onedayPrimary : onedaySurface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(
-                color: selected ? const Color(0xff8b9bff) : onedayLine,
+  Widget _preview() => LayoutBuilder(
+    builder: (context, constraints) {
+      final size = constraints.biggest;
+      final availableHeight = math.max(100.0, size.height - widget.bottomInset);
+      final focus = Offset(size.width * .5, availableHeight * .49);
+      final fit =
+          math.min(size.width / 4.05, availableHeight / 3.3) *
+          (widget.radiusKm == 5
+              ? .76
+              : widget.radiusKm == 1
+              ? 1.28
+              : 1);
+      final scale = fit * _zoom;
+      Offset project(Offset point) => focus + (point - _center) * scale;
+      final view = Rect.fromLTWH(0, 0, size.width, availableHeight);
+      final pins = _placePins(view, project);
+      return GestureDetector(
+        key: const Key('test-map-canvas'),
+        behavior: HitTestBehavior.opaque,
+        onScaleStart: (details) {
+          _startZoom = _zoom;
+          _gestureAnchor = _center + (details.localFocalPoint - focus) / scale;
+        },
+        onScaleUpdate: (details) {
+          final anchor = _gestureAnchor;
+          if (anchor == null) return;
+          final zoom = (_startZoom * details.scale).clamp(.65, 3.0);
+          final next =
+              anchor - (details.localFocalPoint - focus) / (fit * zoom);
+          setState(() {
+            _zoom = zoom.toDouble();
+            _center = Offset(
+              next.dx.clamp(-7.0, 7.0),
+              next.dy.clamp(-5.0, 7.0),
+            );
+          });
+        },
+        onScaleEnd: (_) => _gestureAnchor = null,
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          fit: StackFit.expand,
+          children: [
+            CustomPaint(
+              painter: _TestMapBackdrop(
+                focus: focus,
+                center: _center,
+                scale: scale,
               ),
             ),
-            elevation: selected ? 4 : 1,
-            shadowColor: const Color(0x66060914),
-            child: InkWell(
-              onTap: () => widget.onSelect(job),
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width: 78,
-                height: 32,
+            for (final area in jobAreas.skip(1))
+              if (view.contains(project(_world(area.latitude, area.longitude))))
+                _station(
+                  project(_world(area.latitude, area.longitude)),
+                  area.label,
+                ),
+            for (final (label, point) in const [
+              ('연남동', Offset(.13, -1.35)),
+              ('망원동', Offset(-1.77, -.55)),
+              ('서교동', Offset(-.83, -.45)),
+              ('상수동', Offset(.42, .99)),
+              ('창천동', Offset(1.79, -.65)),
+              ('한강', Offset(-.72, 1.78)),
+            ])
+              if (view.contains(project(point)))
+                _districtLabel(project(point), label),
+            for (final pin in pins.reversed)
+              AnimatedPositioned.fromRect(
+                key: ValueKey('map-position-${pin.job.id}'),
+                rect: pin.rect,
+                duration: _gestureAnchor != null
+                    ? Duration.zero
+                    : motionDuration(context, 160),
+                curve: Curves.easeOutCubic,
+                child: _pin(pin.job),
+              ),
+          ],
+        ),
+      );
+    },
+  );
+
+  List<({DemoJob job, Rect rect})> _placePins(
+    Rect view,
+    Offset Function(Offset) project,
+  ) {
+    final layout = <({DemoJob job, Rect rect})>[];
+    final controls = Rect.fromLTWH(view.width - 58, 8, 54, 139);
+    final ordered = [
+      ...widget.jobs.where((job) => job.id == widget.selectedId),
+      ...widget.jobs.where((job) => job.id != widget.selectedId),
+    ];
+    for (final job in ordered) {
+      final point = project(_world(job.publicLatitude, job.publicLongitude));
+      if (!view.inflate(13).contains(point)) continue;
+      final ideal = point - const Offset(0, 16);
+      final options = <Rect>[
+        for (final nudge in const [
+          Offset.zero,
+          Offset(0, -37),
+          Offset(0, 37),
+          Offset(51, -14),
+          Offset(-51, -14),
+          Offset(52, 24),
+          Offset(-52, 24),
+          Offset(0, -73),
+        ])
+          Rect.fromCenter(
+            center: Offset(
+              (ideal.dx + nudge.dx).clamp(
+                53.0,
+                math.max(53.0, view.width - 53),
+              ),
+              (ideal.dy + nudge.dy).clamp(
+                63.0,
+                math.max(63.0, view.height - 23),
+              ),
+            ),
+            width: 100,
+            height: 33,
+          ),
+      ];
+      final position = options.firstWhere(
+        (candidate) =>
+            !controls.overlaps(candidate) &&
+            layout.every((pin) => !pin.rect.inflate(2).overlaps(candidate)),
+        orElse: () => options.first,
+      );
+      layout.add((job: job, rect: position));
+    }
+    return layout;
+  }
+
+  Widget _pin(DemoJob job) {
+    final selected = job.id == widget.selectedId;
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: '${job.category.label} ${job.payLabel}',
+      child: Tooltip(
+        message: '${job.category.label} · ${job.payLabel}',
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: BorderRadius.circular(11),
+          child: InkWell(
+            key: ValueKey('map-pin-${job.id}'),
+            borderRadius: BorderRadius.circular(11),
+            onTap: () => widget.onSelect(job),
+            child: AnimatedContainer(
+              duration: motionDuration(context, 180),
+              curve: Curves.easeOutCubic,
+              decoration: BoxDecoration(
+                color: selected ? limeColor : paperColor,
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(
+                  color: selected
+                      ? const Color(0xff7a9f26)
+                      : const Color(0xffd9ded1),
+                ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x19242b14),
+                    blurRadius: 5,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: ExcludeSemantics(
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      jobIcon(job.category),
-                      size: 13,
-                      color: selected ? onedayWhite : onedayAccent,
-                    ),
+                    Icon(jobIcon(job.category), size: 14, color: limeInk),
                     const SizedBox(width: 4),
                     Flexible(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          won(job.pay),
-                          style: TextStyle(
-                            fontSize: 10,
+                          job.payLabel,
+                          style: const TextStyle(
+                            fontSize: 10.5,
                             fontWeight: FontWeight.w800,
-                            color: selected ? onedayWhite : onedayText,
                           ),
                         ),
                       ),
@@ -436,99 +562,195 @@ class _JobMapState extends State<JobMap> {
       ),
     );
   }
+
+  Widget _station(Offset point, String label) => Positioned(
+    left: point.dx + 3,
+    top: point.dy + 3,
+    child: ExcludeSemantics(
+      child: Row(
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              color: paperColor,
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xff658243), width: 1.4),
+            ),
+          ),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xff4d6234),
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _districtLabel(Offset point, String label) => Positioned(
+    left: point.dx,
+    top: point.dy,
+    child: ExcludeSemantics(
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Color(0xff666e5f),
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    ),
+  );
 }
 
-class _DistrictBackdrop extends CustomPainter {
-  const _DistrictBackdrop();
+class _TestMapBackdrop extends CustomPainter {
+  const _TestMapBackdrop({
+    required this.focus,
+    required this.center,
+    required this.scale,
+  });
+  final Offset focus;
+  final Offset center;
+  final double scale;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final sx = size.width / 800;
-    final sy = size.height / 600;
+    canvas.drawColor(const Color(0xffedf0e6), BlendMode.src);
     canvas.save();
-    canvas.scale(sx, sy);
-    canvas.drawRect(
-      const Rect.fromLTWH(0, 0, 800, 600),
-      Paint()..color = const Color(0xff182139),
-    );
+    canvas.translate(focus.dx, focus.dy);
+    canvas.scale(scale);
+    canvas.translate(-center.dx, -center.dy);
 
-    final blockPaint = Paint()..color = const Color(0xff202b45);
-    for (var row = -1; row < 10; row++) {
-      for (var col = -1; col < 14; col++) {
-        final x = col * 69.0 + (row % 3) * 22.0;
-        final y = row * 66.0 + (col % 4) * 4.0;
+    final blocks = Paint()..color = const Color(0xffe2e7d9);
+    final blockTint = Paint()..color = const Color(0xffe8eade);
+    for (var row = -19; row <= 21; row++) {
+      for (var column = -23; column <= 23; column++) {
+        final x = column * .34 + .10 * math.sin(row * .7);
+        final y = row * .27 + .08 * math.sin(column * .8) - x * .10;
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-            Rect.fromLTWH(x, y, 49 + (col % 3) * 3, 42),
-            const Radius.circular(8),
+            Rect.fromLTWH(
+              x,
+              y,
+              .20 + .05 * ((row + column) % 3),
+              .15 + .035 * (column % 2),
+            ),
+            const Radius.circular(.025),
           ),
-          blockPaint,
+          (row + column) % 3 == 0 ? blockTint : blocks,
         );
       }
     }
-    final park = Path()
-      ..moveTo(0, 120)
-      ..cubicTo(109, 164, 150, 85, 245, 48)
-      ..lineTo(267, 0)
-      ..lineTo(0, 0)
-      ..close();
-    canvas.drawPath(park, Paint()..color = const Color(0xff1e343e));
-    final water = Path()
-      ..moveTo(0, 408)
-      ..cubicTo(165, 460, 288, 463, 460, 549)
-      ..quadraticBezierTo(574, 605, 800, 570)
-      ..lineTo(800, 600)
-      ..lineTo(0, 600)
-      ..close();
-    canvas.drawPath(water, Paint()..color = const Color(0xff10182e));
 
-    final routes = [
+    final parks = [
       Path()
-        ..moveTo(-15, 231)
-        ..cubicTo(165, 138, 356, 285, 820, 177),
+        ..moveTo(-2.1, -.91)
+        ..lineTo(-1.77, -1.25)
+        ..lineTo(-1.31, -1.40)
+        ..quadraticBezierTo(-1.15, -1.00, -1.45, -.83)
+        ..lineTo(-1.84, -.68)
+        ..close(),
       Path()
-        ..moveTo(161, -25)
-        ..cubicTo(186, 138, 294, 248, 394, 630),
+        ..moveTo(.18, -1.99)
+        ..quadraticBezierTo(.8, -2.34, 1.35, -1.93)
+        ..lineTo(1.44, -1.65)
+        ..lineTo(.61, -1.47)
+        ..close(),
       Path()
-        ..moveTo(-23, 333)
-        ..cubicTo(181, 349, 481, 347, 814, 474),
+        ..moveTo(1.27, -.65)
+        ..lineTo(1.63, -.71)
+        ..lineTo(1.72, -.38)
+        ..lineTo(1.38, -.20)
+        ..close(),
       Path()
-        ..moveTo(724, -18)
-        ..cubicTo(679, 126, 546, 315, 609, 624),
-      Path()
-        ..moveTo(395, -39)
-        ..cubicTo(331, 203, 463, 330, 499, 601),
+        ..moveTo(-5, 1.40)
+        ..cubicTo(-2.3, 1.07, -.43, 1.58, .52, 2.50)
+        ..lineTo(-5, 3.1)
+        ..close(),
     ];
-    for (final path in routes) {
+    for (final park in parks) {
+      canvas.drawPath(park, Paint()..color = const Color(0xffd8e6c9));
+    }
+
+    final water = Path()
+      ..moveTo(-9, 1.66)
+      ..cubicTo(-5, 1.65, -2.2, 1.39, -.41, 1.88)
+      ..cubicTo(1.26, 2.23, 1.25, 3.32, 4.3, 3.03)
+      ..cubicTo(5.90, 2.89, 6.62, 2.45, 10, 2.78)
+      ..lineTo(10, 3.49)
+      ..cubicTo(6.12, 3.40, 5.7, 3.70, 3.92, 3.80)
+      ..cubicTo(1.45, 3.95, .52, 3.09, -.65, 2.65)
+      ..cubicTo(-2.4, 2.0, -5, 2.34, -9, 2.49)
+      ..close();
+    canvas.drawPath(water, Paint()..color = const Color(0xffcde2e3));
+
+    final streets = [
+      Path()
+        ..moveTo(-8, .59)
+        ..cubicTo(-3.53, .81, -2.04, .37, -.70, .08)
+        ..cubicTo(.35, -.06, 1.43, -.66, 7.9, -1.06),
+      Path()
+        ..moveTo(-3.84, -6)
+        ..cubicTo(-2.85, -3.68, -2.27, -1.26, -1.19, .58)
+        ..cubicTo(-.49, 1.99, -.22, 2.65, .46, 6.6),
+      Path()
+        ..moveTo(-8, -1.98)
+        ..cubicTo(-3.98, -1.83, -1.25, -2.10, .16, -1.16)
+        ..cubicTo(.90, -.63, 1.45, -.31, 8, -.29),
+      Path()
+        ..moveTo(2.75, -5.9)
+        ..cubicTo(1.78, -2.42, .98, -1.72, .82, -.48)
+        ..cubicTo(.60, .68, 1.30, 1.14, 2.36, 5.9),
+      Path()
+        ..moveTo(-7.92, 1.25)
+        ..cubicTo(-2.88, .89, -1.18, 1.15, .62, 1.09)
+        ..cubicTo(2.33, .94, 4.02, .25, 8.7, .29),
+      Path()
+        ..moveTo(-1.89, -6.4)
+        ..cubicTo(-.87, -2.40, -.88, -1.47, -.26, -.58)
+        ..cubicTo(.58, .73, .84, 1.09, .92, 2.49),
+    ];
+    for (final (index, street) in streets.indexed) {
+      final major = index < 2;
       canvas.drawPath(
-        path,
+        street,
         Paint()
-          ..color = const Color(0xff25314c)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 20,
+          ..strokeWidth = major ? .128 : .087
+          ..color = const Color(0xffdce0d2),
       );
       canvas.drawPath(
-        path,
+        street,
         Paint()
-          ..color = const Color(0xff34405c)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 15,
+          ..strokeWidth = major ? .104 : .066
+          ..color = major ? const Color(0xfffdf8e8) : const Color(0xfffafbf7),
       );
     }
-    final rail = Path()
-      ..moveTo(-20, 292)
-      ..cubicTo(163, 307, 246, 355, 365, 340)
-      ..cubicTo(467, 326, 555, 216, 812, 236);
+
+    final transit = Path()
+      ..moveTo(-8, -.07)
+      ..cubicTo(-3.31, -.31, -1.16, .97, -.51, .46)
+      ..cubicTo(.1, -.04, .49, -.53, 1.18, -.55)
+      ..cubicTo(2.09, -.58, 4.55, .65, 8, .22);
     canvas.drawPath(
-      rail,
+      transit,
       Paint()
-        ..color = const Color(0xff6267ab)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3,
+        ..strokeWidth = .023
+        ..color = const Color(0xff81a56d),
     );
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_DistrictBackdrop oldDelegate) => false;
+  bool shouldRepaint(_TestMapBackdrop oldDelegate) =>
+      focus != oldDelegate.focus ||
+      center != oldDelegate.center ||
+      scale != oldDelegate.scale;
 }
