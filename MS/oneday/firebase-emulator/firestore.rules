@@ -1,0 +1,51 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isUser(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function ownsJob(jobId) {
+      return request.auth != null
+        && get(/databases/$(database)/documents/jobs/$(jobId)).data.employerUid == request.auth.uid;
+    }
+
+    function hasConfirmedJob(jobId) {
+      return request.auth != null
+        && get(/databases/$(database)/documents/jobs/$(jobId)/applications/$(request.auth.uid)).data.status == 'confirmed';
+    }
+
+    match /jobs/{jobId} {
+      allow get, list: if resource.data.status == 'published' || isUser(resource.data.employerUid);
+
+      match /applications/{workerUid} {
+        allow get: if isUser(workerUid) || ownsJob(jobId);
+        allow list: if ownsJob(jobId);
+      }
+    }
+
+    match /jobLocations/{jobId} {
+      allow get: if ownsJob(jobId) || hasConfirmedJob(jobId);
+    }
+
+    match /workerPreferences/{workerUid} {
+      allow get: if isUser(workerUid);
+      allow create, update: if isUser(workerUid)
+        && request.resource.data.keys().hasOnly(['areaId', 'noticesAllowed'])
+        && request.resource.data.areaId is string
+        && request.resource.data.areaId.size() > 0
+        && request.resource.data.noticesAllowed is bool;
+    }
+
+    match /accountProfiles/{uid} {
+      allow get: if isUser(uid);
+      allow create: if isUser(uid)
+        && request.resource.data.keys().hasOnly(['role'])
+        && request.resource.data.role in ['worker', 'employer'];
+    }
+
+    // Job and application state changes belong to a trusted backend.
+    // Unlisted read and write operations are denied by default.
+  }
+}

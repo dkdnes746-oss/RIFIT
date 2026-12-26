@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "396469721485",
+    "project_id": "oneday-246af",
+    "storage_bucket": "oneday-246af.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:396469721485:android:e76d561118b5dbac0645c4",
+        "android_client_info": {
+          "package_name": "com.rifit.oneday"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAcqBRJL-lJKkR09nrgRpuV4cXK4Kejzuo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

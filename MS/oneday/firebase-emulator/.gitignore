@@ -1,0 +1,4 @@
+/node_modules/
+/.cache/
+*-debug.log
+firebase-debug.*.log
