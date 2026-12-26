@@ -1,0 +1,166 @@
+name: Oneday Firebase Hosting
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Verify build and Hosting access, or deploy to Hosting"
+        type: choice
+        required: true
+        default: verify
+        options:
+          - verify
+          - deploy
+
+permissions: {}
+
+concurrency:
+  group: oneday-hosting-${{ github.ref }}-${{ inputs.mode }}
+  cancel-in-progress: false
+
+env:
+  FIREBASE_PROJECT: oneday-246af
+  FIREBASE_PROJECT_NUMBER: '396469721485'
+  HOSTING_SITE: oneday-246af
+
+jobs:
+  build:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'dkdnes746-oss/RIFIT' && github.ref == 'refs/heads/main' && (inputs.mode == 'verify' || inputs.mode == 'deploy') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Check that Oneday source copies match
+        run: |
+          shared_tree=$(git rev-parse --verify HEAD:app/oneday)
+          ms_tree=$(git rev-parse --verify HEAD:MS/oneday)
+          if [[ "$shared_tree" != "$ms_tree" ]]; then
+            echo "::error::app/oneday and MS/oneday differ. Hosting release stopped."
+            exit 1
+          fi
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: stable
+          flutter-version: '3.50.2'
+
+      - name: Analyze, test, and build Oneday
+        working-directory: app/oneday
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub
+          flutter test --no-pub
+          flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run
+          test -s build/web/index.html
+          test -s build/web/main.dart.js
+
+      - name: Transfer the checked build to the deployment job
+        if: ${{ inputs.mode == 'deploy' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: oneday-hosting-web
+          path: app/oneday/build/web/
+          if-no-files-found: error
+          retention-days: 1
+
+  hosting:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Install pinned Hosting tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/oneday-tools" --ignore-scripts --no-audit --no-fund \
+            firebase-tools@15.39.0 google-auth-library@9.15.1
+
+      - name: Retrieve the checked web build
+        if: ${{ inputs.mode == 'deploy' }}
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: oneday-hosting-web
+          path: app/oneday/build/web/
+
+      - name: Authenticate with Google Workload Identity Federation
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          project_id: oneday-246af
+          workload_identity_provider: projects/396469721485/locations/global/workloadIdentityPools/oneday-github/providers/github
+          service_account: oneday-hosting-deploy@oneday-246af.iam.gserviceaccount.com
+          create_credentials_file: true
+          cleanup_credentials: true
+
+      - name: Verify read access to the exact Hosting site
+        run: |
+          node <<'NODE'
+          const { GoogleAuth } = require(
+            process.env.RUNNER_TEMP + '/oneday-tools/node_modules/google-auth-library'
+          );
+
+          async function verifySite() {
+            const { FIREBASE_PROJECT, FIREBASE_PROJECT_NUMBER, HOSTING_SITE } = process.env;
+            const resource = `projects/${FIREBASE_PROJECT}/sites/${HOSTING_SITE}`;
+            const numericResource = `projects/${FIREBASE_PROJECT_NUMBER}/sites/${HOSTING_SITE}`;
+            const auth = new GoogleAuth({ scopes: 'https://www.googleapis.com/auth/cloud-platform' });
+            const client = await auth.getClient();
+            const { data } = await client.request({
+              url: `https://firebasehosting.googleapis.com/v1beta1/${resource}`,
+              method: 'GET',
+            });
+            if (data?.name !== resource && data?.name !== numericResource) {
+              throw new Error('Unexpected Hosting site');
+            }
+            console.log(`Verified read access to Hosting site ${HOSTING_SITE}.`);
+          }
+
+          verifySite().catch((error) => {
+            const status = error?.response?.status;
+            const detail = Number.isInteger(status) ? ` (HTTP ${status})` : '';
+            console.error(`::error::WIF authentication or the Hosting site read failed${detail}.`);
+            process.exitCode = 1;
+          });
+          NODE
+
+      - name: Deploy only the Oneday Hosting site
+        if: ${{ inputs.mode == 'deploy' }}
+        working-directory: app/oneday
+        run: |
+          test -s build/web/index.html
+          test -s build/web/main.dart.js
+          config=$(mktemp .oneday-hosting.XXXXXX.json)
+          trap 'rm -f -- "$config"' EXIT
+
+          node - "$config" <<'NODE'
+          const { readFileSync, writeFileSync } = require('node:fs');
+
+          const { hosting } = JSON.parse(readFileSync('firebase.json', 'utf8'));
+          const site = process.env.HOSTING_SITE;
+          if (
+            !hosting || Array.isArray(hosting) || hosting.public !== 'build/web' ||
+            hosting.predeploy || hosting.postdeploy || hosting.target ||
+            (hosting.site && hosting.site !== site)
+          ) {
+            throw new Error('Unexpected Oneday Hosting configuration');
+          }
+          writeFileSync(process.argv[2], JSON.stringify({ hosting: { ...hosting, site } }));
+          NODE
+
+          "$RUNNER_TEMP/oneday-tools/node_modules/.bin/firebase" deploy \
+            --only hosting --project "$FIREBASE_PROJECT" --config "$config" \
+            --message "Oneday $GITHUB_SHA" --non-interactive
