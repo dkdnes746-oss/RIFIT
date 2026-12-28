@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'jobs.dart';
 
+const onedayAppName = '틈메이트';
+
 const canvasColor = Color(0xfff7f7f2);
 const inkColor = Color(0xff202124);
 const limeColor = Color(0xffc7ef52);

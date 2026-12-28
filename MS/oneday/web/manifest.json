@@ -1,11 +1,11 @@
 {
-    "name": "원데이 알바",
-    "short_name": "원데이 알바",
+    "name": "틈메이트",
+    "short_name": "틈메이트",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#F7F7F2",
     "theme_color": "#F7F7F2",
-    "description": "원데이 알바",
+    "description": "틈메이트",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

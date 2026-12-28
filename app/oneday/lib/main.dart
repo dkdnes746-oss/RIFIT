@@ -71,7 +71,7 @@ class _OnedayAppState extends State<OnedayApp> {
     final connect = widget.connectAccount;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: '원데이 알바',
+      title: onedayAppName,
       theme: onedayTheme(),
       locale: const Locale('ko'),
       supportedLocales: const [Locale('ko')],
@@ -258,7 +258,7 @@ class _BrandBar extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '원데이 알바',
+                    onedayAppName,
                     style: sectionTitleStyle.copyWith(fontSize: wide ? 23 : 18),
                     overflow: TextOverflow.ellipsis,
                     maxLines: 1,

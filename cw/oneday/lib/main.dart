@@ -11,6 +11,7 @@ import 'oneday_demo.dart';
 import 'oneday_theme.dart';
 import 'worker_pages.dart';
 
+const _appName = '틈메이트';
 const _demoStorageKey = 'oneday.demo.v1';
 
 Future<void> main() async {
@@ -61,7 +62,7 @@ class _OnedayAppState extends State<OnedayApp> {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    title: '원데이 알바',
+    title: _appName,
     theme: onedayTheme(),
     locale: const Locale('ko'),
     supportedLocales: const [Locale('ko')],
@@ -186,7 +187,7 @@ class _BrandBar extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '원데이 알바',
+                    _appName,
                     style: sectionTitleStyle.copyWith(fontSize: wide ? 23 : 18),
                     overflow: TextOverflow.ellipsis,
                     maxLines: 1,

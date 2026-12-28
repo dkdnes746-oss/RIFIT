@@ -349,7 +349,9 @@ class _OnedayAccessState extends State<OnedayAccess> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _AccessHeading(registering ? '원데이 회원가입' : '원데이에 로그인'),
+        _AccessHeading(
+          registering ? '$onedayAppName 회원가입' : '$onedayAppName에 로그인',
+        ),
         const SizedBox(height: 10),
         if (registering)
           Align(
@@ -489,7 +491,7 @@ class _AccessHeader extends StatelessWidget {
       const SizedBox(width: 9),
       Expanded(
         child: Text(
-          '원데이 알바',
+          onedayAppName,
           style: sectionTitleStyle.copyWith(fontSize: 20),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,

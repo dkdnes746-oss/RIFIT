@@ -1,6 +1,6 @@
-# 원데이 알바
+# 틈메이트
 
-원데이 알바 프로젝트입니다. 현재 기획 및 개발 준비 단계입니다.
+틈메이트 프로젝트입니다. 현재 기획 및 개발 준비 단계입니다.
 
 Flutter 앱은 웹, Android, iOS를 지원합니다. Firebase 프로젝트 ID는
 `oneday-246af`이며 Android 패키지 ID와 iOS 번들 ID는 `com.rifit.oneday`입니다.

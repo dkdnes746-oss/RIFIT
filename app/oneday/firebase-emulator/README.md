@@ -1,6 +1,6 @@
-# 원데이 Firebase 로컬 테스트 환경
+# 틈메이트 Firebase 로컬 테스트 환경
 
-이 폴더는 Authentication, Firestore와 초기 보안 규칙을 가상 데이터로 확인하는 개발용 환경이다. 별도 데모 프로젝트 ID `demo-oneday`와 루프백 주소 `127.0.0.1`을 사용한다. 원데이 앱의 기존 Firebase 프로젝트는 `oneday-246af`이며, Flutter 앱 연결과 Hosting 설정은 상위 폴더에 있다.
+이 폴더는 Authentication, Firestore와 초기 보안 규칙을 가상 데이터로 확인하는 개발용 환경이다. 별도 데모 프로젝트 ID `demo-oneday`와 루프백 주소 `127.0.0.1`을 사용한다. 틈메이트 앱의 기존 Firebase 프로젝트는 `oneday-246af`이며, Flutter 앱 연결과 Hosting 설정은 상위 폴더에 있다.
 
 ## 실행
 
@@ -15,7 +15,7 @@ npm test
 
 계속 실행하면서 가상 데이터를 확인하려면 이 폴더에서 첫 터미널에 `npm start`, 두 번째 터미널에 `npm run seed`를 실행한다. 시드는 같은 가상 계정과 지정된 공고 ID를 재사용하며 다른 문서를 지우지 않는다.
 
-원데이의 온보딩·회원가입을 보려면 Emulator를 실행한 채 `cw/oneday`에서 아래 명령을 실행한다.
+틈메이트의 온보딩·회원가입을 보려면 Emulator를 실행한 채 `cw/oneday`에서 아래 명령을 실행한다.
 
 ```sh
 flutter run -d chrome --web-port=3010 --dart-define=ONEDAY_AUTH_EMULATOR=true
