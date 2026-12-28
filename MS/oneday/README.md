@@ -59,7 +59,8 @@ Firebase 설정과 별개로 플랫폼마다 해당 Maps API에 제한된 키를
 
 ## Firebase Hosting 배포
 
-`cw/oneday`에서 웹 앱을 빌드하고 `oneday-246af`에 배포합니다.
+`app/oneday`에서 웹 앱을 빌드하고 Firebase 프로젝트 `oneday-246af`의
+`teummate` 사이트에 배포합니다. [틈메이트](https://teummate.web.app/)
 
 ```sh
 flutter build web --no-web-resources-cdn

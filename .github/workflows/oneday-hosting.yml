@@ -21,7 +21,7 @@ concurrency:
 env:
   FIREBASE_PROJECT: oneday-246af
   FIREBASE_PROJECT_NUMBER: '396469721485'
-  HOSTING_SITE: oneday-246af
+  HOSTING_SITE: teummate
 
 jobs:
   build:
@@ -106,38 +106,51 @@ jobs:
           create_credentials_file: true
           cleanup_credentials: true
 
-      - name: Verify read access to the exact Hosting site
+      - name: Ensure the exact 틈메이트 Hosting site exists
+        env:
+          HOSTING_MODE: ${{ inputs.mode }}
         run: |
           node <<'NODE'
           const { GoogleAuth } = require(
             process.env.RUNNER_TEMP + '/oneday-tools/node_modules/google-auth-library'
           );
 
-          async function verifySite() {
-            const { FIREBASE_PROJECT, FIREBASE_PROJECT_NUMBER, HOSTING_SITE } = process.env;
+          async function ensureSite() {
+            const { FIREBASE_PROJECT, FIREBASE_PROJECT_NUMBER, HOSTING_MODE, HOSTING_SITE } = process.env;
             const resource = `projects/${FIREBASE_PROJECT}/sites/${HOSTING_SITE}`;
             const numericResource = `projects/${FIREBASE_PROJECT_NUMBER}/sites/${HOSTING_SITE}`;
+            const api = 'https://firebasehosting.googleapis.com/v1beta1';
             const auth = new GoogleAuth({ scopes: 'https://www.googleapis.com/auth/cloud-platform' });
             const client = await auth.getClient();
-            const { data } = await client.request({
-              url: `https://firebasehosting.googleapis.com/v1beta1/${resource}`,
-              method: 'GET',
-            });
+            const readSite = () => client.request({ url: `${api}/${resource}`, method: 'GET' });
+            let result;
+            try {
+              result = await readSite();
+            } catch (error) {
+              if (HOSTING_MODE !== 'deploy' || error?.response?.status !== 404) throw error;
+              result = await client.request({
+                url: `${api}/projects/${FIREBASE_PROJECT}/sites`,
+                method: 'POST',
+                params: { siteId: HOSTING_SITE },
+                data: {},
+              });
+            }
+            const { data } = result;
             if (data?.name !== resource && data?.name !== numericResource) {
               throw new Error('Unexpected Hosting site');
             }
-            console.log(`Verified read access to Hosting site ${HOSTING_SITE}.`);
+            console.log(`Verified Hosting site ${HOSTING_SITE}.`);
           }
 
-          verifySite().catch((error) => {
+          ensureSite().catch((error) => {
             const status = error?.response?.status;
             const detail = Number.isInteger(status) ? ` (HTTP ${status})` : '';
-            console.error(`::error::WIF authentication or the Hosting site read failed${detail}.`);
+            console.error(`::error::Could not verify or create the Hosting site${detail}.`);
             process.exitCode = 1;
           });
           NODE
 
-      - name: Deploy only the Oneday Hosting site
+      - name: Deploy only the 틈메이트 Hosting site
         if: ${{ inputs.mode == 'deploy' }}
         working-directory: app/oneday
         run: |
@@ -163,4 +176,22 @@ jobs:
 
           "$RUNNER_TEMP/oneday-tools/node_modules/.bin/firebase" deploy \
             --only hosting --project "$FIREBASE_PROJECT" --config "$config" \
-            --message "Oneday $GITHUB_SHA" --non-interactive
+            --message "틈메이트 $GITHUB_SHA" --non-interactive
+
+      - name: Verify the published web files
+        if: ${{ inputs.mode == 'deploy' }}
+        working-directory: app/oneday
+        shell: bash
+        run: |
+          url="https://$HOSTING_SITE.web.app"
+          for attempt in {1..6}; do
+            if curl -fsS --max-time 15 "$url/" | cmp -s build/web/index.html - &&
+              curl -fsS --max-time 15 "$url/manifest.json" | cmp -s build/web/manifest.json - &&
+              curl -fsS --max-time 15 "$url/flutter_bootstrap.js" | cmp -s build/web/flutter_bootstrap.js -; then
+              printf 'Verified the published build at %s/\n' "$url"
+              exit 0
+            fi
+            if [[ "$attempt" -lt 6 ]]; then sleep 5; fi
+          done
+          printf '::error::The published files at %s/ did not match this build.\n' "$url"
+          exit 1
