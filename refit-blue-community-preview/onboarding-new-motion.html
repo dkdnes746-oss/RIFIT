@@ -11,13 +11,10 @@
       color-scheme: light;
       --ink: #102234;
       --muted: #4e6073;
-      --paper: #f7f8f4;
+      --paper: #f6f8fb;
       --white: #fff;
       --rule: #d4dce1;
       --blue: #1b4ca1;
-      --film: #0b2034;
-      --film-muted: #b7c9db;
-      --signal: #99bdff;
       font-family: "Pretendard Variable", Pretendard, "Noto Sans CJK KR", "Malgun Gothic", sans-serif;
       color: var(--ink);
       background: var(--paper);
@@ -31,11 +28,11 @@
     button:not(:disabled) { cursor: pointer; }
     :focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
     ::selection { background: #c7dbff; color: var(--ink); }
-    .wrap { width: min(1240px, calc(100% - 100px)); margin-inline: auto; }
+    .wrap { width: min(1240px, calc(100% - 96px)); margin-inline: auto; }
     .skip-link { position: absolute; z-index: 3; top: 8px; left: 8px; background: var(--white); padding: 10px; transform: translateY(-150%); }
     .skip-link:focus { transform: none; }
     .header { border-bottom: 1px solid var(--rule); }
-    .header-inner { min-height: 77px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .header-inner { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
     .brand { position: relative; display: grid; place-items: center; width: 114px; height: 44px; }
     .brand::before {
       content: ""; width: 100%; height: 34px; background: var(--ink);
@@ -44,10 +41,10 @@
     .header-actions { display: flex; gap: 24px; align-items: center; font-size: 14px; font-weight: 640; }
     .header-actions a { display: grid; place-items: center; min-height: 44px; }
     .header-actions a:hover { color: var(--blue); }
-    .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 354px); gap: 30px; align-items: end; padding-block: clamp(42px, 7svh, 70px) clamp(30px, 5svh, 49px); }
+    .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 354px); gap: 30px; align-items: end; padding-block: clamp(42px, 6.4svh, 65px) clamp(26px, 4svh, 40px); }
     h1, h2, p { margin: 0; }
     h1 {
-      font-size: clamp(42px, 6.25vw, 86px);
+      font-size: clamp(42px, 5.9vw, 80px);
       line-height: 1.035;
       font-weight: 790;
       letter-spacing: -.04em;
@@ -67,115 +64,247 @@
     .arrow { width: 13px; height: 1px; background: currentColor; position: relative; }
     .arrow::after { content: ""; position: absolute; right: 0; top: -3px; width: 7px; height: 7px; border: solid currentColor; border-width: 1px 1px 0 0; transform: rotate(45deg); }
 
-    .film { --cut: cubic-bezier(.2, .73, .2, 1); border-radius: 13px; color: var(--white); overflow: hidden; }
-    .scene {
-      isolation: isolate;
-      position: relative;
+
+    .showcase {
+      --turn: cubic-bezier(.18,.72,.22,1);
       display: grid;
-      grid-template-columns: .92fr 1.08fr;
-      align-items: center;
-      min-height: clamp(355px, 45svh, 450px);
-      padding: clamp(25px, 4vw, 58px);
+      grid-template-columns: minmax(251px, .33fr) minmax(0, 1fr);
+      background: var(--white);
+      border-radius: 16px;
       overflow: hidden;
-      background-color: var(--film);
-      background-image:
-        linear-gradient(119deg, transparent 54%, rgb(91 140 229 / .18) 54.2%, transparent 77%),
-        radial-gradient(ellipse at 76% 86%, #183e69 0, var(--film) 65%);
+      box-shadow: 0 18px 46px rgb(39 65 111 / 8%);
     }
-    .scene-copy { position: relative; z-index: 1; align-self: center; }
-    .example { display: block; color: var(--signal); margin-bottom: 15px; font-size: 13px; font-weight: 690; }
-    .scene h2 { font-size: clamp(28px, 4vw, 58px); letter-spacing: -.035em; word-break: keep-all; line-height: 1.13; }
-    .scene p { color: var(--film-muted); margin-top: 12px; max-width: 31ch; font-size: clamp(14px, 1.35vw, 17px); line-height: 1.55; word-break: keep-all; }
-    .artwork { position: relative; align-self: stretch; min-height: 220px; perspective: 720px; transform-style: preserve-3d; }
-    .artwork::before {
-      content: ""; position: absolute; width: 84%; height: 49%; left: 8%; top: 44%;
-      border: 1px solid rgb(155 192 245 / .28); transform: rotate(-12deg) skewX(-22deg);
-    }
-    .sheet {
-      position: absolute;
-      left: 50%; top: 50%;
-      width: clamp(112px, 15vw, 218px);
-      aspect-ratio: .8;
-      padding: clamp(24px, 3.3vw, 44px) clamp(16px, 2.65vw, 36px) 0;
-      transform: translate(calc(-50% + var(--x, 0%)), calc(-50% + var(--y, 0%))) rotate(var(--angle, 0deg));
-      background: #eff5ff;
-      color: var(--ink);
-      box-shadow: 0 26px 50px rgb(0 12 25 / .28);
-      border-radius: 4px;
+    .chapter-panel {
       display: flex;
       flex-direction: column;
-      gap: 7%;
+      min-width: 0;
+      padding: clamp(22px, 3vw, 42px) clamp(16px, 2.5vw, 35px) 20px;
+    }
+    .chapter-panel h2 {
+      font-size: clamp(22px, 2vw, 29px);
+      line-height: 1.2;
+      letter-spacing: -.035em;
+      margin-bottom: 21px;
+    }
+    .chapter-list { margin: 0; padding: 0; list-style: none; }
+    .chapter { border-top: 1px solid var(--rule); }
+    .chapter:last-child { border-bottom: 1px solid var(--rule); }
+    .chapter-button {
+      width: 100%;
+      min-height: 53px;
+      display: grid;
+      grid-template-columns: 25px minmax(0, 1fr) 13px;
+      gap: 9px;
+      align-items: center;
+      text-align: left;
+      border: 0;
+      background: transparent;
+      padding: 6px 1px;
+      font-size: 16px;
+      font-weight: 690;
+      letter-spacing: -.02em;
+    }
+    .chapter-button:hover, .chapter-button[aria-expanded="true"] { color: var(--blue); }
+    .chapter-number { color: var(--muted); font-size: 12px; font-weight: 620; font-variant-numeric: tabular-nums; }
+    .chapter-icon { position: relative; width: 11px; height: 11px; }
+    .chapter-icon::before, .chapter-icon::after { position: absolute; content: ""; background: currentColor; border-radius: 1px; }
+    .chapter-icon::before { inset: 5px 0 auto; height: 1px; }
+    .chapter-icon::after { inset: 0 auto 0 5px; width: 1px; transition: transform 220ms ease; }
+    .chapter-button[aria-expanded="true"] .chapter-icon::after { transform: scaleY(0); }
+    .chapter-details { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 450ms var(--turn); }
+    .chapter-button[aria-expanded="true"] + .chapter-details { grid-template-rows: 1fr; }
+    .chapter-details > div { min-height: 0; overflow: hidden; }
+    .chapter-details p {
+      padding: 0 9px 13px 35px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+      word-break: keep-all;
+    }
+    .playback {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-start;
+      margin-top: auto;
+      min-height: 44px;
+      padding: 9px 8px 9px 0;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 665;
+    }
+    .playback:hover { color: var(--blue); }
+    .play-icon { width: 12px; height: 12px; display: grid; place-items: center; color: currentColor; }
+    .play-icon::before { content: ""; width: 8px; height: 10px; border-inline: 2px solid currentColor; }
+    .showcase[data-playing="false"] .play-icon::before {
+      width: 0; height: 0; border: 0; border-left: 7px solid currentColor;
+      border-block: 5px solid transparent;
+    }
+
+    .visual {
+      position: relative;
+      min-height: 423px;
       overflow: hidden;
+      isolation: isolate;
+      background-color: #edf4ff;
+      background-image:
+        radial-gradient(ellipse at 57% 74%, rgb(75 132 235 / 21%), transparent 58%),
+        radial-gradient(ellipse at 86% -13%, #fcfeff 3%, transparent 50%);
     }
-    .sheet strong { color: #123d77; font-size: clamp(9px, 1.05vw, 15px); line-height: 1.15; font-weight: 790; }
-    .sheet b { font-size: clamp(14px, 1.85vw, 29px); line-height: 1.13; letter-spacing: -.03em; word-break: keep-all; }
-    .sheet i { width: 100%; height: 3px; border-radius: 2px; background: #9eb6d5; }
-    .sheet i:nth-of-type(2) { width: 74%; }
-    .sheet i:nth-of-type(3) { width: 86%; }
-    .sheet .sheet-rule { margin-top: 7%; background: #6496ed; width: 36%; }
-    .sheet.front { z-index: 2; }
-    .sheet.back { padding: 9%; background: #8db6f3; }
-    .sheet.back i { background: #5d83bd; width: 90%; }
-    .scene:nth-child(1) .sheet.back { --x: -18%; --y: 0%; --angle: -19deg; }
-    .scene:nth-child(1) .sheet.front { --x: 9%; --y: 0%; --angle: 9deg; }
-    .scene:nth-child(2) .sheet.back { --x: -44%; --y: -5%; --angle: -13deg; }
-    .scene:nth-child(2) .sheet.front { --x: 28%; --y: 8%; --angle: 7deg; }
-    .scene:nth-child(3) .sheet.back { --x: 32%; --y: -5%; --angle: 14deg; }
-    .scene:nth-child(3) .sheet.front { --x: -9%; --y: 4%; --angle: -5deg; }
-    .scene:nth-child(3) .sheet.front i { background: linear-gradient(90deg, #3b74cf 28%, #a9bfdb 28%); }
-    .scene[data-animate] .sheet {
-      animation: sheet-in .86s var(--cut) both;
+    .visual-caption {
+      position: absolute;
+      z-index: 3;
+      top: 21px;
+      left: 25px;
+      color: #34557d;
+      font-size: 12px;
+      font-weight: 680;
+      letter-spacing: -.01em;
     }
-    .scene[data-animate] .sheet.front { animation-delay: .09s; }
-    .film[data-playing="false"] .scene[data-animate] .sheet { animation-play-state: paused; }
-    @keyframes sheet-in {
-      from {
-        transform: translate(calc(-58% + var(--x, 0%)), calc(-35% + var(--y, 0%))) rotate(calc(var(--angle, 0deg) - 7deg)) rotateY(-15deg);
-        opacity: .45;
-        clip-path: inset(0 18% 0 0);
-      }
-      to {
-        transform: translate(calc(-50% + var(--x, 0%)), calc(-50% + var(--y, 0%))) rotate(var(--angle, 0deg));
-        opacity: 1;
-        clip-path: inset(0);
-      }
+    .visual-counter {
+      position: absolute;
+      right: 25px;
+      bottom: 18px;
+      color: #34557d;
+      font-size: 12px;
+      font-weight: 640;
+      font-variant-numeric: tabular-nums;
     }
-    .film-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 5px clamp(12px, 3.75vw, 54px); border-top: 1px solid #385168; background: var(--film); }
-    .chapters { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(5px, 2vw, 22px); }
-    .chapter, .playback {
-      min-width: 0; border: 0; background: transparent; min-height: 44px; text-align: left;
-      font-size: clamp(12px, 1.25vw, 15px); font-weight: 650; color: var(--film-muted);
+    .studio-floor {
+      position: absolute;
+      inset: 44% 0 -22%;
+      background: radial-gradient(ellipse at 55% 44%, rgb(38 86 173 / 18%), transparent 58%);
+      transform: translateY(var(--drift, 0px));
     }
-    .chapter { align-content: center; position: relative; padding: 0 2px; word-break: keep-all; }
-    .chapter[aria-pressed="true"] { color: var(--white); }
-    .chapter::before { content: ""; position: absolute; left: 0; top: -6px; width: 100%; height: 2px; background: transparent; }
-    .chapter[aria-pressed="true"]::before { background: var(--signal); }
-    .chapter:hover, .playback:hover { color: var(--white); }
-    .playback { padding: 0 4px; white-space: nowrap; }
-    .film :focus-visible { outline-color: var(--signal); outline-offset: -3px; }
-    .samples { padding: 23px 1px 35px; display: flex; flex-wrap: wrap; gap: 15px 26px; font-size: 14px; color: var(--muted); }
+    .camera {
+      position: absolute;
+      inset: 12px 0 16px;
+      perspective: 900px;
+      transform: translateY(var(--drift, 0px));
+    }
+    .document-stage {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+    }
+    .showcase[data-engaged] .document-stage { animation: approach 790ms var(--turn) backwards; }
+    @keyframes approach {
+      from { transform: translateY(12px) rotateY(-12deg) scale(.93); }
+      to { transform: none; }
+    }
+    .sheet {
+      --x: 0%; --y: 0%; --z: -50px; --s: .88; --rx: 7deg; --ry: -5deg; --rz: 0deg;
+      position: absolute;
+      left: 50%;
+      top: 49%;
+      width: clamp(163px, 20vw, 279px);
+      height: auto;
+      aspect-ratio: .83;
+      transform: translate3d(calc(-50% + var(--x)), calc(-50% + var(--y)), var(--z))
+        rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(var(--rz)) scale(var(--s));
+      transition: transform 1020ms var(--turn), background-color 540ms ease;
+      border-radius: 12px;
+      padding: clamp(18px, 2.5vw, 32px);
+      background-color: #f0f5ff;
+      color: var(--ink);
+      box-shadow: 0 22px 46px rgb(30 71 142 / 19%), 0 2px 7px rgb(35 66 111 / 11%);
+      backface-visibility: hidden;
+    }
+    .sheet[data-front] { background-color: var(--white); }
+    .sheet.audit {
+      width: clamp(175px, 23vw, 304px);
+      aspect-ratio: .98;
+    }
+    .sheet-type {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px solid #c9d8e9;
+      padding-bottom: clamp(8px, 1.4vw, 16px);
+      margin-bottom: clamp(11px, 2.1vw, 23px);
+      color: #244f8d;
+      font-weight: 720;
+      font-size: clamp(10px, 1.1vw, 13px);
+      line-height: 1.2;
+    }
+    .sheet-mark { width: 13px; height: 13px; border: 1px solid #3b6dab; border-radius: 3px; flex: none; }
+    .sheet strong {
+      display: block;
+      max-width: 9ch;
+      margin-bottom: 9px;
+      color: #10284a;
+      font-size: clamp(21px, 2.75vw, 39px);
+      line-height: 1.05;
+      letter-spacing: -.035em;
+      word-break: keep-all;
+    }
+    .sheet small { display: block; font-size: clamp(9px, 1.03vw, 13px); font-weight: 590; line-height: 1.2; color: #3d5c7f; }
+    .sheet-meta { display: grid; gap: 7px; border-top: 1px solid #c9d8e9; padding-top: clamp(8px, 1.5vw, 17px); margin-top: clamp(11px, 2.6vw, 28px); margin-bottom: 0; }
+    .sheet-meta div { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+    .sheet-meta dt, .sheet-meta dd { font-size: clamp(8px, .94vw, 12px); margin: 0; line-height: 1.2; word-break: keep-all; }
+    .sheet-meta dt { color: #3d5c7f; }
+    .sheet-meta dd { font-weight: 680; text-align: right; }
+    .audit strong { max-width: none; font-size: clamp(20px, 2.4vw, 34px); }
+    .sheet-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 9px;
+      margin-top: clamp(10px, 1.6vw, 20px);
+      color: #34547c;
+      font-size: clamp(8px, .95vw, 12px);
+      font-weight: 610;
+    }
+    .sheet-summary span { border-bottom: 1px solid #c9d8e9; padding-block: 5px; }
+    .sheet-summary b { font-size: inherit; }
+
+    .showcase[data-step="0"] .notice { --x: -6%; --y: 1%; --z: 58px; --s: 1; --rx: 6deg; --ry: -11deg; --rz: -4deg; }
+    .showcase[data-step="0"] .proposal { --x: -53%; --y: -4%; --z: -20px; --ry: -18deg; --rz: -15deg; }
+    .showcase[data-step="0"] .audit { --x: 48%; --y: -10%; --z: -58px; --ry: 14deg; --rz: 13deg; }
+    .showcase[data-step="1"] .notice { --x: -55%; --y: -13%; --z: -35px; --s: .92; --ry: -18deg; --rz: -11deg; }
+    .showcase[data-step="1"] .proposal { --x: 14%; --y: 3%; --z: 67px; --s: 1; --rx: 4deg; --ry: -8deg; --rz: 5deg; }
+    .showcase[data-step="1"] .audit { --x: 55%; --y: -11%; --z: -68px; --ry: 14deg; --rz: 18deg; }
+    .showcase[data-step="2"] .notice { --x: -46%; --y: -15%; --z: -56px; --s: .84; --rx: 9deg; --ry: -11deg; --rz: -11deg; }
+    .showcase[data-step="2"] .proposal { --x: -23%; --y: -10%; --z: -19px; --s: .87; --rx: 9deg; --ry: -5deg; --rz: -4deg; }
+    .showcase[data-step="2"] .audit { --x: 18%; --y: 8%; --z: 57px; --s: 1; --rx: 3deg; --ry: 1deg; --rz: 3deg; }
+    .samples { padding: 22px 1px 33px; display: flex; flex-wrap: wrap; gap: 15px 26px; font-size: 14px; color: var(--muted); }
     .samples a { text-underline-offset: 4px; text-decoration: underline; }
     .samples a:hover { color: var(--blue); }
 
+    @media (max-width: 930px) {
+      .wrap { width: calc(100% - 62px); }
+      .showcase { grid-template-columns: minmax(220px, .4fr) minmax(0, 1fr); }
+      .visual { min-height: 360px; }
+    }
     @media (max-width: 760px) {
       .wrap { width: calc(100% - 38px); }
       .header-inner { min-height: 63px; }
       .brand { width: 93px; }
       .header-actions { gap: 17px; font-size: 13px; }
-      .intro { grid-template-columns: 1fr; padding-block: 37px 25px; gap: 19px; }
-      h1 { font-size: clamp(38px, 8.9vw, 59px); }
+      .intro { grid-template-columns: 1fr; padding-block: 35px 25px; gap: 17px; }
+      h1 { font-size: clamp(37px, 8.8vw, 59px); }
       .intro-side { border-top: 0; padding: 0; }
-      .actions { margin-top: 15px; }
-      .scene { min-height: 340px; grid-template-columns: 1fr; gap: 7px; align-items: start; padding: 21px 21px 16px; }
-      .example { margin-bottom: 9px; }
-      .scene p { margin-top: 7px; max-width: 34ch; }
-      .artwork { min-height: 185px; }
-      .sheet { width: clamp(100px, 30vw, 143px); padding: 8% 9% 0; }
-      .sheet.back { padding: 7%; }
+      .actions { margin-top: 14px; }
+      .showcase { grid-template-columns: 1fr; }
+      .visual { grid-row: 1; min-height: clamp(288px, 71vw, 390px); }
+      .visual-caption { top: 14px; left: 16px; }
+      .visual-counter { bottom: 13px; right: 16px; }
+      .camera { inset: 15px 0 11px; }
+      .sheet { width: clamp(123px, 35vw, 221px); padding: clamp(13px, 4vw, 25px); border-radius: 8px; }
+      .sheet.audit { width: clamp(144px, 40vw, 241px); }
+      .sheet strong { font-size: clamp(19px, 5.4vw, 32px); }
+      .sheet.audit strong { font-size: clamp(18px, 4.8vw, 30px); }
+      .chapter-panel { padding: 18px 18px 8px; }
+      .chapter-panel h2 { font-size: 21px; margin-bottom: 14px; }
+      .chapter-button { min-height: 46px; }
       .samples { padding-block: 19px 28px; font-size: 13px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .scene[data-animate] .sheet { animation: none; }
+      .sheet, .chapter-details, .chapter-icon::after { transition: none; }
+      .camera, .studio-floor { transform: none; }
+      .showcase[data-engaged] .document-stage { animation: none; }
     }
   </style>
 </head>
@@ -202,50 +331,71 @@
       </div>
     </section>
 
-    <section class="film" aria-label="민간 입찰 과정 모션 시안">
-      <!-- 최종 모션을 적용할 때 이 영역에서 시연 콘텐츠를 교체합니다. -->
-      <div class="film-content" id="film-content">
-        <div class="scene">
-          <div class="scene-copy">
-            <span class="example">입찰 흐름 예시</span>
-            <h2>공고를 등록합니다.</h2>
-            <p>사용기업이 운영 범위와 입찰 조건을 담아 공고를 준비합니다.</p>
-          </div>
-          <div class="artwork" aria-hidden="true">
-            <div class="sheet back"><strong>입찰 조건</strong><i></i><i></i><i></i></div>
-            <div class="sheet front"><strong>RFP</strong><b>물류 운영 아웃소싱</b><i class="sheet-rule"></i><i></i><i></i><i></i></div>
-          </div>
-        </div>
-        <div class="scene" hidden>
-          <div class="scene-copy">
-            <span class="example">입찰 흐름 예시</span>
-            <h2>제안서를 제출합니다.</h2>
-            <p>공급기업이 자사 분야에 맞는 공고를 찾고 서류와 제안서를 준비합니다.</p>
-          </div>
-          <div class="artwork" aria-hidden="true">
-            <div class="sheet back"><strong>제출서류</strong><i></i><i></i><i></i></div>
-            <div class="sheet front"><strong>제안서</strong><b>운영 제안</b><i class="sheet-rule"></i><i></i><i></i><i></i></div>
-          </div>
-        </div>
-        <div class="scene" hidden>
-          <div class="scene-copy">
-            <span class="example">입찰 흐름 예시</span>
-            <h2>운영사를 선정합니다.</h2>
-            <p>사용기업이 제안 내용과 유사 실적을 비교하고 운영 파트너를 결정합니다.</p>
-          </div>
-          <div class="artwork" aria-hidden="true">
-            <div class="sheet back"><strong>유사 실적</strong><i></i><i></i><i></i></div>
-            <div class="sheet front"><strong>심사·선정</strong><b>지원업체 비교</b><i class="sheet-rule"></i><i></i><i></i><i></i></div>
-          </div>
-        </div>
+
+    <section class="showcase" aria-labelledby="showcase-title" data-step="0" data-playing="false">
+      <div class="chapter-panel">
+        <h2 id="showcase-title">한 건의 입찰이<br>이렇게 이어집니다.</h2>
+        <ol class="chapter-list">
+          <li class="chapter">
+            <button type="button" class="chapter-button" aria-expanded="true" aria-controls="step-notice">
+              <span class="chapter-number" aria-hidden="true">01</span> 공고 등록 <span class="chapter-icon" aria-hidden="true"></span>
+            </button>
+            <div class="chapter-details" id="step-notice"><div><p>사용기업이 운영 범위와 입찰 조건을 담아 공고를 준비합니다.</p></div></div>
+          </li>
+          <li class="chapter">
+            <button type="button" class="chapter-button" aria-expanded="false" aria-controls="step-proposal">
+              <span class="chapter-number" aria-hidden="true">02</span> 제안서 제출 <span class="chapter-icon" aria-hidden="true"></span>
+            </button>
+            <div class="chapter-details" id="step-proposal" aria-hidden="true"><div><p>공급기업이 자사 분야에 맞는 공고를 찾고 서류와 제안서를 준비합니다.</p></div></div>
+          </li>
+          <li class="chapter">
+            <button type="button" class="chapter-button" aria-expanded="false" aria-controls="step-audit">
+              <span class="chapter-number" aria-hidden="true">03</span> 심사·선정 <span class="chapter-icon" aria-hidden="true"></span>
+            </button>
+            <div class="chapter-details" id="step-audit" aria-hidden="true"><div><p>사용기업이 제안 내용과 유사 실적을 비교하고 운영 파트너를 결정합니다.</p></div></div>
+          </li>
+        </ol>
+        <button type="button" class="playback" aria-label="모션 재생">
+          <span class="play-icon" aria-hidden="true"></span><span class="play-label">재생</span>
+        </button>
       </div>
-      <div class="film-controls" hidden>
-        <div class="chapters" aria-label="입찰 단계 선택" role="group">
-          <button class="chapter" type="button" aria-pressed="true" aria-controls="film-content">공고 등록</button>
-          <button class="chapter" type="button" aria-pressed="false" aria-controls="film-content">제안서 제출</button>
-          <button class="chapter" type="button" aria-pressed="false" aria-controls="film-content">심사·선정</button>
+
+      <div class="visual" aria-hidden="true">
+        <span class="visual-caption">물류 운영 아웃소싱 · 예시</span>
+        <div class="studio-floor"></div>
+        <div class="camera">
+          <div class="document-stage">
+            <div class="sheet notice" data-front>
+              <span class="sheet-type">입찰공고 <span class="sheet-mark"></span></span>
+              <strong>물류 운영 아웃소싱</strong>
+              <small>제안요청서</small>
+              <dl class="sheet-meta">
+                <div><dt>업무 분야</dt><dd>물류 운영</dd></div>
+                <div><dt>요청 항목</dt><dd>운영 범위 · 입찰 조건</dd></div>
+              </dl>
+            </div>
+            <div class="sheet proposal">
+              <span class="sheet-type">공급기업 <span class="sheet-mark"></span></span>
+              <strong>운영 제안서</strong>
+              <small>물류 운영 아웃소싱</small>
+              <dl class="sheet-meta">
+                <div><dt>제안 내용</dt><dd>운영 계획</dd></div>
+                <div><dt>첨부</dt><dd>유사 실적 · 제출서류</dd></div>
+              </dl>
+            </div>
+            <div class="sheet audit">
+              <span class="sheet-type">사용기업 <span class="sheet-mark"></span></span>
+              <strong>지원업체 비교</strong>
+              <small>물류 운영 아웃소싱</small>
+              <div class="sheet-summary">
+                <span><b>운영사 A</b></span><span><b>운영사 B</b></span>
+                <span>운영 계획</span><span>운영 계획</span>
+                <span>유사 실적</span><span>유사 실적</span>
+              </div>
+            </div>
+          </div>
         </div>
-        <button class="playback" type="button" aria-controls="film-content">일시정지</button>
+        <span class="visual-counter"><span data-current>01</span> / 03</span>
       </div>
     </section>
 
@@ -255,60 +405,84 @@
     </nav>
   </main>
   <script>
-    const film = document.querySelector(".film");
-    const controls = film.querySelector(".film-controls");
-    const scenes = Array.from(film.querySelectorAll(".scene"));
-    const chapters = Array.from(film.querySelectorAll(".chapter"));
-    const playback = film.querySelector(".playback");
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const hold = 3400;
+    const showcase = document.querySelector(".showcase");
+    const visual = showcase.querySelector(".visual");
+    const chapters = Array.from(showcase.querySelectorAll(".chapter-button"));
+    const sheets = Array.from(showcase.querySelectorAll(".sheet"));
+    const playback = showcase.querySelector(".playback");
+    const playbackLabel = playback.querySelector(".play-label");
+    const counter = showcase.querySelector("[data-current]");
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const dwell = 3400;
     let active = 0;
     let playing = !reducedMotion.matches;
+    let visible = false;
     let timer;
+    let scrollFrame;
 
-    function renderScene(index) {
+    function show(index) {
       active = index;
-      scenes.forEach((scene, order) => {
-        const current = order === active;
-        scene.hidden = !current;
-        scene.toggleAttribute("data-animate", current && playing);
-      });
-      chapters.forEach((button, order) => {
-        button.setAttribute("aria-pressed", String(order === active));
+      showcase.dataset.step = String(index);
+      counter.textContent = String(index + 1).padStart(2, "0");
+      chapters.forEach((chapter, position) => {
+        const selected = position === index;
+        chapter.setAttribute("aria-expanded", String(selected));
+        chapter.nextElementSibling.setAttribute("aria-hidden", String(!selected));
+        sheets[position].toggleAttribute("data-front", selected);
       });
     }
 
     function schedule() {
-      window.clearTimeout(timer);
-      if (!playing || document.hidden) return;
-      timer = window.setTimeout(() => {
-        renderScene((active + 1) % scenes.length);
+      clearTimeout(timer);
+      if (!playing || !visible || document.hidden) return;
+      timer = setTimeout(() => {
+        show((active + 1) % chapters.length);
         schedule();
-      }, hold);
+      }, dwell);
     }
 
-    function updatePlayback() {
-      film.dataset.playing = String(playing);
-      playback.textContent = playing ? "일시정지" : "재생";
+    function syncPlayback() {
+      showcase.dataset.playing = String(playing);
+      playbackLabel.textContent = playing ? "일시정지" : "재생";
+      playback.setAttribute("aria-label", playing ? "모션 일시정지" : "모션 재생");
       schedule();
     }
 
-    chapters.forEach((button, index) => button.addEventListener("click", () => {
-      renderScene(index);
-      schedule();
+    function moveCamera() {
+      cancelAnimationFrame(scrollFrame);
+      if (reducedMotion.matches || !visible || !playing) return;
+      scrollFrame = requestAnimationFrame(() => {
+        const bounds = visual.getBoundingClientRect();
+        const distance = (bounds.top + bounds.height / 2 - innerHeight * .56) / innerHeight;
+        visual.style.setProperty("--drift", `${Math.max(-18, Math.min(18, distance * -39))}px`);
+      });
+    }
+
+    chapters.forEach((chapter, index) => chapter.addEventListener("click", () => {
+      playing = false;
+      show(index);
+      syncPlayback();
     }));
     playback.addEventListener("click", () => {
       playing = !playing;
-      updatePlayback();
+      syncPlayback();
+      moveCamera();
     });
+    new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= .24;
+      if (visible && playing) showcase.setAttribute("data-engaged", "");
+      moveCamera();
+      schedule();
+    }, { threshold: .24 }).observe(visual);
+    window.addEventListener("scroll", moveCamera, { passive: true });
+    window.addEventListener("resize", moveCamera);
     document.addEventListener("visibilitychange", schedule);
     reducedMotion.addEventListener("change", () => {
       playing = !reducedMotion.matches;
-      updatePlayback();
+      syncPlayback();
+      moveCamera();
     });
-    controls.hidden = false;
-    renderScene(active);
-    updatePlayback();
+    syncPlayback();
   </script>
 </body>
 </html>
