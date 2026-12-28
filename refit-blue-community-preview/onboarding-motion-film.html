@@ -119,10 +119,16 @@
       min-height: 0;
       border: 0;
       border-radius: 0;
-      opacity: var(--opacity, 0);
-      will-change: opacity;
     }
-    .motion .scene:first-child { opacity: var(--opacity, 1); }
+    .motion .scene-content {
+      transform: translate3d(var(--copy-x, 0px), var(--copy-y, 0px), 0);
+      opacity: var(--copy-opacity, 1);
+    }
+    .motion .workflow, .motion .product { clip-path: var(--reveal, inset(100% 0 0)); }
+    .motion .close {
+      z-index: 4;
+      mask-image: radial-gradient(circle at 50% 50%, #000 max(0px, calc(var(--iris, 0px) - 56px)), transparent var(--iris, 0px));
+    }
     .motion .scene[inert] { pointer-events: none; }
     .motion .track-progress { display: block; }
     .motion .scroll-note {
@@ -145,6 +151,7 @@
       object-fit: cover;
       object-position: 65% center;
       transform: scale(var(--push, 1));
+      transform-origin: 69% 49%;
     }
     .intro::after {
       content: "";
@@ -153,7 +160,6 @@
       inset: 0;
       background: linear-gradient(90deg, #0a1527 4%, #101f34f2 29%, #0c1c32ac 51%, #09152629 83%), linear-gradient(0deg, #0a172cbd, transparent 56%);
     }
-    .intro-copy { transform: translateY(var(--copy-travel, 0px)); }
     .intro h1 {
       font-size: clamp(42px, 5.8vw, 83px);
       line-height: 1.04;
@@ -187,7 +193,9 @@
       font-weight: 820;
       margin: 14px 0 21px;
     }
-    .workflow .scene-content { transform: translateY(var(--copy-travel, 0px)); }
+    .motion .workflow { align-items: start; padding-top: clamp(36px, 7vh, 70px); }
+    .motion .workflow h2 { font-size: clamp(36px, 4.5vw, 65px); }
+    .motion .workflow-line { margin-top: 16px; }
     .workflow .summary {
       color: #354f6c;
       font-size: clamp(15px, 1.65vw, 20px);
@@ -212,7 +220,7 @@
       background: radial-gradient(ellipse at 78% 95%, #254876, transparent 65%), #142238;
       padding: 39px clamp(36px, 5.5vw, 74px) 0;
     }
-    .product-copy { max-width: 650px; transform: translateY(var(--copy-travel, 0px)); }
+    .product-copy { max-width: 650px; }
     .product h2 {
       font-size: clamp(30px, 4.1vw, 58px);
       line-height: 1.12;
@@ -229,15 +237,24 @@
       width: 91%;
       margin: 29px 0 0 var(--shot-position);
       border-radius: 13px 13px 0 0;
-      transform: translateY(var(--image-travel, 0px)) scale(var(--push, 1));
-      transform-origin: center top;
       border: 1px solid #8eb8e17d;
       background: #f2f7fd;
       box-shadow: 0 14px 56px #070d1d80;
       overflow: hidden;
     }
     .product-shot img { width: 100%; height: auto; }
-    .motion .product-shot { display: block; }
+    .motion .product-shot {
+      position: absolute;
+      inset: 0 auto auto 50%;
+      z-index: 3;
+      display: block;
+      width: 87%;
+      margin: 0;
+      opacity: var(--shot-opacity, 0);
+      transform: translate3d(calc(-50% + var(--shot-x, 0px)), var(--shot-y, 0px), 0) scale(var(--shot-scale, 1));
+      transform-origin: center top;
+      pointer-events: none;
+    }
     .motion .product-shot picture { display: block; }
     .motion .shot-supplier {
       position: absolute;
@@ -258,16 +275,6 @@
       font-size: 11px;
       color: #edf5ff;
     }
-    .motion .product-shot { max-height: calc(100% - 157px); }
-    .motion .product::after {
-      content: "";
-      position: absolute;
-      inset: auto 0 0;
-      height: 48px;
-      pointer-events: none;
-      z-index: 2;
-      background: linear-gradient(0deg, #1325418a, transparent);
-    }
 
     .close {
       display: grid;
@@ -276,7 +283,6 @@
       padding: 30px;
       background: radial-gradient(ellipse at 49% 79%, #244976 0, #142740 49%, #101d30 75%);
     }
-    .close .scene-content { transform: translateY(var(--copy-travel, 0px)); }
     .close .summary { color: #d3e0f1; font-size: clamp(14px, 1.55vw, 19px); line-height: 1.6; }
     .actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 29px; }
     .action {
@@ -317,9 +323,11 @@
       .intro h1 { margin: 12px 0 14px; }
       .workflow { padding: 28px 22px; }
       .workflow-line { margin-top: 22px; }
+      .motion .workflow { padding-top: 36px; }
+      .motion .workflow h2 { font-size: clamp(29px, 8.9vw, 43px); margin-bottom: 13px; }
       .product { --shot-position: 0px; padding: 29px 17px 0; }
       .product-shot { width: 100%; margin-top: 19px; grid-template-columns: 1fr; }
-      .motion .product-shot { max-height: calc(100% - 126px); }
+      .motion .product-shot { width: 91%; }
       .product-shot figcaption { top: 6px; right: 7px; padding: 4px 5px; font-size: 9px; }
       .overline { font-size: 12px; }
       .close { padding: 19px; }
@@ -426,20 +434,28 @@
   <script>
     const story = document.querySelector(".story");
     const stage = story.querySelector(".stage");
-    const scenes = Array.from(stage.querySelectorAll(".scene"));
+    const screen = stage.querySelector(".screen");
+    const scenes = Array.from(screen.querySelectorAll(".scene"));
+    const [introScene, workflowScene, productScene, closeScene] = scenes;
+    const workflowCopy = workflowScene.querySelector(".scene-content");
+    const productCopy = productScene.querySelector(".product-copy");
     const chapterNav = stage.querySelector(".chapter-nav");
     const chapters = Array.from(chapterNav.querySelectorAll("a"));
-    const buyerShot = stage.querySelector(".shot-buyer");
-    const supplierShot = stage.querySelector(".shot-supplier");
+    const productShot = productScene.querySelector(".product-shot");
+    const buyerShot = productShot.querySelector(".shot-buyer");
+    const supplierShot = productShot.querySelector(".shot-supplier");
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const narrow = window.matchMedia("(max-width: 750px)");
     const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
-    const smooth = (value) => value * value * (3 - 2 * value);
-    const depth = [39, 45, 26, 30];
+    const pixels = (value) => `${value.toFixed(2)}px`;
     let activeScene = -1;
     let pendingFrame = 0;
     let scrollStart = 0;
     let travel = 1;
+    let screenWidth = 0;
+    let screenHeight = 0;
+    let workflowShotTop = 0;
+    let productShotTop = 0;
 
     function measure() {
       if (motionPreference.matches) return;
@@ -447,9 +463,66 @@
       const storyTop = story.getBoundingClientRect().top + window.scrollY;
       const runway = story.offsetHeight - stage.offsetHeight;
       const maximum = document.documentElement.scrollHeight - window.innerHeight;
+      screenWidth = screen.clientWidth;
+      screenHeight = screen.clientHeight;
+      const mobile = narrow.matches;
+      workflowShotTop = Math.max(screenHeight * (mobile ? 0.58 : 0.60), workflowCopy.offsetTop + workflowCopy.offsetHeight + 12);
+      productShotTop = Math.max(screenHeight * (mobile ? 0.305 : 0.29), productCopy.offsetTop + productCopy.offsetHeight + 12);
       scrollStart = Math.max(0, storyTop - pinTop + 48);
       travel = Math.max(1, Math.min(storyTop - pinTop + runway - 70, maximum) - scrollStart);
       renderSoon();
+    }
+
+    function easeBetween(position, start, end) {
+      const part = clamp((position - start) / (end - start), 0, 1);
+      return part * part * (3 - 2 * part);
+    }
+
+    function moveCopy(scene, x, y, opacity) {
+      scene.style.setProperty("--copy-x", pixels(x));
+      scene.style.setProperty("--copy-y", pixels(y));
+      scene.style.setProperty("--copy-opacity", opacity.toFixed(3));
+    }
+
+    function drawSequence(position) {
+      const mobile = narrow.matches;
+      const introExit = easeBetween(position, 0.05, 0.80);
+      const workflowEnter = easeBetween(position, 0.25, 0.93);
+      const workflowExit = easeBetween(position, 1.13, 1.80);
+      const productEnter = easeBetween(position, 1.26, 1.96);
+      const productExit = easeBetween(position, 2.20, 2.67);
+      const approach = easeBetween(position, 0.82, 2.02);
+      const plunge = easeBetween(position, 2.09, 2.89);
+      const supplier = easeBetween(position, 2.11, 2.38);
+      const closeEnter = easeBetween(position, 2.66, 3);
+      const closeCopy = easeBetween(position, 2.76, 3);
+
+      introScene.style.setProperty("--push", (1 + introExit * 0.27).toFixed(4));
+      moveCopy(introScene, -introExit * (mobile ? 22 : 63), -introExit * (mobile ? 117 : 152), 1 - introExit);
+      moveCopy(workflowScene, 0, (1 - workflowEnter) * 70 - workflowExit * 127, workflowEnter * (1 - workflowExit));
+      moveCopy(productScene, (1 - productEnter) * 27, (1 - productEnter) * 62 - productExit * 124, productEnter * (1 - productExit));
+      moveCopy(closeScene, 0, (1 - closeCopy) * 47, closeCopy);
+
+      // The screen emerges from the workflow and stays in one layer through both zooms.
+      workflowScene.style.setProperty("--reveal", `inset(${(1 - workflowEnter) * 100}% 0 0)`);
+      const productEdge = 1 - productEnter;
+      productScene.style.setProperty("--reveal", `inset(${productEdge * 59}% ${productEdge * 29}% ${productEdge * 41}% round ${productEdge * 13}px)`);
+
+      const initialScale = mobile ? 0.63 : 0.47;
+      const zoomTop = workflowShotTop + (productShotTop - workflowShotTop) * approach - screenHeight * 0.86 * plunge;
+      const zoomScale = initialScale + (1 - initialScale) * approach + (mobile ? 1.05 : 1.55) * plunge;
+      productShot.style.setProperty("--shot-opacity", easeBetween(position, 0.69, 0.98).toFixed(3));
+      productShot.style.setProperty("--shot-x", pixels(-screenWidth * (mobile ? 0.10 : 0.19) * plunge));
+      productShot.style.setProperty("--shot-y", pixels(zoomTop));
+      productShot.style.setProperty("--shot-scale", zoomScale.toFixed(4));
+      productShot.style.setProperty("--supplier", supplier.toFixed(3));
+      productShot.style.setProperty("--supplier-travel", pixels((1 - supplier) * 28));
+      buyerShot.toggleAttribute("inert", supplier >= 0.5);
+      supplierShot.toggleAttribute("inert", supplier < 0.5);
+
+      // The last scene opens from the area of the UI the viewer has just moved into.
+      const fullRadius = Math.hypot(screenWidth, screenHeight) / 2 + 56;
+      closeScene.style.setProperty("--iris", pixels(closeEnter * fullRadius));
     }
 
     function render() {
@@ -458,39 +531,23 @@
 
       const progress = clamp((window.scrollY - scrollStart) / travel, 0, 1);
       const position = progress * (scenes.length - 1);
-      const nextScene = Math.round(position);
       chapterNav.style.setProperty("--progress", 0.035 + progress * 0.965);
+      drawSequence(position);
 
+      const nextScene = position < 0.60 ? 0 : position < 1.65 ? 1 : position < 2.84 ? 2 : 3;
+      if (nextScene === activeScene) return;
       scenes.forEach((scene, index) => {
-        const offset = clamp(position - index, -1, 1);
-        const distance = Math.abs(offset);
-        const opacity = 1 - smooth(clamp((distance - 0.26) / 0.64, 0, 1));
-        scene.style.setProperty("--opacity", opacity.toFixed(3));
-        scene.style.setProperty("--copy-travel", `${(-offset * depth[index]).toFixed(2)}px`);
-        if (index === 0) {
-          scene.style.setProperty("--push", (1 + distance * 0.14).toFixed(4));
-        }
-        if (index === 2) {
-          const supplier = smooth(clamp((offset - 0.08) / 0.33, 0, 1));
-          scene.style.setProperty("--push", (1 + offset * (narrow.matches ? 0.055 : 0.10)).toFixed(4));
-          scene.style.setProperty("--image-travel", `${(-offset * 83).toFixed(2)}px`);
-          scene.style.setProperty("--supplier", supplier.toFixed(3));
-          scene.style.setProperty("--supplier-travel", `${((1 - supplier) * 28).toFixed(2)}px`);
-          buyerShot.toggleAttribute("inert", supplier >= 0.5);
-          supplierShot.toggleAttribute("inert", supplier < 0.5);
-        }
-        if (nextScene !== activeScene) {
-          const current = index === nextScene;
-          scene.inert = !current;
-          if (current) {
-            scene.removeAttribute("aria-hidden");
-            chapters[index].setAttribute("aria-current", "step");
-          } else {
-            scene.setAttribute("aria-hidden", "true");
-            chapters[index].removeAttribute("aria-current");
-          }
+        const current = index === nextScene;
+        scene.inert = !current;
+        if (current) {
+          scene.removeAttribute("aria-hidden");
+          chapters[index].setAttribute("aria-current", "step");
+        } else {
+          scene.setAttribute("aria-hidden", "true");
+          chapters[index].removeAttribute("aria-current");
         }
       });
+      productShot.inert = nextScene !== 2;
       activeScene = nextScene;
     }
 
@@ -502,9 +559,13 @@
       const useMotion = !motionPreference.matches;
       document.documentElement.classList.toggle("motion", useMotion);
       if (useMotion) {
+        screen.append(productShot);
         measure();
       } else {
         activeScene = -1;
+        productScene.append(productShot);
+        productShot.inert = false;
+        productShot.removeAttribute("style");
         buyerShot.removeAttribute("inert");
         supplierShot.removeAttribute("inert");
         scenes.forEach((scene, index) => {
@@ -533,7 +594,8 @@
     window.addEventListener("scroll", renderSoon, { passive: true });
     window.addEventListener("resize", measure, { passive: true });
     motionPreference.addEventListener("change", applyMotionPreference);
-    new ResizeObserver(measure).observe(stage);
+    const layoutObserver = new ResizeObserver(measure);
+    [stage, workflowCopy, productCopy].forEach((element) => layoutObserver.observe(element));
     applyMotionPreference();
 
     const linkedScene = scenes.findIndex((scene) => `#${scene.id}` === location.hash);
