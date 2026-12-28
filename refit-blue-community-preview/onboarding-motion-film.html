@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>리핏 | 민간 아웃소싱 입찰을 한곳에서</title>
+  <meta name="description" content="발주기업은 공고를 등록하고 운영사를 비교해요. 공급기업은 관심 공고를 찾아 제안서를 준비해요.">
+  <link rel="stylesheet" href="./assets/pretendard/pretendard.css">
+  <style>
+    :root {
+      color-scheme: dark;
+      --paper: #0a1422;
+      --ink: #fafbff;
+      --muted: #aebfd3;
+      --blue: #98d0ff;
+      --frame: 1184px;
+      font-family: Pretendard, system-ui, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      scroll-padding-top: 24px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    a { color: inherit; text-decoration: none; }
+    a:focus-visible { outline: 2px solid #78c9ff; outline-offset: 5px; }
+    img { display: block; max-width: 100%; }
+    h1, h2, p, figure { margin: 0; }
+    h1, h2, p { word-break: keep-all; overflow-wrap: break-word; }
+
+    .top {
+      width: min(calc(100% - 80px), var(--frame));
+      margin: 0 auto;
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand { display: block; line-height: 0; }
+    .brand::before {
+      content: "";
+      display: block;
+      width: 109px;
+      height: 34px;
+      background: #f4f8ff;
+      mask: url("./assets/refit-lockup.png") center left / contain no-repeat;
+    }
+    .account { display: flex; align-items: center; gap: 24px; font-size: 14px; font-weight: 650; }
+    .account a:first-child { color: #c3cfe0; }
+    .account a:hover { color: var(--blue); }
+
+    .story { width: min(calc(100% - 80px), var(--frame)); margin: 4px auto 0; }
+    .stage { padding-bottom: 12px; }
+    .screen { display: grid; gap: 12px; }
+    .scene {
+      position: relative;
+      min-width: 0;
+      min-height: 510px;
+      overflow: hidden;
+      isolation: isolate;
+      border-radius: 21px;
+      border: 1px solid #8db2d53b;
+      background: #101e31;
+    }
+    .chapter-nav { margin-top: 15px; }
+    .chapter-nav ol {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      border-top: 1px solid #384b63;
+    }
+    .chapter-nav li { position: relative; }
+    .track-progress {
+      display: none;
+      position: relative;
+      top: 1px;
+      z-index: 1;
+      height: 1px;
+      background: #9acbff;
+      box-shadow: 0 0 12px #61aaff7a;
+      transform: scaleX(var(--progress, .035));
+      transform-origin: left;
+      pointer-events: none;
+    }
+    .chapter-nav a {
+      display: flex;
+      align-items: center;
+      padding: 15px 12px 12px 0;
+      min-height: 46px;
+      gap: 13px;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 630;
+      transition: color .2s;
+    }
+    .chapter-nav a:hover, .chapter-nav [aria-current] { color: #fff; }
+    .chapter-nav [aria-current] .chapter-number { color: #a1cfff; }
+    .chapter-number { font-variant-numeric: tabular-nums; color: #94a9c0; font-size: 11px; letter-spacing: .07em; }
+    .scroll-note { display: none; }
+
+    .motion .story { min-height: max(2160px, 285svh); }
+    .motion .stage { position: sticky; top: clamp(20px, 6vh, 64px); }
+    .motion .screen {
+      position: relative;
+      display: block;
+      height: clamp(450px, calc(100svh - 250px), 610px);
+      overflow: hidden;
+      isolation: isolate;
+      border: 1px solid #8eb2d53b;
+      background: #142137;
+      border-radius: 21px;
+    }
+    .motion .scene {
+      position: absolute;
+      inset: 0;
+      min-height: 0;
+      border: 0;
+      border-radius: 0;
+      opacity: var(--opacity, 0);
+      will-change: opacity;
+    }
+    .motion .scene:first-child { opacity: var(--opacity, 1); }
+    .motion .scene[inert] { pointer-events: none; }
+    .motion .track-progress { display: block; }
+    .motion .scroll-note {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin: 15px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .scene-content { position: relative; z-index: 2; }
+    .overline { color: #b9dcff; font-size: 14px; font-weight: 700; }
+    .intro { display: grid; align-items: center; padding: 46px clamp(36px, 6vw, 81px); }
+    .intro-photo { position: absolute; inset: 0; z-index: 0; }
+    .intro-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 65% center;
+      transform: scale(var(--push, 1));
+    }
+    .intro::after {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      background: linear-gradient(90deg, #0a1527 4%, #101f34f2 29%, #0c1c32ac 51%, #09152629 83%), linear-gradient(0deg, #0a172cbd, transparent 56%);
+    }
+    .intro-copy { transform: translateY(var(--copy-travel, 0px)); }
+    .intro h1 {
+      font-size: clamp(42px, 5.8vw, 83px);
+      line-height: 1.04;
+      letter-spacing: -.068em;
+      font-weight: 830;
+      margin: 17px 0 23px;
+    }
+    .intro h1 span { display: block; }
+    .intro-copy > p:last-child {
+      color: #e0e9f7;
+      font-weight: 490;
+      font-size: clamp(14px, 1.55vw, 19px);
+      line-height: 1.6;
+      max-width: 460px;
+    }
+    .intro-copy > p:last-child span { display: block; }
+
+    .workflow {
+      display: grid;
+      place-items: center;
+      padding: 48px 40px;
+      text-align: center;
+      background: radial-gradient(ellipse at 85% 106%, #b9d7f5 0, transparent 51%), #f2f6fa;
+      color: #142941;
+    }
+    .workflow .overline { color: #31577f; }
+    .workflow h2, .close h2 {
+      font-size: clamp(38px, 6vw, 77px);
+      line-height: 1.12;
+      letter-spacing: -.064em;
+      font-weight: 820;
+      margin: 14px 0 21px;
+    }
+    .workflow .scene-content { transform: translateY(var(--copy-travel, 0px)); }
+    .workflow .summary {
+      color: #354f6c;
+      font-size: clamp(15px, 1.65vw, 20px);
+      line-height: 1.6;
+      font-weight: 560;
+    }
+    .workflow-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 29px;
+      color: #225687;
+      font-weight: 730;
+      font-size: 14px;
+    }
+    .workflow-line span[aria-hidden] { color: #496d91; font-weight: 450; }
+
+    .product {
+      --shot-position: 34px;
+      background: radial-gradient(ellipse at 78% 95%, #254876, transparent 65%), #142238;
+      padding: 39px clamp(36px, 5.5vw, 74px) 0;
+    }
+    .product-copy { max-width: 650px; transform: translateY(var(--copy-travel, 0px)); }
+    .product h2 {
+      font-size: clamp(30px, 4.1vw, 58px);
+      line-height: 1.12;
+      letter-spacing: -.055em;
+      font-weight: 800;
+      margin: 8px 0 11px;
+    }
+    .product .summary { font-size: clamp(14px, 1.4vw, 17px); line-height: 1.5; color: #d0ddf1; }
+    .product-shot {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      width: 91%;
+      margin: 29px 0 0 var(--shot-position);
+      border-radius: 13px 13px 0 0;
+      transform: translateY(var(--image-travel, 0px)) scale(var(--push, 1));
+      transform-origin: center top;
+      border: 1px solid #8eb8e17d;
+      background: #f2f7fd;
+      box-shadow: 0 14px 56px #070d1d80;
+      overflow: hidden;
+    }
+    .product-shot img { width: 100%; height: auto; }
+    .motion .product-shot { display: block; }
+    .motion .product-shot picture { display: block; }
+    .motion .shot-supplier {
+      position: absolute;
+      inset: 0;
+      opacity: var(--supplier, 0);
+      transform: translateX(var(--supplier-travel, 28px));
+    }
+    .product-shot figcaption {
+      position: absolute;
+      z-index: 1;
+      top: 13px;
+      right: 13px;
+      background: #102742;
+      border: 1px solid #7593bb;
+      border-radius: 5px;
+      padding: 5px 8px;
+      font-weight: 650;
+      font-size: 11px;
+      color: #edf5ff;
+    }
+    .motion .product-shot { max-height: calc(100% - 157px); }
+    .motion .product::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      height: 48px;
+      pointer-events: none;
+      z-index: 2;
+      background: linear-gradient(0deg, #1325418a, transparent);
+    }
+
+    .close {
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 30px;
+      background: radial-gradient(ellipse at 49% 79%, #244976 0, #142740 49%, #101d30 75%);
+    }
+    .close .scene-content { transform: translateY(var(--copy-travel, 0px)); }
+    .close .summary { color: #d3e0f1; font-size: clamp(14px, 1.55vw, 19px); line-height: 1.6; }
+    .actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 29px; }
+    .action {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 11px;
+      border: 1px solid #a9caee70;
+      border-radius: 8px;
+      padding: 0 18px;
+      min-height: 47px;
+      font-size: 15px;
+      font-weight: 740;
+      color: #f2f7ff;
+      background: #1d3653;
+      transition: background-color .2s;
+    }
+    .action-primary { color: #102947; border-color: #baddfa; background: #badbfb; }
+    .action:hover { background: #2a527d; }
+    .action-primary:hover { background: #def1ff; }
+
+    @media (max-width: 750px) {
+      :root { scroll-padding-top: 12px; }
+      .top, .story { width: calc(100% - 30px); }
+      .top { min-height: 61px; }
+      .brand::before { width: 88px; height: 29px; }
+      .account { gap: 17px; font-size: 13px; }
+      .story { margin-top: 1px; }
+      .scene, .motion .screen { border-radius: 14px; }
+      .scene { min-height: 410px; }
+      .motion .story { min-height: max(1840px, 265svh); }
+      .motion .stage { top: 18px; }
+      .motion .screen { height: clamp(320px, calc(100svh - 190px), 520px); }
+      .intro { align-items: end; padding: 25px 23px 36px; }
+      .intro-photo img { object-position: 61% center; }
+      .intro::after { background: linear-gradient(0deg, #0a1527 7%, #0b172aeb 27%, #0b172a92 60%, #0b172a10 100%); }
+      .intro-copy > p:last-child span { display: inline; }
+      .intro h1 { margin: 12px 0 14px; }
+      .workflow { padding: 28px 22px; }
+      .workflow-line { margin-top: 22px; }
+      .product { --shot-position: 0px; padding: 29px 17px 0; }
+      .product-shot { width: 100%; margin-top: 19px; grid-template-columns: 1fr; }
+      .motion .product-shot { max-height: calc(100% - 126px); }
+      .product-shot figcaption { top: 6px; right: 7px; padding: 4px 5px; font-size: 9px; }
+      .overline { font-size: 12px; }
+      .close { padding: 19px; }
+      .actions { margin-top: 22px; }
+      .action { padding: 0 11px; min-height: 43px; font-size: 13px; gap: 5px; }
+      .chapter-nav { margin-top: 12px; }
+      .chapter-nav a { flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; padding: 8px 6px 6px 0; min-height: 44px; font-size: 12px; }
+      .chapter-number, .motion .scroll-note { font-size: 10px; }
+      .motion .scroll-note { margin-top: 10px; }
+    }
+
+    @media (max-width: 359px) {
+      .intro h1 { font-size: 37px; }
+      .workflow h2, .close h2 { font-size: 33px; }
+      .workflow-line { gap: 6px; font-size: 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./onboarding-motion-film.html" aria-label="리핏 처음으로"></a>
+    <nav class="account" aria-label="계정">
+      <a href="./workspace/?v=14#/login">로그인</a>
+      <a href="./workspace/#/signup">회원가입</a>
+    </nav>
+  </header>
+
+  <main class="story" id="story">
+    <div class="stage">
+      <div class="screen">
+        <section class="scene intro" id="intro" aria-labelledby="intro-title">
+          <div class="intro-photo" aria-hidden="true">
+            <img src="./assets/operations-team.webp" fetchpriority="high" alt="">
+          </div>
+          <div class="scene-content intro-copy">
+            <p class="overline">리핏 아웃소싱 플랫폼</p>
+            <h1 id="intro-title"><span>민간 아웃소싱</span> <span>입찰을 한곳에서</span></h1>
+            <p><span>발주기업은 공고를 등록하고 운영사를 비교해요.</span> <span>공급기업은 관심 공고를 찾아 제안서를 준비해요.</span></p>
+          </div>
+        </section>
+
+        <section class="scene workflow" id="workflow" aria-labelledby="workflow-title">
+          <div class="scene-content">
+            <p class="overline">하나의 입찰, 두 기업</p>
+            <h2 id="workflow-title">공고를 올리는 일부터<br>운영사를 고르는 일까지.</h2>
+            <p class="summary">발주기업과 공급기업이 하나의 공고를 중심으로 일합니다.</p>
+            <p class="workflow-line">
+              <span>공고 등록</span><span aria-hidden="true">→</span>
+              <span>제안서 준비</span><span aria-hidden="true">→</span>
+              <span>운영사 비교</span>
+            </p>
+          </div>
+        </section>
+
+        <section class="scene product" id="product" aria-labelledby="product-title">
+          <div class="scene-content product-copy">
+            <p class="overline">리핏 화면</p>
+            <h2 id="product-title">제안과 유사 실적을 나란히.</h2>
+            <p class="summary">운영사는 공고에서 제출서류를 확인하고, 발주기업은 운영사를 비교합니다.</p>
+          </div>
+          <figure class="product-shot">
+            <picture class="shot-buyer">
+              <source media="(max-width: 750px)" width="1170" height="2040" srcset="./assets/onboarding-tour/chapters/hd/buyer-compare-mobile.webp">
+              <img src="./assets/onboarding-tour/chapters/hd/buyer-compare-desktop.webp" width="2320" height="1448" alt="분야·유사 실적·재무 항목을 나란히 보는 업체 비교 화면">
+            </picture>
+            <picture class="shot-supplier">
+              <source media="(max-width: 750px)" width="1170" height="2040" srcset="./assets/onboarding-tour/chapters/hd/supplier-preparation-mobile.webp">
+              <img src="./assets/onboarding-tour/chapters/hd/supplier-preparation-desktop.webp" width="2320" height="1448" alt="공고에 필요한 서류를 확인하는 RFP 진행 현황 화면">
+            </picture>
+            <figcaption>예시 데이터</figcaption>
+          </figure>
+        </section>
+
+        <section class="scene close" id="start" aria-labelledby="start-title">
+          <div class="scene-content">
+            <p class="overline">리핏 체험판</p>
+            <h2 id="start-title">다음 입찰을,<br>리핏에서.</h2>
+            <p class="summary">발주기업과 공급기업의 업무 화면을 각각 둘러보세요.</p>
+            <div class="actions">
+              <a class="action action-primary" href="./blue-workspace/?role=buyer&amp;v=buyer-toolbar-aligned#/work/buyer/companies">사용기업 체험 <span aria-hidden="true">↗</span></a>
+              <a class="action" href="./blue-workspace/?role=vendor#/work/vendor/bids">공급기업 체험 <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <nav class="chapter-nav" aria-label="온보딩 장면">
+        <div class="track-progress" aria-hidden="true"></div>
+        <ol>
+          <li><a href="#intro"><span class="chapter-number">01</span><span>리핏 소개</span></a></li>
+          <li><a href="#workflow"><span class="chapter-number">02</span><span>입찰 흐름</span></a></li>
+          <li><a href="#product"><span class="chapter-number">03</span><span>제품 화면</span></a></li>
+          <li><a href="#start"><span class="chapter-number">04</span><span>시작하기</span></a></li>
+        </ol>
+      </nav>
+      <p class="scroll-note" aria-hidden="true"><span>↓</span> 스크롤로 보기</p>
+    </div>
+  </main>
+
+  <script>
+    const story = document.querySelector(".story");
+    const stage = story.querySelector(".stage");
+    const scenes = Array.from(stage.querySelectorAll(".scene"));
+    const chapterNav = stage.querySelector(".chapter-nav");
+    const chapters = Array.from(chapterNav.querySelectorAll("a"));
+    const buyerShot = stage.querySelector(".shot-buyer");
+    const supplierShot = stage.querySelector(".shot-supplier");
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const narrow = window.matchMedia("(max-width: 750px)");
+    const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+    const smooth = (value) => value * value * (3 - 2 * value);
+    const depth = [39, 45, 26, 30];
+    let activeScene = -1;
+    let pendingFrame = 0;
+    let scrollStart = 0;
+    let travel = 1;
+
+    function measure() {
+      if (motionPreference.matches) return;
+      const pinTop = parseFloat(getComputedStyle(stage).top);
+      const storyTop = story.getBoundingClientRect().top + window.scrollY;
+      const runway = story.offsetHeight - stage.offsetHeight;
+      const maximum = document.documentElement.scrollHeight - window.innerHeight;
+      scrollStart = Math.max(0, storyTop - pinTop + 48);
+      travel = Math.max(1, Math.min(storyTop - pinTop + runway - 70, maximum) - scrollStart);
+      renderSoon();
+    }
+
+    function render() {
+      pendingFrame = 0;
+      if (motionPreference.matches) return;
+
+      const progress = clamp((window.scrollY - scrollStart) / travel, 0, 1);
+      const position = progress * (scenes.length - 1);
+      const nextScene = Math.round(position);
+      chapterNav.style.setProperty("--progress", 0.035 + progress * 0.965);
+
+      scenes.forEach((scene, index) => {
+        const offset = clamp(position - index, -1, 1);
+        const distance = Math.abs(offset);
+        const opacity = 1 - smooth(clamp((distance - 0.26) / 0.64, 0, 1));
+        scene.style.setProperty("--opacity", opacity.toFixed(3));
+        scene.style.setProperty("--copy-travel", `${(-offset * depth[index]).toFixed(2)}px`);
+        if (index === 0) {
+          scene.style.setProperty("--push", (1 + distance * 0.14).toFixed(4));
+        }
+        if (index === 2) {
+          const supplier = smooth(clamp((offset - 0.08) / 0.33, 0, 1));
+          scene.style.setProperty("--push", (1 + offset * (narrow.matches ? 0.055 : 0.10)).toFixed(4));
+          scene.style.setProperty("--image-travel", `${(-offset * 83).toFixed(2)}px`);
+          scene.style.setProperty("--supplier", supplier.toFixed(3));
+          scene.style.setProperty("--supplier-travel", `${((1 - supplier) * 28).toFixed(2)}px`);
+          buyerShot.toggleAttribute("inert", supplier >= 0.5);
+          supplierShot.toggleAttribute("inert", supplier < 0.5);
+        }
+        if (nextScene !== activeScene) {
+          const current = index === nextScene;
+          scene.inert = !current;
+          if (current) {
+            scene.removeAttribute("aria-hidden");
+            chapters[index].setAttribute("aria-current", "step");
+          } else {
+            scene.setAttribute("aria-hidden", "true");
+            chapters[index].removeAttribute("aria-current");
+          }
+        }
+      });
+      activeScene = nextScene;
+    }
+
+    function renderSoon() {
+      if (!pendingFrame) pendingFrame = requestAnimationFrame(render);
+    }
+
+    function applyMotionPreference() {
+      const useMotion = !motionPreference.matches;
+      document.documentElement.classList.toggle("motion", useMotion);
+      if (useMotion) {
+        measure();
+      } else {
+        activeScene = -1;
+        buyerShot.removeAttribute("inert");
+        supplierShot.removeAttribute("inert");
+        scenes.forEach((scene, index) => {
+          scene.inert = false;
+          scene.removeAttribute("aria-hidden");
+          scene.removeAttribute("style");
+          chapters[index].removeAttribute("aria-current");
+        });
+      }
+    }
+
+    function scrollToChapter(index, behavior) {
+      const fraction = index / (chapters.length - 1);
+      const top = index === 0 ? 0 : Math.round(scrollStart + travel * fraction);
+      window.scrollTo({ top, behavior });
+    }
+
+    chapters.forEach((chapter, index) => {
+      chapter.addEventListener("click", (event) => {
+        if (motionPreference.matches || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        scrollToChapter(index, "smooth");
+      });
+    });
+
+    window.addEventListener("scroll", renderSoon, { passive: true });
+    window.addEventListener("resize", measure, { passive: true });
+    motionPreference.addEventListener("change", applyMotionPreference);
+    new ResizeObserver(measure).observe(stage);
+    applyMotionPreference();
+
+    const linkedScene = scenes.findIndex((scene) => `#${scene.id}` === location.hash);
+    if (linkedScene >= 0 && !motionPreference.matches) {
+      requestAnimationFrame(() => scrollToChapter(linkedScene, "instant"));
+    }
+  </script>
+</body>
+</html>
