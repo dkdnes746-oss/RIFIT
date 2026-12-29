@@ -3,9 +3,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
+import 'firebase_options.dart';
+
 enum OnedayRole {
   worker('구직자'),
-  employer('구인자');
+  employer('사장님');
 
   const OnedayRole(this.label);
   final String label;
@@ -26,13 +28,21 @@ abstract interface class OnedayAccountGateway {
   Future<void> signOut();
 }
 
-class EmulatorAccountGateway implements OnedayAccountGateway {
-  EmulatorAccountGateway._(this._auth, this._store);
+class FirebaseAccountGateway implements OnedayAccountGateway {
+  FirebaseAccountGateway._(this._auth, this._store);
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _store;
 
-  static Future<OnedayAccountGateway> connect() async {
+  static Future<OnedayAccountGateway> connectProduction() async {
+    final app = await initializeOnedayFirebaseApp();
+    return FirebaseAccountGateway._(
+      FirebaseAuth.instanceFor(app: app),
+      FirebaseFirestore.instanceFor(app: app),
+    );
+  }
+
+  static Future<OnedayAccountGateway> connectEmulator() async {
     const appName = 'oneday-auth-emulator';
     final existing = Firebase.apps.where((app) => app.name == appName);
     final app = existing.isNotEmpty
@@ -56,7 +66,7 @@ class EmulatorAccountGateway implements OnedayAccountGateway {
     final store = FirebaseFirestore.instanceFor(app: app)
       ..settings = const Settings(persistenceEnabled: false)
       ..useFirestoreEmulator('127.0.0.1', 18089);
-    return EmulatorAccountGateway._(auth, store);
+    return FirebaseAccountGateway._(auth, store);
   }
 
   DocumentReference<Map<String, dynamic>> _profile(String uid) =>
@@ -101,7 +111,7 @@ class EmulatorAccountGateway implements OnedayAccountGateway {
   @override
   Future<OnedayAccount> chooseRole(OnedayRole role) async {
     final uid = _auth.currentUser?.uid;
-    if (uid == null) throw StateError('An emulator account must be signed in.');
+    if (uid == null) throw StateError('An account must be signed in.');
 
     final profile = _profile(uid);
     final saved = await _store.runTransaction((transaction) async {

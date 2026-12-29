@@ -55,7 +55,8 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter analyze --no-pub
           flutter test --no-pub
-          flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run
+          flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run \
+            --dart-define-from-file=public-config.json
           test -s build/web/index.html
           test -s build/web/main.dart.js
 

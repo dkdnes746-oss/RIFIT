@@ -369,6 +369,8 @@ mark::before {
   font-weight: 800;
 }
 
+.feature-switch { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
 .carousel {
   display: grid;
   grid-auto-flow: column;
@@ -498,7 +500,7 @@ mark::before {
   object-fit: cover;
 }
 
-.feature > p { margin-top: 15px; color: var(--muted); }
+.feature > p, .feature-panel p { margin-top: 15px; color: var(--muted); }
 
 .owner { scroll-margin-top: 12px; }
 
@@ -672,6 +674,44 @@ details p {
   color: var(--muted);
 }
 .footer span:first-child { font-weight: 800; }
+
+.launch-signup { border-top: 1px solid var(--line); background: var(--paper); }
+
+.launch-signup form {
+  margin-top: 18px;
+  text-align: left;
+}
+
+.launch-signup fieldset {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+  margin: 0;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--canvas);
+}
+
+.launch-signup label { display: grid; gap: 4px; font-weight: 600; }
+
+.launch-signup input:not([type="checkbox"]) {
+  width: 100%;
+  min-height: 48px;
+  padding: 9px 11px;
+  border: 1px solid #a5ac9e;
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--paper);
+  font: inherit;
+}
+
+.signup-consent-copy { color: var(--muted); font-weight: 400; }
+.launch-signup .signup-consent { display: flex; gap: 8px; align-items: center; }
+.signup-consent input { flex: 0 0 auto; width: 19px; height: 19px; accent-color: var(--lime-ink); }
+.signup-button { border: 0; cursor: pointer; font-family: inherit; }
+.signup-button:disabled { background: var(--quiet); color: var(--muted); cursor: default; }
+#launch-signup-status { margin-top: 14px; color: var(--lime-ink); }
 
 @media (prefers-reduced-motion: no-preference) {
   .will-reveal {

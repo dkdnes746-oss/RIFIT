@@ -15,17 +15,33 @@ import 'worker_pages.dart';
 
 const _demoStorageKey = 'oneday.demo.v1';
 const _localAuth = bool.fromEnvironment('ONEDAY_AUTH_EMULATOR');
+const _publicAccountAccess = bool.fromEnvironment('ONEDAY_ACCOUNT_SIGNUP');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (_localAuth) {
-    runApp(const OnedayApp(connectAccount: EmulatorAccountGateway.connect));
+    runApp(
+      const OnedayApp(connectAccount: FirebaseAccountGateway.connectEmulator),
+    );
     return;
   }
+  final query = Uri.base.queryParameters;
+  final action = query['action'];
+  if (_publicAccountAccess && action == 'account') {
+    runApp(
+      const OnedayApp(connectAccount: FirebaseAccountGateway.connectProduction),
+    );
+    return;
+  }
+  final pickTime = action == 'choose-work-time';
+  final demoRole = !pickTime && query['role'] == OnedayRole.employer.name
+      ? OnedayRole.employer
+      : OnedayRole.worker;
   runApp(
     OnedayApp(
       demo: await _loadDemo(_demoStorageKey),
-      openTimePicker: Uri.base.queryParameters['action'] == 'choose-work-time',
+      openTimePicker: pickTime,
+      demoRole: demoRole,
     ),
   );
   unawaited(_connectFirebase());
@@ -59,10 +75,12 @@ class OnedayApp extends StatefulWidget {
     this.demo,
     this.connectAccount,
     this.openTimePicker = false,
+    this.demoRole,
   });
   final OnedayDemo? demo;
   final Future<OnedayAccountGateway> Function()? connectAccount;
   final bool openTimePicker;
+  final OnedayRole? demoRole;
 
   @override
   State<OnedayApp> createState() => _OnedayAppState();
@@ -88,7 +106,11 @@ class _OnedayAppState extends State<OnedayApp> {
       supportedLocales: const [Locale('ko')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: connect == null
-          ? _OnedayHome(demo: _demo, openTimePicker: widget.openTimePicker)
+          ? _OnedayHome(
+              demo: _demo,
+              openTimePicker: widget.openTimePicker,
+              lockedRole: widget.demoRole,
+            )
           : OnedayAccess(
               connect: connect,
               buildHome: (account, signOut) => _AccountHome(
@@ -139,7 +161,7 @@ class _AccountHomeState extends State<_AccountHome> {
       }
       return _OnedayHome(
         demo: demo,
-        accountRole: widget.account.role,
+        lockedRole: widget.account.role,
         onSignOut: widget.onSignOut,
       );
     },
@@ -149,12 +171,12 @@ class _AccountHomeState extends State<_AccountHome> {
 class _OnedayHome extends StatefulWidget {
   const _OnedayHome({
     required this.demo,
-    this.accountRole,
+    this.lockedRole,
     this.onSignOut,
     this.openTimePicker = false,
   });
   final OnedayDemo demo;
-  final OnedayRole? accountRole;
+  final OnedayRole? lockedRole;
   final VoidCallback? onSignOut;
   final bool openTimePicker;
 
@@ -165,7 +187,7 @@ class _OnedayHome extends StatefulWidget {
 class _OnedayHomeState extends State<_OnedayHome> {
   int _tab = 0;
   ({DateTime day, int revision})? _scheduledSearch;
-  late bool _employer = widget.accountRole == OnedayRole.employer;
+  late bool _employer = widget.lockedRole == OnedayRole.employer;
 
   void _openTab(int index) {
     FocusScope.of(context).unfocus();
@@ -192,9 +214,9 @@ class _OnedayHomeState extends State<_OnedayHome> {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: widget.demo,
     builder: (context, _) => PopScope(
-      canPop: widget.accountRole != null || !_employer,
+      canPop: widget.lockedRole != null || !_employer,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && _employer && widget.accountRole == null) _switchRole();
+        if (!didPop && _employer && widget.lockedRole == null) _switchRole();
       },
       child: Scaffold(
         body: SafeArea(
@@ -203,7 +225,7 @@ class _OnedayHomeState extends State<_OnedayHome> {
             children: [
               _BrandBar(
                 employer: _employer,
-                onSwitch: widget.accountRole == null ? _switchRole : null,
+                onSwitch: widget.lockedRole == null ? _switchRole : null,
                 onSignOut: widget.onSignOut,
               ),
               Expanded(
@@ -301,7 +323,8 @@ class _BrandBar extends StatelessWidget {
                   ),
                 ),
                 const Tag('가상 데이터', icon: Icons.science_outlined),
-                const SizedBox(width: 7),
+                if (onSignOut != null || onSwitch != null)
+                  const SizedBox(width: 7),
                 if (onSignOut != null)
                   IconButton(
                     key: const Key('sign-out'),
@@ -309,7 +332,7 @@ class _BrandBar extends StatelessWidget {
                     onPressed: onSignOut,
                     icon: const Icon(Icons.logout_rounded, size: 21),
                   )
-                else
+                else if (onSwitch != null)
                   OutlinedButton.icon(
                     key: const Key('switch-role'),
                     onPressed: onSwitch,

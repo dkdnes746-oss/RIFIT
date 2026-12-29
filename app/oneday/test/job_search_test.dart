@@ -3,11 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oneday/jobs.dart';
 import 'package:oneday/main.dart';
+import 'package:oneday/oneday_account.dart';
 import 'package:oneday/oneday_demo.dart';
 
 final _now = DateTime.utc(2026, 12, 25, 0);
 
-Future<OnedayDemo> _show(WidgetTester tester, Size size) async {
+Future<OnedayDemo> _show(
+  WidgetTester tester,
+  Size size, {
+  OnedayRole? role,
+}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -17,7 +22,7 @@ Future<OnedayDemo> _show(WidgetTester tester, Size size) async {
   messenger.setMockMethodCallHandler(maps, (_) async => false);
   addTearDown(() => messenger.setMockMethodCallHandler(maps, null));
   final demo = OnedayDemo(clock: () => _now);
-  await tester.pumpWidget(OnedayApp(demo: demo));
+  await tester.pumpWidget(OnedayApp(demo: demo, demoRole: role));
   await tester.pumpAndSettle();
   return demo;
 }
@@ -39,6 +44,21 @@ Future<void> _browseAll(WidgetTester tester) async {
 }
 
 void main() {
+  for (final role in OnedayRole.values) {
+    testWidgets('a ${role.name} demo only shows its selected role', (
+      tester,
+    ) async {
+      await _show(tester, const Size(390, 844), role: role);
+      final employer = role == OnedayRole.employer;
+      expect(
+        find.text(employer ? '공고 관리' : '틈알바').hitTestable(),
+        findsOneWidget,
+      );
+      expect(find.text(employer ? '틈알바' : '공고 관리').hitTestable(), findsNothing);
+      expect(_key('switch-role'), findsNothing);
+    });
+  }
+
   testWidgets('틈알바 opens one shift search with an optional task-pay filter', (
     tester,
   ) async {

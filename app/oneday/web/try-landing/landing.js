@@ -3,15 +3,17 @@ const motionClips = document.querySelectorAll("video[data-clip]");
 const carousel = document.querySelector(".carousel");
 const cardButtons = document.querySelectorAll("[data-card-index]");
 
-for (const control of document.querySelectorAll("[data-method]")) {
-  control.addEventListener("click", () => {
-    const showCurrent = control.dataset.method === "current";
-    document.querySelector("#current-method").hidden = !showCurrent;
-    document.querySelector("#teummate-method").hidden = showCurrent;
-    for (const button of document.querySelectorAll("[data-method]")) {
-      button.setAttribute("aria-pressed", String(button === control));
-    }
-  });
+for (const group of document.querySelectorAll("[data-panel-switch]")) {
+  const controls = group.querySelectorAll("button[aria-controls]");
+  for (const control of controls) {
+    control.addEventListener("click", () => {
+      for (const button of controls) {
+        const selected = button === control;
+        button.setAttribute("aria-pressed", String(selected));
+        document.getElementById(button.getAttribute("aria-controls")).hidden = !selected;
+      }
+    });
+  }
 }
 
 const updateCarousel = () => {
@@ -40,11 +42,15 @@ carousel.addEventListener("scroll", updateCarousel, { passive: true });
 
 if ("IntersectionObserver" in window) {
   const sticky = document.querySelector(".sticky-action");
-  const finalAction = document.querySelector("#try");
-  const finalObserver = new IntersectionObserver(([entry]) => {
-    sticky.hidden = entry.isIntersecting;
+  const visibleActions = new Set();
+  const finalObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) visibleActions.add(entry.target);
+      else visibleActions.delete(entry.target);
+    }
+    sticky.hidden = visibleActions.size > 0;
   });
-  finalObserver.observe(finalAction);
+  document.querySelectorAll("#try, #launch-signup").forEach(section => finalObserver.observe(section));
 
   if (!motionPreference.matches) {
     const showContent = new IntersectionObserver(entries => {
