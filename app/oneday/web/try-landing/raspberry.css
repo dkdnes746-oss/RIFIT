@@ -1,0 +1,64 @@
+:root {
+  --accent: #ce336b;
+  --accent-dots: color-mix(in srgb, var(--accent) 28%, transparent);
+  --palette-detail: #7fc4c6;
+}
+
+.hero-frame {
+  --dot-color: color-mix(in srgb, var(--palette-detail) 52%, transparent);
+  border-color: #46423a;
+  background:
+    radial-gradient(ellipse at 24% 68%, color-mix(in srgb, var(--accent) 14%, #131313), #131313 70%);
+}
+
+.hero-word {
+  color: #fff;
+  opacity: 1;
+}
+
+.hero-visual figcaption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hero-visual figcaption::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: var(--palette-detail);
+}
+
+.owner-jump {
+  border-color: color-mix(in srgb, var(--palette-detail) 64%, #575757);
+}
+
+.hero h1 mark::before {
+  background: var(--palette-detail);
+  height: 3px;
+  opacity: 1;
+}
+
+.transition {
+  --dot-color: color-mix(in srgb, var(--palette-detail) 36%, transparent);
+}
+
+.hero h1 mark {
+  color: #ed6597;
+}
+
+.brand-icon::before {
+  background: #fff;
+}
+
+.cta,
+.feature-exhibit .feature-panel p {
+  color: #fff;
+}
+
+.cta:hover,
+.signup-button:disabled {
+  color: var(--ink);
+}
