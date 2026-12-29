@@ -304,13 +304,17 @@ class _BrandBar extends StatelessWidget {
               children: [
                 DecoratedBox(
                   decoration: BoxDecoration(
-                    color: limeColor,
+                    color: brandColor,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const SizedBox(
                     width: 36,
                     height: 36,
-                    child: Icon(Icons.bolt_rounded, size: 24, color: inkColor),
+                    child: Icon(
+                      Icons.bolt_rounded,
+                      size: 24,
+                      color: paperColor,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -322,7 +326,12 @@ class _BrandBar extends StatelessWidget {
                     maxLines: 1,
                   ),
                 ),
-                const Tag('가상 데이터', icon: Icons.science_outlined),
+                const Tag(
+                  '가상 데이터',
+                  color: mintTint,
+                  foreground: mintInk,
+                  icon: Icons.science_outlined,
+                ),
                 if (onSignOut != null || onSwitch != null)
                   const SizedBox(width: 7),
                 if (onSignOut != null)
@@ -379,7 +388,7 @@ class _TabBar extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 640),
           child: NavigationBar(
             backgroundColor: paperColor,
-            indicatorColor: limeTint,
+            indicatorColor: brandTint,
             height: 63,
             animationDuration: motionDuration(context),
             selectedIndex: selected,

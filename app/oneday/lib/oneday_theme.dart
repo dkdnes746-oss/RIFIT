@@ -4,16 +4,21 @@ import 'jobs.dart';
 
 const onedayAppName = '틈메이트';
 
-const canvasColor = Color(0xfff7f7f2);
-const inkColor = Color(0xff202124);
-const limeColor = Color(0xffc7ef52);
 const paperColor = Color(0xffffffff);
-const mutedColor = Color(0xff5e645c);
-const lineColor = Color(0xffe1e4da);
-const limeTint = Color(0xfff3f8df);
-const limeInk = Color(0xff405615);
-const limeBorder = Color(0xff94b937);
-const quietColor = Color(0xffeff1e8);
+const canvasColor = paperColor;
+const inkColor = Color(0xff202124);
+const mutedColor = Color(0xff595959);
+const lineColor = Color(0xffe1e1e1);
+const quietColor = Color(0xfff1f1f1);
+
+const brandColor = Color(0xffce336b);
+const brandTint = Color(0xfff4f4f4);
+const brandInk = Color(0xff9d2552);
+const brandBorder = Color(0xffc7c7c7);
+
+const mintColor = Color(0xff7fc4c6);
+const mintTint = Color(0xffd3f0e5);
+const mintInk = Color(0xff1e5943);
 
 const pageTitleStyle = TextStyle(
   fontSize: 31,
@@ -50,20 +55,6 @@ IconData jobIcon(JobCategory category) => switch (category) {
   JobCategory.event => Icons.confirmation_number_outlined,
 };
 
-Color categoryColor(JobCategory category) => switch (category) {
-  JobCategory.cafe => const Color(0xffffe0d5),
-  JobCategory.restaurant => const Color(0xffffecce),
-  JobCategory.retail => const Color(0xffd8f3e9),
-  JobCategory.event => const Color(0xffe8e1fa),
-};
-
-Color categoryInk(JobCategory category) => switch (category) {
-  JobCategory.cafe => const Color(0xff773722),
-  JobCategory.restaurant => const Color(0xff684409),
-  JobCategory.retail => const Color(0xff225848),
-  JobCategory.event => const Color(0xff493676),
-};
-
 ThemeData onedayTheme() {
   const fieldBorder = OutlineInputBorder(
     borderRadius: BorderRadius.all(Radius.circular(13)),
@@ -73,25 +64,36 @@ ThemeData onedayTheme() {
   return ThemeData(
     fontFamily: 'Pretendard',
     colorScheme: ColorScheme.fromSeed(
-      seedColor: limeColor,
-      primary: limeInk,
+      seedColor: brandColor,
+      primary: brandColor,
       onPrimary: paperColor,
-      primaryContainer: limeTint,
-      onPrimaryContainer: inkColor,
+      primaryContainer: brandTint,
+      onPrimaryContainer: brandInk,
+      secondary: mintColor,
+      onSecondary: inkColor,
+      secondaryContainer: mintTint,
+      onSecondaryContainer: mintInk,
       surface: paperColor,
       onSurface: inkColor,
       onSurfaceVariant: mutedColor,
-      outline: const Color(0xffa5ac9e),
+      outline: const Color(0xffa8a8a8),
       outlineVariant: lineColor,
     ),
     scaffoldBackgroundColor: canvasColor,
     dividerColor: lineColor,
     dividerTheme: const DividerThemeData(color: lineColor, thickness: 1),
     bottomSheetTheme: const BottomSheetThemeData(backgroundColor: paperColor),
+    navigationBarTheme: NavigationBarThemeData(
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected) ? brandInk : inkColor,
+        ),
+      ),
+    ),
     textSelectionTheme: const TextSelectionThemeData(
-      cursorColor: limeInk,
-      selectionColor: limeTint,
-      selectionHandleColor: limeInk,
+      cursorColor: brandInk,
+      selectionColor: brandTint,
+      selectionHandleColor: brandInk,
     ),
     inputDecorationTheme: const InputDecorationTheme(
       filled: true,
@@ -103,13 +105,13 @@ ThemeData onedayTheme() {
       enabledBorder: fieldBorder,
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(13)),
-        borderSide: BorderSide(color: limeInk, width: 1.5),
+        borderSide: BorderSide(color: brandInk, width: 1.5),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        foregroundColor: inkColor,
-        backgroundColor: limeColor,
+        foregroundColor: paperColor,
+        backgroundColor: brandColor,
         disabledBackgroundColor: quietColor,
         disabledForegroundColor: mutedColor,
         minimumSize: const Size(44, 44),
@@ -137,7 +139,7 @@ ThemeData onedayTheme() {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: limeInk,
+        foregroundColor: brandInk,
         textStyle: const TextStyle(
           fontFamily: 'Pretendard',
           fontWeight: FontWeight.w600,
@@ -175,7 +177,7 @@ class Surface extends StatelessWidget {
       boxShadow: raised
           ? const [
               BoxShadow(
-                color: Color(0x100f2107),
+                color: Color(0x10202124),
                 blurRadius: 17,
                 offset: Offset(0, 5),
               ),
@@ -253,7 +255,7 @@ class EmptyContent extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 24, color: limeInk),
+        Icon(icon, size: 24, color: brandInk),
         const SizedBox(height: 10),
         Text(title, style: sectionTitleStyle),
         const SizedBox(height: 5),

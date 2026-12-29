@@ -316,7 +316,7 @@ class _JobSearchPageState extends State<JobSearchPage> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.location_on_outlined, size: 18, color: limeInk),
+          const Icon(Icons.location_on_outlined, size: 18, color: brandInk),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
@@ -346,7 +346,7 @@ class _JobSearchPageState extends State<JobSearchPage> {
             children: [
               DecoratedBox(
                 decoration: BoxDecoration(
-                  color: limeColor,
+                  color: brandColor,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Padding(
@@ -354,7 +354,7 @@ class _JobSearchPageState extends State<JobSearchPage> {
                   child: Icon(
                     Icons.schedule_rounded,
                     size: 18,
-                    color: inkColor,
+                    color: paperColor,
                   ),
                 ),
               ),
@@ -366,7 +366,7 @@ class _JobSearchPageState extends State<JobSearchPage> {
                     Text(
                       '일할 시간',
                       style: smallLabelStyle.copyWith(
-                        color: const Color(0xffd9e0cc),
+                        color: const Color(0xffd9d9d9),
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -385,7 +385,7 @@ class _JobSearchPageState extends State<JobSearchPage> {
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(Icons.tune_rounded, color: limeColor, size: 19),
+              const Icon(Icons.tune_rounded, color: brandColor, size: 19),
             ],
           ),
         ),
@@ -559,9 +559,9 @@ class _JobSearchPageState extends State<JobSearchPage> {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(44, 44),
           padding: EdgeInsets.symmetric(horizontal: wide ? 10 : 7),
-          backgroundColor: active ? limeTint : paperColor,
-          foregroundColor: active ? limeInk : inkColor,
-          side: BorderSide(color: active ? const Color(0xffc4d69a) : lineColor),
+          backgroundColor: active ? brandTint : paperColor,
+          foregroundColor: active ? brandInk : inkColor,
+          side: BorderSide(color: active ? brandBorder : lineColor),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(11),
           ),
@@ -599,8 +599,8 @@ class _JobSearchPageState extends State<JobSearchPage> {
             liveRegion: true,
             child: Tag(
               '공고 ${jobs.length}개',
-              color: limeTint,
-              foreground: limeInk,
+              color: brandTint,
+              foreground: brandInk,
             ),
           ),
           if (sheet)
@@ -635,7 +635,7 @@ class _JobSearchPageState extends State<JobSearchPage> {
                 width: 32,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xffc9cec1),
+                  color: const Color(0xffcccccc),
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
@@ -769,7 +769,7 @@ class _JobSearchPageState extends State<JobSearchPage> {
                 title: Text(label),
                 selected: value == current,
                 trailing: value == current
-                    ? const Icon(Icons.check_rounded, color: limeInk)
+                    ? const Icon(Icons.check_rounded, color: brandInk)
                     : null,
                 onTap: () => Navigator.pop(context, value),
               ),
@@ -828,20 +828,20 @@ class _ViewSwitch extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8),
-              color: selected ? limeTint : Colors.transparent,
+              color: selected ? brandTint : Colors.transparent,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (MediaQuery.sizeOf(context).width >= 600) ...[
-                  Icon(icon, size: 15, color: selected ? limeInk : mutedColor),
+                  Icon(icon, size: 15, color: selected ? brandInk : mutedColor),
                   const SizedBox(width: 4),
                 ],
                 Text(
                   label,
                   style: smallLabelStyle.copyWith(
-                    color: selected ? limeInk : mutedColor,
+                    color: selected ? brandInk : mutedColor,
                   ),
                 ),
               ],
@@ -910,7 +910,7 @@ class _AreaPickerState extends State<AreaPicker> {
                           area == homeArea
                               ? Icons.location_on_outlined
                               : Icons.train_outlined,
-                          color: limeInk,
+                          color: brandInk,
                         ),
                         title: Text(area.label),
                         subtitle: Text(area.neighborhood),

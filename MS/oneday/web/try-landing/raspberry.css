@@ -1,14 +1,52 @@
 :root {
-  --accent: #ce336b;
-  --accent-dots: color-mix(in srgb, var(--accent) 28%, transparent);
-  --palette-detail: #7fc4c6;
+  --raspberry: #ce336b;
+  --accent: #fff;
+  --accent-dots: #87878b69;
+  --tile: #242426;
+  --rule-on-black: #57575b;
+}
+
+.brand,
+.sticky-action,
+.transition,
+.footer {
+  background: #050505;
+}
+
+.owner-jump {
+  border-color: #77777b;
+}
+
+.brand-icon {
+  background: #303033;
+}
+
+.brand-icon::before {
+  background: #7fc4c6;
+}
+
+.hero {
+  background: var(--raspberry);
+}
+
+.hero h1,
+.hero h1 mark,
+.hero .lead,
+.hero .eyebrow,
+.hero .demo-note,
+.hero-visual figcaption {
+  color: #fff;
+}
+
+.hero h1 mark::before {
+  height: 2px;
+  background: #e9e9eb;
+  opacity: 1;
 }
 
 .hero-frame {
-  --dot-color: color-mix(in srgb, var(--palette-detail) 52%, transparent);
-  border-color: #46423a;
-  background:
-    radial-gradient(ellipse at 24% 68%, color-mix(in srgb, var(--accent) 14%, #131313), #131313 70%);
+  background: #242426;
+  border-color: #a2a2a5;
 }
 
 .hero-word {
@@ -16,49 +54,20 @@
   opacity: 1;
 }
 
-.hero-visual figcaption {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.features,
+.benefit {
+  background: #161618;
 }
 
-.hero-visual figcaption::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  flex: 0 0 6px;
-  border-radius: 50%;
-  background: var(--palette-detail);
+.feature-exhibit .feature-panel {
+  background: #e5e5e8;
 }
 
-.owner-jump {
-  border-color: color-mix(in srgb, var(--palette-detail) 64%, #575757);
+.features .method-switch {
+  background: #2d2d30;
 }
 
-.hero h1 mark::before {
-  background: var(--palette-detail);
-  height: 3px;
-  opacity: 1;
-}
-
-.transition {
-  --dot-color: color-mix(in srgb, var(--palette-detail) 36%, transparent);
-}
-
-.hero h1 mark {
-  color: #ed6597;
-}
-
-.brand-icon::before {
-  background: #fff;
-}
-
-.cta,
-.feature-exhibit .feature-panel p {
-  color: #fff;
-}
-
-.cta:hover,
-.signup-button:disabled {
-  color: var(--ink);
+.features .method-switch button[aria-pressed="true"] {
+  color: #080809;
+  background: #e5e5e8;
 }

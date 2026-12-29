@@ -57,8 +57,8 @@ class _EmployerPageState extends State<EmployerPage> {
       maxWidth: 1000,
       children: [
         Surface(
-          color: limeTint,
-          borderColor: const Color(0xffd7e5b7),
+          color: brandTint,
+          borderColor: lineColor,
           padding: const EdgeInsets.all(15),
           child: LayoutBuilder(
             builder: (context, box) {
@@ -135,7 +135,7 @@ class _EmployerPageState extends State<EmployerPage> {
                   ),
                   leading: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: categoryColor(job.category),
+                      color: quietColor,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: SizedBox(
@@ -181,7 +181,7 @@ class _EmployerPageState extends State<EmployerPage> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: smallLabelStyle.copyWith(color: limeInk)),
+        Text(label, style: smallLabelStyle.copyWith(color: brandInk)),
         const SizedBox(height: 5),
         Text('$count', style: payStyle.copyWith(fontSize: 27)),
       ],
@@ -225,8 +225,8 @@ class _ApplicantPage extends StatelessWidget {
                   const SizedBox(height: 8),
                   Tag(
                     '확정 ${demo.filled(job)} / 모집 ${job.positions}명',
-                    color: limeTint,
-                    foreground: limeInk,
+                    color: brandTint,
+                    foreground: brandInk,
                   ),
                 ],
               ),
@@ -244,8 +244,11 @@ class _ApplicantPage extends StatelessWidget {
                         Row(
                           children: [
                             const CircleAvatar(
-                              backgroundColor: limeTint,
-                              child: Icon(Icons.person_outline, color: limeInk),
+                              backgroundColor: brandTint,
+                              child: Icon(
+                                Icons.person_outline,
+                                color: brandInk,
+                              ),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -305,7 +308,7 @@ class _NoticePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Surface(
     padding: const EdgeInsets.all(13),
-    color: const Color(0xfff1f3eb),
+    color: quietColor,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -628,7 +631,7 @@ class _PostFormState extends State<_PostForm> {
                   const SizedBox(height: 7),
                   Text(
                     '유급 근무시간 ${durationLabel(paid)}',
-                    style: smallLabelStyle.copyWith(color: limeInk),
+                    style: smallLabelStyle.copyWith(color: brandInk),
                   ),
                   const SizedBox(height: 10),
                   Row(

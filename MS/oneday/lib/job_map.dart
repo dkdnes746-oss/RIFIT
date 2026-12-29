@@ -10,14 +10,14 @@ import 'oneday_theme.dart';
 
 const _mapStyle = '''
 [
-  {"elementType":"geometry","stylers":[{"color":"#ebece3"}]},
-  {"elementType":"labels.text.fill","stylers":[{"color":"#494e43"}]},
-  {"elementType":"labels.text.stroke","stylers":[{"color":"#f7f7f2"}]},
+  {"elementType":"geometry","stylers":[{"color":"#eeeeee"}]},
+  {"elementType":"labels.text.fill","stylers":[{"color":"#494949"}]},
+  {"elementType":"labels.text.stroke","stylers":[{"color":"#ffffff"}]},
   {"featureType":"poi","elementType":"labels","stylers":[{"visibility":"off"}]},
-  {"featureType":"poi.park","elementType":"geometry","stylers":[{"color":"#dce8cc"}]},
+  {"featureType":"poi.park","elementType":"geometry","stylers":[{"color":"#d8d8d8"}]},
   {"featureType":"road","elementType":"geometry","stylers":[{"color":"#ffffff"}]},
-  {"featureType":"road.highway","elementType":"geometry","stylers":[{"color":"#f4e7c8"}]},
-  {"featureType":"water","elementType":"geometry","stylers":[{"color":"#cde1e2"}]}
+  {"featureType":"road.highway","elementType":"geometry","stylers":[{"color":"#f4f4f4"}]},
+  {"featureType":"water","elementType":"geometry","stylers":[{"color":"#d5d5d5"}]}
 ]
 ''';
 
@@ -184,17 +184,17 @@ class _JobMapState extends State<JobMap> {
   }) async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)..scale(2);
-    final fill = selected ? limeColor : paperColor;
+    final fill = selected ? brandColor : paperColor;
     final box = RRect.fromRectAndRadius(
       const Rect.fromLTWH(2, 2, 101, 31),
       const Radius.circular(13),
     );
-    canvas.drawShadow(Path()..addRRect(box), const Color(0x40202413), 2, false);
+    canvas.drawShadow(Path()..addRRect(box), const Color(0x40202124), 2, false);
     canvas.drawRRect(box, Paint()..color = fill);
     canvas.drawRRect(
       box,
       Paint()
-        ..color = selected ? limeBorder : lineColor
+        ..color = selected ? brandBorder : lineColor
         ..style = PaintingStyle.stroke,
     );
     canvas.drawPath(
@@ -205,11 +205,7 @@ class _JobMapState extends State<JobMap> {
         ..close(),
       Paint()..color = fill,
     );
-    canvas.drawCircle(
-      const Offset(17, 17),
-      11,
-      Paint()..color = categoryColor(job.category),
-    );
+    canvas.drawCircle(const Offset(17, 17), 11, Paint()..color = quietColor);
     final glyph = jobIcon(job.category);
     final icon = TextPainter(
       text: TextSpan(
@@ -218,7 +214,7 @@ class _JobMapState extends State<JobMap> {
           fontFamily: glyph.fontFamily,
           package: glyph.fontPackage,
           fontSize: 15,
-          color: categoryInk(job.category),
+          color: inkColor,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -227,11 +223,11 @@ class _JobMapState extends State<JobMap> {
     final label = TextPainter(
       text: TextSpan(
         text: _payLabel(job),
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: 'Pretendard',
           fontSize: 11,
           fontWeight: FontWeight.w800,
-          color: inkColor,
+          color: selected ? paperColor : inkColor,
         ),
       ),
       maxLines: 1,
@@ -316,7 +312,7 @@ class _JobMapState extends State<JobMap> {
                   Icon(
                     _providerReady ? Icons.map_outlined : Icons.layers_outlined,
                     size: 14,
-                    color: limeInk,
+                    color: brandInk,
                   ),
                   const SizedBox(width: 5),
                   Text(
@@ -561,14 +557,12 @@ class _JobMapState extends State<JobMap> {
                 duration: motionDuration(context, 180),
                 curve: Curves.easeOutCubic,
                 decoration: BoxDecoration(
-                  color: selected ? limeColor : paperColor,
+                  color: selected ? brandColor : paperColor,
                   borderRadius: BorderRadius.circular(11),
-                  border: Border.all(
-                    color: selected ? limeInk : const Color(0xffd7dcce),
-                  ),
+                  border: Border.all(color: selected ? brandInk : lineColor),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x21242b14),
+                      color: Color(0x21202124),
                       blurRadius: 5,
                       offset: Offset(0, 2),
                     ),
@@ -587,6 +581,7 @@ class _JobMapState extends State<JobMap> {
                           child: Text(
                             _payLabel(job),
                             style: payStyle.copyWith(
+                              color: selected ? paperColor : inkColor,
                               fontSize: 13,
                               letterSpacing: -.3,
                             ),
@@ -605,13 +600,10 @@ class _JobMapState extends State<JobMap> {
   }
 
   Widget _categoryGlyph(JobCategory category) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: categoryColor(category),
-      shape: BoxShape.circle,
-    ),
+    decoration: BoxDecoration(color: quietColor, shape: BoxShape.circle),
     child: SizedBox.square(
       dimension: 22,
-      child: Icon(jobIcon(category), size: 14, color: categoryInk(category)),
+      child: Icon(jobIcon(category), size: 14, color: inkColor),
     ),
   );
 
@@ -627,14 +619,14 @@ class _JobMapState extends State<JobMap> {
             decoration: BoxDecoration(
               color: paperColor,
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xff658243), width: 1.4),
+              border: Border.all(color: const Color(0xff747474), width: 1.4),
             ),
           ),
           const SizedBox(width: 3),
           Text(
             label,
             style: const TextStyle(
-              color: Color(0xff4d6234),
+              color: Color(0xff555555),
               fontSize: 10,
               fontWeight: FontWeight.w800,
             ),
@@ -651,7 +643,7 @@ class _JobMapState extends State<JobMap> {
       child: Text(
         label,
         style: const TextStyle(
-          color: Color(0xff666e5f),
+          color: Color(0xff626262),
           fontSize: 12,
           fontWeight: FontWeight.w800,
         ),
@@ -672,14 +664,14 @@ class _TestMapBackdrop extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawColor(const Color(0xffeeefe5), BlendMode.src);
+    canvas.drawColor(const Color(0xffeeeeee), BlendMode.src);
     canvas.save();
     canvas.translate(focus.dx, focus.dy);
     canvas.scale(scale);
     canvas.translate(-center.dx, -center.dy);
 
-    final blocks = Paint()..color = const Color(0xffe2e7d9);
-    final blockTint = Paint()..color = const Color(0xffe8eade);
+    final blocks = Paint()..color = const Color(0xffe0e0e0);
+    final blockTint = Paint()..color = const Color(0xffe8e8e8);
     for (var row = -19; row <= 21; row++) {
       for (var column = -23; column <= 23; column++) {
         final x = column * .34 + .10 * math.sin(row * .7);
@@ -726,7 +718,7 @@ class _TestMapBackdrop extends CustomPainter {
         ..close(),
     ];
     for (final park in parks) {
-      canvas.drawPath(park, Paint()..color = const Color(0xffd8e6c9));
+      canvas.drawPath(park, Paint()..color = const Color(0xffd8d8d8));
     }
 
     final water = Path()
@@ -739,7 +731,7 @@ class _TestMapBackdrop extends CustomPainter {
       ..cubicTo(1.45, 3.95, .52, 3.09, -.65, 2.65)
       ..cubicTo(-2.4, 2.0, -5, 2.34, -9, 2.49)
       ..close();
-    canvas.drawPath(water, Paint()..color = const Color(0xffcfe5e4));
+    canvas.drawPath(water, Paint()..color = const Color(0xffd5d5d5));
 
     final streets = [
       Path()
@@ -774,14 +766,14 @@ class _TestMapBackdrop extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = major ? .128 : .087
-          ..color = const Color(0xffdce0d2),
+          ..color = const Color(0xffd8d8d8),
       );
       canvas.drawPath(
         street,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = major ? .104 : .066
-          ..color = major ? const Color(0xfffdf8e8) : const Color(0xfffafbf7),
+          ..color = major ? const Color(0xffffffff) : const Color(0xfff9f9f9),
       );
     }
 
@@ -795,7 +787,7 @@ class _TestMapBackdrop extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = .023
-        ..color = const Color(0xff81a56d),
+        ..color = const Color(0xff969696),
     );
     canvas.restore();
   }

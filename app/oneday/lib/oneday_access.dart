@@ -460,7 +460,6 @@ class _OnedayAccessState extends State<OnedayAccess> {
 }
 
 const _accessBody = TextStyle(color: mutedColor, fontSize: 15, height: 1.52);
-const _forest = Color(0xff253522);
 
 class _AccessHeader extends StatelessWidget {
   const _AccessHeader({required this.showBack, required this.onBack});
@@ -483,10 +482,10 @@ class _AccessHeader extends StatelessWidget {
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          color: limeColor,
+          color: brandColor,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Icon(Icons.bolt_rounded, color: inkColor, size: 25),
+        child: const Icon(Icons.bolt_rounded, color: paperColor, size: 25),
       ),
       const SizedBox(width: 9),
       Expanded(
@@ -497,7 +496,12 @@ class _AccessHeader extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
       ),
-      const Tag('테스트 모드', icon: Icons.science_outlined),
+      const Tag(
+        '테스트 모드',
+        color: mintTint,
+        foreground: mintInk,
+        icon: Icons.science_outlined,
+      ),
     ],
   );
 }
@@ -534,7 +538,7 @@ class _WelcomePhoto extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           ColoredBox(
-            color: _forest,
+            color: inkColor,
             child: Image.asset(
               'assets/images/oneday-welcome.webp',
               fit: BoxFit.cover,
@@ -574,12 +578,12 @@ class _WelcomePhoto extends StatelessWidget {
                       width: 38,
                       height: 38,
                       decoration: BoxDecoration(
-                        color: limeColor,
+                        color: brandColor,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Icon(
                         Icons.location_on_outlined,
-                        color: inkColor,
+                        color: paperColor,
                         size: 22,
                       ),
                     ),
@@ -697,11 +701,11 @@ class _RoleOption extends StatelessWidget {
       onTap: onPressed,
       excludeSemantics: true,
       child: Material(
-        color: selected ? limeTint : paperColor,
+        color: selected ? brandTint : paperColor,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
           side: BorderSide(
-            color: selected ? limeBorder : lineColor,
+            color: selected ? brandBorder : lineColor,
             width: selected ? 1.5 : 1,
           ),
         ),
@@ -716,14 +720,14 @@ class _RoleOption extends StatelessWidget {
                   width: 45,
                   height: 45,
                   decoration: BoxDecoration(
-                    color: selected ? limeColor : quietColor,
+                    color: selected ? brandColor : quietColor,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
                     employer
                         ? Icons.storefront_outlined
                         : Icons.person_search_outlined,
-                    color: inkColor,
+                    color: selected ? paperColor : inkColor,
                     size: 23,
                   ),
                 ),
@@ -743,7 +747,7 @@ class _RoleOption extends StatelessWidget {
                   selected
                       ? Icons.check_circle_rounded
                       : Icons.radio_button_unchecked,
-                  color: selected ? limeInk : mutedColor,
+                  color: selected ? brandInk : mutedColor,
                   size: 21,
                 ),
               ],

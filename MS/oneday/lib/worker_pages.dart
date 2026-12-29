@@ -116,8 +116,8 @@ class _SchedulePageState extends State<SchedulePage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Surface(
-          color: limeTint,
-          borderColor: const Color(0xffd7e4b6),
+          color: brandTint,
+          borderColor: lineColor,
           padding: const EdgeInsets.all(15),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -183,7 +183,7 @@ class _SchedulePageState extends State<SchedulePage> {
   Widget _income(String title, int amount) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(title, style: smallLabelStyle.copyWith(color: limeInk)),
+      Text(title, style: smallLabelStyle.copyWith(color: brandInk)),
       const SizedBox(height: 6),
       Text(won(amount), style: payStyle.copyWith(fontSize: 23)),
     ],
@@ -258,11 +258,11 @@ class _SchedulePageState extends State<SchedulePage> {
                   if (finished) '근무 완료',
                 ].join(', '),
                 child: Material(
-                  color: selected ? limeTint : Colors.transparent,
+                  color: selected ? brandTint : Colors.transparent,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(9),
                     side: BorderSide(
-                      color: selected ? limeBorder : Colors.transparent,
+                      color: selected ? brandBorder : Colors.transparent,
                     ),
                   ),
                   child: InkWell(
@@ -279,16 +279,16 @@ class _SchedulePageState extends State<SchedulePage> {
                                 ? FontWeight.w800
                                 : FontWeight.w600,
                             fontSize: 13,
-                            color: day == demo.today ? limeInk : inkColor,
+                            color: day == demo.today ? brandInk : inkColor,
                           ),
                         ),
                         const SizedBox(height: 3),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            if (canWork) _dot(const Color(0xff799632)),
+                            if (canWork) _dot(mintInk),
                             if (booked) _dot(inkColor),
-                            if (finished) _dot(const Color(0xff889398)),
+                            if (finished) _dot(mutedColor),
                             if (!canWork && !booked && !finished)
                               const SizedBox(height: 5),
                           ],
@@ -305,9 +305,9 @@ class _SchedulePageState extends State<SchedulePage> {
             spacing: 10,
             runSpacing: 5,
             children: [
-              _calendarKey(const Color(0xff799632), '근무 가능'),
+              _calendarKey(mintInk, '근무 가능'),
               _calendarKey(inkColor, '채용 확정'),
-              _calendarKey(const Color(0xff889398), '근무 완료'),
+              _calendarKey(mutedColor, '근무 완료'),
             ],
           ),
           const SizedBox(height: 10),
@@ -368,7 +368,7 @@ class _SchedulePageState extends State<SchedulePage> {
                   subtitle: Text(job.shiftLabel, style: secondaryStyle),
                   trailing: Text(
                     won(job.expectedPay),
-                    style: smallLabelStyle.copyWith(color: limeInk),
+                    style: smallLabelStyle.copyWith(color: brandInk),
                   ),
                   onTap: () => _openJob(context, widget.demo, job),
                 ),
@@ -414,7 +414,7 @@ class ChatPage extends StatelessWidget {
                     const Divider(height: 1, indent: 13, endIndent: 13),
                   ListTile(
                     leading: CircleAvatar(
-                      backgroundColor: categoryColor(job.category),
+                      backgroundColor: quietColor,
                       child: Icon(
                         jobIcon(job.category),
                         color: inkColor,
@@ -512,7 +512,7 @@ class _ChatThreadState extends State<_ChatThread> {
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 6, left: 25),
                   child: Surface(
-                    color: limeTint,
+                    color: brandTint,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 9,

@@ -8,20 +8,20 @@ Tag hireTag(HireStatus status) => switch (status) {
   HireStatus.applied => Tag(status.label, icon: Icons.check_rounded),
   HireStatus.offered => Tag(
     status.label,
-    color: const Color(0xfffbf0da),
-    foreground: const Color(0xff725017),
+    color: brandTint,
+    foreground: brandInk,
     icon: Icons.mail_outline_rounded,
   ),
   HireStatus.confirmed => Tag(
     status.label,
-    color: limeTint,
-    foreground: limeInk,
+    color: mintTint,
+    foreground: mintInk,
     icon: Icons.event_available_outlined,
   ),
   HireStatus.completed => Tag(
     status.label,
-    color: const Color(0xffe9f0ec),
-    foreground: const Color(0xff365647),
+    color: quietColor,
+    foreground: mutedColor,
     icon: Icons.task_alt_outlined,
   ),
 };
@@ -30,7 +30,7 @@ Tag jobStatus(OnedayDemo demo, DemoJob job) {
   final status = demo.status(job.id);
   if (status != null) return hireTag(status);
   return demo.isOpen(job)
-      ? const Tag('모집 중', color: limeTint, foreground: limeInk)
+      ? const Tag('모집 중', color: mintTint, foreground: mintInk)
       : const Tag('모집 마감');
 }
 
@@ -70,9 +70,9 @@ class JobCard extends StatelessWidget {
         duration: motionDuration(context),
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
-          color: selected ? const Color(0xfff8faec) : paperColor,
+          color: selected ? brandTint : paperColor,
           borderRadius: radius,
-          border: Border.all(color: selected ? limeBorder : lineColor),
+          border: Border.all(color: selected ? brandBorder : lineColor),
         ),
         child: Material(
           type: MaterialType.transparency,
@@ -113,7 +113,7 @@ class JobCard extends StatelessWidget {
                         ),
                         selectedIcon: const Icon(
                           Icons.favorite_rounded,
-                          color: limeInk,
+                          color: brandInk,
                           size: 19,
                         ),
                       ),
@@ -160,12 +160,12 @@ class JobCard extends StatelessWidget {
                         Icon(
                           Icons.event_available_outlined,
                           size: 14,
-                          color: limeInk,
+                          color: brandInk,
                         ),
                         Text(
                           '가능한 시간 안에 끝나요',
                           style: TextStyle(
-                            color: limeInk,
+                            color: brandInk,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
@@ -261,14 +261,10 @@ class _CategorySquare extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: categoryColor(category),
+      color: quietColor,
       borderRadius: BorderRadius.circular(size > 32 ? 13 : 9),
     ),
-    child: Icon(
-      jobIcon(category),
-      color: categoryInk(category),
-      size: size > 32 ? 23 : 15,
-    ),
+    child: Icon(jobIcon(category), color: inkColor, size: size > 32 ? 23 : 15),
   );
 }
 
@@ -322,7 +318,7 @@ class JobDetailPage extends StatelessWidget {
               tooltip: saved ? '찜 해제' : '찜하기',
               icon: Icon(
                 saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                color: limeInk,
+                color: brandInk,
               ),
               onPressed: () => demo.toggleFavorite(job.id),
             ),
@@ -368,7 +364,7 @@ class JobDetailPage extends StatelessWidget {
                                 TextSpan(
                                   text: '${job.payType} ',
                                   style: smallLabelStyle.copyWith(
-                                    color: limeInk,
+                                    color: brandInk,
                                   ),
                                 ),
                                 TextSpan(text: won(job.pay)),
@@ -413,12 +409,12 @@ class JobDetailPage extends StatelessWidget {
                     const Text('근무지', style: sectionTitleStyle),
                     const SizedBox(height: 8),
                     Surface(
-                      color: const Color(0xfff0f3e9),
+                      color: quietColor,
                       padding: const EdgeInsets.all(14),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.place_outlined, color: limeInk),
+                          const Icon(Icons.place_outlined, color: brandInk),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Column(

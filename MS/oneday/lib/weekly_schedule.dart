@@ -16,7 +16,7 @@ DateTime scheduleWeekStart(DateTime day) =>
     day.subtract(Duration(days: day.weekday - DateTime.monday));
 
 enum _ScheduleStatus {
-  confirmed('확정', limeTint, limeInk),
+  confirmed('확정', mintTint, mintInk),
   saved('찜', paperColor, mutedColor),
   complete('완료', quietColor, mutedColor);
 
@@ -184,7 +184,7 @@ class WeeklySchedule extends StatelessWidget {
       excludeSemantics: true,
       onTap: () => onSelectDay(day),
       child: Material(
-        color: selected ? limeTint : Colors.transparent,
+        color: selected ? brandTint : Colors.transparent,
         borderRadius: BorderRadius.circular(9),
         child: InkWell(
           key: ValueKey('week-day-${day.toIso8601String()}'),
@@ -199,7 +199,7 @@ class WeeklySchedule extends StatelessWidget {
                 Text(
                   '${day.day}',
                   style: smallLabelStyle.copyWith(
-                    color: day == demo.today ? limeInk : inkColor,
+                    color: day == demo.today ? brandInk : inkColor,
                     fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   ),
                 ),
@@ -284,7 +284,7 @@ class WeeklySchedule extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: selected ? const Color(0x18799c22) : null,
+        color: selected ? brandTint : null,
         border: const Border(left: BorderSide(color: lineColor)),
       ),
       child: LayoutBuilder(
@@ -314,7 +314,7 @@ class WeeklySchedule extends StatelessWidget {
     final time = '${timeLabel(block.from)}–${timeLabel(block.to)}';
     final description = '${block.status.label}, ${block.job.title}, $time';
     final border = switch (block.status) {
-      _ScheduleStatus.confirmed => limeBorder,
+      _ScheduleStatus.confirmed => mintInk,
       _ScheduleStatus.saved => mutedColor,
       _ScheduleStatus.complete => lineColor,
     };

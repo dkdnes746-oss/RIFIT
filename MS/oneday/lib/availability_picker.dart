@@ -142,9 +142,10 @@ class _AvailabilityPickerState extends State<AvailabilityPicker> {
                       style: OutlinedButton.styleFrom(
                         padding: EdgeInsets.zero,
                         minimumSize: const Size(56, 60),
-                        backgroundColor: selected ? limeColor : paperColor,
+                        backgroundColor: selected ? brandColor : paperColor,
+                        foregroundColor: selected ? paperColor : inkColor,
                         side: BorderSide(
-                          color: selected ? limeBorder : lineColor,
+                          color: selected ? brandBorder : lineColor,
                         ),
                       ),
                       child: Semantics(
@@ -157,7 +158,10 @@ class _AvailabilityPickerState extends State<AvailabilityPicker> {
                             const SizedBox(height: 3),
                             Text(
                               '${date.day}',
-                              style: payStyle.copyWith(fontSize: 20),
+                              style: payStyle.copyWith(
+                                fontSize: 20,
+                                color: selected ? paperColor : inkColor,
+                              ),
                             ),
                           ],
                         ),
