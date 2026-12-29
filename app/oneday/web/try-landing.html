@@ -24,8 +24,8 @@
 <body>
   <div class="landing">
     <header class="brand">
-      <span class="brand-icon" aria-hidden="true"></span>
-      <span>틈메이트</span>
+      <span class="brand-name"><span class="brand-icon" aria-hidden="true"></span>틈메이트</span>
+      <a class="owner-jump" href="#owner">사장님 안내</a>
     </header>
 
     <main>
@@ -179,6 +179,27 @@
         </article>
       </section>
 
+      <section id="owner" class="section owner" aria-labelledby="owner-title">
+        <h2 id="owner-title" class="section-title" data-reveal>
+          <span class="eyebrow">주말 마감에 일손이 필요한 사장님이라면</span>
+          <span>바쁜 시간만 골라<br><mark>틈알바</mark>를 모집해요</span>
+        </h2>
+        <p class="lead">손님이 몰리는 시간이나 마감을 도울 사람이 필요할 때, 그날 일손이 필요한 시간만 정해 공고에 올려요.</p>
+        <figure class="owner-demo" data-reveal>
+          <div class="phone">
+            <video muted loop playsinline preload="none" poster="/try-landing/owner-registration.webp" data-clip="/try-landing/owner-registration.mp4" aria-label="사장님 모드에서 공고 등록을 열고 근무 시간과 급여를 확인하는 화면" width="390" height="844"></video>
+          </div>
+          <figcaption>틈메이트 사장님 모드 · 가상 공고</figcaption>
+        </figure>
+        <ol class="steps" data-reveal>
+          <li><strong>일손이 필요한 시간 정하기</strong><span>근무 날짜와 시작·종료 시각을 골라요.</span></li>
+          <li><strong>맡길 일과 급여 적기</strong><span>업무와 급여를 적고 공고 내용을 확인해요.</span></li>
+          <li><strong>지원 현황 확인하기</strong><span>등록한 공고의 지원과 가상 채용 진행 상태를 봐요.</span></li>
+        </ol>
+        <p class="owner-note">데모에서는 가상 공고를 근무 시작 최소 72시간 전까지 등록할 수 있어요.</p>
+        <p class="owner-entry"><a href="/">틈메이트 앱 열기</a> 후 오른쪽 위 ‘사장님 모드’를 눌러 체험해 보세요.</p>
+      </section>
+
       <section class="section evidence" aria-labelledby="evidence-title">
         <h2 id="evidence-title" class="section-title" data-reveal>
           <span class="eyebrow">지금 확인할 수 있는 것</span>
@@ -226,11 +247,11 @@
           <span>시간을 고르고<br><mark>공고를 확인</mark>해요</span>
         </h2>
         <ol class="steps">
-          <li><strong>일할 시간 열기</strong><span>앱 첫 화면에서 ‘일할 시간’을 누르세요.</span></li>
+          <li><strong>시간 선택 창 열기</strong><span>아래 버튼을 누르면 앱에서 ‘일할 시간 고르기’가 바로 열려요.</span></li>
           <li><strong>시작·종료 선택</strong><span>일할 수 있는 시작과 종료 시각을 정하세요.</span></li>
           <li><strong>공고 확인</strong><span>그 시간 안에 끝나는 공고 결과를 보세요.</span></li>
         </ol>
-        <a class="cta final-cta" href="/">시간에 맞는 공고 보기<span aria-hidden="true">→</span></a>
+        <a class="cta final-cta" href="/?action=choose-work-time">시간에 맞는 공고 보기<span aria-hidden="true">→</span></a>
         <p class="demo-note">가상 공고로 체험해 보세요.</p>
       </section>
     </main>
@@ -238,7 +259,7 @@
     <footer class="footer"><span>틈메이트</span><span>동네 초단기 알바</span></footer>
   </div>
   <div class="sticky-action">
-    <a class="cta" href="/">시간에 맞는 공고 보기<span aria-hidden="true">→</span></a>
+    <a class="cta" href="/?action=choose-work-time">시간에 맞는 공고 보기<span aria-hidden="true">→</span></a>
   </div>
 </body>
 </html>

@@ -8,9 +8,15 @@ import 'oneday_demo.dart';
 import 'oneday_theme.dart';
 
 class JobSearchPage extends StatefulWidget {
-  const JobSearchPage({super.key, required this.demo, this.scheduledSearch});
+  const JobSearchPage({
+    super.key,
+    required this.demo,
+    this.scheduledSearch,
+    this.openTimePicker = false,
+  });
   final OnedayDemo demo;
   final ({DateTime day, int revision})? scheduledSearch;
+  final bool openTimePicker;
 
   @override
   State<JobSearchPage> createState() => _JobSearchPageState();
@@ -51,6 +57,16 @@ class _JobSearchPageState extends State<JobSearchPage> {
       _pay != JobPayFilter.any ||
       _radius != 3 ||
       _area != homeArea;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.openTimePicker) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _chooseTime();
+      });
+    }
+  }
 
   @override
   void didUpdateWidget(covariant JobSearchPage oldWidget) {

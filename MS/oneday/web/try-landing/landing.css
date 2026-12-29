@@ -66,14 +66,36 @@ img, video { display: block; width: 100%; height: auto; }
 .brand {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  padding: 14px var(--gutter);
+  padding: 9px var(--gutter);
   border-bottom: 1px solid var(--line);
   background: var(--paper);
   font-size: 18px;
   font-weight: 800;
   letter-spacing: -.04em;
 }
+
+.brand-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.owner-jump {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  color: var(--lime-ink);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.owner-jump:hover { background: var(--lime-tint); }
 
 .brand-icon {
   display: grid;
@@ -477,6 +499,35 @@ mark::before {
 }
 
 .feature > p { margin-top: 15px; color: var(--muted); }
+
+.owner { scroll-margin-top: 12px; }
+
+.owner-demo {
+  margin-top: 21px;
+  padding: 16px 12px 10px;
+  border: 1px solid #d7e4b6;
+  border-radius: 18px;
+  background: var(--lime-tint);
+}
+
+.owner-demo figcaption {
+  margin-top: 12px;
+  color: var(--muted);
+}
+
+.owner-note, .owner-entry {
+  color: var(--muted);
+  text-align: left;
+}
+
+.owner-note {
+  padding: 11px 12px;
+  border-left: 2px solid var(--lime-border);
+  background: var(--lime-tint);
+}
+
+.owner-entry { margin-top: 13px; }
+.owner-entry a { color: var(--lime-ink); font-weight: 800; }
 
 .evidence-card {
   margin-top: 20px;

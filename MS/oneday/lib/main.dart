@@ -22,7 +22,12 @@ Future<void> main() async {
     runApp(const OnedayApp(connectAccount: EmulatorAccountGateway.connect));
     return;
   }
-  runApp(OnedayApp(demo: await _loadDemo(_demoStorageKey)));
+  runApp(
+    OnedayApp(
+      demo: await _loadDemo(_demoStorageKey),
+      openTimePicker: Uri.base.queryParameters['action'] == 'choose-work-time',
+    ),
+  );
   unawaited(_connectFirebase());
 }
 
@@ -49,9 +54,15 @@ Future<void> _connectFirebase() async {
 }
 
 class OnedayApp extends StatefulWidget {
-  const OnedayApp({super.key, this.demo, this.connectAccount});
+  const OnedayApp({
+    super.key,
+    this.demo,
+    this.connectAccount,
+    this.openTimePicker = false,
+  });
   final OnedayDemo? demo;
   final Future<OnedayAccountGateway> Function()? connectAccount;
+  final bool openTimePicker;
 
   @override
   State<OnedayApp> createState() => _OnedayAppState();
@@ -77,7 +88,7 @@ class _OnedayAppState extends State<OnedayApp> {
       supportedLocales: const [Locale('ko')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: connect == null
-          ? _OnedayHome(demo: _demo)
+          ? _OnedayHome(demo: _demo, openTimePicker: widget.openTimePicker)
           : OnedayAccess(
               connect: connect,
               buildHome: (account, signOut) => _AccountHome(
@@ -136,10 +147,16 @@ class _AccountHomeState extends State<_AccountHome> {
 }
 
 class _OnedayHome extends StatefulWidget {
-  const _OnedayHome({required this.demo, this.accountRole, this.onSignOut});
+  const _OnedayHome({
+    required this.demo,
+    this.accountRole,
+    this.onSignOut,
+    this.openTimePicker = false,
+  });
   final OnedayDemo demo;
   final OnedayRole? accountRole;
   final VoidCallback? onSignOut;
+  final bool openTimePicker;
 
   @override
   State<_OnedayHome> createState() => _OnedayHomeState();
@@ -205,6 +222,7 @@ class _OnedayHomeState extends State<_OnedayHome> {
                               JobSearchPage(
                                 demo: widget.demo,
                                 scheduledSearch: _scheduledSearch,
+                                openTimePicker: widget.openTimePicker,
                               ),
                               FavoritesPage(
                                 demo: widget.demo,
