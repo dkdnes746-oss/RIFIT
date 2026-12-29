@@ -21,6 +21,10 @@
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },
       {
+        "source": "/landing/contra{,/}",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      },
+      {
         "source": "/@(index.html|flutter_bootstrap.js|main.dart.js|oneday_maps.js|flutter_service_worker.js)",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       }
@@ -31,7 +35,9 @@
       { "source": "/landing/butter", "destination": "/try-landing-butter.html" },
       { "source": "/landing/butter/", "destination": "/try-landing-butter.html" },
       { "source": "/landing/signal", "destination": "/try-landing-signal.html" },
-      { "source": "/landing/signal/", "destination": "/try-landing-signal.html" }
+      { "source": "/landing/signal/", "destination": "/try-landing-signal.html" },
+      { "source": "/landing/contra", "destination": "/try-landing-contra.html" },
+      { "source": "/landing/contra/", "destination": "/try-landing-contra.html" }
     ]
   }
 }
