@@ -1,17 +1,19 @@
 /* Caldera-inspired palette and print texture, applied to the Teummate layout. */
 :root {
   --signal: #fc5000;
-  --violet: #524ae9;
-  --lemon: #f2ef89;
+  --signal-soft: #ffede3;
+  --signal-mid: #ffb68f;
+  --signal-dark: #892800;
+  --charcoal: #242323;
   --ink: #070607;
-  --muted: #4f4c51;
+  --muted: #4d4b49;
   --paper: #f7f6f3;
   --canvas: #e2e2df;
   --quiet: #ecebe7;
-  --lime: var(--lemon);
-  --lime-ink: #382eb0;
-  --lime-tint: #eeecff;
-  --lime-border: #bdb7e9;
+  --lime: var(--signal-mid);
+  --lime-ink: var(--signal-dark);
+  --lime-tint: var(--signal-soft);
+  --lime-border: #d8855f;
   --line: #c6c2bd;
   --gutter: clamp(18px, 5.5vw, 26px);
   --module: 26px;
@@ -52,7 +54,7 @@
   color: var(--ink);
 }
 
-.owner-jump:hover { background: var(--lemon); }
+.owner-jump:hover { background: var(--signal-soft); }
 
 .hero {
   padding-block: 27px 28px;
@@ -63,7 +65,7 @@
   display: inline-block;
   padding: 4px 11px;
   border-radius: 999px;
-  background: var(--lemon);
+  background: var(--signal-soft);
   color: var(--ink);
   font-weight: 600;
 }
@@ -100,7 +102,7 @@
   border-radius: var(--module);
   background:
     radial-gradient(circle, #07060770 0 1px, transparent 1.1px) 0 0 / 8px 8px,
-    linear-gradient(132deg, var(--signal) 0 55%, var(--violet) 55%);
+    linear-gradient(132deg, var(--signal) 0 55%, var(--charcoal) 55%);
 }
 
 .poster-calendar {
@@ -125,7 +127,7 @@
   height: 19%;
   border-bottom: 2px solid var(--ink);
   border-radius: 9px 9px 0 0;
-  background: var(--lemon);
+  background: var(--signal-soft);
   content: "";
 }
 
@@ -140,7 +142,7 @@
   top: 31%;
   left: 8%;
   width: 42%;
-  background: var(--violet);
+  background: var(--signal-mid);
 }
 
 .poster-calendar span:nth-child(2) {
@@ -154,7 +156,7 @@
   top: 76%;
   left: 9%;
   width: 39%;
-  background: var(--lemon);
+  background: var(--signal-soft);
 }
 
 .phone {
@@ -213,17 +215,17 @@
 }
 
 .bubble:nth-child(even) {
-  border-color: #d6cd94;
-  background: #f6f1d1;
+  border-color: var(--lime-border);
+  background: var(--signal-soft);
 }
 
 .transition {
   min-height: clamp(280px, 58svh, 400px);
-  background: var(--violet);
+  background: var(--charcoal);
 }
 
 .transition p, .transition strong { color: var(--paper); }
-.transition em { color: var(--lemon); }
+.transition em { color: var(--signal-mid); }
 
 .vertical-line {
   height: 34px;
@@ -253,9 +255,10 @@
     var(--quiet);
 }
 
-.sketch { border-color: #8c858c; }
-.sketch i { background: #b9b5c4; }
-.sketch i:nth-child(1) { background: #9c95ee; }
+.sketch { border-color: #888582; }
+.sketch i { background: #c6c2bd; }
+.sketch i:nth-child(1) { background: var(--signal-mid); }
+.carousel-controls button::after { background: #a6a29e; }
 .method-tag { border-radius: 999px; }
 .method-invite { border-top-style: dotted; }
 
@@ -276,7 +279,7 @@
   padding: 15px 10px 13px;
   border: 0;
   border-radius: 20px;
-  background: var(--violet);
+  background: var(--charcoal);
 }
 
 .feature-panel .phone { margin-top: 0; }
@@ -286,12 +289,10 @@
 }
 
 .feature:not(.feature-exhibit) {
-  background: #eeeaff;
+  background: var(--signal-soft);
 }
 
-.owner-demo {
-  background: #ffd9c1;
-}
+.owner-demo { background: var(--signal-soft); }
 
 .owner .steps li {
   border-style: dotted;
@@ -302,7 +303,7 @@
 
 .benefit {
   min-height: 285px;
-  background: var(--lemon);
+  background: var(--signal-soft);
   color: var(--ink);
 }
 
@@ -321,21 +322,21 @@
   color: var(--paper);
 }
 
-.final-action .eyebrow, .final-action .demo-note { color: #d9d4d8; }
+.final-action .eyebrow, .final-action .demo-note { color: #d8d5d3; }
 .final-action .section-title > span:last-child { color: var(--paper); }
 .final-action mark::before { background: #a5330b; }
 
 .final-action .steps li {
-  border: 1px dotted #77717a;
-  background: #1a181c;
+  border: 1px dotted #777471;
+  background: var(--charcoal);
 }
 
-.final-action .steps span { color: #e0dbe1; }
+.final-action .steps span { color: #e1ddda; }
 
 .steps li::before {
   border: 0;
   border-radius: 50%;
-  background: var(--lemon);
+  background: var(--signal-soft);
   color: var(--ink);
 }
 
@@ -347,7 +348,7 @@
 }
 
 .cta:hover { background: #ff6d2b; }
-.final-action .cta:focus-visible { outline-color: var(--lemon); }
+.final-action .cta:focus-visible { outline-color: var(--signal-mid); }
 
 .sticky-action {
   padding-inline: 12px;

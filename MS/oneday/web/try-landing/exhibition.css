@@ -4,7 +4,7 @@
   --muted: #4b4b4b;
   --paper: #fff;
   --canvas: #fff;
-  --lime: #d3de5d;
+  --lime: #c7ef52;
   --lime-tint: #eee;
   --lime-ink: #000;
   --lime-border: #000;
@@ -44,7 +44,7 @@
   width: 32px;
   height: 32px;
   border-radius: 7px;
-  background: var(--paper);
+  background: var(--lime);
 }
 
 .brand-icon::before { background: var(--ink); }
@@ -98,6 +98,8 @@
   color: var(--muted-on-black);
 }
 
+.hero h1 mark { color: var(--lime); }
+
 .hero .lead { margin-top: 12px; }
 
 .hero .demo-note {
@@ -117,6 +119,7 @@
   justify-items: end;
   height: clamp(215px, 62vw, 266px);
   padding: 14px 11% 0 11px;
+  --dot-color: #c7ef52a8;
   border-color: #292929;
   border-radius: 30px;
   background: var(--tile);
@@ -130,7 +133,7 @@
   inset: 0;
   pointer-events: none;
   content: "";
-  background-image: repeating-conic-gradient(#fff9 0 25%, transparent 0 100%);
+  background-image: repeating-conic-gradient(var(--dot-color, #fff9) 0 25%, transparent 0 100%);
   background-size: 13px 13px;
   mask-image: radial-gradient(ellipse 77% 200% at 0% 115%, #000 19%, transparent 80%);
 }
@@ -363,8 +366,8 @@ details p { padding-inline: 0; }
   min-height: 51px;
   border: 2px solid var(--ink);
   border-radius: var(--button-radius);
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--lime);
+  color: var(--ink);
 }
 
 .cta:hover {
@@ -374,16 +377,8 @@ details p { padding-inline: 0; }
 
 .sticky-action { border-color: var(--rule-on-black); }
 
-.sticky-action .cta {
-  color: var(--ink);
-  background: var(--paper);
-  border-color: var(--paper);
-}
-
-.sticky-action .cta:hover {
-  color: var(--paper);
-  background: var(--ink);
-}
+.sticky-action .cta { border-color: var(--lime); }
+.sticky-action .cta:hover { border-color: var(--paper); }
 
 .sticky-action .cta:focus-visible {
   outline-color: var(--paper);
