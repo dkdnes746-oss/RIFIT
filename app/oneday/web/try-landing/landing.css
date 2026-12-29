@@ -1,20 +1,20 @@
 @font-face {
   font-family: "Teummate Sans";
-  src: url("teummate-sans-400.woff") format("woff");
+  src: url("teummate-sans-400.woff?v=03bb195efe") format("woff");
   font-weight: 400;
   font-display: swap;
 }
 
 @font-face {
   font-family: "Teummate Sans";
-  src: url("teummate-sans-600.woff") format("woff");
+  src: url("teummate-sans-600.woff?v=6e6136ae4a") format("woff");
   font-weight: 600;
   font-display: swap;
 }
 
 @font-face {
   font-family: "Teummate Sans";
-  src: url("teummate-sans-800.woff") format("woff");
+  src: url("teummate-sans-800.woff?v=2b31a87e0e") format("woff");
   font-weight: 800;
   font-display: swap;
 }
