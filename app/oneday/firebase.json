@@ -13,6 +13,10 @@
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },
       {
+        "source": "/landing/rose{,/}",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      },
+      {
         "source": "/@(index.html|flutter_bootstrap.js|main.dart.js|oneday_maps.js|flutter_service_worker.js)",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       }
@@ -20,6 +24,8 @@
     "rewrites": [
       { "source": "/landing", "destination": "/try-landing.html" },
       { "source": "/landing/", "destination": "/try-landing.html" },
+      { "source": "/landing/rose", "destination": "/try-landing-rose.html" },
+      { "source": "/landing/rose/", "destination": "/try-landing-rose.html" },
       { "source": "**", "destination": "/index.html" }
     ]
   }

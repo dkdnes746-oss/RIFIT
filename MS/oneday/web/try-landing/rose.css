@@ -1,0 +1,340 @@
+/* Adapted from the palette, proportions and actions in Refero's Airbnb guide. */
+:root {
+  --ink: #222;
+  --muted: #626262;
+  --paper: #fff;
+  --canvas: #fff;
+  --lime: #e61e4d;
+  --lime-tint: #fff2f5;
+  --lime-ink: #a81743;
+  --lime-border: #e9b7c8;
+  --line: #ddd;
+  --quiet: #f7f7f7;
+  --warm: #f4f2ec;
+  --berry-action: linear-gradient(to right, #e61e4d, #e31c5f 50%, #d70466);
+  --frame-radius: 22px;
+  --gutter: clamp(19px, 6.2vw, 27px);
+  background: #f7f7f7;
+}
+
+.landing { box-shadow: 0 0 0 1px #ebebeb; }
+
+.brand {
+  position: sticky;
+  z-index: 6;
+  top: 0;
+  min-height: 62px;
+  padding-block: 8px;
+  border-color: #ebebeb;
+  background: #fffffff2;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  font-weight: 800;
+}
+
+.brand-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--lime-tint);
+}
+
+.brand-icon::before { background: var(--lime-ink); }
+
+.owner-jump {
+  min-height: 44px;
+  padding-inline: 13px;
+  border-radius: 999px;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.owner-jump:hover { background: var(--quiet); }
+
+.hero {
+  padding-block: 29px 25px;
+  background: var(--paper);
+}
+
+.hero .eyebrow {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.hero h1 {
+  margin-top: 10px;
+  font-size: clamp(30px, 8.6vw, 32px);
+  font-weight: 600;
+  line-height: 1.07;
+  letter-spacing: -.05em;
+}
+
+.hero mark::before {
+  inset-block-end: 0;
+  height: .35em;
+  background: #fbe0e9;
+  border-radius: 999px;
+}
+
+.eyebrow {
+  color: var(--lime-ink);
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+
+.section-title > span:last-child,
+.feature-title > span:last-child {
+  margin-top: 8px;
+  font-size: clamp(28px, 8.5vw, 36px);
+  font-weight: 600;
+  line-height: 1.13;
+  letter-spacing: -.035em;
+}
+
+.lead { margin-top: 11px; }
+
+.demo-note {
+  margin-top: 8px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.hero-visual { margin-top: 17px; }
+
+.hero-frame {
+  position: relative;
+  display: block;
+  height: clamp(210px, 61vw, 252px);
+  padding: 0;
+  border-color: #eee9e4;
+  border-radius: 23px;
+  background: #faf8f7;
+}
+
+.hero-setting {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+  object-position: 34% center;
+}
+
+.phone {
+  border: 5px solid var(--ink);
+  box-shadow: 0 8px 18px #22222218;
+}
+
+.hero-phone {
+  position: absolute;
+  top: 12px;
+  right: 11px;
+  width: min(43%, 165px);
+  margin: 0;
+  transform: none;
+}
+
+.hero-visual figcaption {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.section { padding-block: clamp(46px, 13vw, 62px); }
+
+.problem, .features {
+  border-color: #ebebeb;
+  background: var(--paper);
+}
+
+.questions li {
+  border-color: #ebebeb;
+  border-radius: 14px;
+  background: var(--quiet);
+}
+
+.bubble {
+  border-color: #ebebeb;
+  border-radius: 16px 16px 16px 4px;
+  box-shadow: 0 4px 12px #2222220a;
+}
+
+.bubble:nth-child(even) {
+  border-color: #f4dce5;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--lime-tint);
+}
+
+.transition,
+.benefit {
+  min-height: 0;
+  padding-block: clamp(54px, 16vw, 72px);
+  border-block: 1px solid #eae6df;
+  background: var(--warm);
+  color: var(--ink);
+}
+
+.transition p,
+.benefit .eyebrow,
+.benefit > p {
+  color: var(--muted);
+}
+
+.transition strong,
+.benefit .section-title > span:last-child {
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+
+.transition em, .benefit em { color: var(--lime-ink); }
+
+.vertical-line {
+  height: 30px;
+  margin-block: 10px;
+  background: #b6778c;
+}
+
+.method-switch {
+  border-color: #ebebeb;
+  border-radius: 999px;
+  background: var(--quiet);
+}
+
+.method-switch button {
+  border-radius: 999px;
+  color: var(--muted);
+}
+
+.method-switch button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 1px 5px #2222221b;
+  font-weight: 600;
+}
+
+.method-card {
+  border-color: #ebebeb;
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.media-placeholder,
+.method-photo { background: var(--quiet); }
+
+.sketch i { background: #e1dbe0; }
+.sketch i:nth-child(1) { background: #ebbecd; }
+
+.method-tag {
+  background: var(--lime-tint);
+  color: var(--lime-ink);
+}
+
+.carousel-controls button[aria-current="true"]::after { background: var(--lime-ink); }
+
+.feature {
+  margin-top: 27px;
+  padding: 24px 13px 17px;
+  border-color: #ebebeb;
+  border-radius: 26px;
+  background: var(--quiet);
+}
+
+.feature-exhibit {
+  background: var(--paper);
+  box-shadow: 0 6px 16px #2222220c;
+}
+
+.feature-panel {
+  padding: 11px 9px 9px;
+  border-radius: 20px;
+  background: var(--quiet);
+}
+
+.feature-panel .phone { margin-top: 0; }
+
+.feature-panel p {
+  max-width: 27ch;
+  margin-inline: auto;
+}
+
+.owner { scroll-margin-top: 72px; }
+
+.owner-demo {
+  border-color: #eae6df;
+  border-radius: 24px;
+  background: var(--warm);
+}
+
+.owner-note {
+  border-color: var(--lime-border);
+  background: var(--lime-tint);
+}
+
+.evidence-card,
+.steps li {
+  border-color: #ebebeb;
+  border-radius: 14px;
+}
+
+.steps li::before {
+  border-color: #f2d2dd;
+  border-radius: 50%;
+  background: var(--lime-tint);
+}
+
+.faq {
+  border-color: #ebebeb;
+  background: var(--quiet);
+}
+
+.faq-list { gap: 0; }
+
+details {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+summary { padding-inline: 0; font-weight: 600; }
+details p { padding-inline: 0; }
+
+.cta {
+  min-height: 48px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  color: var(--paper);
+  background: var(--berry-action);
+  font-weight: 600;
+}
+
+.cta:hover { background: var(--berry-action); filter: brightness(.96); }
+.cta:active { transform: scale(.98); }
+
+.cta:focus-visible {
+  outline-color: var(--ink);
+  outline-offset: 4px;
+}
+
+.sticky-action {
+  border-color: #ebebeb;
+  background: #fffffff2;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.signup-consent input { accent-color: var(--lime-ink); }
+
+.signup-button:disabled {
+  color: var(--muted);
+  background: var(--quiet);
+}
+
+.footer {
+  border-color: #ebebeb;
+  background: var(--quiet);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta:active { transform: none; }
+}
