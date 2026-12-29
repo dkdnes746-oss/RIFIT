@@ -4,7 +4,9 @@
   --muted: #4b4b4b;
   --paper: #fff;
   --canvas: #fff;
-  --lime: #c7ef52;
+  --accent: #ffb54d;
+  --accent-dots: #ffb54da8;
+  --lime: var(--accent);
   --lime-tint: #eee;
   --lime-ink: #000;
   --lime-border: #000;
@@ -17,6 +19,11 @@
   --frame-radius: 28px;
   --gutter: clamp(20px, 6.6vw, 30px);
   background: var(--tile);
+}
+
+.palette-butter {
+  --accent: #fae79c;
+  --accent-dots: #fae79ca8;
 }
 
 .landing {
@@ -119,7 +126,7 @@
   justify-items: end;
   height: clamp(215px, 62vw, 266px);
   padding: 14px 11% 0 11px;
-  --dot-color: #c7ef52a8;
+  --dot-color: var(--accent-dots);
   border-color: #292929;
   border-radius: 30px;
   background: var(--tile);

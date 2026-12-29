@@ -13,35 +13,11 @@
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },
       {
-        "source": "/landing/rose{,/}",
+        "source": "/landing/butter{,/}",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },
       {
         "source": "/landing/signal{,/}",
-        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
-      },
-      {
-        "source": "/landing/dusk{,/}",
-        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
-      },
-      {
-        "source": "/landing/campus{,/}",
-        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
-      },
-      {
-        "source": "/landing/pop{,/}",
-        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
-      },
-      {
-        "source": "/landing/daylight{,/}",
-        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
-      },
-      {
-        "source": "/landing/glow{,/}",
-        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
-      },
-      {
-        "source": "/landing/paper{,/}",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },
       {
@@ -52,23 +28,11 @@
     "rewrites": [
       { "source": "/landing", "destination": "/try-landing.html" },
       { "source": "/landing/", "destination": "/try-landing.html" },
-      { "source": "/landing/rose", "destination": "/try-landing-rose.html" },
-      { "source": "/landing/rose/", "destination": "/try-landing-rose.html" },
+      { "source": "/landing/butter", "destination": "/try-landing-butter.html" },
+      { "source": "/landing/butter/", "destination": "/try-landing-butter.html" },
       { "source": "/landing/signal", "destination": "/try-landing-signal.html" },
       { "source": "/landing/signal/", "destination": "/try-landing-signal.html" },
-      { "source": "/landing/dusk", "destination": "/try-landing-dusk.html" },
-      { "source": "/landing/dusk/", "destination": "/try-landing-dusk.html" },
-      { "source": "/landing/campus", "destination": "/try-landing-campus.html" },
-      { "source": "/landing/campus/", "destination": "/try-landing-campus.html" },
-      { "source": "/landing/pop", "destination": "/try-landing-pop.html" },
-      { "source": "/landing/pop/", "destination": "/try-landing-pop.html" },
-      { "source": "/landing/daylight", "destination": "/try-landing-daylight.html" },
-      { "source": "/landing/daylight/", "destination": "/try-landing-daylight.html" },
-      { "source": "/landing/glow", "destination": "/try-landing-glow.html" },
-      { "source": "/landing/glow/", "destination": "/try-landing-glow.html" },
-      { "source": "/landing/paper", "destination": "/try-landing-paper.html" },
-      { "source": "/landing/paper/", "destination": "/try-landing-paper.html" },
-      { "source": "**", "destination": "/index.html" }
+      { "source": "!/{landing/@(rose|dusk|campus|pop|daylight|glow|paper){,/**},try-landing-@(rose|dusk|campus|pop|daylight|glow|paper).html{,/**},try-landing/**}", "destination": "/index.html" }
     ]
   }
 }
