@@ -25,6 +25,26 @@
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },
       {
+        "source": "/landing/campus{,/}",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      },
+      {
+        "source": "/landing/pop{,/}",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      },
+      {
+        "source": "/landing/daylight{,/}",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      },
+      {
+        "source": "/landing/glow{,/}",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      },
+      {
+        "source": "/landing/paper{,/}",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      },
+      {
         "source": "/@(index.html|flutter_bootstrap.js|main.dart.js|oneday_maps.js|flutter_service_worker.js)",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       }
@@ -38,6 +58,16 @@
       { "source": "/landing/signal/", "destination": "/try-landing-signal.html" },
       { "source": "/landing/dusk", "destination": "/try-landing-dusk.html" },
       { "source": "/landing/dusk/", "destination": "/try-landing-dusk.html" },
+      { "source": "/landing/campus", "destination": "/try-landing-campus.html" },
+      { "source": "/landing/campus/", "destination": "/try-landing-campus.html" },
+      { "source": "/landing/pop", "destination": "/try-landing-pop.html" },
+      { "source": "/landing/pop/", "destination": "/try-landing-pop.html" },
+      { "source": "/landing/daylight", "destination": "/try-landing-daylight.html" },
+      { "source": "/landing/daylight/", "destination": "/try-landing-daylight.html" },
+      { "source": "/landing/glow", "destination": "/try-landing-glow.html" },
+      { "source": "/landing/glow/", "destination": "/try-landing-glow.html" },
+      { "source": "/landing/paper", "destination": "/try-landing-paper.html" },
+      { "source": "/landing/paper/", "destination": "/try-landing-paper.html" },
       { "source": "**", "destination": "/index.html" }
     ]
   }
