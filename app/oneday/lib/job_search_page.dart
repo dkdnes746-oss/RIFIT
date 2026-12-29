@@ -8,8 +8,9 @@ import 'oneday_demo.dart';
 import 'oneday_theme.dart';
 
 class JobSearchPage extends StatefulWidget {
-  const JobSearchPage({super.key, required this.demo});
+  const JobSearchPage({super.key, required this.demo, this.scheduledSearch});
   final OnedayDemo demo;
+  final ({DateTime day, int revision})? scheduledSearch;
 
   @override
   State<JobSearchPage> createState() => _JobSearchPageState();
@@ -23,7 +24,9 @@ class _JobSearchPageState extends State<JobSearchPage> {
   ScrollController? _sheetList;
   JobArea get _area => widget.demo.searchArea;
   JobCategory? _category;
-  late AvailabilityWindow? _availability = AvailabilityWindow(_suggestedDay);
+  late AvailabilityWindow? _availability = AvailabilityWindow(
+    widget.scheduledSearch?.day ?? _suggestedDay,
+  );
   bool _searchVisible = false;
 
   DateTime get _suggestedDay =>
@@ -48,6 +51,19 @@ class _JobSearchPageState extends State<JobSearchPage> {
       _pay != JobPayFilter.any ||
       _radius != 3 ||
       _area != homeArea;
+
+  @override
+  void didUpdateWidget(covariant JobSearchPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final requested = widget.scheduledSearch;
+    if (requested != null && requested != oldWidget.scheduledSearch) {
+      _availability = AvailabilityWindow(requested.day);
+      _selectedId = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _scrollToFirst();
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -267,7 +283,7 @@ class _JobSearchPageState extends State<JobSearchPage> {
     final title = Semantics(
       header: true,
       child: Text(
-        '빈 시간에, 알바',
+        '틈알바',
         style: pageTitleStyle.copyWith(
           fontSize: wide ? 48 : 29,
           letterSpacing: wide ? -1.65 : -.90,
@@ -332,7 +348,7 @@ class _JobSearchPageState extends State<JobSearchPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '내 빈 시간표',
+                      '일할 시간',
                       style: smallLabelStyle.copyWith(
                         color: const Color(0xffd9e0cc),
                       ),
@@ -370,7 +386,7 @@ class _JobSearchPageState extends State<JobSearchPage> {
                 title,
                 const SizedBox(height: 6),
                 Text(
-                  '내가 비는 시간, 일자리가 찾아온다.',
+                  '내 시간 안에 끝나는 알바',
                   style: secondaryStyle.copyWith(fontSize: 15),
                 ),
               ],
@@ -390,7 +406,15 @@ class _JobSearchPageState extends State<JobSearchPage> {
       children: [
         Row(
           children: [
-            Expanded(child: title),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  title,
+                  const Text('내 시간 안에 끝나는 알바', style: secondaryStyle),
+                ],
+              ),
+            ),
             const SizedBox(width: 6),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 130),
@@ -605,7 +629,7 @@ class _JobSearchPageState extends State<JobSearchPage> {
         if (jobs.isEmpty) {
           return EmptyContent(
             '조건에 맞는 공고가 없어요',
-            '빈 시간이나 검색 거리를 변경해 보세요.',
+            '일할 시간이나 검색 거리를 변경해 보세요.',
             icon: Icons.search_off_rounded,
             action: Wrap(
               alignment: WrapAlignment.center,
@@ -613,7 +637,7 @@ class _JobSearchPageState extends State<JobSearchPage> {
               children: [
                 TextButton(
                   onPressed: _chooseTime,
-                  child: const Text('빈 시간 변경'),
+                  child: const Text('일할 시간 변경'),
                 ),
                 TextButton(
                   onPressed: _chooseRadius,

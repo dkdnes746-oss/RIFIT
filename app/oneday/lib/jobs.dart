@@ -50,6 +50,15 @@ enum JobCategory {
   final String label;
 }
 
+enum JobPayUnit {
+  hourly('시급'),
+  daily('일급'),
+  perTask('건당');
+
+  const JobPayUnit(this.label);
+  final String label;
+}
+
 DateTime koreaTime(DateTime time) => time.toUtc().add(_koreaOffset);
 
 DateTime koreaDay(DateTime time) {
@@ -125,7 +134,8 @@ class DemoJob {
     this.breakMinutes = 0,
     this.positions = 1,
     this.areaId = 'hongdae',
-  });
+    this.payByTask = false,
+  }) : assert(!hourly || !payByTask);
 
   final String id;
   final String title;
@@ -142,6 +152,11 @@ class DemoJob {
   final int breakMinutes;
   final int positions;
   final String areaId;
+  final bool payByTask;
+
+  JobPayUnit get payUnit => payByTask
+      ? JobPayUnit.perTask
+      : (hourly ? JobPayUnit.hourly : JobPayUnit.daily);
 
   double get distanceKm => distanceFromSearchCenter(latitude, longitude);
   double distanceFrom(JobArea area) =>
@@ -149,7 +164,7 @@ class DemoJob {
 
   String distanceFromLabel(JobArea area) =>
       '${distanceFrom(area).toStringAsFixed(1)} km';
-  String get payType => hourly ? '시급' : '일급';
+  String get payType => payUnit.label;
   String get payLabel => '$payType ${won(pay)}';
   String get distanceLabel => '${distanceKm.toStringAsFixed(1)} km';
   int get durationMinutes => end.difference(start).inMinutes;
@@ -187,6 +202,7 @@ enum JobPayFilter {
   any('급여'),
   hourly('시급 13,000원 이상'),
   daily('일급 80,000원 이상'),
+  perTask('건당 공고'),
   gross('예상 수입 60,000원 이상');
 
   const JobPayFilter(this.label);
@@ -195,7 +211,8 @@ enum JobPayFilter {
   bool matches(DemoJob job) => switch (this) {
     any => true,
     hourly => job.hourly && job.pay >= 13000,
-    daily => !job.hourly && job.pay >= 80000,
+    daily => job.payUnit == JobPayUnit.daily && job.pay >= 80000,
+    perTask => job.payByTask,
     gross => job.expectedPay >= 60000,
   };
 }
@@ -306,7 +323,7 @@ List<DemoJob> demoJobs(DateTime now) {
           duration: 5,
           pay: 68000,
           hourly: false,
-          description: '입고한 상품을 분류하고 진열대 재고를 확인해요. 작은 소품과 문구류가 중심이에요.',
+          description: '입고 상품 한 묶음을 분류하고 진열대 재고를 확인해요. 작은 소품과 문구류가 중심이에요.',
         ),
         (
           title: '플리마켓 입장 안내',
@@ -423,6 +440,7 @@ List<DemoJob> demoJobs(DateTime now) {
         ),
         pay: item.pay,
         hourly: item.hourly,
+        payByTask: index == 2,
         description: item.description,
         breakMinutes: 30,
         positions: 1 + index % 3,

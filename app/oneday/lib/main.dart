@@ -147,6 +147,7 @@ class _OnedayHome extends StatefulWidget {
 
 class _OnedayHomeState extends State<_OnedayHome> {
   int _tab = 0;
+  ({DateTime day, int revision})? _scheduledSearch;
   late bool _employer = widget.accountRole == OnedayRole.employer;
 
   void _openTab(int index) {
@@ -157,6 +158,17 @@ class _OnedayHomeState extends State<_OnedayHome> {
   void _switchRole() {
     FocusScope.of(context).unfocus();
     setState(() => _employer = !_employer);
+  }
+
+  void _browseScheduleDay(DateTime day) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _scheduledSearch = (
+        day: day,
+        revision: (_scheduledSearch?.revision ?? 0) + 1,
+      );
+      _tab = 0;
+    });
   }
 
   @override
@@ -190,12 +202,18 @@ class _OnedayHomeState extends State<_OnedayHome> {
                           sizing: StackFit.expand,
                           children: [
                             for (final (index, page) in <Widget>[
-                              JobSearchPage(demo: widget.demo),
+                              JobSearchPage(
+                                demo: widget.demo,
+                                scheduledSearch: _scheduledSearch,
+                              ),
                               FavoritesPage(
                                 demo: widget.demo,
                                 onExplore: () => _openTab(0),
                               ),
-                              SchedulePage(demo: widget.demo),
+                              SchedulePage(
+                                demo: widget.demo,
+                                onExploreDay: _browseScheduleDay,
+                              ),
                               ChatPage(demo: widget.demo),
                               ProfilePage(demo: widget.demo),
                             ].indexed)

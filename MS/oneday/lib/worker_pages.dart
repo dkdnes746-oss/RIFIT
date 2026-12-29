@@ -5,6 +5,7 @@ import 'job_details.dart';
 import 'jobs.dart';
 import 'oneday_demo.dart';
 import 'oneday_theme.dart';
+import 'weekly_schedule.dart';
 
 void _openJob(BuildContext context, OnedayDemo demo, DemoJob job) =>
     openOnedayPage(
@@ -51,8 +52,13 @@ class FavoritesPage extends StatelessWidget {
 }
 
 class SchedulePage extends StatefulWidget {
-  const SchedulePage({super.key, required this.demo});
+  const SchedulePage({
+    super.key,
+    required this.demo,
+    required this.onExploreDay,
+  });
   final OnedayDemo demo;
+  final ValueChanged<DateTime> onExploreDay;
 
   @override
   State<SchedulePage> createState() => _SchedulePageState();
@@ -60,6 +66,7 @@ class SchedulePage extends StatefulWidget {
 
 class _SchedulePageState extends State<SchedulePage> {
   late DateTime _selected = widget.demo.today;
+  bool _showWeek = true;
 
   void _moveMonth(int amount) => setState(() {
     _selected = DateTime.utc(_selected.year, _selected.month + amount, 1);
@@ -78,9 +85,7 @@ class _SchedulePageState extends State<SchedulePage> {
             .where((job) => demo.status(job.id) == HireStatus.completed)
             .toList()
           ..sort((a, b) => b.start.compareTo(a.start));
-    final weekStart = _selected.subtract(
-      Duration(days: _selected.weekday - DateTime.monday),
-    );
+    final weekStart = scheduleWeekStart(_selected);
     final weekEnd = weekStart.add(const Duration(days: 7));
     final monthPay = confirmed
         .where(
@@ -95,10 +100,18 @@ class _SchedulePageState extends State<SchedulePage> {
         )
         .fold(0, (sum, job) => sum + job.expectedPay);
 
-    final calendar = _calendar(
-      confirmed.map((job) => job.day).toSet(),
-      completed.map((job) => job.day).toSet(),
-    );
+    final calendar = _showWeek
+        ? WeeklySchedule(
+            demo: demo,
+            selectedDay: _selected,
+            onSelectDay: (day) => setState(() => _selected = day),
+            onExploreDay: widget.onExploreDay,
+            onOpenJob: (job) => _openJob(context, demo, job),
+          )
+        : _calendar(
+            confirmed.map((job) => job.day).toSet(),
+            completed.map((job) => job.day).toSet(),
+          );
     final agenda = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -134,6 +147,20 @@ class _SchedulePageState extends State<SchedulePage> {
       title: '내 일정',
       maxWidth: 960,
       children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: true, label: Text('주간 시간표')),
+              ButtonSegment(value: false, label: Text('월간 달력')),
+            ],
+            selected: {_showWeek},
+            showSelectedIcon: false,
+            onSelectionChanged: (view) =>
+                setState(() => _showWeek = view.single),
+          ),
+        ),
+        const SizedBox(height: 10),
         LayoutBuilder(
           builder: (context, box) => box.maxWidth >= 705
               ? Row(

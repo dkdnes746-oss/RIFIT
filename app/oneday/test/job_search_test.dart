@@ -39,6 +39,70 @@ Future<void> _browseAll(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('틈알바 opens one shift search with an optional task-pay filter', (
+    tester,
+  ) async {
+    await _show(tester, const Size(390, 844));
+    expect(find.text('틈알바'), findsOneWidget);
+    expect(find.text('내 시간 안에 끝나는 알바'), findsOneWidget);
+    expect(_key('근무 형태'), findsNothing);
+
+    await _tap(tester, _key('시간대 선택'));
+    await _tap(tester, find.text('시간에 맞는 공고 보기'));
+    expect(_key('map-pin-demo-0'), findsOneWidget);
+    expect(_key('map-pin-demo-2'), findsNothing);
+
+    await _browseAll(tester);
+    await _tap(tester, _key('급여 선택'));
+    await _tap(tester, find.text('건당 공고'));
+    expect(_key('map-pin-demo-2'), findsOneWidget);
+    expect(_key('map-pin-demo-1'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('weekly timetable shows saved and confirmed shifts by day', (
+    tester,
+  ) async {
+    final demo = await _show(tester, const Size(390, 844));
+    final saved = demo.discoverable.first;
+    final confirmed = demo.applications.firstWhere(
+      (job) => demo.status(job.id) == HireStatus.confirmed,
+    );
+    demo.toggleFavorite(saved.id);
+    demo.toggleFavorite(confirmed.id);
+
+    await _tap(tester, find.text('내 일정').hitTestable());
+    await _tap(tester, find.byTooltip('다음 주'));
+    final visibleTooltips = tester
+        .widgetList<Tooltip>(find.byType(Tooltip))
+        .map((tooltip) => tooltip.message);
+    final savedShift =
+        '${saved.title}, ${timeLabel(saved.startMinute)}–${saved.shiftEndLabel}';
+    final confirmedShift =
+        '${confirmed.title}, ${timeLabel(confirmed.startMinute)}–${confirmed.shiftEndLabel}';
+    expect(visibleTooltips, contains('찜, $savedShift'));
+    expect(visibleTooltips, contains('확정, $confirmedShift'));
+    expect(visibleTooltips, isNot(contains('찜, $confirmedShift')));
+
+    await _tap(tester, _key('week-day-${saved.day.toIso8601String()}'));
+    expect(find.text(saved.title).hitTestable(), findsOneWidget);
+    await _tap(tester, find.text('이날 틈알바 보기'));
+    expect(
+      find.textContaining(dateLabel(saved.day)).hitTestable(),
+      findsWidgets,
+    );
+    expect(_key('map-pin-${saved.id}'), findsOneWidget);
+    expect(_key('map-pin-demo-1'), findsNothing);
+
+    await _tap(tester, find.text('내 일정').hitTestable());
+    final scheduleView = Scrollable.of(tester.element(find.text('월간 달력')));
+    scheduleView.position.jumpTo(0);
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('월간 달력'));
+    expect(_key('calendar-${saved.day.toIso8601String()}'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('desktop filters the same jobs in results and map pins', (
     tester,
   ) async {
@@ -214,7 +278,7 @@ void main() {
     expect(find.text('공고 0개'), findsOneWidget);
     expect(_key('map-pin-demo-3'), findsNothing);
     expect(_key('map-pin-demo-1'), findsNothing);
-    expect(find.text('빈 시간 변경'), findsOneWidget);
+    expect(find.text('일할 시간 변경'), findsOneWidget);
     expect(find.text('거리 변경'), findsOneWidget);
     expect(find.textContaining('00:00–15:00'), findsOneWidget);
     expect(tester.takeException(), isNull);

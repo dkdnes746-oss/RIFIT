@@ -355,7 +355,7 @@ class _PostFormState extends State<_PostForm> {
   late DateTime _day = koreaDay(widget.demo.now.add(const Duration(days: 4)));
   TimeOfDay _start = const TimeOfDay(hour: 9, minute: 0);
   TimeOfDay _end = const TimeOfDay(hour: 15, minute: 0);
-  bool _hourly = true;
+  JobPayUnit _payUnit = JobPayUnit.hourly;
   String? _error;
   bool _reviewing = false;
 
@@ -395,7 +395,8 @@ class _PostFormState extends State<_PostForm> {
       start: start,
       end: start.add(Duration(minutes: _shiftMinutes)),
       pay: int.tryParse(_pay.text) ?? 0,
-      hourly: _hourly,
+      hourly: _payUnit == JobPayUnit.hourly,
+      payByTask: _payUnit == JobPayUnit.perTask,
       description: _description.text.trim(),
       breakMinutes: int.tryParse(_rest.text) ?? 0,
       positions: int.tryParse(_positions.text) ?? 0,
@@ -468,7 +469,11 @@ class _PostFormState extends State<_PostForm> {
           Text(
             '유급 ${durationLabel(job.paidMinutes)} · 휴게 ${durationLabel(job.breakMinutes)} · ${job.positions}명 모집',
           ),
-          Text('${job.payLabel} · 예상 세전 ${won(job.expectedPay)}'),
+          Text(
+            job.payByTask
+                ? job.payLabel
+                : '${job.payLabel} · 예상 세전 ${won(job.expectedPay)}',
+          ),
           const SizedBox(height: 10),
           _NoticePreview(matches: widget.demo.noticePreview(job)),
           const SizedBox(height: 12),
@@ -630,15 +635,19 @@ class _PostFormState extends State<_PostForm> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: DropdownButtonFormField<bool>(
-                          initialValue: _hourly,
+                        child: DropdownButtonFormField<JobPayUnit>(
+                          initialValue: _payUnit,
                           isExpanded: true,
                           decoration: const InputDecoration(labelText: '급여 형태'),
-                          items: const [
-                            DropdownMenuItem(value: true, child: Text('시급')),
-                            DropdownMenuItem(value: false, child: Text('일급')),
+                          items: [
+                            for (final unit in JobPayUnit.values)
+                              DropdownMenuItem(
+                                value: unit,
+                                child: Text(unit.label),
+                              ),
                           ],
-                          onChanged: (value) => _change(() => _hourly = value!),
+                          onChanged: (value) =>
+                              _change(() => _payUnit = value!),
                         ),
                       ),
                       const SizedBox(width: 7),

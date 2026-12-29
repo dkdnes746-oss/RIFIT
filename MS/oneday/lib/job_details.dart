@@ -183,7 +183,9 @@ class JobCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '예상 세전 · ${job.payLabel}',
+                              job.payByTask
+                                  ? job.payType
+                                  : '예상 세전 · ${job.payLabel}',
                               style: secondaryStyle.copyWith(fontSize: 12),
                             ),
                             const SizedBox(height: 2),
@@ -375,10 +377,11 @@ class JobDetailPage extends StatelessWidget {
                             style: payStyle.copyWith(fontSize: 35),
                           ),
                           const SizedBox(height: 5),
-                          Text(
-                            '예상 세전 수입 ${won(job.expectedPay)}',
-                            style: secondaryStyle,
-                          ),
+                          if (!job.payByTask)
+                            Text(
+                              '예상 세전 수입 ${won(job.expectedPay)}',
+                              style: secondaryStyle,
+                            ),
                         ],
                       ),
                     ),

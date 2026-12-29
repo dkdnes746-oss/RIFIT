@@ -96,7 +96,7 @@ class _AvailabilityPickerState extends State<AvailabilityPicker> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('내 빈 시간표', style: sectionTitleStyle),
+          const Text('일할 시간 고르기', style: sectionTitleStyle),
           const SizedBox(height: 5),
           const Text(
             '근무 전체가 이 시간 안에 들어오는 공고를 찾아요. 시간은 한국 기준이에요.',
@@ -218,7 +218,7 @@ class _AvailabilityPickerState extends State<AvailabilityPicker> {
                     ),
                   ))
                 : null,
-            child: const Text('빈 시간 적용'),
+            child: const Text('시간에 맞는 공고 보기'),
           ),
           TextButton(
             onPressed: () =>

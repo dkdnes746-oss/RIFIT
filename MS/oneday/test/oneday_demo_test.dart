@@ -9,6 +9,7 @@ void main() {
     DateTime start, {
     int breakMinutes = 30,
     String id = 'test-post',
+    bool perTask = false,
   }) => DemoJob(
     id: id,
     title: '테스트 업무',
@@ -22,9 +23,27 @@ void main() {
     start: start,
     end: start.add(const Duration(hours: 5)),
     pay: 14000,
-    hourly: true,
+    hourly: !perTask,
+    payByTask: perTask,
     breakMinutes: breakMinutes,
   );
+
+  test('task pay persists and does not appear in daily-pay results', () async {
+    String? saved;
+    final demo = OnedayDemo(
+      clock: () => now,
+      save: (value) async => saved = value,
+    );
+    final job = posting(now.add(const Duration(days: 4)), perTask: true);
+    expect(demo.publish(job), isNull);
+    await Future<void>.delayed(Duration.zero);
+
+    final restored = OnedayDemo(clock: () => now, saved: saved);
+    final posted = restored.jobs.singleWhere((item) => item.id == job.id);
+    expect(posted.payLabel, '건당 14,000원');
+    expect(JobPayFilter.perTask.matches(posted), isTrue);
+    expect(JobPayFilter.daily.matches(posted), isFalse);
+  });
 
   test(
     'posting enforces the exact 72-hour deadline and verifies paid time',
