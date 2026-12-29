@@ -278,6 +278,30 @@ mark::before {
 .media-placeholder,
 .method-photo { background: #e8e8e8; }
 
+.method-scene {
+  position: relative;
+  height: 184px;
+  overflow: hidden;
+  background: #e8e8e8;
+}
+
+.method-scene img {
+  height: 100%;
+  object-fit: cover;
+  object-position: 58% center;
+}
+
+.method-scene figcaption {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #000c;
+  color: var(--paper);
+  font-size: 12px;
+}
+
 .sketch i { background: #ddd; }
 .sketch i:nth-child(1) { background: #9a9a9a; }
 
