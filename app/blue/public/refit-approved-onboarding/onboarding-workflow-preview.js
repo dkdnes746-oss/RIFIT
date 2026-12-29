@@ -307,14 +307,18 @@ export function mountWorkflow() {
   if (compact) {
     root.dataset.layout = layout;
     root.toggleAttribute('data-feature-cards', features);
-    root.querySelector('.company-circuit__summary').textContent = features
-      ? '업체 비교부터 입찰 서류 관리까지.'
-      : '기업 아웃소싱 입찰과 제안서를 한곳에서.';
+    if (!onboardingDraft) {
+      root.querySelector('.company-circuit__summary').textContent = features
+        ? '업체 비교부터 입찰 서류 관리까지.'
+        : '기업 아웃소싱 입찰과 제안서를 한곳에서.';
+    }
     if (journey) {
       root.querySelector('.workflow-case').hidden = onboardingDraft;
       roleTabList.hidden = !onboardingDraft;
       root.querySelector('.workflow-controls')?.remove();
-      root.querySelector('.company-circuit__summary').textContent = '하나의 공고가 제안서 제출과 업체 선정까지 이어지는 과정을 살펴보세요.';
+      if (!onboardingDraft) {
+        root.querySelector('.company-circuit__summary').textContent = '하나의 공고가 제안서 제출과 업체 선정까지 이어지는 과정을 살펴보세요.';
+      }
     }
   }
   const mapStops = onboardingDraft ? draftRMapStops : hasReturnPath ? rMapStops : bentMapStops;
