@@ -734,7 +734,10 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
                 (path == vendorProgressPath || path == vendorHistoryPath)) {
               _startSample(
                 CompanyRole.vendor,
-                origin: Uri(path: path, queryParameters: {'entry': 'onboarding'}),
+                origin: Uri(
+                  path: path,
+                  queryParameters: {'entry': 'onboarding'},
+                ),
                 publicData: true,
               );
               return;
@@ -1003,8 +1006,10 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
       onContinueAccount: _isLoginLanding(state.uri)
           ? () => context.go(workspaceAccountPath)
           : null,
-      onPublicRolePreview: _entryConfig.publicRolePreview &&
-              (_isLoginLanding(state.uri) || state.uri.path == workspaceAccountPath)
+      onPublicRolePreview:
+          _entryConfig.publicRolePreview &&
+              (_isLoginLanding(state.uri) ||
+                  state.uri.path == workspaceAccountPath)
           ? (role) => _startSample(
               role,
               origin: state.uri,
@@ -1043,7 +1048,8 @@ class _RoleWorkspaceAppState extends State<RoleWorkspaceApp> {
     title: '리핏 | 역할별 업무 공간',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
-      fontFamily: 'NotoSansKR',
+      fontFamily: 'Pretendard',
+      fontFamilyFallback: const ['NotoSansKR'],
       scaffoldBackgroundColor: mist,
       colorScheme: ColorScheme.fromSeed(
         seedColor: blue,
@@ -1073,6 +1079,8 @@ Future<void> _openHome() async {
 AppBar _workspaceHeader({bool compact = false, List<Widget>? actions}) =>
     AppBar(
       automaticallyImplyLeading: false,
+      scrolledUnderElevation: 0,
+      shape: const Border(bottom: BorderSide(color: workspaceLine)),
       centerTitle: false,
       title: TextButton(
         onPressed: _openHome,
@@ -1674,7 +1682,25 @@ class _WorkShellState extends State<_WorkShell> {
             Padding(
               padding: const EdgeInsets.only(right: 18),
               child: Center(
-                child: Text(model.isPublicPreview ? '공개 자료 검수' : '샘플 체험'),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.visibility_outlined,
+                      size: 17,
+                      color: workspaceMuted,
+                    ),
+                    const SizedBox(width: 7),
+                    Text(
+                      model.isPublicPreview ? '공개 자료 검수' : '샘플 체험',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: workspaceMuted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],

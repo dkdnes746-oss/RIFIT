@@ -711,7 +711,9 @@ void main() {
       }
       final sameRow =
           tester.getTopLeft(search).dx > tester.getTopLeft(name).dx;
-      expect(sameRow, width >= 1050);
+      expect(sameRow, isTrue);
+      expect(tester.getRect(search).left, greaterThanOrEqualTo(tester.getRect(name).right));
+      expect(tester.getRect(search).right, lessThanOrEqualTo(width));
 
       await tester.enterText(name, '  운영사  ');
       await tester.testTextInput.receiveAction(TextInputAction.search);
@@ -868,6 +870,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('role-menu-bids')), findsNothing);
       expect(find.text('나라장터 미연동 · 체험용'), findsOneWidget);
+      final toggle = find.text('필터 및 정렬');
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
       final filters = find.byType(DropdownButtonFormField<String>);
       await tester.ensureVisible(filters.first);
       await tester.tap(filters.first);
@@ -882,6 +888,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('근로자파견').last);
       await tester.pumpAndSettle();
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('유통운영 · 근로자파견'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('지역 매장 고객안내 인력 파견'),
         220,
@@ -926,7 +936,11 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      final changedTitle = find.text('물류센터 인력운영 위탁');
+      expect(find.byType(VendorBidDetailView), findsOneWidget);
+      final changedTitle = find.descendant(
+        of: find.byType(InkWell),
+        matching: find.text('물류센터 인력운영 위탁'),
+      ).first;
       await tester.ensureVisible(changedTitle);
       Focus.of(tester.element(changedTitle)).requestFocus();
       await tester.pumpAndSettle();

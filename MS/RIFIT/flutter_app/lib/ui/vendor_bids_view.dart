@@ -26,6 +26,10 @@ BidKind? readBidKind(String? value) => switch (value) {
 };
 
 String _kindLabel(BidKind kind) => kind == BidKind.public ? '공공기관' : '민간기업';
+// Archived notices can carry an open-ended placeholder instead of a deadline.
+DateTime? _displayDeadline(DateTime? value) =>
+    value == null || value.toUtc().year >= 9999 ? null : value;
+
 String _date(DateTime? date) {
   if (date == null) return '확인 필요';
   final seoul = date.toUtc().add(const Duration(hours: 9));
@@ -73,6 +77,7 @@ class _VendorBidsViewState extends State<VendorBidsView> {
   String? _problem;
   VendorBidPage? _page;
   String? _selectedId;
+  bool _detailDenied = false;
   bool _checkingPrivateReturn = false;
   int _request = 0;
 
@@ -107,6 +112,7 @@ class _VendorBidsViewState extends State<VendorBidsView> {
     if (oldWidget.location.query == widget.location.query) return;
     _text.text = _query.search;
     if (oldWidget.location.queryParameters['tab'] != _params['tab']) {
+      _detailDenied = false;
       _selectedId = null;
     }
     if (_listScroll.hasClients) _listScroll.jumpTo(0);
@@ -232,18 +238,26 @@ class _VendorBidsViewState extends State<VendorBidsView> {
             constraints.maxWidth >= 860 &&
             MediaQuery.textScalerOf(context).scale(16) <= 20;
         final notices = page.notices;
+        // Only resolve a default inside the currently authorized result set.
+        final selected = split && empty == null && !_detailDenied
+            ? notices.where((item) => item.id == _selectedId).firstOrNull ??
+                  notices.firstOrNull
+            : null;
         Widget card(int index) {
           final notice = notices[index];
           return _NoticeCard(
             key: ValueKey(notice.id),
             notice: notice,
-            selected: split && notice.id == _selectedId,
+            selected: notice.id == selected?.id,
             bookmark: widget.model.previewRepository == null
                 ? null
                 : _BidBookmark(model: widget.model, notice: notice),
             open: () {
               if (split) {
-                setState(() => _selectedId = notice.id);
+                setState(() {
+                  _detailDenied = false;
+                  _selectedId = notice.id;
+                });
               } else {
                 _openDetail(notice.id);
               }
@@ -264,9 +278,6 @@ class _VendorBidsViewState extends State<VendorBidsView> {
             ],
           );
         }
-        final selected = notices
-            .where((notice) => notice.id == _selectedId)
-            .firstOrNull;
         return SizedBox(
           height: (MediaQuery.sizeOf(context).height - 145)
               .clamp(440, 760)
@@ -275,7 +286,7 @@ class _VendorBidsViewState extends State<VendorBidsView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                flex: 43,
+                flex: 40,
                 child: ListView.separated(
                   key: const PageStorageKey('vendor-bid-result-cards'),
                   primary: false,
@@ -288,7 +299,7 @@ class _VendorBidsViewState extends State<VendorBidsView> {
               ),
               const SizedBox(width: 16),
               Expanded(
-                flex: 57,
+                flex: 60,
                 child: selected == null
                     ? const Panel(
                         child: Align(
@@ -316,7 +327,10 @@ class _VendorBidsViewState extends State<VendorBidsView> {
                           }
                         },
                         onAccessDenied: _kind == BidKind.private
-                            ? () => _load()
+                            ? () {
+                                _detailDenied = true;
+                                _load();
+                              }
                             : null,
                       ),
               ),
@@ -408,7 +422,7 @@ class _VendorBidsViewState extends State<VendorBidsView> {
             }
           },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
         if (_kind == BidKind.private &&
             demo is DemoRepository &&
             !widget.model.isPublicPreview) ...[
@@ -459,7 +473,7 @@ class _VendorBidsViewState extends State<VendorBidsView> {
               newCount: page?.newCount,
               retry: feed.needsAttention && !_loading ? _load : null,
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
           ],
           if (_kind == BidKind.public || !_loading || page != null)
             _Filters(
@@ -541,7 +555,10 @@ class _VendorBidsViewState extends State<VendorBidsView> {
                       ),
                     ),
                   ),
-                  const Text('마감일시 · 한국시간'),
+                  Text(
+                    '마감일시 · 한국시간',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ],
               ),
             const SizedBox(height: 8),
@@ -757,6 +774,39 @@ class _FeedNotice extends StatelessWidget {
         ? time
         : '${newCount == 0 ? '신규 공고 없음' : '신규 공고 $newCount건'} · $time';
     return switch (status) {
+      PublicBidFeedStatus.ready => Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 4,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.schedule_rounded,
+                size: 16,
+                color: workspaceMuted,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  isPublic
+                      ? (publicSnapshot ? '나라장터 공개 공고 · 보관본' : '나라장터 용역 공고')
+                      : '누리장터 민간 용역 공고',
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          Text(
+            publicSnapshot && lastSuccessAt != null
+                ? '수집 기준 ${_date(lastSuccessAt)} KST'
+                : latest,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
       PublicBidFeedStatus.unconfigured => _NoticeStrip(
         icon: Icons.info_outline,
         title: isPublic && lastSuccessAt == null
@@ -777,15 +827,6 @@ class _FeedNotice extends StatelessWidget {
             ? time
             : '마지막으로 확인한 목록을 표시합니다. $time',
         action: OutlinedButton(onPressed: retry, child: const Text('다시 조회')),
-      ),
-      PublicBidFeedStatus.ready => _NoticeStrip(
-        icon: Icons.sync,
-        title: isPublic
-            ? (publicSnapshot ? '나라장터 공개 공고 · 보관본' : '나라장터 용역 공고')
-            : '누리장터 민간 용역 공고',
-        description: publicSnapshot && lastSuccessAt != null
-            ? '수집 기준 ${_date(lastSuccessAt)} KST'
-            : latest,
       ),
     };
   }
@@ -828,109 +869,161 @@ class _Filters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Panel(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
     child: LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final slots = width >= 740
             ? 4
-            : width >= 300 && MediaQuery.textScalerOf(context).scale(16) <= 20
+            : width >= 270 && MediaQuery.textScalerOf(context).scale(16) <= 20
             ? 2
             : 1;
         final itemWidth = (width - (slots - 1) * 12) / slots;
         final pastLabel = kind == BidKind.private ? '지난 공고' : '마감·취소';
+        final input = TextField(
+          controller: controller,
+          maxLength: 100,
+          textInputAction: TextInputAction.search,
+          onSubmitted: (_) => onSearch(),
+          decoration: InputDecoration(
+            labelText: '공고명·발주처·공고번호 검색',
+            isDense: true,
+            prefixIcon: const Icon(Icons.search_rounded, size: 21),
+            filled: true,
+            fillColor: const Color(0xFFF7F9FC),
+            enabledBorder: OutlineInputBorder(
+              borderSide: const BorderSide(color: workspaceLine),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderSide: const BorderSide(color: workspaceBlue, width: 1.5),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            counterText: '',
+          ),
+        );
+        final actions = Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            TextButton(onPressed: onReset, child: const Text('초기화')),
+            FilledButton(onPressed: onSearch, child: const Text('검색')),
+          ],
+        );
+        final inline =
+            width >= 550 && MediaQuery.textScalerOf(context).scale(16) < 21;
+        final status = query.allStatuses
+            ? '전체 상태'
+            : query.review
+            ? '확인 필요'
+            : query.closed
+            ? pastLabel
+            : '진행 중';
+        final selects = Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            SizedBox(
+              width: itemWidth,
+              child: _FilterSelect(
+                label: '업무 분야',
+                current: query.field,
+                options: const [...vendorBidFields, '확인 필요'],
+                removeOptionSpaces: true,
+                change: onField,
+              ),
+            ),
+            SizedBox(
+              width: itemWidth,
+              child: _FilterSelect(
+                label: '계약 유형',
+                current: query.engagement,
+                options: vendorContractTypes,
+                change: onContract,
+              ),
+            ),
+            SizedBox(
+              width: itemWidth,
+              child: _FilterSelect(
+                label: '진행 상태',
+                current: status,
+                options: [
+                  if (showAllStatuses) '전체 상태',
+                  '진행 중',
+                  pastLabel,
+                  if (kind == BidKind.private) '확인 필요',
+                ],
+                includeAll: false,
+                change: (value) => onStatus(switch (value) {
+                  '확인 필요' => 'review',
+                  '진행 중' when showAllStatuses => 'active',
+                  _ when value == pastLabel => 'closed',
+                  _ => null,
+                }),
+              ),
+            ),
+            SizedBox(
+              width: itemWidth,
+              child: _FilterSelect(
+                label: '정렬',
+                current: query.sort?.label ?? '기본 마감순',
+                options: [
+                  '기본 마감순',
+                  ...VendorBidSort.values.map((sort) => sort.label),
+                ],
+                includeAll: false,
+                change: (value) => onSort(
+                  VendorBidSort.values
+                      .where((sort) => sort.label == value)
+                      .firstOrNull,
+                ),
+              ),
+            ),
+          ],
+        );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextField(
-              controller: controller,
-              maxLength: 100,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => onSearch(),
-              decoration: const InputDecoration(
-                labelText: '공고명·발주처·공고번호 검색',
-                prefixIcon: Icon(Icons.search),
-                counterText: '',
+            if (inline)
+              Row(
+                children: [
+                  Expanded(child: input),
+                  const SizedBox(width: 12),
+                  actions,
+                ],
+              )
+            else
+              input,
+            if (inline) ...[
+              const SizedBox(height: 10),
+              selects,
+            ] else ...[
+              ExpansionTile(
+                key: PageStorageKey(('bid-search-options', kind)),
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(bottom: 12),
+                title: const Text(
+                  '필터 및 정렬',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: _bidNavy,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                subtitle: Text(
+                  [
+                    if (query.field != null) query.field!.replaceAll(' ', ''),
+                    if (query.engagement != null) query.engagement!,
+                    status,
+                    query.sort?.label ?? '기본 마감순',
+                  ].join(' · '),
+                  style: const TextStyle(fontSize: 13, height: 1.45),
+                ),
+                children: [selects],
               ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                SizedBox(
-                  width: itemWidth,
-                  child: _FilterSelect(
-                    label: '업무 분야',
-                    current: query.field,
-                    options: const [...vendorBidFields, '확인 필요'],
-                    removeOptionSpaces: true,
-                    change: onField,
-                  ),
-                ),
-                SizedBox(
-                  width: itemWidth,
-                  child: _FilterSelect(
-                    label: '계약 유형',
-                    current: query.engagement,
-                    options: vendorContractTypes,
-                    change: onContract,
-                  ),
-                ),
-                SizedBox(
-                  width: itemWidth,
-                  child: _FilterSelect(
-                    label: '진행 상태',
-                    current: query.allStatuses
-                        ? '전체 상태'
-                        : query.review
-                        ? '확인 필요'
-                        : query.closed
-                        ? pastLabel
-                        : '진행 중',
-                    options: [
-                      if (showAllStatuses) '전체 상태',
-                      '진행 중',
-                      pastLabel,
-                      if (kind == BidKind.private) '확인 필요',
-                    ],
-                    includeAll: false,
-                    change: (value) => onStatus(switch (value) {
-                      '확인 필요' => 'review',
-                      '진행 중' when showAllStatuses => 'active',
-                      _ when value == pastLabel => 'closed',
-                      _ => null,
-                    }),
-                  ),
-                ),
-                SizedBox(
-                  width: itemWidth,
-                  child: _FilterSelect(
-                    label: '정렬',
-                    current: query.sort?.label ?? '기본 마감순',
-                    options: [
-                      '기본 마감순',
-                      ...VendorBidSort.values.map((sort) => sort.label),
-                    ],
-                    includeAll: false,
-                    change: (value) => onSort(
-                      VendorBidSort.values
-                          .where((sort) => sort.label == value)
-                          .firstOrNull,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              alignment: WrapAlignment.end,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                TextButton(onPressed: onReset, child: const Text('초기화')),
-                FilledButton(onPressed: onSearch, child: const Text('검색')),
-              ],
-            ),
+            ],
+            if (!inline) ...[const SizedBox(height: 8), actions],
           ],
         );
       },
@@ -959,7 +1052,13 @@ class _FilterSelect extends StatelessWidget {
     key: ValueKey((label, current)),
     initialValue: options.contains(current) ? current : '',
     isExpanded: true,
-    decoration: InputDecoration(labelText: label),
+    style: Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(fontWeight: FontWeight.w600),
+    decoration: InputDecoration(
+      labelText: label,
+      isDense: true,
+      contentPadding: const EdgeInsets.fromLTRB(6, 10, 3, 8),
+    ),
     items: [
       if (includeAll) const DropdownMenuItem(value: '', child: Text('전체')),
       ...options.map((option) {

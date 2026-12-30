@@ -210,6 +210,19 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('컨택센터 서비스 3,901억 원'), findsOneWidget);
+        if (width < 500) {
+          final fixed = find.byKey(const ValueKey('comparison-fixed-column'));
+          final x = tester.getTopLeft(fixed).dx;
+          final supplier = find.byKey(
+            const ValueKey('comparison-open-qa-contact'),
+          );
+          final start = tester.getTopLeft(supplier).dx;
+          await _press(tester, find.byTooltip('다음 업체'));
+          expect(tester.getTopLeft(supplier).dx, lessThan(start));
+          expect(tester.getTopLeft(fixed).dx, x);
+          await _press(tester, find.byTooltip('이전 업체'));
+          expect(tester.getTopLeft(supplier).dx, closeTo(start, .1));
+        }
         expect(
           find.byKey(const ValueKey('comparison-horizontal-scroll')),
           findsOneWidget,
@@ -218,6 +231,41 @@ void main() {
       },
     );
   }
+
+  testWidgets('charts preserve a missing fiscal year and reported zero', (
+    tester,
+  ) async {
+    _resize(tester, 360);
+    final profile = DartCompanyProfile({
+      ..._first.data,
+      'years': [
+        _year,
+        {..._year, 'year': 2023, 'sales': 500000000000, 'profit': 100000000},
+      ],
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: DartCompanySummary(profile: profile),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('PDF 다운로드'), findsOneWidget);
+    expect(find.text('대표자'), findsNothing);
+    await _press(tester, find.text('기업 기본 정보'));
+    expect(find.text('대표자'), findsOneWidget);
+    await _press(tester, find.text('기업 기본 정보'));
+    expect(find.text('대표자'), findsNothing);
+    expect(find.text('2024년'), findsNWidgets(2));
+    expect(find.text('0'), findsOneWidget);
+    expect(find.text('미확인'), findsAtLeastNWidgets(2));
+    expect(find.text('5,190'), findsOneWidget);
+    expect(find.text('5,000'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'financial sources reopen after the dashboard saves its scroll position',
@@ -344,6 +392,7 @@ void main() {
         await repo.signIn();
         await tester.pumpWidget(RoleWorkspaceApp(repository: () async => repo));
         await tester.pumpAndSettle();
+        await _press(tester, find.text('내 업무 공간 열기'));
         final nameSearch = find.byKey(const ValueKey('buyer-company-name'));
         await tester.enterText(nameSearch, '효성');
         await _press(tester, find.text('검색'));
@@ -393,6 +442,7 @@ void main() {
       await repo.signIn();
       await tester.pumpWidget(RoleWorkspaceApp(repository: () async => repo));
       await tester.pumpAndSettle();
+      await _press(tester, find.text('내 업무 공간 열기'));
       final menu = find.text('기업정보 대시보드').first;
       GoRouter.of(tester.element(menu)).go(comparisonDirectPath);
       await tester.pumpAndSettle();

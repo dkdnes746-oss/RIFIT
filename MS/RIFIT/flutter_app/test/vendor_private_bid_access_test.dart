@@ -71,7 +71,21 @@ void main() {
       expect(find.text('구독 전용'), findsNothing);
       expect(find.text('기업 소속 연결'), findsNothing);
 
-      final notice = find.text(_title);
+      if (width < 500) {
+        final filters = find.text('필터 및 정렬');
+        expect(find.text('업무 분야'), findsNothing);
+        await tester.ensureVisible(filters);
+        await tester.tap(filters);
+        await tester.pumpAndSettle();
+        expect(find.text('업무 분야'), findsOneWidget);
+        await tester.tap(filters);
+        await tester.pumpAndSettle();
+        expect(find.text('업무 분야'), findsNothing);
+        expect(router.routeInformationProvider.value.uri, location);
+      } else {
+        expect(find.text('업무 분야'), findsOneWidget);
+      }
+      final notice = find.text(_title).first;
       if (width < 500) {
         await tester.scrollUntilVisible(
           notice,

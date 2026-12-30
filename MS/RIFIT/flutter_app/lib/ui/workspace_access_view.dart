@@ -458,17 +458,59 @@ class _WorkspaceAccessViewState extends State<WorkspaceAccessView> {
       const Text('공개·예시 자료로 두 역할의 메뉴를 둘러볼 수 있어요.'),
       const SizedBox(height: 12),
       for (final role in CompanyRole.values) ...[
-        OutlinedButton.icon(
+        OutlinedButton(
           onPressed: _busy ? null : () => open(role),
-          icon: Icon(
-            role == CompanyRole.buyer
-                ? Icons.business_outlined
-                : Icons.inventory_2_outlined,
-            size: 18,
+          style:
+              OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 54),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 12,
+                  horizontal: 16,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                side: const BorderSide(color: _border),
+                backgroundColor: const Color(0xFFF8FAFA),
+                foregroundColor: _ink,
+              ).copyWith(
+                side: WidgetStateProperty.resolveWith(
+                  (states) => BorderSide(
+                    color: states.contains(WidgetState.focused)
+                        ? _deepTeal
+                        : _border,
+                    width: states.contains(WidgetState.focused) ? 2 : 1,
+                  ),
+                ),
+              ),
+          child: Row(
+            children: [
+              Icon(
+                role == CompanyRole.buyer
+                    ? Icons.business_outlined
+                    : Icons.inventory_2_outlined,
+                size: 20,
+                color: _deepTeal,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  '${role.title} 미리보기',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.arrow_forward_rounded,
+                size: 18,
+                color: _deepTeal,
+              ),
+            ],
           ),
-          label: Text('${role.title} 미리보기'),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
       ],
     ];
   }

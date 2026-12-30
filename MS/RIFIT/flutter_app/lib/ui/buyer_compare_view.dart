@@ -293,9 +293,10 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
                 Expanded(
                   child: Text(
                     company.name,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
+                      fontSize: 14,
                       color: navy,
                       fontWeight: FontWeight.w700,
                     ),
@@ -369,7 +370,7 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
         ? null
         : Text(note, style: const TextStyle(color: summarySecondary));
     return Panel(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -421,7 +422,7 @@ class _BuyerCompareViewState extends State<BuyerCompareView> {
                   ],
                 );
               }
-              final pillWidth = size.maxWidth >= 300
+              final pillWidth = size.maxWidth >= 404
                   ? (size.maxWidth - 8) / 2
                   : size.maxWidth;
               return Column(

@@ -2,16 +2,16 @@ import 'package:material_ui/material_ui.dart';
 
 const workspaceNavy = Color(0xFF17365D);
 const workspaceBlue = Color(0xFF2563EB);
-const workspaceText = Color(0xFF22364C);
-const workspaceMuted = Color(0xFF51657B);
-const workspaceLine = Color(0xFFD5E0EA);
+const workspaceText = Color(0xFF243448);
+const workspaceMuted = Color(0xFF53657A);
+const workspaceLine = Color(0xFFDFE5ED);
 const workspaceSelection = Color(0xFFE5EFFE);
 const workspaceSlate = Color(0xFFE9EDF2);
 const workspaceWarm = Color(0xFFF9F6EF);
 
 enum WorkspaceTone {
   buyer(Colors.white),
-  bids(Color(0xFFF0F5FC)),
+  bids(Color(0xFFF6F8FB)),
   progress(Color(0xFFEDF6F2)),
   history(Color(0xFFF1F3F6)),
   companies(Color(0xFFFCFDFE)),
@@ -42,7 +42,8 @@ ThemeData workspaceContentTheme(ThemeData parent) {
   return parent.copyWith(
     textTheme: text.copyWith(
       headlineMedium: text.headlineMedium?.copyWith(
-        fontSize: 32,
+        fontSize: 28,
+        letterSpacing: -.7,
         height: 1.18,
         fontWeight: FontWeight.w700,
       ),
@@ -52,7 +53,8 @@ ThemeData workspaceContentTheme(ThemeData parent) {
         fontWeight: FontWeight.w700,
       ),
       titleLarge: text.titleLarge?.copyWith(
-        fontSize: 21,
+        fontSize: 20,
+        letterSpacing: -.35,
         height: 1.25,
         fontWeight: FontWeight.w700,
       ),
@@ -63,7 +65,8 @@ ThemeData workspaceContentTheme(ThemeData parent) {
       ),
       bodyMedium: text.bodyMedium?.copyWith(
         fontSize: 15,
-        height: 1.42,
+        letterSpacing: -.12,
+        height: 1.5,
         fontWeight: FontWeight.w400,
       ),
       bodySmall: text.bodySmall?.copyWith(
@@ -71,6 +74,23 @@ ThemeData workspaceContentTheme(ThemeData parent) {
         height: 1.36,
         fontWeight: FontWeight.w500,
         color: workspaceMuted,
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: parent.filledButtonTheme.style?.copyWith(
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: parent.outlinedButtonTheme.style?.copyWith(
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+        side: const WidgetStatePropertyAll(
+          BorderSide(color: Color(0xFFC8D2E0)),
+        ),
       ),
     ),
     dividerColor: workspaceLine,

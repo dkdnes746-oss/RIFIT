@@ -251,6 +251,70 @@ class BuyerPromotionCard extends StatelessWidget {
     final radius = BorderRadius.circular(12);
     final poster = promotion.posterUrl;
     final quietSlide = compact && !hasVideo && poster == null;
+    final pictogram = switch (promotion.field) {
+      RevenueField.logistics => Icons.inventory_2_outlined,
+      RevenueField.manufacturing => Icons.precision_manufacturing_outlined,
+      RevenueField.retail => Icons.storefront_outlined,
+      RevenueField.contactCenter => Icons.headset_mic_outlined,
+      RevenueField.facilities => Icons.apartment_rounded,
+      RevenueField.healthcare => Icons.local_hospital_outlined,
+      _ => Icons.business_outlined,
+    };
+    Widget fallback() => LayoutBuilder(
+      builder: (context, size) {
+        final ink = quietSlide ? accent : Colors.white;
+        final line = promotion.tasks.take(3).join(' · ');
+        return Padding(
+          padding: EdgeInsets.all(size.maxWidth >= 248 ? 16 : 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Icon(pictogram, size: 32, color: ink),
+                  ),
+                ),
+              ),
+              if (quietSlide && line.isNotEmpty) ...[
+                Text(
+                  line,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.3,
+                    fontWeight: FontWeight.w500,
+                    color: ink,
+                  ),
+                ),
+                const SizedBox(height: 5),
+              ],
+              Padding(
+                padding: EdgeInsets.only(right: hasVideo ? 0 : 44),
+                child: Text(
+                  hasVideo
+                      ? promotion.company
+                      : quietSlide && promotion.slides.isEmpty
+                      ? promotion.fieldLabel
+                      : promotion.introduction.first.title,
+                  maxLines: quietSlide ? 1 : 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: quietSlide ? 20 : 23,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
+                    color: ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
     final thumbnail = ClipRRect(
       borderRadius: radius,
       child: AspectRatio(
@@ -260,58 +324,25 @@ class BuyerPromotionCard extends StatelessWidget {
           children: [
             ColoredBox(
               color: quietSlide
-                  ? Color.lerp(buyerNeutral, accent, .10)!
+                  ? Color.lerp(buyerNeutral, accent, .09)!
                   : backdrop,
             ),
             if (poster != null)
               Image.network(
                 poster,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) => fallback(),
               )
             else
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    18,
-                    12,
-                    quietSlide ? 18 : 68,
-                    12,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (!quietSlide) ...[
-                        Text(
-                          promotion.fieldLabel,
-                          style: const TextStyle(color: Color(0xFFE9E4EF)),
-                        ),
-                        const SizedBox(height: 7),
-                      ],
-                      Text(
-                        hasVideo
-                            ? promotion.company
-                            : promotion.introduction.first.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: quietSlide ? accent : Colors.white,
-                          fontSize: quietSlide ? 20 : 23,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              fallback(),
             if (hasVideo)
               Center(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
+                    border: Border.all(color: const Color(0x99FFFFFF)),
                     color: compact
-                        ? const Color(0xA61A2332)
+                        ? const Color(0xDB182536)
                         : backdrop.withValues(alpha: 0.85),
                     shape: BoxShape.circle,
                   ),
@@ -389,7 +420,7 @@ class BuyerPromotionCard extends StatelessWidget {
                 child: thumbnail,
               ),
             ),
-            const SizedBox(height: 5),
+            const SizedBox(height: 7),
             Row(
               children: [
                 Expanded(

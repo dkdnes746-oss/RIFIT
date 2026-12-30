@@ -57,21 +57,92 @@ if ('IntersectionObserver' in window) {
   summaryTrends.forEach(trend => entrance.observe(trend));
 }
 
-const bidVideo = document.querySelector('#bids video');
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-if (bidVideo && 'IntersectionObserver' in window && !reducedMotion.matches) {
-  const videoVisibility = new IntersectionObserver((entries, observer) => {
-    if (reducedMotion.matches || !entries.some(entry => entry.intersectionRatio >= 0.5)) return;
-    observer.disconnect();
-    // Respect playback or seeking that the viewer started before the video was in view.
-    if (!bidVideo.paused || bidVideo.currentTime > 0) return;
-    bidVideo.currentTime = 0;
-    bidVideo.play().catch(() => {
-      // Native controls remain available if the browser blocks autoplay.
+function mountFilm() {
+  const video = document.getElementById('refit-film');
+  const start = document.querySelector('.film-start');
+  const chapters = [...document.querySelectorAll('.film-chapters button')];
+  const status = document.querySelector('.film-status');
+  const heroLink = document.getElementById('hero-film-link');
+  const showStatus = text => {
+    status.textContent = text;
+    status.hidden = !text;
+  };
+  function markChapter() {
+    const index = chapters.findLastIndex(button => video.currentTime >= Number(button.dataset.time));
+    chapters.forEach((button, i) => {
+      if (i === index) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
     });
-  }, { threshold: 0.5 });
-  videoVisibility.observe(bidVideo);
+  }
+  function cover() {
+    start.hidden = false;
+    video.controls = false;
+    if (video.error) {
+      showStatus('영상을 불러오지 못했습니다. 재생 버튼으로 다시 시도해 주세요.');
+      start.setAttribute('aria-label', '영상 다시 불러오기');
+    } else {
+      start.setAttribute('aria-label', '처음부터 재생');
+    }
+  }
+  async function playFrom(seconds, focusPlayer = false) {
+    if (video.error) video.load();
+    video.controls = true;
+    start.hidden = true;
+    if (focusPlayer) video.focus({ preventScroll: true });
+    showStatus('영상을 불러오는 중입니다.');
+    video.currentTime = seconds;
+    try {
+      await video.play();
+      showStatus('');
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      if (video.error) cover();
+      else showStatus('영상의 재생 버튼을 눌러 주세요.');
+    }
+  }
+  start.addEventListener('click', () => playFrom(0, true));
+  heroLink.addEventListener('click', event => {
+    if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    playFrom(0);
+  });
+  for (const button of chapters) {
+    button.addEventListener('click', () => {
+      // A short viewport can scroll the player under the floating menu.
+      const top = header.querySelector('nav').getBoundingClientRect().bottom + 12;
+      const rect = video.getBoundingClientRect();
+      if (rect.top < top || rect.bottom > window.innerHeight) {
+        const room = Math.max(0, window.innerHeight - top - rect.height);
+        window.scrollBy({ top: rect.top - top - room * .25, behavior: 'instant' });
+      }
+      playFrom(Number(button.dataset.time));
+    });
+  }
+  video.addEventListener('playing', () => showStatus(''));
+  video.addEventListener('timeupdate', markChapter);
+  video.addEventListener('error', cover);
+  video.addEventListener('ended', () => {
+    const restoreFocus = document.activeElement === video;
+    video.load();
+    cover();
+    markChapter();
+    if (restoreFocus) start.focus({ preventScroll: true });
+  });
+  // Prevent the initial off-screen observation from cancelling a hero click.
+  if ('IntersectionObserver' in window) {
+    let wasVisible = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (wasVisible && !entry.isIntersecting && !video.matches(':fullscreen')) {
+        video.pause();
+        if (!video.error) showStatus('');
+      }
+      wasVisible = entry.isIntersecting;
+    });
+    observer.observe(video);
+  }
+  cover();
+  markChapter();
 }
 
+mountFilm();
 mountOnboardingSamples(pressed);
 mountWorkflow();

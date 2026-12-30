@@ -20,8 +20,8 @@
   <link rel="stylesheet" href="./onboarding-workflow-preview.css?v=journey-approved-side-cards">
   <link rel="stylesheet" href="./onboarding-workflow-theme.css?v=4">
   <link rel="stylesheet" href="./onboarding-workflow-card-designs.css?v=7">
-  <link rel="stylesheet" href="./onboarding-workflow-card-styles.css?v=journey-approved-side-cards">
-  <script type="module" src="./onboarding-home.js?v=journey-sales-copy"></script>
+  <link rel="stylesheet" href="./onboarding-workflow-card-styles.css?v=two-sides-3">
+  <script type="module" src="./onboarding-home.js?v=two-sides-3"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -118,8 +118,8 @@
       <div class="container role-layout">
         <div class="company-circuit refit-flow" data-workflow data-route-shape="r">
           <div class="company-circuit__intro workflow-intro">
-            <h1 id="company-intro-title" tabindex="-1"><span>새로운 입찰을,</span> <span>우리 회사의 영업 기회로</span></h1>
-            <p class="company-circuit__summary">찾기 어려웠던 민간·공공 공고를 한곳에서 보고, 새 공고는 알림으로 받아보세요. RFP와 입찰 이력은 Workspace에 남겨 다음 제안에 활용하세요.</p>
+            <h1 id="company-intro-title" tabindex="-1"><span>일을 맡길 기업과</span> <span>맡을 기업을 잇다</span></h1>
+            <p class="company-circuit__summary"><span><b>사용기업</b>은 실적과 재무 정보를 비교해<br>업무를 맡길 파트너를 찾습니다.</span> <span><b>공급기업</b>은 서비스를 알리고 민간·공공<br>입찰과 제안 이력을 관리합니다.</span></p>
             <div class="workflow-case" hidden>
               <p class="workflow-case-roles"><span>사용기업</span><span>공급기업</span></p>
             </div>
@@ -177,9 +177,50 @@
         </div>
         <div class="role-preview-actions">
           <div class="actions">
-            <a class="button primary" id="hero-company-link" href="#company">기업요약 샘플 보기 <span class="arrow" aria-hidden="true"></span></a>
-            <a class="button secondary" id="hero-rfp-link" href="#rfp-logistics">입찰 업무함 샘플 보기</a>
+            <a class="button primary" id="hero-film-link" href="#film">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.8Q6 3 7.7 4L19 11Q20.6 12 19 13L7.7 20Q6 21 6 19.2Z" fill="currentColor"/></svg>
+              리핏 소개 영상 <span>00:38</span>
+            </a>
+            <a class="button secondary" id="hero-company-link" href="#company">기업 요약 예시 <span class="arrow" aria-hidden="true"></span></a>
+            <a class="button secondary" id="hero-rfp-link" href="#rfp-logistics">입찰 준비 예시 <span class="arrow" aria-hidden="true"></span></a>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="film" class="product-film" aria-labelledby="film-title">
+      <div class="container film-layout">
+        <div class="film-intro">
+          <p class="film-kicker">REFIT <span>IN 38 SECONDS</span></p>
+          <h2 id="film-title">업체 비교부터 <br>입찰 준비까지</h2>
+          <p class="film-lead">고객센터 업무를 맡기는 기업과 <br>맡는 기업의 화면을 따라가 보세요.</p>
+        </div>
+        <figure class="film-player" id="bid-photos">
+          <video id="refit-film" controls muted playsinline preload="none" width="1920" height="1080"
+            poster="./assets/refit-bid-onboarding-poster.webp?v=two-sides-3"
+            aria-label="리핏 소개 영상 38초" aria-describedby="film-description"
+            src="./assets/refit-bid-onboarding.mp4?v=abc-38-1">
+            <a href="./assets/refit-bid-onboarding.mp4?v=abc-38-1">리핏 소개 영상 파일 열기</a>
+          </video>
+          <button class="film-start" type="button" aria-label="처음부터 재생" aria-controls="refit-film" hidden>
+            <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8Q7 3 8.7 4L20 11Q21.6 12 20 13L8.7 20Q7 21 7 19.2Z" fill="currentColor"/></svg>
+          </button>
+          <figcaption id="film-description" class="sr-only">소리 없이 화면 자막으로 보는 영상입니다. 아래에서 영상 내용을 글로 읽을 수 있습니다.</figcaption>
+        </figure>
+        <div class="film-chapters" role="group" aria-label="장면 선택 후 재생">
+          <button type="button" data-time="0" aria-controls="refit-film"><span>00:00</span>리핏 소개</button>
+          <button type="button" data-time="3.15" aria-controls="refit-film"><span>00:03</span>기업정보와 업체 비교</button>
+          <button type="button" data-time="13.77" aria-controls="refit-film"><span>00:14</span>Showcase와 기업 홍보</button>
+          <button type="button" data-time="21.77" aria-controls="refit-film"><span>00:22</span>민간·공공 입찰 찾기</button>
+          <button type="button" data-time="26.35" aria-controls="refit-film"><span>00:26</span>제출서류와 입찰 이력</button>
+        </div>
+        <div class="film-notes">
+          <p class="film-status" role="status" hidden></p>
+          <details>
+            <summary>영상 내용 읽기</summary>
+            <p><strong>사용기업</strong> 고객센터 운영을 맡길 때 후보 기업의 업무 분야와 최근 3년간의 재무 흐름을 살펴봅니다. 같은 해의 매출과 영업이익을 나란히 비교하고, Showcase에서 각 기업의 서비스 소개 영상을 봅니다.</p>
+            <p><strong>공급기업</strong> 회사의 강점을 영상으로 소개합니다. 민간·공공 입찰의 마감을 확인하고 Workspace에서 필요한 서류를 준비합니다. 발주처에 제출한 파일과 접수증을 보관해 다음 입찰에 활용합니다.</p>
+          </details>
         </div>
       </div>
     </section>
@@ -189,11 +230,11 @@
         <div class="section-copy company-intro">
           <p class="category">사용기업을 위한 기업요약</p>
           <h2 id="company-title">운영 경험과 재무 흐름을 <span>한 화면에서 비교하세요.</span></h2>
-          <p>업체별 전문 분야와 유사 수행 실적, 최근 3년간 매출액·영업이익·유동비율을 같은 기준으로 살펴보세요.</p>
+          <p>전문 분야와 운영 실적을 살펴보고 연도별 매출과 영업이익을 비교해 보세요.</p>
           <dl class="criteria">
             <div><dt>전문 분야</dt><dd>업무 유형과 유사 수행 이력</dd></div>
             <div><dt>3년 재무</dt><dd>매출액·영업이익의 흐름</dd></div>
-            <div><dt>유동성 지표</dt><dd>유동비율 변화</dd></div>
+            <div><dt>전년 대비</dt><dd>그래프에서 연도를 선택해 증감률 확인</dd></div>
           </dl>
         </div>
         <article class="summary-dashboard" aria-labelledby="company-summary-title">
@@ -268,18 +309,9 @@
       <div class="container bids-layout">
         <div class="section-copy bids-copy">
           <p class="category">공급기업을 위한 입찰공고</p>
-          <h2 id="bids-title">우리가 잘하는 일에 맞는 <span>입찰공고를 찾으세요.</span></h2>
+          <h2 id="bids-title">우리 회사에 맞는 <span>공고를 찾으세요.</span></h2>
           <p>공공·민간 공고의 업무 범위와 마감일을 확인하세요.</p>
         </div>
-        <figure class="bids-video" id="bid-photos">
-          <video controls muted playsinline preload="none" width="1920" height="1080"
-            poster="./assets/refit-bid-onboarding-poster.webp"
-            aria-label="리핏 입찰 업무 이용 예시 30초" aria-describedby="bid-video-description">
-            <source src="./assets/refit-bid-onboarding.mp4" type="video/mp4">
-            <a href="./assets/refit-bid-onboarding.mp4">입찰 업무 이용 예시 영상 열기</a>
-          </video>
-          <figcaption id="bid-video-description" class="sr-only">리핏에 가입한 기업이 입찰공고를 받아 보고, RFP 보관함에서 이전 담당자의 기록을 찾아 제안서를 준비하고 제출하는 예시입니다.</figcaption>
-        </figure>
         <div class="bids-samples" id="bid-listing" tabindex="-1">
           <div class="bid-preview">
             <div class="bid-toolbar">
@@ -353,7 +385,7 @@
       <div class="container section-grid">
         <div class="section-copy archive-intro">
           <p class="category">공급기업을 위한 RFP 보관함</p>
-          <h2 id="archive-title">마감은 기다리지 않습니다. <span>입찰은 이어져야 합니다.</span></h2>
+          <h2 id="archive-title">필요한 서류부터 <span>지난 제출 기록까지</span></h2>
           <p>담당자가 바뀌어도 준비된 서류, 남은 일, 제출 이력을 한곳에서 확인하세요.</p>
           <ol class="workflow"><li>공고별 요구 서류 확인</li><li>준비 상태와 다음 할 일 점검</li><li>제출 이력 보관 및 인수인계</li></ol>
         </div>

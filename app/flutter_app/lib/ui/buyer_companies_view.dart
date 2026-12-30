@@ -9,7 +9,7 @@ import '../company_summary/data.dart'
 import '../company_summary/pdf_report.dart';
 import '../data/dart_company_profile.dart';
 import '../data/trade_relations.dart';
-import 'app.dart' show PageHeading, PageSurface, Panel, StatusLabel;
+import 'app.dart' show PageSurface, Panel, StatusLabel;
 import 'buyer_contract_reviews_view.dart';
 import 'dart_company_summary.dart';
 import 'pdf_download_button.dart';
@@ -160,22 +160,45 @@ class RoleCompanyDashboard extends StatelessWidget {
           ? 'buyer-company-${selection.id}'
           : 'buyer-company-results-${filter.query}',
       children: [
-        const PageHeading(
-          '기업정보 대시보드',
-          '업체의 전문 업무, 유사 수행 실적, 재무 요약과 확인 근거를 살펴보세요.',
+        LayoutBuilder(
+          builder: (context, size) {
+            final heading = Semantics(
+              header: true,
+              child: Text(
+                '기업정보 대시보드',
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+            );
+            final searchBar = Theme(
+              data: searchTheme,
+              child: BuyerCompanySearchForm(
+                key: const ValueKey('buyer-company-search'),
+                appliedLocation: location,
+                appliedFilter: filter,
+                hasSearch: hasSearch,
+                nameOnly: true,
+                onSubmit: search,
+              ),
+            );
+            if (size.maxWidth < 760 ||
+                MediaQuery.textScalerOf(context).scale(14) > 18) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [heading, const SizedBox(height: 14), searchBar],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: heading),
+                SizedBox(
+                  width: size.maxWidth.clamp(720.0, 960.0) * .5,
+                  child: searchBar,
+                ),
+              ],
+            );
+          },
         ),
-        Theme(
-          data: searchTheme,
-          child: BuyerCompanySearchForm(
-            key: const ValueKey('buyer-company-search'),
-            appliedLocation: location,
-            appliedFilter: filter,
-            hasSearch: hasSearch,
-            nameOnly: true,
-            onSubmit: search,
-          ),
-        ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 22),
         if (dartError) const Text('DART 기업정보를 불러오지 못했습니다.'),
         if (dartLoading && query.containsKey('company') && selection == null)
           const LinearProgressIndicator(),
@@ -371,6 +394,54 @@ class _CompanySearchFormState extends State<BuyerCompanySearchForm> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.nameOnly) {
+      final edge = OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFFD9E1EB)),
+      );
+      return Row(
+        children: [
+          Expanded(
+            child: TextField(
+              key: const ValueKey('buyer-company-name'),
+              controller: _name,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _submit(),
+              style: const TextStyle(fontSize: 15),
+              decoration: InputDecoration(
+                labelText: '기업 검색',
+                hintText: '회사명 입력',
+                filled: true,
+                fillColor: const Color(0xFFF8FAFC),
+                prefixIcon: const Icon(Icons.search_rounded, size: 21),
+                suffixIcon: ValueListenableBuilder(
+                  valueListenable: _name,
+                  builder: (context, value, _) =>
+                      value.text.isEmpty && !widget.hasSearch
+                      ? const SizedBox.shrink()
+                      : IconButton(
+                          tooltip: '초기화',
+                          onPressed: _reset,
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                        ),
+                ),
+                enabledBorder: edge,
+                focusedBorder: edge.copyWith(
+                  borderSide: BorderSide(
+                    color: Theme.of(context).colorScheme.primary,
+                    width: 1.6,
+                  ),
+                ),
+                contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                isDense: true,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton(onPressed: _submit, child: const Text('검색')),
+        ],
+      );
+    }
     final titleStyle = Theme.of(context).textTheme.titleMedium
         ?.copyWith(color: summaryText, fontWeight: FontWeight.w700);
     return Panel(

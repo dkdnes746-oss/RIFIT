@@ -185,7 +185,7 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
       final reduced = MediaQuery.disableAnimationsOf(context);
       return Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(12),
         elevation: ready ? 1 : 0,
         shadowColor: const Color(0x220F2949),
         child: TweenAnimationBuilder<double>(
@@ -219,16 +219,13 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
     final nuriLookup = notice.source == 'nuri'
         ? Uri.https('www.g2b.go.kr', '/')
         : null;
-    final previous = notice.previousDeadline;
+    final previous = _displayDeadline(notice.previousDeadline);
+    final deadline = _displayDeadline(notice.deadline);
     final research = notice.research;
     final review = notice.status == VendorBidStatus.review;
     final deadlineChanged =
-        previous != null &&
-        notice.deadline != null &&
-        previous != notice.deadline;
-    final date = notice.deadline == null
-        ? '마감일 확인 필요'
-        : '${_date(notice.deadline)} KST';
+        previous != null && deadline != null && previous != deadline;
+    final date = deadline == null ? '마감일 확인 필요' : '${_date(deadline)} KST';
     final originals = notice.attachments
         .where((entry) => entry.original)
         .toList();
@@ -259,6 +256,7 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
 
     return [
       Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 7,
         runSpacing: 5,
         children: [
@@ -278,6 +276,9 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
         child: Text(
           notice.title,
           style: text.headlineSmall?.copyWith(
+            fontSize: widget.embedded ? 22 : 20,
+            height: 1.35,
+            letterSpacing: -.45,
             fontWeight: FontWeight.w700,
             color: _bidNavy,
           ),
@@ -286,6 +287,29 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
       const SizedBox(height: 12),
       _DetailField(listing, notice.agency),
       if (research != null) _DetailField('발주처 유형', research.buyerType),
+      section('제출 일정'),
+      if (research?.applicationLabel case final label?)
+        _DetailField(
+          '사전 참여 · $label',
+          research?.applicationAt == null
+              ? '${research?.applicationDay ?? '확인 필요'} · 시각 미공개'
+              : '${_date(research!.applicationAt)} KST',
+        ),
+      _DetailField(
+        review ? '조사 자료상 제출 마감' : research?.finalLabel ?? '입찰 제출 마감',
+        date,
+      ),
+      if (research?.proposalMeetingAt case final meeting?)
+        _DetailField('제안설명회', '${_date(meeting)} KST'),
+      if (registration != null)
+        _DetailField(
+          registrationLabel,
+          registration
+              .substring(registrationLabel.length)
+              .replaceFirst(RegExp(r'^\s*[:·]\s*'), '')
+              .trim(),
+        ),
+      const SizedBox(height: 12),
       _DetailField('업무 분야', notice.fieldLabel),
       _DetailField('계약 유형', notice.engagement),
       if (notice.source != null)
@@ -303,6 +327,7 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
               : '정정 공고입니다. 세부 정정 내용은 확인 필요합니다.',
         ),
       ],
+      const Divider(height: 24),
       section('공고 요약'),
       _DetailField('진행 상태', notice.status.label),
       if (review) ...[
@@ -344,28 +369,6 @@ class _VendorBidDetailViewState extends State<VendorBidDetailView> {
               ],
             ),
           ),
-      section('제출 일정'),
-      if (research?.applicationLabel case final label?)
-        _DetailField(
-          '사전 참여 · $label',
-          research?.applicationAt == null
-              ? '${research?.applicationDay ?? '확인 필요'} · 시각 미공개'
-              : '${_date(research!.applicationAt)} KST',
-        ),
-      _DetailField(
-        review ? '조사 자료상 제출 마감' : research?.finalLabel ?? '입찰 제출 마감',
-        date,
-      ),
-      if (research?.proposalMeetingAt case final meeting?)
-        _DetailField('제안설명회', '${_date(meeting)} KST'),
-      if (registration != null)
-        _DetailField(
-          registrationLabel,
-          registration
-              .substring(registrationLabel.length)
-              .replaceFirst(RegExp(r'^\s*[:·]\s*'), '')
-              .trim(),
-        ),
       section('제출 전 확인사항'),
       if (notice.requiredDocuments.isNotEmpty) ...[
         const Text(
@@ -471,9 +474,19 @@ class _DetailField extends StatelessWidget {
         children: [
           TextSpan(
             text: '$label  ',
-            style: const TextStyle(fontWeight: FontWeight.w700),
+            style: const TextStyle(
+              color: workspaceMuted,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
           ),
-          TextSpan(text: value),
+          TextSpan(
+            text: value,
+            style: const TextStyle(
+              color: workspaceText,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ],
       ),
     ),

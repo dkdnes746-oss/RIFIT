@@ -4,9 +4,14 @@ import '../company_summary/pdf_report.dart';
 import 'save_pdf.dart';
 
 class PdfDownloadButton extends StatefulWidget {
-  const PdfDownloadButton({super.key, required this.report});
+  const PdfDownloadButton({
+    super.key,
+    required this.report,
+    this.compact = false,
+  });
 
   final PdfReport Function() report;
+  final bool compact;
 
   @override
   State<PdfDownloadButton> createState() => _PdfDownloadButtonState();
@@ -34,14 +39,26 @@ class _PdfDownloadButtonState extends State<PdfDownloadButton> {
   }
 
   @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-    onPressed: _downloading ? null : _download,
-    icon: _downloading
+  Widget build(BuildContext context) {
+    final onPressed = _downloading ? null : _download;
+    final label = _downloading ? 'PDF 만드는 중' : 'PDF 다운로드';
+    final icon = _downloading
         ? const SizedBox.square(
             dimension: 16,
             child: CircularProgressIndicator(strokeWidth: 2),
           )
-        : const Icon(Icons.picture_as_pdf_outlined, size: 19),
-    label: Text(_downloading ? 'PDF 만드는 중' : 'PDF 다운로드'),
-  );
+        : const Icon(Icons.picture_as_pdf_outlined, size: 19);
+    if (widget.compact) {
+      return IconButton.outlined(
+        onPressed: onPressed,
+        tooltip: label,
+        icon: icon,
+      );
+    }
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: icon,
+      label: Text(label),
+    );
+  }
 }

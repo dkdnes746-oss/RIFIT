@@ -10,7 +10,7 @@ import '../company_summary/data.dart' show summaryWholeNumber;
 import '../company_summary/pdf_report.dart';
 import '../data/dart_company_profile.dart';
 import '../data/models.dart' show Json;
-import '../onboarding/components.dart' show blue, navy, selectedFill;
+import '../onboarding/components.dart' show navy, selectedFill;
 import 'app.dart' show Panel;
 import 'dart_company_summary.dart'
     show DartExternalLink, dartAmountLabel, dartPdfFiling;
@@ -236,6 +236,26 @@ class BuyerComparisonTable extends StatefulWidget {
 class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
   final _horizontal = ScrollController();
 
+  void _stepColumn(BuildContext context, double width, int direction) {
+    if (!_horizontal.hasClients) return;
+    final offset = _horizontal.offset / width;
+    final column = direction > 0
+        ? (offset + .01).floor() + 1
+        : (offset - .01).ceil() - 1;
+    final target = (width * column)
+        .clamp(0.0, _horizontal.position.maxScrollExtent)
+        .toDouble();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _horizontal.jumpTo(target);
+    } else {
+      _horizontal.animateTo(
+        target,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
   @override
   void dispose() {
     _horizontal.dispose();
@@ -305,7 +325,7 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
     ];
 
     return Panel(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -354,13 +374,23 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            '$basisLabel · ${widget.field.label}',
-            style: const TextStyle(color: summarySecondary, fontSize: 13),
-          ),
-          Text(
-            unitLabel,
-            style: const TextStyle(color: summarySecondary, fontSize: 13),
+          Wrap(
+            spacing: 16,
+            runSpacing: 4,
+            children: [
+              Text(
+                '$basisLabel · ${widget.field.label}',
+                style: const TextStyle(
+                  color: summarySecondary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                unitLabel,
+                style: const TextStyle(color: summarySecondary, fontSize: 13),
+              ),
+            ],
           ),
           if (basis.isNotEmpty) ...[
             const SizedBox(height: 5),
@@ -369,30 +399,30 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
               style: const TextStyle(color: summarySecondary),
             ),
           ],
-          if (official) ...[
-            const SizedBox(height: 10),
-            for (final item in evidence) ...[
-              const Divider(height: 1, color: summaryBorder),
-              item,
-            ],
-          ],
           const SizedBox(height: 8),
           LayoutBuilder(
             builder: (context, box) {
               final labelWidth = box.maxWidth < 490
-                  ? math.min(132.0, box.maxWidth * .44)
+                  ? math.min(125.0, box.maxWidth * .39)
                   : 185.0;
               final available = box.maxWidth - labelWidth;
-              final fixedMinimum = 145.0 * math.min(textScale, 1.6);
+              final compact = box.maxWidth < 490;
+              // Start narrow tables with one whole supplier visible.
+              final fixedMinimum = compact
+                  ? math.max(available, 160.0 * math.min(textScale, 1.6))
+                  : 145.0 * math.min(textScale, 1.6);
               final columnsWidth = math.max(
                 available,
                 fixedMinimum * widget.companies.length,
               );
               final overflow = columnsWidth > available + 1;
               final dataWidth = columnsWidth / widget.companies.length;
-              final compact = box.maxWidth < 490;
               final nameStyle = Theme.of(context).textTheme.labelLarge
-                  ?.copyWith(fontWeight: FontWeight.w800);
+                  ?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    letterSpacing: -.2,
+                  );
               final direction = Directionality.of(context);
               final scaler = MediaQuery.textScalerOf(context);
               var headingHeight = (compact ? 60.0 : 52.0) * textScale;
@@ -424,13 +454,13 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                 padding: EdgeInsets.symmetric(horizontal: label ? 8 : 12),
                 decoration: BoxDecoration(
                   color: switch (row) {
-                    -1 => const Color(0xFFEAF1FA),
-                    3 => selectedFill,
-                    _ => Colors.white,
+                    -1 => const Color(0xFFEEF1F7),
+                    3 || 4 => const Color(0xFFF5F8FC),
+                    _ => label ? const Color(0xFFFAFBFC) : Colors.white,
                   },
                   border: Border(
                     bottom: const BorderSide(color: summaryBorder),
-                    right: const BorderSide(color: summaryBorder),
+                    right: const BorderSide(color: Color(0xFFE2E8F0)),
                   ),
                 ),
                 child: child,
@@ -447,9 +477,46 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (overflow) ...[
-                    const Text(
-                      '표를 좌우로 밀어 업체를 비교하세요.',
-                      style: TextStyle(color: summarySecondary, fontSize: 12),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            '표를 좌우로 밀어 업체를 비교하세요.',
+                            style: TextStyle(
+                              color: summarySecondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                        ListenableBuilder(
+                          listenable: _horizontal,
+                          builder: (context, _) {
+                            final offset = _horizontal.hasClients
+                                ? _horizontal.offset
+                                : 0.0;
+                            return Row(
+                              children: [
+                                IconButton(
+                                  tooltip: '이전 업체',
+                                  onPressed: offset > .5
+                                      ? () =>
+                                            _stepColumn(context, dataWidth, -1)
+                                      : null,
+                                  icon: const Icon(Icons.chevron_left),
+                                ),
+                                IconButton(
+                                  tooltip: '다음 업체',
+                                  onPressed:
+                                      offset < columnsWidth - available - .5
+                                      ? () => _stepColumn(context, dataWidth, 1)
+                                      : null,
+                                  icon: const Icon(Icons.chevron_right),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 5),
                   ],
@@ -552,12 +619,16 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
                                                         ? TextAlign.center
                                                         : TextAlign.left,
                                                     style: TextStyle(
-                                                      color: row == 3
-                                                          ? blue
+                                                      color: row < 3
+                                                          ? navy
                                                           : summaryText,
-                                                      fontWeight: row == 3
-                                                          ? FontWeight.w800
-                                                          : FontWeight.w600,
+                                                      fontSize: row < 3
+                                                          ? (compact ? 16 : 18)
+                                                          : 14,
+                                                      height: 1.28,
+                                                      fontWeight: row < 3
+                                                          ? FontWeight.w700
+                                                          : FontWeight.w500,
                                                       fontFeatures: const [
                                                         FontFeature.tabularFigures(),
                                                       ],
@@ -583,6 +654,22 @@ class _BuyerComparisonTableState extends State<BuyerComparisonTable> {
               );
             },
           ),
+          if (official) ...[
+            const SizedBox(height: 20),
+            const Text(
+              '업체별 공시 근거',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: summaryText,
+              ),
+            ),
+            const SizedBox(height: 10),
+            for (final item in evidence) ...[
+              const Divider(height: 1, color: summaryBorder),
+              item,
+            ],
+          ],
         ],
       ),
     );

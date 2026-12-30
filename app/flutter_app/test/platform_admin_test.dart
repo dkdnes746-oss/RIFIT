@@ -83,9 +83,9 @@ void main() {
 
       await _tap(tester, find.text('일반 로그인'));
       expect(find.text('리핏에 로그인'), findsOneWidget);
-      await _tap(tester, find.text('계정이 없으신가요? 회원가입'));
+      await _tap(tester, find.text('리핏 회원이 아니신가요? 회원가입'));
       expect(find.text('리핏 계정 만들기'), findsOneWidget);
-      expect(find.text('필수 · Google 계정 정보 사용 확인'), findsOneWidget);
+      expect(find.text('필수 · 계정 정보 사용 확인'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -95,6 +95,7 @@ void main() {
   ) async {
     final repo = _AdminAccount(granted: false, customer: true);
     await _open(tester, repo);
+    await _tap(tester, find.text('내 업무 공간 열기'));
     expect(find.text('관리자 콘솔'), findsNothing);
     GoRouter.of(tester.element(find.byKey(const ValueKey('role-menu-inbox'))))
         .go('/admin');
@@ -108,9 +109,10 @@ void main() {
     (tester) async {
       final repo = _AdminAccount(granted: true);
       await _open(tester, repo);
-      final menu = find.text('관리자 콘솔');
-      final router = GoRouter.of(tester.element(menu));
-      await _tap(tester, menu);
+      await _tap(tester, find.text('내 업무 공간 열기'));
+      final router = GoRouter.of(tester.element(find.text('기업 소속 연결')));
+      router.go('/admin');
+      await tester.pumpAndSettle();
       expect(find.text('운영 현황'), findsOneWidget);
       await _tap(tester, find.text('사용기업 화면 확인'));
       expect(
@@ -155,7 +157,9 @@ void main() {
   testWidgets('a revoked account cannot reload console data', (tester) async {
     final repo = _AdminAccount(granted: true);
     await _open(tester, repo, size: const Size(390, 844));
-    await _tap(tester, find.text('관리자 콘솔'));
+    await _tap(tester, find.text('내 업무 공간 열기'));
+    GoRouter.of(tester.element(find.text('기업 소속 연결'))).go('/admin');
+    await tester.pumpAndSettle();
     expect(find.text('관리자 기능 점검'), findsOneWidget);
     repo.granted = false;
     final item = find.text('새로고침');

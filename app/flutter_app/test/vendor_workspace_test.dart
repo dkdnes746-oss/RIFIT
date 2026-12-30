@@ -420,6 +420,10 @@ void main() {
           .first;
       final last = find.byKey(const ValueKey('history-volume-35'));
       await tester.scrollUntilVisible(last, 480, scrollable: scrollable);
+      // Let the lazy list finish measuring the last row before tapping it.
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(last);
+      await tester.pumpAndSettle();
       final position = tester.state<ScrollableState>(scrollable).position;
       final offset = position.pixels;
       expect(offset, greaterThan(0));

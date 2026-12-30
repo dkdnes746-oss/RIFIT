@@ -34,11 +34,11 @@ class _NoticeCardState extends State<_NoticeCard> {
     ].join(' · ');
     final title = Text(
       notice.title,
-      maxLines: 2,
+      maxLines: MediaQuery.sizeOf(context).width < 540 ? 3 : 2,
       overflow: TextOverflow.ellipsis,
       style: const TextStyle(
         fontFamily: 'Pretendard',
-        fontSize: 18,
+        fontSize: 16,
         height: 1.28,
         fontWeight: FontWeight.w700,
         color: _bidNavy,
@@ -71,34 +71,22 @@ class _NoticeCardState extends State<_NoticeCard> {
             [research.buyerType, notice.status.label].join(' · '),
             style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
           ),
-        if (notice.corrected || widget.selected) ...[
+        if (notice.corrected) ...[
           const SizedBox(height: 7),
           Wrap(
             spacing: 6,
             runSpacing: 4,
             children: [
-              if (notice.corrected)
-                const WorkspaceStatus(
-                  '변경',
-                  tone: WorkspaceStatusTone.attention,
-                ),
-              if (widget.selected)
-                const Text(
-                  '선택됨',
-                  style: TextStyle(
-                    fontFamily: 'Pretendard',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: _bidNavy,
-                  ),
-                ),
+              const WorkspaceStatus('변경', tone: WorkspaceStatusTone.attention),
             ],
           ),
         ],
       ],
     );
     final deadline = _CardDeadline(notice);
-    final listedDeadline = research?.nextDeadline ?? notice.deadline;
+    final listedDeadline = _displayDeadline(
+      research?.nextDeadline ?? notice.deadline,
+    );
     final a11y = [
       notice.title,
       notice.agency,
@@ -127,14 +115,27 @@ class _NoticeCardState extends State<_NoticeCard> {
                 side: BorderSide(color: workspaceBlue, width: 2),
               )
             : null,
-        color: widget.selected ? workspaceSelection : colors.surface,
+        color: widget.selected ? const Color(0xFFF0EEFC) : colors.surface,
         child: Stack(
           children: [
+            if (widget.selected)
+              const Positioned(
+                left: 0,
+                top: 16,
+                bottom: 2,
+                width: 3,
+                child: ColoredBox(color: Color(0xFF7056BE)),
+              ),
             InkWell(
               onTap: widget.open,
               onFocusChange: (focused) => setState(() => _focused = focused),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  15,
+                  14,
+                  widget.bookmark == null ? 15 : 3,
+                ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     if (constraints.maxWidth < 290 ||
@@ -187,7 +188,7 @@ class _NoticeCardState extends State<_NoticeCard> {
       children: [
         card,
         Material(
-          color: widget.selected ? workspaceSelection : colors.surface,
+          color: widget.selected ? const Color(0xFFF0EEFC) : colors.surface,
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             child: Padding(
@@ -196,10 +197,25 @@ class _NoticeCardState extends State<_NoticeCard> {
                 spacing: 6,
                 children: [
                   ?widget.bookmark,
+                  if (widget.selected)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(
+                        vertical: 12,
+                        horizontal: 4,
+                      ),
+                      child: Text(
+                        '선택됨',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF574299),
+                        ),
+                      ),
+                    ),
                   if (showOriginal)
                     TextButton.icon(
                       icon: const Icon(Icons.open_in_new, size: 15),
-                    onPressed: () => _openBidOriginal(context, original),
+                      onPressed: () => _openBidOriginal(context, original),
                       label: Text(
                         notice.status == VendorBidStatus.review
                             ? '조사 출처 보기'
@@ -223,7 +239,7 @@ class _CardDeadline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final nextDeadline = notice.research?.nextDeadline;
-    final closes = nextDeadline ?? notice.deadline;
+    final closes = _displayDeadline(nextDeadline ?? notice.deadline);
     final colors = Theme.of(context).colorScheme;
     final label = TextStyle(
       fontFamily: 'Pretendard',

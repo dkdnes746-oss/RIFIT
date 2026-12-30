@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rifit/company_summary/buyer_comparison.dart';
+import 'package:rifit/company_summary/contact_center_opinion.dart';
 import 'package:rifit/company_summary/pdf_report.dart';
 import 'package:rifit/data/buyer_qa.dart';
 import 'package:rifit/data/demo_repository.dart';
@@ -16,6 +17,7 @@ import 'package:rifit/data/vendor_workspace.dart';
 import 'package:rifit/data/workspace_preview_storage.dart';
 import 'package:rifit/role_workspace.dart';
 import 'package:rifit/ui/pdf_download_button.dart';
+import 'package:rifit/ui/buyer_compare_view.dart';
 import 'package:rifit/ui/buyer_qa_view.dart';
 
 const _notice = VendorBidNotice(
@@ -121,7 +123,10 @@ void main() {
       }
       final comparison = selectedReport();
       expect(comparison.sections.first.columns.skip(1), companies);
-      expect(comparison.sections.last.title, contains('KT CS 조건부 우선 검토'));
+      expect(
+        comparison.sections.last.title,
+        contains('$ktCsLegalName 조건부 우선 검토'),
+      );
       await tester.runAsync(() async {
         for (final report in [standalone, comparison]) {
           final bytes = await buildPdfReport(report);
@@ -130,10 +135,17 @@ void main() {
       });
 
       final opinions = [
-        find.text('KT is 우선 검토'),
-        find.text('효성ITX 우선 검토'),
-        find.text('KT CS 조건부 우선 검토'),
+        find.text('$ktIsLegalName 우선 검토'),
+        find.text('$hyosungItxLegalName 우선 검토'),
+        find.text('$ktCsLegalName 조건부 우선 검토'),
       ];
+      final scroll = find
+          .descendant(
+            of: find.byType(BuyerCompareView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(opinions.first, 350, scrollable: scroll);
       for (final opinion in opinions) {
         await tester.ensureVisible(opinion);
         expect(opinion, findsOneWidget);
@@ -155,11 +167,7 @@ void main() {
       expect(tester.takeException(), isNull);
 
       final remove = find.byTooltip('KT CS 제거');
-      await tester.scrollUntilVisible(
-        remove,
-        -580,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.scrollUntilVisible(remove, -580, scrollable: scroll);
       await tester.tap(remove);
       await tester.pumpAndSettle();
       expect(find.text('2/3곳 선택'), findsOneWidget);

@@ -27,9 +27,9 @@ void main() {
     (tester) async {
       final repo = _AdminAccount(granted: true);
       await _open(tester, repo);
-      final menu = find.text('관리자 콘솔');
-      final router = GoRouter.of(tester.element(menu));
-      await _tap(tester, menu);
+      final router = GoRouter.of(tester.element(find.text('기업 소속 연결')));
+      router.go('/admin');
+      await tester.pumpAndSettle();
       expect(find.text('운영 현황'), findsOneWidget);
       await _tap(tester, find.text('사용기업 화면 확인'));
       expect(
@@ -74,7 +74,8 @@ void main() {
   testWidgets('a revoked account cannot reload console data', (tester) async {
     final repo = _AdminAccount(granted: true);
     await _open(tester, repo, size: const Size(390, 844));
-    await _tap(tester, find.text('관리자 콘솔'));
+    GoRouter.of(tester.element(find.text('기업 소속 연결'))).go('/admin');
+    await tester.pumpAndSettle();
     expect(find.text('관리자 기능 점검'), findsOneWidget);
     repo.granted = false;
     final item = find.text('새로고침');
@@ -96,6 +97,7 @@ Future<void> _open(
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(RoleWorkspaceApp(repository: () async => repo));
   await tester.pumpAndSettle();
+  await _tap(tester, find.text('내 업무 공간 열기'));
 }
 
 Future<void> _tap(WidgetTester tester, Finder target) async {

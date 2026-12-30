@@ -11,7 +11,7 @@ import '../company_summary/pdf_report.dart';
 import '../data/dart_company_profile.dart';
 import '../data/models.dart';
 import '../data/trade_relations.dart';
-import '../onboarding/components.dart' show blue, navy;
+import '../onboarding/components.dart' show navy;
 import 'app.dart' show Panel, StatusLabel;
 import 'buyer_workspace_style.dart';
 import 'pdf_download_button.dart';
@@ -284,6 +284,16 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
               row.accounting == latest?.accounting,
         )
         .toList();
+    // Keep fiscal gaps on the time axis. Incompatible years are not zero.
+    final trendYears = <int>[
+      if (recent.isNotEmpty)
+        for (
+          var y = recent.first.year;
+          y <= recent.last.year && y - recent.first.year < 3;
+          y++
+        )
+          y,
+    ];
     final operations = profile.operations
         .where((row) => row['field'] != 'staffing')
         .map((row) => dartFieldLabel(row['field']))
@@ -300,35 +310,51 @@ class _DartCompanySummaryState extends State<DartCompanySummary> {
         ),
         const SizedBox(height: 20),
         Panel(
+          padding: EdgeInsets.zero,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const _DetailTitle('최근 3개년 재무'),
-              const SizedBox(height: 8),
               Wrap(
-                spacing: 8,
-                runSpacing: 4,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: 8,
+                spacing: 10,
                 children: [
-                  for (final (code, label) in [
-                    ('CFS', '연결 기준'),
-                    ('OFS', '별도 기준'),
-                  ])
-                    ChoiceChip(
-                      label: Text(label),
-                      selected: _scope == code,
-                      onSelected: (_) => setState(() => _scope = code),
-                    ),
+                  const _DetailTitle('최근 3개년 재무'),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final (code, label) in [
+                        ('CFS', '연결 기준'),
+                        ('OFS', '별도 기준'),
+                      ])
+                        ChoiceChip(
+                          label: Text(label),
+                          selected: _scope == code,
+                          onSelected: (_) => setState(() => _scope = code),
+                        ),
+                    ],
+                  ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               if (latest == null)
                 const Text('선택한 회계 범위의 DART 자료 미확인')
               else ...[
                 LayoutBuilder(
                   builder: (context, size) {
                     final table = _FinanceTable(periods: recent);
-                    if (series.length < 2) return table;
-                    final trend = _FinanceTrend(periods: series);
+                    final supportsTrend =
+                        series.where((row) => row.sales != null).length >= 2 ||
+                        series.where((row) => row.profit != null).length >= 2;
+                    if (!supportsTrend || trendYears.last != recent.last.year) {
+                      return table;
+                    }
+                    final trend = _FinanceTrend(
+                      periods: series,
+                      years: trendYears,
+                    );
                     if (size.maxWidth < 720) {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -453,6 +479,7 @@ class TradeRelationsSection extends StatelessWidget {
         ? '근거 자료'
         : '채용공고';
     return Panel(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -489,19 +516,23 @@ class TradeRelationsSection extends StatelessWidget {
   }
 
   Widget _relations(BuildContext context) {
-    final nameStyle = Theme.of(context).textTheme.titleSmall;
+    final nameStyle = Theme.of(context).textTheme.titleMedium
+        ?.copyWith(fontSize: 16, fontWeight: FontWeight.w700);
     Widget item(TradeRelation row) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 11),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(row.displayName, style: nameStyle),
-            if (row.field != null) ...[
-              const SizedBox(height: 6),
-              StatusLabel(row.fieldLabel),
-            ],
-            const SizedBox(height: 8),
+            Wrap(
+              spacing: 10,
+              runSpacing: 5,
+              children: [
+                Text(row.displayName, style: nameStyle),
+                if (row.field != null) StatusLabel(row.fieldLabel),
+              ],
+            ),
+            const SizedBox(height: 6),
             Text(row.work),
             if (row.source != null) ...[
               const SizedBox(height: 4),
@@ -510,6 +541,11 @@ class TradeRelationsSection extends StatelessWidget {
             if (row.sources.length == 1) _tradeSource(row.sources.single),
             if (row.sources.length > 1)
               ExpansionTile(
+                key: PageStorageKey((
+                  'trade-sources',
+                  row.sources.first['url'],
+                  row.work,
+                )),
                 tilePadding: EdgeInsets.zero,
                 expandedCrossAxisAlignment: CrossAxisAlignment.start,
                 title: Text('출처 ${row.sources.length}건', style: _detailMeta),
@@ -678,11 +714,58 @@ class _CompanyOverview extends StatelessWidget {
           ('DART 업종 코드', dartText(overview['industry'])),
           ('본점 소재지', dartText(overview['address'])),
         ];
-        final addressWidth = wide ? (size.maxWidth - 16) / 2 : size.maxWidth;
+        final inline =
+            size.maxWidth >= 864 &&
+            MediaQuery.textScalerOf(context).scale(14) <= 17;
+        final companyDetails = <Widget>[
+          Wrap(
+            spacing: 16,
+            runSpacing: 10,
+            children: [
+              for (final (label, value) in facts)
+                SizedBox(
+                  width: inline
+                      ? (size.maxWidth - 16 * (facts.length - 1)) *
+                            (label == '본점 소재지' ? .43 : .57 / (facts.length - 1))
+                      : label == '본점 소재지' ||
+                            (!wide && label == '대표자') ||
+                            size.maxWidth < 275
+                      ? size.maxWidth
+                      : (size.maxWidth - 16) / 2,
+                  child: _DetailFact(label, value),
+                ),
+            ],
+          ),
+          if (overview['homepage'] != null || overview['url'] != null)
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 4,
+              children: [
+                if (overview['homepage'] case final String homepage)
+                  DartExternalLink(
+                    url: homepage,
+                    label: '공시 기재 홈페이지',
+                    compact: true,
+                    showExternalIcon: true,
+                  ),
+                if (overview['url'] != null)
+                  DartExternalLink(
+                    url: overview['url'],
+                    label: 'OpenDART 기업개황',
+                    compact: true,
+                    showExternalIcon: true,
+                  ),
+              ],
+            ),
+        ];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             BuyerFocusSurface(
+              padding: EdgeInsets.symmetric(
+                horizontal: wide ? 24 : 16,
+                vertical: wide ? 20 : 16,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -692,8 +775,9 @@ class _CompanyOverview extends StatelessWidget {
                     spacing: 14,
                     runSpacing: 8,
                     children: [
-                      _DetailTitle(profile.name, size: wide ? 34 : 27),
+                      _DetailTitle(profile.name, size: wide ? 26 : 22),
                       PdfDownloadButton(
+                        compact: !wide,
                         key: ValueKey(('company-pdf', profile.id, scope)),
                         report: () => _disclosureReport(
                           source: source,
@@ -703,13 +787,18 @@ class _CompanyOverview extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 5),
                   Wrap(
                     spacing: 12,
                     runSpacing: 6,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       StatusLabel(source, accent: true),
+                      if (periods.lastOrNull case final latest?)
+                        Text(
+                          '${latest.year}년 · ${latest.scopeLabel}',
+                          style: _detailMeta,
+                        ),
                       if (koreanDate != null)
                         Text('자료 기준일 $koreanDate (KST)', style: _detailMeta),
                     ],
@@ -736,39 +825,20 @@ class _CompanyOverview extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 18),
-            Wrap(
-              spacing: 16,
-              runSpacing: 10,
-              children: [
-                for (final (label, value) in facts)
-                  SizedBox(
-                    width: label == '본점 소재지'
-                        ? addressWidth
-                        : wide
-                        ? (size.maxWidth - 48) / 4
-                        : (size.maxWidth - 16) / 2,
-                    child: _DetailFact(label, value),
-                  ),
-              ],
-            ),
-            if (overview['homepage'] != null || overview['url'] != null)
-              Wrap(
-                spacing: 4,
-                children: [
-                  if (overview['homepage'] case final String homepage)
-                    DartExternalLink(
-                      url: homepage,
-                      label: '공시 기재 홈페이지',
-                      compact: true,
-                    ),
-                  if (overview['url'] != null)
-                    DartExternalLink(
-                      url: overview['url'],
-                      label: 'OpenDART 기업개황',
-                      compact: true,
-                    ),
-                ],
+            if (wide) ...[
+              const SizedBox(height: 16),
+              ...companyDetails,
+            ] else
+              ExpansionTile(
+                key: PageStorageKey(('company-facts', profile.id)),
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(bottom: 12),
+                expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                title: const Text(
+                  '기업 기본 정보',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                ),
+                children: companyDetails,
               ),
             if (profile.filings.isEmpty)
               const Text('DART 자료 미확인', style: _detailMeta),
@@ -918,48 +988,73 @@ class _FinanceHighlights extends StatelessWidget {
       ('매출액', period.sales),
       ('영업이익', period.profit),
       if (segment case final row?)
-        ('분야별 매출 · ${dartText(row['label'])}', row['amount']),
+        ('분야별 매출 · ${dartText(row['label'])}', row['amount'] as num?),
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('${period.year}년 · ${period.scopeLabel}', style: _detailMeta),
-        const SizedBox(height: 8),
-        LayoutBuilder(
-          builder: (context, size) {
-            final columns = size.maxWidth >= 570
-                ? metrics.length
-                : size.maxWidth >= 232
-                ? 2
-                : 1;
-            const gap = 14.0;
-            final cellWidth = (size.maxWidth - gap * (columns - 1)) / columns;
-            return Wrap(
-              spacing: gap,
-              runSpacing: 10,
-              children: [
-                for (final (label, value) in metrics)
-                  SizedBox(
-                    width: cellWidth,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth;
+        final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+        final columns = w >= 690 * scale
+            ? metrics.length
+            : w >= 270 * scale
+            ? 2
+            : 1;
+        const gap = 12.0;
+        final cellWidth = (w - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: 16,
+          children: [
+            for (final (idx, metric) in metrics.indexed)
+              SizedBox(
+                width: idx == 2 && columns < 3 ? w : cellWidth,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: idx % columns == 0
+                        ? null
+                        : const Border(left: BorderSide(color: _detailLine)),
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      left: idx % columns == 0
+                          ? 0
+                          : w > 640
+                          ? 22
+                          : 12,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(label, style: _detailMeta),
                         Text(
-                          _dashboardAmount(value, period.currency),
+                          metric.$1,
+                          style: _detailMeta.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _dashboardAmount(metric.$2, period.currency),
                           style: _detailValue.copyWith(
-                            fontSize: 26,
+                            letterSpacing: -.55,
+                            fontSize: metric.$2 == null
+                                ? 18
+                                : columns == 3
+                                ? 29
+                                : 22,
+                            color: idx == 2
+                                ? const Color(0xFF116F70)
+                                : const Color(0xFF172D46),
                             height: 1.25,
                           ),
                         ),
                       ],
                     ),
                   ),
-              ],
-            );
-          },
-        ),
-      ],
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -1022,43 +1117,92 @@ class _FinanceTable extends StatelessWidget {
 }
 
 class _FinanceTrend extends StatelessWidget {
-  const _FinanceTrend({required this.periods});
+  const _FinanceTrend({required this.periods, required this.years});
+  final List<int> years;
   final List<DartFinancialPeriod> periods;
 
   @override
   Widget build(BuildContext context) {
     final currency = periods.last.currency!;
     final unitFactor = currency == 'KRW' ? 1e8 : 1.0;
+    final axis = [
+      for (final year in years)
+        periods.where((p) => p.year == year).firstOrNull,
+    ];
+    final plots = [
+      for (final (label, color, values) in [
+        ('매출액', const Color(0xFF3158C7), [for (final row in axis) row?.sales]),
+        (
+          '영업이익',
+          const Color(0xFF087771),
+          [for (final row in axis) row?.profit],
+        ),
+      ])
+        if (values.whereType<num>().length >= 2)
+          Semantics(
+            label: [
+              label,
+              for (final (index, year) in years.indexed)
+                '$year년 ${_dashboardAmount(values[index], currency)}',
+            ].join(', '),
+            excludeSemantics: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: _detailValue.copyWith(fontSize: 14, color: color),
+                ),
+                _TrendPlot(
+                  color: color,
+                  values: [
+                    for (final value in values)
+                      value == null ? null : value / unitFactor,
+                  ],
+                  years: years,
+                ),
+              ],
+            ),
+          ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _DetailTitle('재무 추이', size: 16),
-        const SizedBox(height: 4),
-        Text(
-          '${periods.last.scopeLabel} · ${currency == 'KRW' ? '억 원' : currency} · 지표별 눈금',
-          style: _detailMeta,
-        ),
-        for (final (label, color, values) in [
-          ('매출액', blue, [for (final row in periods) row.sales]),
-          ('영업이익', navy, [for (final row in periods) row.profit]),
-        ])
-          if (values.whereType<num>().length >= 2) ...[
-            const SizedBox(height: 10),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const _DetailTitle('재무 추이', size: 16),
             Text(
-              label,
-              style: _detailValue.copyWith(fontSize: 13, color: color),
-            ),
-            ExcludeSemantics(
-              child: _TrendPlot(
-                color: color,
-                values: [
-                  for (final value in values)
-                    value == null ? null : value / unitFactor,
-                ],
-                years: [for (final row in periods) row.year],
-              ),
+              '${periods.last.scopeLabel} · ${currency == 'KRW' ? '억 원' : currency} · 지표별 눈금',
+              style: _detailMeta,
             ),
           ],
+        ),
+        const SizedBox(height: 14),
+        LayoutBuilder(
+          builder: (context, size) {
+            if (plots.length > 1 &&
+                size.maxWidth >=
+                    MediaQuery.textScalerOf(context).scale(14) * 32) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: plots.first),
+                  const SizedBox(width: 28),
+                  Expanded(child: plots.last),
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: plots,
+            );
+          },
+        ),
       ],
     );
   }
@@ -1088,49 +1232,74 @@ class _TrendPlot extends StatelessWidget {
       min + step,
       ((upper + span * .15) / step).ceil() * step,
     );
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
       children: [
         SizedBox(
-          width: 64,
-          height: 67,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.end,
+          height: 94,
+          child: Stack(
             children: [
-              Text(summaryWholeNumber(max), style: _detailMeta),
-              Text(summaryWholeNumber(min), style: _detailMeta),
-            ],
-          ),
-        ),
-        const SizedBox(width: 5),
-        Expanded(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: SizedBox(
-                  height: 51,
-                  width: double.infinity,
-                  child: CustomPaint(
-                    painter: _DartTrend(values, min, max, color),
-                  ),
+              Positioned.fill(
+                top: 26,
+                bottom: 8,
+                child: CustomPaint(
+                  painter: _DartTrend(values, min, max, color),
                 ),
               ),
               Row(
                 children: [
-                  for (final year in years)
+                  for (final value in values)
                     Expanded(
-                      child: Text(
-                        '$year년',
-                        textAlign: TextAlign.center,
-                        style: _detailMeta,
+                      child: Align(
+                        alignment: Alignment(
+                          0,
+                          value == null
+                              ? 0
+                              : 2 * (max - value) / (max - min) - 1,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: 12,
+                            left: 2,
+                            right: 2,
+                          ),
+                          child: SizedBox(
+                            height: 22,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                value == null
+                                    ? '미확인'
+                                    : value != 0 && value.abs() < .5
+                                    ? (value < 0 ? '−1 초과' : '1 미만')
+                                    : summaryWholeNumber(value),
+                                style: _detailValue.copyWith(
+                                  fontSize: 14,
+                                  color: value == null
+                                      ? _detailMeta.color
+                                      : color,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                 ],
               ),
             ],
           ),
+        ),
+        Row(
+          children: [
+            for (final year in years)
+              Expanded(
+                child: Text(
+                  '$year년',
+                  textAlign: TextAlign.center,
+                  style: _detailMeta,
+                ),
+              ),
+          ],
         ),
       ],
     );
@@ -1162,8 +1331,20 @@ class _DartTrend extends CustomPainter {
         continue;
       }
       final point = Offset(size.width * (index + .5) / values.length, y(value));
-      if (previous != null) canvas.drawLine(previous, point, line);
-      canvas.drawCircle(point, 3, line);
+      if (previous != null) {
+        if (min >= 0) {
+          final area = Path()
+            ..moveTo(previous.dx, size.height)
+            ..lineTo(previous.dx, previous.dy)
+            ..lineTo(point.dx, point.dy)
+            ..lineTo(point.dx, size.height)
+            ..close();
+          canvas.drawPath(area, Paint()..color = color.withValues(alpha: .065));
+        }
+        canvas.drawLine(previous, point, line);
+      }
+      canvas.drawCircle(point, 4.5, line);
+      canvas.drawCircle(point, 2, Paint()..color = Colors.white);
       previous = point;
     }
   }
@@ -1182,6 +1363,7 @@ class _OperatingDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Panel(
+    padding: EdgeInsets.zero,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1318,7 +1500,7 @@ class _RevenueSegment extends StatelessWidget {
                           children: [
                             CircularProgressIndicator(
                               value: share / 100,
-                              color: blue,
+                              color: const Color(0xFF087771),
                               backgroundColor: _detailLine,
                               strokeWidth: 7,
                             ),
