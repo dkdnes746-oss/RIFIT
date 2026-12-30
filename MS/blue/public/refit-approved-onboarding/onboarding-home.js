@@ -63,6 +63,10 @@ function mountFilm() {
   const chapters = [...document.querySelectorAll('.film-chapters button')];
   const status = document.querySelector('.film-status');
   const heroLink = document.getElementById('hero-film-link');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // A user pause or the end of the film should survive scrolling and tab switches.
+  let autoStart = true;
+  let inView = false;
   const showStatus = text => {
     status.textContent = text;
     status.hidden = !text;
@@ -85,6 +89,7 @@ function mountFilm() {
     }
   }
   async function playFrom(seconds, focusPlayer = false) {
+    autoStart = false;
     if (video.error) video.load();
     video.controls = true;
     start.hidden = true;
@@ -96,8 +101,8 @@ function mountFilm() {
       showStatus('');
     } catch (error) {
       if (error.name === 'AbortError') return;
-      if (video.error) cover();
-      else showStatus('영상의 재생 버튼을 눌러 주세요.');
+      cover();
+      if (!video.error) showStatus('영상의 재생 버튼을 눌러 주세요.');
     }
   }
   start.addEventListener('click', () => playFrom(0, true));
@@ -117,30 +122,49 @@ function mountFilm() {
       playFrom(Number(button.dataset.time));
     });
   }
-  video.addEventListener('playing', () => showStatus(''));
+  video.addEventListener('playing', () => {
+    if (!video.paused) autoStart = false;
+    showStatus('');
+  });
   video.addEventListener('timeupdate', markChapter);
   video.addEventListener('error', cover);
   video.addEventListener('ended', () => {
+    autoStart = false;
     const restoreFocus = document.activeElement === video;
     video.load();
     cover();
     markChapter();
     if (restoreFocus) start.focus({ preventScroll: true });
   });
-  // Prevent the initial off-screen observation from cancelling a hero click.
-  if ('IntersectionObserver' in window) {
-    let wasVisible = false;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (wasVisible && !entry.isIntersecting && !video.matches(':fullscreen')) {
-        video.pause();
-        if (!video.error) showStatus('');
-      }
-      wasVisible = entry.isIntersecting;
-    });
-    observer.observe(video);
-  }
   cover();
   markChapter();
+
+  function syncPlayback() {
+    if (video.matches(':fullscreen') || video.webkitDisplayingFullscreen) return;
+    if (document.hidden || !inView) {
+      if (!video.paused && !video.ended) {
+        autoStart = true;
+        video.pause();
+        showStatus('');
+      }
+    } else if (autoStart && !reducedMotion.matches && !video.error) {
+      video.muted = true;
+      playFrom(video.currentTime);
+    }
+  }
+
+  if ('IntersectionObserver' in window) {
+    // Start when the player is readable. Pause only when it leaves the viewport.
+    const observer = new IntersectionObserver(entries => {
+      const entry = entries[entries.length - 1];
+      const visible = inView ? entry.isIntersecting : entry.intersectionRatio >= .5;
+      if (visible === inView) return;
+      inView = visible;
+      syncPlayback();
+    }, { threshold: [0, .5] });
+    observer.observe(video);
+    document.addEventListener('visibilitychange', syncPlayback);
+  }
 }
 
 mountFilm();
