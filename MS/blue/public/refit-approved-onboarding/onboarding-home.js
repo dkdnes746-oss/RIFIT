@@ -62,7 +62,6 @@ function mountFilm() {
   const start = document.querySelector('.film-start');
   const chapters = [...document.querySelectorAll('.film-chapters button')];
   const status = document.querySelector('.film-status');
-  const heroLink = document.getElementById('hero-film-link');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   // A user pause or the end of the film should survive scrolling and tab switches.
   let autoStart = true;
@@ -106,10 +105,6 @@ function mountFilm() {
     }
   }
   start.addEventListener('click', () => playFrom(0, true));
-  heroLink.addEventListener('click', event => {
-    if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    playFrom(0);
-  });
   for (const button of chapters) {
     button.addEventListener('click', () => {
       // A short viewport can scroll the player under the floating menu.
